@@ -42,6 +42,22 @@ def execute(index):
     plan = worker.checked_plan(ROOT)
     task = plan["tasks"][index]
     arm = task["method"]
+    if task["id"] == "cifar100n_bootstrap":
+        original_checkpoint = worker.evaluate.checkpoint
+        prior_run = PROJECTS / "cifar100_risk_native_20261129/trajectories/cifar100n_bootstrap"
+
+        def reuse_same_fit(root, folder, plan, task, arrays, selected, observed, remaining, prior):
+            fit_dir = prior_run / f"budget_{len(selected):04d}"
+            result_path = fit_dir / "metrics.json"
+            if result_path.exists():
+                fit = worker.source.read(result_path)
+                key = worker.study.membership_key(selected, observed)
+                if fit["membership_key"] == key:
+                    prior = dict(prior)
+                    prior[key] = str(fit_dir / "classifier/result.json")
+            return original_checkpoint(root, folder, plan, task, arrays, selected, observed, remaining, prior)
+
+        worker.evaluate.checkpoint = reuse_same_fit
     matrix = worker.similarity(plan)
     original = worker.study.acquisition_weights
     # Reuse the native callback carrying only the observations acquired so far.

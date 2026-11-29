@@ -17,6 +17,7 @@ STOCK = PROJECTS / 'cifar100_herding_20261119/study'
 HUMAN = PROJECTS / 'cifar100n_expansion_20261129'
 SPARSE = PROJECTS / 'cifar100_broadcast_margin_20261129/sparse'
 CONDITIONS = ('cifar100n','clean','sym20','sym30','sym50','asym20','asym30','asym50')
+HUMAN_CONTROL = 'cifar100n_bootstrap'
 
 
 def reference(condition):
@@ -36,7 +37,8 @@ def prepare():
         base = human if cond == 'cifar100n' else plan
         ref = next(t for t in base['tasks'] if t['condition'] == cond and t['method'] == 'maxherding')
         tasks.append(dict(ref,id=cond+'_risk_only',method='risk_only'))
-    plan.update(tasks=tasks,methods=['risk_only'],requested_evaluations=len(tasks)*len(plan['budgets']))
+    tasks.append(dict(tasks[0], id=HUMAN_CONTROL, method='bootstrap'))
+    plan.update(tasks=tasks,methods=['risk_only','bootstrap'],requested_evaluations=len(tasks)*len(plan['budgets']))
     if not (ROOT / 'inputs').exists():
         (ROOT / 'inputs').symlink_to(STOCK / 'inputs', target_is_directory=True)
     worker.write(ROOT / 'plan.json', plan)
@@ -48,7 +50,7 @@ def history(plan, task, eligible):
     with (folder / 'metrics.csv').open() as handle:
         metrics = list(csv.DictReader(handle))
     if [int(r['budget']) for r in metrics] != plan['budgets']:
-        raise ValueError('Incomplete risk-only acquisition history')
+        raise ValueError('Incomplete saved acquisition history')
     noise = plan['noises'][c]
     oracle = worker.AcquiredOracle(noise['observed_path'], eligible, noise['observed_sha256'])
     control = reference(c) / 'trajectories' / (c+'_maxherding')
@@ -73,17 +75,23 @@ def history(plan, task, eligible):
         np.testing.assert_array_equal(answers, saved)
         chosen_all = np.r_[chosen_all, chosen]
         labels = np.r_[labels, answers]
-        if (row['method'] != 'risk_only' or row['condition'] != c or int(row['test_count']) != 10000
+        if (row['method'] != task['method'] or row['condition'] != c or int(row['test_count']) != 10000
                 or int(row['seed']) != plan['seed'] or row['annotation_sha256'] != noise['observed_sha256']
                 or row['membership_key'] != worker.study.membership_key(eligible[chosen_all], labels)):
             raise ValueError(f'Failed provenance at {c}, budget {b}')
     return eligible[chosen_all], labels, metrics
 
 
-def run(c):
+def find_task(plan, name):
+    task_id = HUMAN_CONTROL if name == HUMAN_CONTROL else name+'_risk_only'
+    return next(task for task in plan['tasks'] if task['id'] == task_id)
+
+
+def run(name):
     use_copied_inputs(worker.evaluate.inputs)
     plan = worker.checked_plan(ROOT)
-    task = next(t for t in plan['tasks'] if t['condition'] == c)
+    task = find_task(plan, name)
+    c = task['condition']
     arrays, eligible, _ = worker.load_data(ROOT, plan)
     rows, labels, metrics = history(plan, task, eligible)
     folder = ROOT / 'trajectories' / task['id']
@@ -122,14 +130,14 @@ def run(c):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('prepare','verify',*CONDITIONS))
-    parser.add_argument('verify_condition',choices=CONDITIONS,nargs='?')
+    parser.add_argument('action', choices=('prepare','verify',HUMAN_CONTROL,*CONDITIONS))
+    parser.add_argument('verify_condition',choices=(HUMAN_CONTROL,*CONDITIONS),nargs='?')
     args = parser.parse_args()
     if args.action == 'prepare':
         prepare()
     elif args.action == 'verify':
         plan = worker.checked_plan(ROOT)
-        task = next(t for t in plan['tasks'] if t['condition'] == args.verify_condition)
+        task = find_task(plan, args.verify_condition)
         rows, labels, metrics = history(plan,task,np.load(ROOT/'inputs/eligible.npy'))
         print(task['condition'],len(rows),'ordered purchases,',len(metrics),'verified membership hashes')
     else:
