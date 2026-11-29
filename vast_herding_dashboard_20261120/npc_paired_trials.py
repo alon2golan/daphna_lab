@@ -67,11 +67,25 @@ CONDITIONS = {
 
 
 def show():
-    st.title("Paired NPC experiments")
+    st.title("CIFAR-100 · Paired NPC experiments")
+    view = st.segmented_control(
+        "View",
+        ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
+        default="Accuracy",
+        selection_mode="single",
+    )
     selected = st.selectbox(
         "Experiment", list(ARMS), index=list(ARMS).index("Class prototypes")
     )
     methods, default_ref = ARMS[selected]
+    if view == "Pseudocode":
+        sections = (HERE / "NPC_PAIRED_METHODS.md").read_text().split("\n## ")
+        st.markdown(sections[0])
+        section = next(x for x in sections[1:] if x.splitlines()[0] == selected)
+        st.markdown("## " + section)
+        with st.expander("Pilot inventory"):
+            st.markdown((HERE / "NPC_PAIRED_PILOTS.md").read_text())
+        return
     small = (
         selected == "Class prototypes"
         and st.radio(
@@ -86,20 +100,6 @@ def show():
             "The 12 symmetric-noise cells were specified before scoring seeds 80–82. The other 16 cells are secondary."
         )
     candidate = methods[0]
-    view = st.segmented_control(
-        "View",
-        ["Pseudocode", "Accuracy", "Accuracy vs. reference", "Pilot inventory"],
-        default="Pseudocode",
-    )
-    if view == "Pilot inventory":
-        st.markdown((HERE / "NPC_PAIRED_PILOTS.md").read_text())
-        return
-    if view == "Pseudocode":
-        sections = (HERE / "NPC_PAIRED_METHODS.md").read_text().split("\n## ")
-        st.markdown(sections[0])
-        section = next(x for x in sections[1:] if x.splitlines()[0] == selected)
-        st.markdown("## " + section)
-        return
     filename = "npc_low_budget.csv" if small else "npc_paired_trials.csv"
     pairs = pd.read_csv(HERE / filename)
     conditions = list(CONDITIONS)
@@ -145,48 +145,71 @@ def show():
             "weighted_root_local": "weighted_root_global",
             "proto_local": "proto_global",
         }[candidate]
-    ref = st.selectbox(
-        "Reference", methods, index=methods.index(default_ref), format_func=NAMES.get
-    )
+    ref = default_ref
+    if view == "Accuracy vs. reference":
+        ref = st.selectbox(
+            "Reference",
+            methods,
+            index=methods.index(default_ref),
+            format_func=NAMES.get,
+        )
     delta = scores[candidate + "_pct"].sub(scores[ref + "_pct"]).round(8)
     per_seed = (
         pairs.assign(gain=pairs[candidate + "_pct"] - pairs[ref + "_pct"])
         .groupby("seed")
         .gain.mean()
     )
-    st.write(
-        f"**{NAMES[candidate]} vs. {NAMES[ref]}** · {delta.mean():+.2f} pp · "
-        f"{int((delta > 0).sum())}/{len(scores)} wins · {int((delta >= 1).sum())}/{len(scores)} gains of at least 1 pp."
-    )
-    st.caption(
-        "Mean paired gain by seed · "
-        + " · ".join(f"{seed} {d:+.2f} pp" for seed, d in per_seed.items())
-    )
-    condition = st.selectbox(
-        "Noise condition",
-        conditions,
-        index=conditions.index("sym50"),
-        format_func=CONDITIONS.get,
-    )
-    chart = scores.loc[condition].copy()
     if view == "Accuracy vs. reference":
-        chart = chart.sub(chart[ref + "_pct"], axis=0)
-    chart = chart.rename(columns={m + "_pct": NAMES[m] for m in methods})
-    displayed = st.multiselect(
-        "Curves",
-        methods,
-        default=list(dict.fromkeys([candidate, ref, "npc"])),
-        format_func=NAMES.get,
-    )
-    if displayed:
-        st.line_chart(
-            chart[[NAMES[m] for m in displayed]],
-            x_label="Acquired labels",
-            y_label="Paired difference (pp)"
-            if view == "Accuracy vs. reference"
-            else "Test accuracy (%)",
+        st.write(
+            f"**{NAMES[candidate]} vs. {NAMES[ref]}** · {delta.mean():+.2f} pp · "
+            f"{int((delta > 0).sum())}/{len(scores)} wins · {int((delta >= 1).sum())}/{len(scores)} gains of at least 1 pp."
         )
-    st.dataframe(chart.round(2), width="stretch")
+        st.caption(
+            "Mean paired gain by seed · "
+            + " · ".join(f"{seed} {d:+.2f} pp" for seed, d in per_seed.items())
+        )
+    if view == "Accuracy":
+        curve_panel, scorecard = st.tabs(["Learning curves", "Scorecard"])
+        with scorecard:
+            budgets = sorted(pairs.budget.unique())
+            budget = st.selectbox(
+                "Acquired labels for comparison", budgets, index=len(budgets) - 1
+            )
+            frame = scores.xs(budget, level="budget").reindex(conditions)
+            st.dataframe(
+                frame.rename(
+                    index=CONDITIONS, columns={m + "_pct": NAMES[m] for m in methods}
+                ).round(2),
+                width="stretch",
+            )
+    else:
+        curve_panel = st.container()
+    with curve_panel:
+        condition = st.selectbox(
+            "Noise condition",
+            conditions,
+            index=conditions.index("sym50"),
+            format_func=CONDITIONS.get,
+        )
+        chart = scores.loc[condition].copy()
+        if view == "Accuracy vs. reference":
+            chart = chart.sub(chart[ref + "_pct"], axis=0)
+        chart = chart.rename(columns={m + "_pct": NAMES[m] for m in methods})
+        displayed = st.multiselect(
+            "Curves",
+            methods,
+            default=list(dict.fromkeys([candidate, ref, "npc"])),
+            format_func=NAMES.get,
+        )
+        if displayed:
+            st.line_chart(
+                chart[[NAMES[m] for m in displayed]],
+                x_label="Acquired labels",
+                y_label="Paired difference (pp)"
+                if view == "Accuracy vs. reference"
+                else "Test accuracy (%)",
+            )
+        st.dataframe(chart.round(2), width="stretch")
     st.subheader(f"All {len(scores)} paired settings")
     all_cells = (
         delta if view == "Accuracy vs. reference" else scores[candidate + "_pct"]
