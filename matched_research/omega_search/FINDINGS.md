@@ -22,6 +22,8 @@ The mean gain is +1.164 versus MaxHerding, +0.576 versus the additive control, +
 
 The original 300-epoch neural classifier trained on exactly these purchases scored 38.53%, 44.66%, 47.34%, 48.52% and 50.34%. Risk-only's mean classifier difference was −0.194 versus MaxHerding (2/5 wins), −0.982 versus the lab's U-Herding (0/5), and −0.558 versus base JS (1/5). The human-label gain was specific to cosine 1NN.
 
+Against the matched additive weight, the native classifier differences were +0.44, −0.95, −1.02, −1.78 and −1.12, or −0.886 on average. This reversed the positive 1NN difference on the same acquisition histories.
+
 Two further 40,000-image acquisition pools gave +1.054 and +1.040 points versus MaxHerding, and +0.308 and +0.220 versus the additive control. They met the prespecified confirmation criterion in both pools. They share 35,576 training images (88.94%), the fixed human annotations and the clean test set. These are replications over pool composition.
 
 At 2,000 labels, the two risk-only runs purchased 983 of the same images. On clean labels, the same two pools gave −0.176 and −0.402 versus MaxHerding.
@@ -65,6 +67,12 @@ Using cosine 1NN on all purchases, released NPC scored 42.49%, 43.98%, 44.63%, 4
 
 In that transfer, Netta's AUM filter and classifier run unchanged. Only the score for an uncovered target changes, from 1 to the bootstrap instability computed using the current AUM-kept anchors. On human labels the released 500-epoch classifier gained +0.41 points versus ordinary NPC (3/5) and lost 0.52 versus published Weighted NPC (2/5). All-label 1NN lost 0.62 against NPC (2/5). At 400 and 800 labels the classifier beat ordinary NPC by +2.40 and +2.69; at 1,200 the difference reversed to −2.26. Human labels did not establish a win over both published references.
 
+On the original symmetric 50% draw the NPC transfer gained +0.62 on the released classifier, winning 2/5 budgets against ordinary NPC. The budget deltas were −0.07, +4.99, +0.79, −1.80 and −0.82. The highest gain was concentrated at 800 labels. All-label 1NN gained +0.45 (3/5 wins).
+
+For the original risk-only herding method, the common all-label 1NN readout also trailed released NPC by 6.21 points and Weighted NPC by 4.80 on symmetric 50%. On human annotations its comparable mean differences versus Weighted NPC and ProbCover were −3.69 and −2.44.
+
+The additive NPC control had the opposite pattern across the pilot conditions. For the released classifier on human labels it gained +1.03 against ordinary NPC, +0.10 against Weighted NPC, and +0.62 against the risk-only NPC variant. On symmetric 50% the risk-only variant gained +1.35 against the additive control (4/5 wins) and +2.13 against Weighted NPC (4/5). Neither weighting choice consistently beat both published NPC variants in these pilots. The fixed holdout tests use the original symmetric 30% and asymmetric 50% annotations.
+
 ## Broadcast disagreement
 
 Native three-step broadcast JS bought the same set of images as MaxHerding at 400 and 1,200 labels in all seven archived clean and synthetic conditions. At 400 labels its median target weight was 1.000011–1.000019 across those conditions.
@@ -75,9 +83,13 @@ Splitting the acquired labels between the two broadcast rules gained +1.60 over 
 
 With coverage retained, the original split-label JS screen gained +0.578 over MaxHerding (31/40) across the eight conditions. At symmetric 30% and 50% it gained +1.05 and +1.40; clean lost 0.10. Using raw JS as the entire coverage weight lost 3.444 against MaxHerding with 1/40 wins. Splitting the committee's annotation evidence was the most promising change within the JS family.
 
+On six fresh full-pool symmetric draws, split-label JS gained +0.554 over the original broadcast weight and +0.552 over MaxHerding, with 23 wins and one tie in 30 primary comparisons against each. It trailed risk-only herding by 1.513 points (zero wins, one tie). The six means against the original JS ranged from −0.152 to +1.010. Over every nonshared budget from 200 to 2,000 the mean gain over the original was +0.542. This establishes a modest 1NN benefit for splitting the committee.
+
 ### Can the uncertainty score detect an already purchased wrong label?
 
 On the same human annotations purchased by released NPC, held-out broadcast JS obtained mean AUROC 0.623 and average precision 0.476. The graph's mean observed-class margin obtained 0.826 and 0.690; its worst-of-two margin obtained 0.826 and 0.690. Released AUM led with 0.860 and 0.783. Each metric averages the five primary budgets. For the graph methods each image's annotation was withheld from propagation using five folds, then used to score its class margin. Clean labels were used to assess the four rankings. This diagnostic is separate from purchasing new images.
+
+The same five-budget audit on symmetric 50% gave AUROC 0.604 for broadcast JS, 0.872 for the mean observed-class margin, 0.871 for the worst margin and 0.935 for released AUM. Their average precisions were 0.570, 0.798, 0.798 and 0.934, respectively.
 
 ## Normalization for a changed nearest label
 

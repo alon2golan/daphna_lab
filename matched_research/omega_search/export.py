@@ -22,7 +22,9 @@ METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "sp
 
 def folder(condition, method):
     name = f"{condition}_{method}"
-    if method in ("robust_margin", "midpoint_margin", "rank_broadcast", "split_js"):
+    if method == "split_js":
+        root = PROJECTS / "cifar100_split_native_20261129"
+    elif method in ("robust_margin", "midpoint_margin", "rank_broadcast"):
         root = MARGINS / name
     elif method in ("second", "bootstrap"):
         root = BACKUPS

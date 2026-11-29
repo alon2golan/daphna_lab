@@ -170,12 +170,15 @@ def broadcast_candidate():
   Read the purchased annotations and repeat until the budget is reached.""", language=None)
         st.caption("The split changes which labels the two rules see. The two scores share the propagation rules, normalization and downstream classifier within each acquisition experiment.")
     modes = st.radio("How the uncertainty is used", ["Herding weight", "Standalone query"], horizontal=True)
-    native = herding_data("one_nn")
+    metric = "one_nn"
     if modes == "Herding weight":
+        metric = st.radio("Test classifier", ["one_nn", "mlp"], format_func=lambda m: "Cosine 1NN" if m == "one_nn" else "300-epoch classifier", horizontal=True)
+        native = herding_data(metric)
         frame = native[native.method.isin(["maxherding","broadcast_js","broadcast_only","rank_broadcast","split_js","risk_only"])]
     else:
+        native = herding_data(metric)
         frame = pd.concat([native[native.method == "maxherding"], pd.read_csv(DATA / "results/direct.csv")], ignore_index=True)
-    table = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"], columns="method", values="one_nn")
+    table = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"], columns="method", values=metric)
     with stats:
         condition = st.selectbox("Annotation condition", sorted(table.index.get_level_values(0).unique()))
         st.dataframe(table.loc[condition].rename(columns=NAMES).round(2))
@@ -183,7 +186,7 @@ def broadcast_candidate():
         baseline = st.selectbox("Reference", [m for m in ["maxherding","broadcast_js","random","risk_only"] if m in table], format_func=NAMES.get)
         diff = table.drop(columns=baseline).sub(table[baseline],axis=0)
         means, counts = diff.groupby(level=0).mean(), diff.groupby(level=0).count()
-        st.caption("Mean gain in cosine 1NN percentage points. Counts give paired budgets out of five.")
+        st.caption("Mean gain in test accuracy, in percentage points. Counts give paired budgets out of five.")
         st.dataframe((means.round(2).astype(str) + " (" + counts.astype(str) + "/5)").where(counts.gt(0),"").rename(columns=NAMES))
         with st.expander("Every paired budget"):
             st.dataframe(diff.rename(columns=NAMES).round(2))
@@ -199,6 +202,11 @@ def broadcast_candidate():
                 st.dataframe(rows.drop(columns="annotation_sha256").round(3))
         else:
             st.info("The fresh-noise validation is pending.")
+        fixed = DATA / "sparse/split_fixed_paired.csv"
+        if fixed.is_file():
+            control = pd.read_csv(fixed)
+            st.caption("Clean and human-label checks reuse their original annotations. Each appears once.")
+            st.dataframe(control[control.budget.isin(PRIMARY)].groupby("condition")[["vs_broadcast_js_pp","vs_maxherding_pp","vs_risk_only_pp"]].mean().round(3))
 
 
 def paired(frame, metric):
