@@ -24,8 +24,12 @@ Asymmetric 50% and symmetric 30% were registered before either variant ran there
 | Noise | Weight | 400 | 800 | 1200 | 1600 | 2000 | Mean vs NPC | Wins vs NPC | Mean vs Weighted NPC |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Asymmetric 50% | Risk-only | +0.23 | +2.63 | +0.26 | −0.13 | +0.14 | +0.63 | 4/5 | +0.07 |
+| Asymmetric 50% | Additive | −0.49 | +5.37 | +1.31 | +1.21 | +0.43 | +1.57 | 4/5 | +1.01 |
 | Symmetric 30% | Risk-only | +2.20 | +3.09 | −1.01 | −0.82 | −0.40 | +0.61 | 2/5 | +0.19 |
+| Symmetric 30% | Additive | +3.35 | +1.27 | +0.36 | +0.31 | +0.78 | +1.21 | 5/5 | +0.79 |
 
-Against ordinary NPC, all-acquired 1NN accuracy with risk-only weighting falls by 1.12 points on asymmetric 50% (0/5 wins) and 0.14 points on symmetric 30% (2/5). On both held-out noise settings the released classifier’s average gain against Weighted NPC stays below 0.2 points.
+Preserving the unit coverage term helps on both holdouts. Additive beats risk-only on the released classifier by 0.94 points on asymmetric 50% and 0.60 points on symmetric 30%, with four wins in five budgets each. Against released Weighted NPC, additive wins 4/5 asymmetric budgets, and wins three, ties one and loses one on symmetric 30%. Its all-acquired 1NN gains against ordinary NPC are +0.45 and +0.33 points respectively. Its AUM-kept 1NN gains are +1.16 and +0.81. Risk-only all-acquired 1NN loses 1.12 and 0.14 points in these same conditions.
+
+Across the two pilots and two holdouts, additive wins 14/20 paired classifier cells against ordinary NPC, averaging +0.77 points. It wins nine of ten held-out cells, averaging +1.39 against ordinary NPC and +0.90 against Weighted NPC there. Its failure on symmetric 50% and its +0.10 gain against Weighted NPC on human labels limit the scope of that finding. Additional annotation draws or training seeds would be needed to estimate variation. All eight modified trajectories finished successfully and all 320 checkpoint histories for the four compared arms passed the integrity checks.
 
 Every 100-label checkpoint, including absolute accuracies and both 1NN evaluations, appears in the [paired scores](paired.csv). See the [matched controls](controls.csv) for both the original Weighted NPC comparison and the direct weight comparison. The [integrity table](histories.csv) records checksums for each arm’s own fit inputs and purchased global rows.
