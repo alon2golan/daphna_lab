@@ -45,6 +45,8 @@ def risk_candidate():
     with steps:
         st.markdown("**Start from MaxHerding.** Every image is a unit-length BYOL vector. An image covers nearby images in proportion to their Gaussian similarity.")
         st.latex(r"S_{ji}=\exp(-\|z_j-z_i\|^2)")
+        st.latex(r"i^*=\arg\max_{i\notin L\cup B}\sum_j\omega_j\max\!\left(0,S_{ji}-\max_{a\in L\cup B} S_{ja}\right)")
+        st.caption("L contains previously purchased images. B contains the images chosen so far in the current batch. Empty coverage is zero.")
         st.code("""Start with no labels. Use weight 1 to choose the same first 100 images as MaxHerding.
 At the start of each later batch, for each target image j:
     Sort the m purchased images from nearest to farthest.
@@ -65,6 +67,10 @@ Buy one stored annotation per selected image. Repeat to 2,000 labels.""", langua
                     "MaxHerding gives both targets weight 1. The matched additive control gives them 1.875 and 1.")
         st.markdown("For hypothetical instability events with probabilities $u_j$, the weighted objective equals the expected similarity coverage over unstable targets. "
                     "This interpretation concerns sensitivity to the purchased labels. The experiment measures whether it improves clean test accuracy.")
+        with st.expander("Why ordinary bootstrap resampling gives the same risk-only purchases"):
+            st.markdown("A standard resample draws from all $m$ purchased images. If it includes the closest image, the nearest-label prediction stays the same. "
+                        "The change probability is $(1-1/m)^m u_j$. Every target gets the same multiplier, so the greedy maximizer stays the same. "
+                        "This equivalence holds for risk-only coverage. The additive control uses the conditional probability $u_j$ shown above.")
     data = herding_data("one_nn")
     controls = ["maxherding", "uherding", "js", "bootstrap", "second", "risk_only", "npc", "weighted_npc", "probcover"]
     for view, changes in ((stats, False), (delta, True)):
@@ -128,7 +134,12 @@ Buy one stored annotation per selected image. Repeat to 2,000 labels.""", langua
             st.markdown("**Fresh synthetic noise on the original 45,000-image pool**")
             d = pd.read_csv(fresh)
             d = d[d.budget.isin(PRIMARY)]
-            st.dataframe(d.groupby(["condition","seed"])[["vs_maxherding_pp","vs_bootstrap_pp"]].agg(["mean","count"]).round(3))
+            paired = d.groupby(["condition","seed"])[["vs_maxherding_pp","vs_bootstrap_pp"]]
+            st.dataframe(paired.agg(["mean","count"]).round(3))
+            if not d.empty:
+                st.caption("Across the available new symmetric-noise draws and primary budgets.")
+                raw = d[["vs_maxherding_pp","vs_bootstrap_pp"]].rename(columns={"vs_maxherding_pp":"MaxHerding","vs_bootstrap_pp":"Additive control"})
+                st.dataframe(pd.DataFrame({"Mean gain (pp)":raw.mean(), "Wins":raw.gt(0).sum(), "Paired comparisons":raw.count()}).round(3))
 
 
 def accuracy(frame, metric):
@@ -137,6 +148,57 @@ def accuracy(frame, metric):
     scores = scope.pivot(index="budget", columns="method", values=metric).sort_index().rename(columns=NAMES)
     st.line_chart(scores, y_label="Clean test accuracy (%)", x_label="Acquired labels")
     st.dataframe(scores.round(2))
+
+
+def broadcast_candidate():
+    steps, stats, gains, fresh = st.tabs(["Pseudocode", "Accuracy", "Accuracy vs reference", "Replication"])
+    with steps:
+        st.markdown("Each image has two predicted class distributions, $p$ and $q$. JS measures how much the predicted class tells us about which prediction rule produced it.")
+        st.latex(r"h=(p+q)/2,\qquad u=\frac{D_{KL}(p\|h)+D_{KL}(q\|h)}{2\ln 2}")
+        st.markdown("If both rules say 50% cat and 50% dog, $u=0$. If one says certainly cat and the other certainly dog, $u=1$.")
+        st.code("""Start with the common 100 MaxHerding labels. For each later round:
+  Build predictions on the original BYOL 13-nearest-neighbor graph.
+  Original: both rules see every purchased annotation.
+  Split-label change: send a fixed random half of each purchased batch to each rule.
+    Keep an image with its assigned rule for the rest of the experiment.
+  Propagate each rule for 3 steps. The first keeps broadcasting observed classes.
+    The second allows its labeled sources to broadcast soft class probabilities.
+  Compute u[j] = normalized JS(p[j], q[j]) at each target j.
+  Herding experiment: set weight[j] = 1 + u[j]. Buy the batch of 100 greedily
+    using the same weighted increase in kernel coverage as MaxHerding.
+  Standalone experiment: instead buy the 100 unqueried images with the largest u.
+  Read the purchased annotations and repeat until the budget is reached.""", language=None)
+        st.caption("The split changes which labels the two rules see. The two scores share the propagation rules, normalization and downstream classifier within each acquisition experiment.")
+    modes = st.radio("How the uncertainty is used", ["Herding weight", "Standalone query"], horizontal=True)
+    native = herding_data("one_nn")
+    if modes == "Herding weight":
+        frame = native[native.method.isin(["maxherding","broadcast_js","broadcast_only","rank_broadcast","split_js","risk_only"])]
+    else:
+        frame = pd.concat([native[native.method == "maxherding"], pd.read_csv(DATA / "results/direct.csv")], ignore_index=True)
+    table = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"], columns="method", values="one_nn")
+    with stats:
+        condition = st.selectbox("Annotation condition", sorted(table.index.get_level_values(0).unique()))
+        st.dataframe(table.loc[condition].rename(columns=NAMES).round(2))
+    with gains:
+        baseline = st.selectbox("Reference", [m for m in ["maxherding","broadcast_js","random","risk_only"] if m in table], format_func=NAMES.get)
+        diff = table.drop(columns=baseline).sub(table[baseline],axis=0)
+        means, counts = diff.groupby(level=0).mean(), diff.groupby(level=0).count()
+        st.caption("Mean gain in cosine 1NN percentage points. Counts give paired budgets out of five.")
+        st.dataframe((means.round(2).astype(str) + " (" + counts.astype(str) + "/5)").where(counts.gt(0),"").rename(columns=NAMES))
+        with st.expander("Every paired budget"):
+            st.dataframe(diff.rename(columns=NAMES).round(2))
+    with fresh:
+        st.caption("Two fresh annotation draws at each of 30%, 40% and 50% symmetric noise on the same full pool. Compare the split-label and original broadcast weights in herding.")
+        file = DATA / "sparse/split_fresh_paired.csv"
+        if file.is_file():
+            rows = pd.read_csv(file)
+            rows = rows[rows.budget.isin(PRIMARY)]
+            numeric = ["vs_broadcast_js_pp","vs_maxherding_pp","vs_risk_only_pp"]
+            st.dataframe(rows.groupby(["condition","seed"])[numeric].mean().round(3))
+            with st.expander("Every replication checkpoint"):
+                st.dataframe(rows.drop(columns="annotation_sha256").round(3))
+        else:
+            st.info("The fresh-noise validation is pending.")
 
 
 def paired(frame, metric):
@@ -218,10 +280,13 @@ def pseudocode():
 def main():
     st.title("Uncertainty and herding")
     st.caption("CIFAR-100 · frozen BYOL features · clean test labels. CIFAR-100N uses the original human annotations.")
-    kind = st.radio("Experiment", ["Risk-only herding", "Full-pool herding", "Standalone acquisition", "Single-batch purchases",
+    kind = st.radio("Experiment", ["Risk-only herding", "Broadcast uncertainty", "Full-pool herding", "Standalone acquisition", "Single-batch purchases",
                                    "5,000-image pilots", "Error ranking", "Published controls"], horizontal=True)
     if kind == "Risk-only herding":
         risk_candidate()
+        return
+    if kind == "Broadcast uncertainty":
+        broadcast_candidate()
         return
     if kind == "Published controls":
         st.markdown("**Same pool, annotator, label budget and clean test set.** Netta's NPC, Weighted NPC and ProbCover "
@@ -254,6 +319,15 @@ Buy an ordinary NPC first batch. In each subsequent round:
                     refs = [m for m in ["npc","npc_additive","weighted_npc"] if m in grid]
                     st.caption(f"NPC with risk weight minus each reference in percentage points · {metric}")
                     st.dataframe(grid[refs].rsub(grid.npc_risk_only, axis="index").rename(columns=NAMES).round(2))
+        forks_file = DATA / "npc_risk/forks.csv"
+        if forks_file.exists():
+            sample = pd.read_csv(forks_file)
+            sample = sample[sample.condition == condition]
+            if not sample.empty:
+                with st.expander("One changed NPC batch from an identical history"):
+                    st.caption("Start 100 labels before each listed budget from exactly the same released NPC history. Change the target weights for the final 100 purchases. Evaluate all-label cosine 1NN. Each row is a separate intervention.")
+                    comp = sample.pivot(index="budget", columns="method", values="one_nn")
+                    st.dataframe(comp.rename(columns={"npc":"Netta NPC","additive":"NPC with additive risk","risk_only":"NPC with risk weight"}).round(2))
         return
     if kind == "Error ranking":
         explain, results = st.tabs(["Pseudocode", "Error detection"])
