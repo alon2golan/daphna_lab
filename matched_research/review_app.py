@@ -197,7 +197,10 @@ def show_npc_rechecks():
         grid = pd.read_csv(root / "by_setting.csv")
         pairs = pd.read_csv(root / "per_seed.csv")
         st.subheader("Signed minus AUM rechecks (pp)")
-        comparison_caption(grid, "delta_pp")
+        noisy = grid.loc[grid["condition"] != "clean", "delta_pp"]
+        clean = grid.loc[grid["condition"] == "clean", "delta_pp"]
+        st.caption(f"{int((noisy > 1e-8).sum())}/{len(noisy)} noisy settings improved · "
+                   f"{noisy.mean():+.2f} pp on noisy settings · {int((clean.abs() <= 1e-8).sum())} clean ties")
         grid_table(grid, "delta_pp")
         options = grid["condition"].drop_duplicates().tolist()
         condition = st.selectbox("NPC recheck noise", options, index=options.index("sym50"),

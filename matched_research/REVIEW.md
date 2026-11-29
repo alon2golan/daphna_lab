@@ -2,8 +2,9 @@
 
 | Change | Exact reference | Evidence |
 |---|---|---|
+| Signed rechecks on official NPC | Released LowBudgetAUM ranking at the same 10% recheck cost, with released NPC acquisition, final filter and classifier in both arms | +2.25 pp and 30/30 noisy settings, with 90/90 paired-seed wins. All 15 clean pairs tied. |
 | Peer-ranked AUM | Released NPC and its 500-epoch linear classifier on BYOL | +0.48 pp and 15/15 symmetric settings. Cyclic asymmetric mean −0.07 pp. |
-| Signed label verification | Six equal-cost controls including leave-one-out, released LowBudgetAUM rank and buying fresh clean labels | Fresh strongest-control comparison gives +1.13 pp, 12/12 symmetric and +0.40 pp, 4/4 CIFAR-100N. Cyclic −0.34 pp, 5/12. |
+| Signed label verification with a graph predictor | Six equal-cost controls including leave-one-out, released LowBudgetAUM rank and buying fresh clean labels | Strongest-control comparison gives +1.13 pp, 12/12 symmetric and +0.40 pp, 4/4 CIFAR-100N. Cyclic −0.34 pp, 5/12. |
 | Raw six-hop predictor | Released NPC linear classifier with the same acquired labels and final AUM keep set | +3.06 pp and 34/35 settings. A predictor replacement using a standard graph method. |
 | AUM-rank votes | Raw six-hop votes on the same official AUM keep set | +0.22 pp and 33/35 fresh settings across both noise families and clean data. +0.13 pp against the strongest raw depth per setting. |
 | Runner-up cap | Raw six-hop predictor on the same official AUM keep set | −0.74 pp and 4/35 wins. |
