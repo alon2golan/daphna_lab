@@ -25,3 +25,11 @@ Across the six noise settings and five primary budgets, risk-only averaged +2.06
 Freeze the three-step hard and soft broadcast rules, the native full-pool selector, and the multiplier `1 + JS(p,q)/log(2)`. In the direct control, both broadcasts see all acquired annotations. In the candidate, replay the existing deterministic 50:50 split within each successive 100-image acquisition batch (seed 20261129) and give disjoint halves to the original two broadcasts. Reuse the six full-pool symmetric annotation vectors from seeds 20261215/16 and match MaxHerding and risk-only by seed, condition, budget, and annotation hash. The primary endpoint is the five-budget paired mean difference from native broadcast JS and from MaxHerding at 400/800/1,200/1,600/2,000. Also compare with risk-only. Fixed clean and human controls share their respective annotation vectors across the two fresh seeds.
 
 Slurm job `32714707` has two CPU workers. Each first recomputes the released raw weights and all 100 query positions/gains at 400→500 on original seed 0 for symmetric 30% or 50%. The split selections on that history are checked against both the original split archive and the dense RBF selector called with the recomputed split weights. The cluster subdirectory is `sparse/split_replication`. Run `collect_split.py split_replication split_fresh_paired.csv` to export all six matched settings; use `--fixed` for clean/human.
+
+Both original-seed order checks passed. `split_fresh_paired.csv` has the 120 matched fresh-draw cells. Against native broadcast JS, the split rule averaged +0.554 percentage points at the 30 primary comparisons (23 wins, 1 tie). Against MaxHerding it averaged +0.552 (23 wins, 1 tie), and against risk-only it averaged −1.513 (0 wins, 1 tie). Across every 200–2,000-label checkpoint, split exceeded native broadcast JS in 88 of 114, with 1 tie and +0.542 points on average.
+
+| Symmetric noise | Split − native JS, seed 20261215 | Split − native JS, seed 20261216 |
+|---|---:|---:|
+| 30% | +0.866 | +0.524 |
+| 40% | +1.010 | −0.152 |
+| 50% | +0.888 | +0.190 |
