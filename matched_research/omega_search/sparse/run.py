@@ -34,10 +34,13 @@ def run(index):
     elif index < original_count + len(CONDITIONS):
         arm = 'split_js'
         condition = CONDITIONS[index-original_count]
-    else:
+    elif index < original_count + 3 * len(CONDITIONS):
         extra = index - original_count - len(CONDITIONS)
         arm = ('takeover', 'takeover_uniform')[extra % 2]
         condition = ('sym30', 'sym50', 'sym20', 'cifar100n', 'clean', 'asym20', 'asym30', 'asym50')[extra // 2]
+    else:
+        arm = 'broadcast_only'
+        condition = CONDITIONS[index - original_count - 3 * len(CONDITIONS)]
     base = HUMAN/'herding/js' if condition == 'cifar100n' else ORIGINAL
     plan = worker.reference.checked_plan(base)
     checked = json.loads((ROOT/'verified.json').read_text())
@@ -58,7 +61,7 @@ def run(index):
     noise = plan['noises'][condition]
     oracle = worker.AcquiredOracle(noise['observed_path'], eligible, noise['observed_sha256'])
     matrix = worker.reference.similarity(plan)
-    graph_arm = arm in ('rank_broadcast','midpoint_margin','robust_margin','split_js')
+    graph_arm = arm in ('rank_broadcast','midpoint_margin','robust_margin','split_js','broadcast_only')
     if graph_arm:
         graph = worker.geometry.load(plan['geometry'], 'teacher')
         sys.path.insert(0, str(SOURCE/'disagreement'))
@@ -94,7 +97,13 @@ def run(index):
                     for i in picked:
                         state.add(i)
             else:
-                if graph_arm:
+                if arm == 'broadcast_only':
+                    task = dict(weight='broadcast_js', broadcast='both', rounds=3)
+                    native_weight, _ = worker.core.acquisition_weights(graph, history, observations, cfg.MODEL.NUM_CLASSES, task)
+                    weight = native_weight - 1.0
+                    if not np.any(weight > 0):
+                        weight = np.ones(len(eligible))
+                elif graph_arm:
                     weight, _ = broadcast.weights(graph, history, observations, cfg.MODEL.NUM_CLASSES, {'method': arm})
                 elif arm == 'risk_only':
                     weight = risk.risk_weight(arm, matrix, history, observations)
@@ -127,5 +136,5 @@ def run(index):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('index', choices=range(72), type=int)
+    p.add_argument('index', choices=range(80), type=int)
     run(p.parse_args().index)

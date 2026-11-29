@@ -1,0 +1,19 @@
+condition,method,budget,one_nn_all,one_nn_kept,released_linear,kept,annotation_sha256,filtered_readout_protocol
+cifar100n,npc,100,36.42,36.730000000000004,27.48,95,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,200,41.79,42.0,36.37,188,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,300,42.17,43.45,37.47,265,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,400,42.49,45.4,40.13,316,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,500,43.69,46.92,41.39,384,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,600,44.440000000000005,47.81,44.08,400,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,700,44.72,48.52,44.45,552,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,800,43.980000000000004,48.49,45.25,636,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,900,44.3,49.44,47.08,679,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1000,44.59,50.05,46.99,678,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1100,44.56,50.96000000000001,47.64,738,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1200,44.629999999999995,51.61,49.67,785,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1300,44.79,51.92,49.99,824,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1400,45.04,51.11,49.58,998,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1500,44.68,51.559999999999995,49.69,972,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1600,44.4,50.49,48.93,1184,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1700,44.12,51.41,49.87,1038,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
+cifar100n,npc,1800,44.28,50.61,49.14,1290,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier

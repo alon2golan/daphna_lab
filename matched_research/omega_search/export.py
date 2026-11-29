@@ -26,6 +26,9 @@ def folder(condition, method):
         root = MARGINS / name
     elif method in ("second", "bootstrap"):
         root = BACKUPS
+        replay = PROJECTS / "cifar100_risk_native_20261129/trajectories" / name
+        if condition == "cifar100n" and method == "bootstrap" and (replay / "budget_0100/metrics.json").exists():
+            return replay
     elif method == "risk_only":
         root = PROJECTS / "cifar100_risk_native_20261129"
     elif method == "broadcast_js":
@@ -144,16 +147,62 @@ def export_sparse(output):
     print(f"{len(rows)} verified sparse-continuation 1NN rows")
 
 
+def export_published(output):
+    root = PROJECTS / "cifar100_published_controls_45k_20261129"
+    meta = json.loads((root / "inputs/inputs.json").read_text())
+    eligible = np.load(STOCK / "inputs/eligible.npy")
+    rows = []
+    for condition, source in meta["annotations"].items():
+        annotations = np.load(source["full"])
+        trials = {m:root / "runs" / condition / m for m in ("npc", "weighted_npc", "probcover")}
+        transfer = PROJECTS / "cifar100_npc_bootstrap_weight_45k_20261129"
+        for mode in ("risk_only","additive"):
+            trials[f"npc_{mode}"] = transfer / mode / "runs" / condition / "npc"
+        for method, trial in trials.items():
+            previous = np.empty(0, dtype=int)
+            for path in sorted((trial / "fits").glob("*/paired_metrics.json")):
+                r = json.loads(path.read_text())
+                if (r["condition"], r["method"], r["test_count"], r["seed"]) != (condition, method, 10000, 0):
+                    raise ValueError(f"Unexpected comparison at {path}")
+                if r["annotation_sha256"] != source["full_sha256"] or r["eligible_sha256"] != meta["eligible_sha256"]:
+                    raise ValueError("Unmatched annotator or acquisition pool")
+                with np.load(r["global_history"]) as history:
+                    ids, kept = history["global_rows"], history["kept"]
+                    np.testing.assert_array_equal(ids[:len(previous)], previous)
+                    np.testing.assert_array_equal(annotations[ids], history["observed_labels"])
+                    if method.startswith("npc_"):
+                        init = trials["npc"] / "fits/00100/global_history.npz"
+                        if not init.exists():
+                            continue
+                        with np.load(init) as first:
+                            np.testing.assert_array_equal(ids[:100], first["global_rows"])
+                            np.testing.assert_array_equal(history["observed_labels"][:100], first["observed_labels"])
+                    if len(ids) != r["budget"] or len(np.unique(ids)) != len(ids) or not np.isin(ids, eligible).all() or kept.shape != ids.shape or kept.sum() != r["kept"]:
+                        raise ValueError("Invalid purchased or retained rows")
+                    previous = ids
+                rows.append({k:r[k] for k in ("condition", "method", "budget", "one_nn_all", "one_nn_kept",
+                                              "released_linear", "kept", "annotation_sha256", "filtered_readout_protocol")})
+    if rows:
+        with output.open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+    print(f"{len(rows)} verified published-control rows")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--direct", action="store_true")
     group.add_argument("--sparse", action="store_true")
+    group.add_argument("--published", action="store_true")
     args = parser.parse_args()
     if args.direct:
         export_direct(args.output)
     elif args.sparse:
         export_sparse(args.output)
+    elif args.published:
+        export_published(args.output)
     else:
         export(args.output)

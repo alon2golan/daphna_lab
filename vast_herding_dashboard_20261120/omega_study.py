@@ -18,6 +18,9 @@ NAMES = {
     "all_anchors": "Kernel variance · all purchased images", "nearest": "Kernel variance · nearest purchased image",
     "class_utility": "Class-count utility", "takeover": "Risk per expected takeover gain",
     "takeover_uniform": "Takeover normalization alone",
+    "npc": "Netta NPC", "weighted_npc": "Weighted NPC", "probcover": "ProbCover",
+    "npc_risk_only": "NPC with risk weight", "npc_additive": "NPC with additive risk",
+    "broadcast_only": "Broadcast JS without offset",
     **{f"broadcast_js_{d:02}": f"Broadcast JS · {d} steps" for d in (5, 7, 10)},
 }
 
@@ -27,11 +30,17 @@ def herding_data(metric):
     sparse = DATA / "results/sparse.csv"
     if metric == "one_nn" and sparse.exists():
         frame = pd.concat([frame, pd.read_csv(sparse)]).drop_duplicates(["condition", "method", "budget"])
+    published = DATA / "results/published.csv"
+    if metric == "one_nn" and published.is_file():
+        ref = pd.read_csv(published).rename(columns={"one_nn_all":"one_nn"})
+        frame = pd.concat([frame, ref], ignore_index=True)
     return frame.dropna(subset=[metric])
 
 
-def human_candidate():
+def risk_candidate():
     st.markdown("**Question.** Can we spend more labels where the current nearest-label prediction depends on a single example?")
+    condition = st.selectbox("Annotation condition", ["cifar100n", "sym30", "sym50", "sym20", "asym30", "asym50", "asym20", "clean"],
+                             format_func=lambda s: "CIFAR-100N · human" if s == "cifar100n" else s)
     steps, stats, delta, replicas = st.tabs(["Pseudocode", "Accuracy", "Accuracy vs reference", "Replication"])
     with steps:
         st.markdown("**Start from MaxHerding.** Every image is a unit-length BYOL vector. An image covers nearby images in proportion to their Gaussian similarity.")
@@ -57,13 +66,13 @@ Buy one stored annotation per selected image. Repeat to 2,000 labels.""", langua
         st.markdown("For hypothetical instability events with probabilities $u_j$, the weighted objective equals the expected similarity coverage over unstable targets. "
                     "This interpretation concerns sensitivity to the purchased labels. The experiment measures whether it improves clean test accuracy.")
     data = herding_data("one_nn")
-    controls = ["maxherding", "uherding", "js", "bootstrap", "second", "risk_only"]
+    controls = ["maxherding", "uherding", "js", "bootstrap", "second", "risk_only", "npc", "weighted_npc", "probcover"]
     for view, changes in ((stats, False), (delta, True)):
         with view:
             metric = st.radio("Test classifier", ["one_nn", "mlp"], key=f"risk_readout_{changes}",
                               format_func=lambda m: "Cosine 1NN" if m == "one_nn" else "300-epoch classifier", horizontal=True)
             actual = data if metric == "one_nn" else herding_data(metric)
-            cut = actual[(actual.condition == "cifar100n") & (actual.method.isin(controls)) & actual.budget.isin(PRIMARY)]
+            cut = actual[(actual.condition == condition) & (actual.method.isin(controls)) & actual.budget.isin(PRIMARY)]
             table = cut.pivot(index="budget", columns="method", values=metric)
             if "risk_only" not in table:
                 st.info("The risk-only trajectory has no exported primary checkpoint for this classifier yet.")
@@ -72,18 +81,31 @@ Buy one stored annotation per selected image. Repeat to 2,000 labels.""", langua
                 table = table.drop(columns="risk_only").rsub(table.risk_only, axis="index")
                 st.caption("Each cell is risk-only accuracy minus the column's reference at the same budget, in percentage points.")
             else:
-                st.caption("Accuracy on all 10,000 clean CIFAR-100 test images. Training queries use the fixed CIFAR-100N human labels.")
+                st.caption("Accuracy on all 10,000 clean CIFAR-100 test images. All methods query the same stored annotation pool for the selected condition.")
             table = table.rename(columns=NAMES)
             st.dataframe(table.round(2))
+            if changes:
+                st.dataframe(pd.DataFrame({"Mean gain (pp)": table.mean(), "Winning budgets": (table.round(8) > 0).sum(),
+                                           "Paired budgets": table.count()}).round(2))
             st.line_chart(table, x_label="Purchased labels", y_label="Difference (pp)" if changes else "Test accuracy (%)")
+            if changes:
+                with st.expander("Mean gain across all annotation settings"):
+                    primary = actual[actual.budget.isin(PRIMARY)]
+                    every = primary.pivot(index=["condition","budget"], columns="method", values=metric)
+                    available = [m for m in ("maxherding","bootstrap","uherding","js","npc","weighted_npc","probcover") if m in every]
+                    gains = every[available].rsub(every.risk_only, axis="index")
+                    means = gains.groupby(level=0).mean().round(2)
+                    counts = gains.groupby(level=0).count()
+                    st.caption("Each cell gives the mean difference in percentage points and the number of paired budgets out of five.")
+                    st.dataframe((means.astype(str) + " (" + counts.astype(str) + "/5)").where(counts > 0, "").rename(columns=NAMES))
     with replicas:
         ci = DATA / "results/human_paired_ci.csv"
-        if ci.is_file():
+        if condition == "cifar100n" and ci.is_file():
             st.markdown("**Sampling uncertainty on the original test images**")
             st.caption("95% paired bootstrap intervals for the mean gain across five budgets. Each draw keeps the class counts fixed and carries each test image across all five budgets. These intervals condition on the fitted acquisition histories.")
             st.dataframe(pd.read_csv(ci).assign(reference=lambda d: d.reference.map(NAMES)).round(3))
         effect = DATA / "results/human_effect.csv"
-        if effect.is_file():
+        if condition == "cifar100n" and effect.is_file():
             with st.expander("How annotation errors affected 1NN"):
                 st.caption("Post-acquisition diagnostic. Keep each method's selected images fixed and compute what 1NN would have scored if their purchased labels had been clean. Actual test accuracies use human labels.")
                 st.dataframe(pd.read_csv(effect).groupby("method").mean(numeric_only=True).drop(columns="budget").rename(index=NAMES).round(2))
@@ -91,9 +113,22 @@ Buy one stored annotation per selected image. Repeat to 2,000 labels.""", langua
         repfile = DATA / "results/large_replicas.csv"
         if repfile.exists():
             d = pd.read_csv(repfile)
-            st.dataframe(d[(d.condition == "cifar100n") & d.budget.isin(PRIMARY)])
+            d = d[(d.condition == condition) & d.budget.isin(PRIMARY)]
+            if not d.empty:
+                st.caption("The two 40,000-image pools share 35,576 images. They use the original condition's annotations and test set. Each pool has its own initial 100 MaxHerding purchases.")
+                st.dataframe(d.groupby("seed")[["vs_maxherding_pp","vs_bootstrap_pp"]].agg(["mean","count"]).round(3))
+                with st.expander("Each paired replication checkpoint"):
+                    st.dataframe(d[["seed","budget","maxherding","bootstrap","risk_only","vs_maxherding_pp","vs_bootstrap_pp"]].round(2))
+            else:
+                st.info("The 40,000-image replications have no exported primary pairs for this condition yet.")
         else:
             st.info("Two 40,000-image acquisition pools are being tested. All arms share the original human annotations and clean test set.")
+        fresh = DATA / "results/fresh_noise.csv"
+        if fresh.is_file():
+            st.markdown("**Fresh synthetic noise on the original 45,000-image pool**")
+            d = pd.read_csv(fresh)
+            d = d[d.budget.isin(PRIMARY)]
+            st.dataframe(d.groupby(["condition","seed"])[["vs_maxherding_pp","vs_bootstrap_pp"]].agg(["mean","count"]).round(3))
 
 
 def accuracy(frame, metric):
@@ -115,6 +150,10 @@ def paired(frame, metric):
     diff = scores.drop(columns=[baseline]).sub(scores[baseline], axis=0).dropna(how="all")
     st.caption("Percentage points above the selected reference. Each mean uses the available paired budgets. Counts appear below.")
     st.dataframe(diff.groupby(level=0).mean().rename(columns=NAMES).round(2))
+    wins = diff.round(8).gt(0).groupby(level=0).sum()
+    counts = diff.groupby(level=0).count()
+    st.caption("Budgets won / budgets with both measurements.")
+    st.dataframe((wins.astype(str) + "/" + counts.astype(str)).where(counts > 0, "").rename(columns=NAMES))
     with st.expander("Paired budget counts and every difference"):
         st.dataframe(diff.groupby(level=0).count().rename(columns=NAMES))
         st.dataframe(diff.rename(columns=NAMES).round(2))
@@ -135,8 +174,8 @@ def pseudocode():
     Buy each stored annotation in B once. Append these images and labels to L.
     Evaluate the same classifier and cosine 1NN on the clean test set.""", language=None)
     st.markdown("**2. Change the target weight.** MaxHerding uses 1. The lab's U-Herding uses one minus "
-                "the calibrated classifier's top-two probability gap. Base JS uses the mean JS divergence "
-                "between a target's one-step class distribution and its graph neighbors.")
+                "the calibrated classifier's top-two probability gap. Base JS uses 1 plus the graph-weighted mean JS divergence "
+                "between a target's one-step class distribution and its neighbors, divided by $\\ln 2$.")
     st.markdown("**Broadcast family.** Make a graph from the union of each image's 13 nearest neighbors. "
                 "Starting from purchased labels, propagate class evidence for three rounds in two ways. "
                 "Labeled images send their observed class in the first version, and switch to their current class probabilities "
@@ -173,22 +212,55 @@ def pseudocode():
     st.markdown("**Standalone uncertainty.** Buy the 100 unqueried images with the highest uncertainty score directly. "
                 "Random ties are shared by all methods. The single-batch experiment branches once from each common MaxHerding history. "
                 "The sequential experiment uses each method's own purchases from the common initial 100 onward.")
+    st.markdown("**Broadcast JS without offset.** Keep the two original broadcast rules and use $\\omega=\\mathrm{JS}(p,q)/\\ln 2$ in herding. When every target has zero weight, use uniform coverage for that batch.")
 
 
 def main():
     st.title("Uncertainty and herding")
     st.caption("CIFAR-100 · frozen BYOL features · clean test labels. CIFAR-100N uses the original human annotations.")
-    kind = st.radio("Experiment", ["Risk-only on CIFAR-100N", "Full-pool herding", "Standalone acquisition", "Single-batch purchases",
-                                   "5,000-image pilots", "Error ranking"], horizontal=True)
-    if kind == "Risk-only on CIFAR-100N":
-        human_candidate()
+    kind = st.radio("Experiment", ["Risk-only herding", "Full-pool herding", "Standalone acquisition", "Single-batch purchases",
+                                   "5,000-image pilots", "Error ranking", "Published controls"], horizontal=True)
+    if kind == "Risk-only herding":
+        risk_candidate()
+        return
+    if kind == "Published controls":
+        st.markdown("**Same pool, annotator, label budget and clean test set.** Netta's NPC, Weighted NPC and ProbCover "
+                    "start empty and choose their own first 100 images. All-label 1NN compares acquisition with a common classifier. "
+                    "NPC also filters purchased labels using AUM. Its released classifier and retained-label 1NN are shown separately.")
+        file = DATA / "results/published.csv"
+        if not file.exists():
+            st.info("The released baseline jobs have been submitted. Paired checkpoints will appear as they are verified.")
+            return
+        frame = pd.read_csv(file)
+        condition = st.selectbox("Annotation condition", frame.condition.unique())
+        d = frame[frame.condition == condition].copy()
+        d.method = d.method.map(NAMES)
+        st.dataframe(d[["budget","method","one_nn_all","one_nn_kept","released_linear","kept"]].sort_values(["budget","method"]).round(2))
+        st.caption("For ProbCover, the two AUM-filtered readouts are auxiliary evaluations of its original acquisition history.")
+        with st.expander("Change only the coverage weight inside Netta’s NPC"):
+            st.code("""Run released NPC on the same BYOL features. Start empty.
+Buy an ordinary NPC first batch. In each subsequent round:
+  Run the released AUM filter. Keep the same annotations NPC would keep given this history.
+  Compute u[j] from those retained anchors using the risk-only herding formula.
+  For each candidate i, find the uncovered targets in its original radius ball.
+  Original NPC: score[i] = number of such targets.
+  Risk-weighted NPC: score[i] = sum of u[j] over these targets.
+  Additive control: score[i] = sum of (1 + u[j]) over these targets.
+  Buy greedily with the released tie rule. If all remaining weight is zero, use original counts.
+  Use the released NPC filter and classifier. Repeat at the same budgets.""", language=None)
+            for metric in ["one_nn_all","one_nn_kept","released_linear"]:
+                grid = frame[(frame.condition == condition) & frame.budget.isin(PRIMARY)].pivot(index="budget", columns="method", values=metric)
+                if {"npc", "npc_risk_only"}.issubset(grid.columns):
+                    refs = [m for m in ["npc","npc_additive","weighted_npc"] if m in grid]
+                    st.caption(f"NPC with risk weight minus each reference in percentage points · {metric}")
+                    st.dataframe(grid[refs].rsub(grid.npc_risk_only, axis="index").rename(columns=NAMES).round(2))
         return
     if kind == "Error ranking":
         explain, results = st.tabs(["Pseudocode", "Error detection"])
         with explain:
             pseudocode()
         with results:
-            graph, nearest, scale, geometry = st.tabs(["Unqueried training pool", "Held-out 1NN errors", "Broadcast weights", "Geometric risk"])
+            graph, nearest, scale, geometry, audit = st.tabs(["Unqueried training pool", "Held-out 1NN errors", "Broadcast weights", "Geometric risk", "Purchased labels vs AUM"])
             with graph:
                 d = pd.read_csv(DATA / "results/ranking.csv")
                 target = st.selectbox("Error to detect", d.target.unique())
@@ -207,6 +279,16 @@ def main():
             with geometry:
                 st.caption("Uses the Gaussian probability of crossing the boundary between the closest and backup images to discount the bootstrap risk. Accuracy90 and accuracy80 measure retained accuracy after setting aside the most uncertain 10% or 20%.")
                 st.dataframe(pd.read_csv(DATA / "geometric_risk/summary.csv"))
+            with audit:
+                st.caption("Each score ranks the same purchased NPC labels by suspicion of an annotation error. The graph predicts each image from the other four folds. AUM comes from Netta’s original fit. Higher AUROC and average precision are better.")
+                files = list((DATA / "results").glob("aum_audit_*.csv"))
+                if files:
+                    audits = pd.concat(pd.read_csv(f) for f in files)
+                    labels = {"aum":"Released AUM", "broadcast_js":"Broadcast JS", "assigned_mean":"Observed-class mean margin", "assigned_worst":"Observed-class worst margin"}
+                    audits["score"] = audits.score.map(labels)
+                    st.dataframe(audits.pivot_table(index=["condition", "budget"], columns="score", values=["auroc", "average_precision"]).round(3))
+                else:
+                    st.info("The paired human and symmetric 50% audits are queued after the corresponding NPC fits.")
         return
     if kind == "Full-pool herding":
         file = DATA / "results/accuracy.csv"
@@ -223,9 +305,10 @@ def main():
     frame = pd.read_csv(file)
     metric = "one_nn"
     if kind == "5,000-image pilots":
-        seed = st.selectbox("Acquisition pool seed", [20261129, 20261130, 20261201, 20261202, 20261203])
+        seed = st.selectbox("Acquisition pool seed", [20261129, 20261130, 20261201, 20261202, 20261203, 20261209, 20261210])
         if seed >= 20261202:
-            frame = pd.read_csv(DATA / f"unit_risk/replicate_{seed}.csv")
+            study = "unit_risk" if seed <= 20261203 else "takeover"
+            frame = pd.read_csv(DATA / f"{study}/replicate_{seed}.csv")
             st.caption("Fresh pool and synthetic noise draws, including 40%. The human annotations stay fixed across arms and seeds.")
         else:
             frame = pd.read_csv(DATA / f"gain/pilot_{seed}.csv")
