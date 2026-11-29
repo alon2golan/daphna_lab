@@ -1,0 +1,38 @@
+# Uncertainty and herding
+
+The primary question is whether changing the weight of a target image changes which labels are acquired and improves held-out classification. A separate diagnostic asks whether the score ranks prediction errors. A classifier can fail on an image for which buying another nearby annotation would have little value.
+
+## Paired design
+
+The full acquisition studies reuse the original seed-0 45,000-image CIFAR-100 BYOL pool, 13-neighbor propagation graph and dense Gaussian coverage kernel. Every arm starts with the same 100 purchases, buys one stored annotation per image and updates in batches of 100. The native readouts are the archived 300-epoch MLP and cosine 1NN on 10,000 clean test images. MLP checkpoint selection uses the same 5,000 clean validation images as its reference. The published-family comparators are MaxHerding and the lab's fixed-bandwidth U-Herding implementation. Base neighbor JS and three-step broadcast JS are separate project comparators. Conditions cover clean, symmetric and superclass-cyclic asymmetric noise at 20%, 30%, 50%, and CIFAR-100N with its fixed human annotations. The synthetic replication of risk-only coverage also tests 40%.
+
+Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Budgets along a trajectory are correlated. Counts of winning budgets describe the observed grid. Independent replications change the pool or synthetic noise draw as indicated by each protocol.
+
+| Comparison | Only component changed | Question |
+|---|---|---|
+| Broadcast JS vs percentile broadcast JS | Raw normalized JS becomes its within-pool percentile | Does the scale of the original weight matter? |
+| Broadcast JS vs worst broadcast margin | Scalar score of the same two graph predictions | Does prediction ambiguity help select targets? |
+| Worst vs mean broadcast margin | Worst margin across rules becomes the margin of their average prediction | Does model disagreement add to ordinary uncertainty? |
+| MaxHerding vs bootstrap backup | Unit target weight becomes one plus the probability that dropping the nearest anchor changes the predicted label | Is unstable label coverage worth more? |
+| Bootstrap vs single backup | All backup ranks become one backup neighbor | Does exact resampling add value? |
+| Risk-only vs bootstrap backup | Drop the additive uniform term | Does directing all coverage toward unstable targets improve acquisition? |
+| Local correction gain vs bootstrap | Subtract the estimated disagreement between two plausible replacement labels | Does modeling correctable error help? |
+| Shared-nearest-label vs MaxHerding | Weight a target by the size of its nearest purchased image's territory | Does splitting overused labels improve accuracy? |
+
+## Reading the results
+
+- `ranking/evaluate.py` evaluates uncertainty on unqueried images in the same frozen MaxHerding history for every score. It replays the saved reference MLP and checks its clean test accuracy. An absent MLP row means the archive lacked the checkpoint at the time of the replay.
+- `disagreement/forks_paired.csv` measures the effect of a single 100-label purchase starting from the same four MaxHerding histories. `results/direct.csv` instead measures successive purchases from each method's own history, using 1NN. Both use only annotations for queried images in making later decisions.
+- `results/accuracy.csv` contains the native full-pipeline MLP and 1NN outputs available at export. `export.py` verifies the annotation-vector digest, first 100 images, eligible rows, and fitted model's ordered membership digest for every checkpoint. Missing rows have no imputed accuracy.
+- `weights/README.md`, `gain/RESULTS.md`, `unit_risk/RESULTS.md` and `disagreement/PROTOCOL.md` document the exact score, raw measurements and matched ablations. The three 5,000-image pilots share fixed noise draws across the three subsets. Fresh-noise replications are marked separately.
+
+The Streamlit page is **Uncertainty and herding**. Its **Pseudocode**, **Accuracy** and **Accuracy vs reference** views use these exports. Select **Error ranking** to see AUROC on the unqueried pool and the held-out nearest-neighbor diagnostic. Selecting an experiment or noise condition changes the rows being compared.
+
+The native acquisition arrays run under Slurm jobs 32712685 (two broadcast margins), 32712741 (two backup weights), and 32712897/32712898 (percentile broadcast). The standalone sequential array is 32712920. Run the two exporters on the research cluster as follows.
+
+```sh
+python export.py accuracy.csv
+python export.py --direct direct.csv
+```
+
+The uncertainty literature includes committee disagreement and bagged nearest-neighbor class probabilities. The proposed contribution is how each score allocates coverage under the shared acquisition protocol. The original broadcast JS has an exact information interpretation for an equally weighted choice between the hard and soft broadcast rules. Claiming a general measure of epistemic uncertainty would require additional modeling assumptions. [Committee disagreement](https://aclanthology.org/D08-1112/) · [Bagged nearest neighbors](https://academic.oup.com/jrsssb/article-abstract/67/3/363/7109474) · [U-Herding](https://arxiv.org/abs/2412.20644)

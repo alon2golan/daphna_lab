@@ -1,0 +1,117 @@
+"""Export only measured accuracies from paired, source-verified acquisition trials."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+PROJECTS = Path("/cs/labs/daphna/tomn/projects")
+STOCK = PROJECTS / "cifar100_herding_20261119/study"
+FOLLOWUP = PROJECTS / "cifar100_js_followup_20261120/study"
+HUMAN = PROJECTS / "cifar100n_expansion_20261129"
+MARGINS = PROJECTS / "cifar100_broadcast_margin_20261129"
+BACKUPS = PROJECTS / "cifar100_omega_bootstrap_20261129"
+CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
+METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast",
+           "midpoint_margin", "robust_margin", "second", "bootstrap")
+
+
+def folder(condition, method):
+    name = f"{condition}_{method}"
+    if method in ("robust_margin", "midpoint_margin", "rank_broadcast"):
+        root = MARGINS / name
+    elif method in ("second", "bootstrap"):
+        root = BACKUPS
+    elif method == "broadcast_js":
+        root = HUMAN / "herding/js" if condition == "cifar100n" else FOLLOWUP
+    else:
+        root = HUMAN / "herding/reference" if condition == "cifar100n" else STOCK
+    return root / "trajectories" / name
+
+
+def export(output):
+    plan = json.loads((STOCK / "plan.json").read_text())
+    human = json.loads((HUMAN / "herding/reference/plan.json").read_text())
+    pools = {**plan["noises"], "cifar100n": human["noises"]["cifar100n"]}
+    eligible = np.load(STOCK / "inputs/eligible.npy")
+    with np.load(folder("clean", "maxherding") / "query_01.npz") as query:
+        initial = query["indices"]
+    out = []
+    for condition in CONDITIONS:
+        supplied = pools[condition]
+        path = Path(supplied["observed_path"])
+        if hashlib.sha256(path.read_bytes()).hexdigest() != supplied["observed_sha256"]:
+            raise ValueError(f"Changed annotation pool {path}")
+        annotations = np.load(path)
+        for method in METHODS:
+            trial = folder(condition, method)
+            scores = sorted(trial.glob("budget_*/metrics.json"))
+            if not scores:
+                continue
+            with (trial / "acquisitions.csv").open() as handle:
+                queries = list(csv.DictReader(handle))
+            ids = np.array([int(row["row_index"]) for row in queries])
+            labels = np.array([int(row["observed_annotation"]) for row in queries])
+            np.testing.assert_array_equal(ids[:100], initial)
+            np.testing.assert_array_equal(labels, annotations[ids])
+            if len(ids) != len(np.unique(ids)) or not np.isin(ids, eligible).all():
+                raise ValueError(f"Invalid acquisition set {trial}")
+            for file in scores:
+                r = json.loads(file.read_text())
+                b = r["annotation_budget"]
+                if (r["condition"], r["method"], r["full_test_count"]) != (condition, method, 10000):
+                    raise ValueError(f"Wrong evaluation {file}")
+                if b > len(ids) or b != int(file.parent.name.split("_")[-1]):
+                    raise ValueError(f"Unmatched budget {file}")
+                key = hashlib.sha256()
+                for values in (ids[:b], labels[:b]):
+                    ordered = np.ascontiguousarray(values, dtype=np.int64)
+                    key.update(str(ordered.shape).encode())
+                    key.update(ordered.tobytes())
+                if key.hexdigest() != r["membership_key"]:
+                    raise ValueError(f"Classifier trained on a different label history at {file}")
+                out.append(dict(condition=condition, method=method, seed=plan["seed"], budget=b,
+                                mlp=r["classifier_accuracy_percent"], one_nn=r["accuracy_1nn_percent"],
+                                membership_key=r["membership_key"], annotation_sha256=supplied["observed_sha256"]))
+    with output.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(out[0]))
+        writer.writeheader()
+        writer.writerows(out)
+    print(f"{len(out)} verified accuracy rows")
+
+
+def export_direct(output):
+    paths = (PROJECTS / "omega_uncertainty_20261129/ranking").glob("direct_*.csv")
+    combined = []
+    for path in sorted(paths):
+        with path.open() as handle:
+            records = list(csv.DictReader(handle))
+        if not records:
+            continue
+        condition, method = records[0]["condition"], records[0]["method"]
+        reference = json.loads((folder(condition, "maxherding") / "budget_0100/metrics.json").read_text())
+        first = records[0]
+        if (first["membership_key"] != reference["membership_key"]
+                or abs(float(first["one_nn"]) - reference["accuracy_1nn_percent"]) > .021):
+            raise ValueError(f"Unmatched start for {path}")
+        for index, r in enumerate(records, 1):
+            if (r["method"], r["condition"], int(r["budget"]), int(r["test_count"])) != (method, condition, 100*index, 10000):
+                raise ValueError(f"Unexpected trajectory row in {path}")
+        combined.extend(records)
+    if combined:
+        with output.open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(combined[0]))
+            writer.writeheader()
+            writer.writerows(combined)
+    print(f"{len(combined)} verified standalone accuracy rows")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--direct", action="store_true")
+    args = parser.parse_args()
+    (export_direct if args.direct else export)(args.output)

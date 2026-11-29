@@ -1,0 +1,7 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -408,3 +408,4 @@
+         st.Page(js_followup, title="JS comparison", url_path="js-followup"),
++        st.Page("omega_study.py", title="Uncertainty and herding", url_path="omega-uncertainty"),
+         st.Page("npc_graph_aum.py", title="Graph votes", url_path="npc-graph-aum"),
+         st.Page("npc_paired_trials.py", title="Paired NPC experiments", url_path="npc-paired-trials"),
