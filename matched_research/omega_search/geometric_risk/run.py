@@ -57,16 +57,13 @@ def committee_scores(anchors, test, observations):
     return scores, prediction
 
 
-def run(args, history=None, fresh=None):
+def run(args):
     manifest = json.loads((HERE.parents[1] / "human_grid/annotation_manifest.json").read_text())
     for name in ("clean","human"):
         if hashlib.sha256((args.human/f"{name}.npy").read_bytes()).hexdigest() != manifest[name + "_sha256"]:
             raise ValueError("Changed CIFAR-100N vectors")
     train,test,truth,labels = load_inputs(args.bank, args.archive, args.human)
-    if fresh:
-        labels = {**labels, **fresh(labels["clean"])}
-    if history is None:
-        history = np.load(args.archive / "trajectories/clean_maxherding/selected_indices.npy")
+    history = np.load(args.archive / "trajectories/clean_maxherding/selected_indices.npy")
     anchors = train[history[:args.budget]]
     obs = {c:y[history[:args.budget]] for c,y in labels.items()}
     source = args.archive / "trustscore.py"
