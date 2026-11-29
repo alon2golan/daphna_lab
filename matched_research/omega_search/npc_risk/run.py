@@ -10,7 +10,8 @@ from rule import install
 BASE=Path("/cs/labs/daphna/tomn/projects")
 REFERENCE=BASE/"cifar100_published_controls_45k_20261129"
 WORK=BASE/"cifar100_npc_bootstrap_weight_45k_20261129"
-TASKS=[("cifar100n","risk_only"),("sym50","risk_only"),("cifar100n","additive"),("sym50","additive")]
+TASKS=[("cifar100n","risk_only"),("sym50","risk_only"),("cifar100n","additive"),("sym50","additive"),
+       ("asym50","risk_only"),("sym30","risk_only"),("asym50","additive"),("sym30","additive")]
 
 
 def module(path,name,sha):
