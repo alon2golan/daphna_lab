@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "already_acquired": 0,
+      "ordered_identity": true,
+      "identical_to_export": true,
+      "match_count": 100,
+      "count": 100
+    },
+    {
+      "already_acquired": 100,
+      "ordered_identity": true,
+      "identical_to_export": true,
+      "match_count": 100,
+      "count": 100
+    }
+  ],
+  "zero_mass_fallback": true
+}
