@@ -1,0 +1,13 @@
+reference,budget,delta_pp,ci_low_pp,ci_high_pp
+maxherding,400,0.32,-0.1104,0.7504
+maxherding,800,1.62,1.028,2.212
+maxherding,1200,1.54,0.8919,2.1881
+maxherding,1600,1.22,0.5478,1.8922
+maxherding,2000,1.12,0.4259,1.8141
+maxherding,primary_mean,1.164,0.7395,1.5885
+bootstrap,400,-0.02,-0.3452,0.3052
+bootstrap,800,1.01,0.5218,1.4982
+bootstrap,1200,0.93,0.3706,1.4894
+bootstrap,1600,0.43,-0.1466,1.0066
+bootstrap,2000,0.53,-0.0627,1.1227
+bootstrap,primary_mean,0.576,0.2239,0.9281
