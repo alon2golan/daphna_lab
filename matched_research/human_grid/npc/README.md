@@ -1,0 +1,9 @@
+# NPC expansion
+
+Synthetic array 32712247 runs seeds 83–85, ordinary and published Weighted NPC, for clean data and symmetric/asymmetric 20%, 30%, 40% and 50%. Budgets are 400, 800, 1,200, 1,600 and 2,000.
+
+CIFAR-100N array 32712260 uses the fixed human annotations with the original clean test labels. Across seeds 74–82, run ordinary NPC. Across 77–82 also run Weighted NPC. Across 77–79 also run the two acquisition-weight alternatives and replay the two linear transforms with an identity check. All human trajectories capture 100, 200, 300, 400, 800, 1,200, 1,600 and 2,000 labels. Historically displayed seeds can therefore be matched separately for graph votes (74–76), the broad grid (77–79) and the low-budget comparison (80–82).
+
+Each ordinary/Weighted NPC task scores its own retained observations with cosine 1NN, raw six-hop voting, the rival-margin and Lloyd alternatives, all frozen class-prototype rules and the inductive PT+NCM comparator. Final accuracies are in each trajectory's summary.json, readouts.csv and pt_ncm.csv; human linear replay also produces fits_geo. CIFAR-100N has one fixed annotation per training row shared across all seeds. The stock CLI records sym as a configuration placeholder. Observed labels are taken directly from human.npy, independent of that flag. All 50,000 clean labels must agree in order with the frozen feature-bank targets. The runtime records the human vector digest in experiment.json.
+
+Cluster root: /cs/labs/daphna/tomn/projects/cifar100n_expansion_20261129/npc. Install run.py, run.sh and the frozen local_evidence modules acquisition.py, fresh.py, geo_fit.py, geometry.py, prototypes.py and score.py in code/. Use an empty output root and create logs/. The script uses the release and geometry archives recorded in run.py. Submit code/run.sh synthetic with an array of 0–53 or code/run.sh human with 0–20. Human inputs live in ../inputs/clean.npy and ../inputs/human.npy.
