@@ -7,3 +7,5 @@ The primary question is whether the full-pool human-label result survives changi
 The two pools share 35,576 of their 40,000 images (88.94%). Both share the fixed human annotations, archived synthetic noise vectors, feature bank and clean test set. This checks sensitivity to the eligible population. A replicated human-noise draw would require new annotations.
 
 Array `32713501` uses two CPU workers. Its study folder is `sparse/replication_40000/<seed>/` on the cluster. Each split first verifies all 100 new choices and marginal gains on one later native dense human-risk acquisition at 400→500 labels. Every condition has its own MaxHerding observed labels and predictions, while MaxHerding reuses the identical label-independent indices within each split.
+
+Run `python3 collect_replications.py replication_40000 replication_paired.csv` from the cluster study folder. Each exported row contains the three absolute 1NN accuracies and both paired differences for one budget, condition, and seed.
