@@ -1,4 +1,4 @@
-"""Two fixed, paired uncertainty rules. All queries and fits use the archived JS worker."""
+"""Paired uncertainty rules. All queries and fits use the archived JS worker."""
 import argparse
 import hashlib
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 
-METHODS = ("robust_margin", "midpoint_margin")
+METHODS = ("robust_margin", "midpoint_margin", "rank_broadcast")
 CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
 BASE = Path("/cs/labs/daphna/tomn/projects")
 ORIGINAL = BASE / "cifar100_js_followup_20261120/study"
@@ -23,6 +23,11 @@ def margin_for_class(p, predicted):
 
 
 def uncertainty(fixed, soft, method):
+    if method == "rank_broadcast":
+        from deep_al.vast_noisy.herding_js_followup20261120 import core
+        from scipy.stats import rankdata
+        score = core.pairwise_js(fixed, soft)
+        return (rankdata(score, method="average") - 1) / max(1, len(score) - 1)
     mean = (fixed + soft) / 2
     predicted = mean.argmax(axis=1)
     if method == "robust_margin":
@@ -48,7 +53,7 @@ def weights(graph, labeled, observed, classes, task):
                        "mean_uncertainty": float(score.mean())}
 
 
-def run(index):
+def run(index, stop):
     from deep_al.vast_noisy.herding_js_followup20261120 import worker
     condition, method = CONDITIONS[index % len(CONDITIONS)], METHODS[index // len(CONDITIONS)]
     base = HUMAN if condition == "cifar100n" else ORIGINAL
@@ -70,10 +75,12 @@ def run(index):
             raise ValueError("Wrong common input")
     (root / "task.json").write_text(json.dumps(task, indent=2))
     worker.core.acquisition_weights = weights
-    worker.run(root, plan, task)
+    worker.run(root, plan, task, stop=stop)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("index", type=int, choices=range(len(CONDITIONS) * len(METHODS)))
-    run(parser.parse_args().index)
+    parser.add_argument("--stop", type=int, choices=range(100, 2001, 100), default=2000)
+    args = parser.parse_args()
+    run(args.index, args.stop)

@@ -11,4 +11,4 @@ export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NU
 export PYTHONPATH="$proj/cifar100_js_followup_20261120/source:$proj/vast_followup_20261024/runtime_deps:$proj/vast_expanded_20261019/runtime_deps"
 export MPLCONFIGDIR="$study/mpl_$SLURM_ARRAY_TASK_ID"
 cd "$proj/cifar100_js_followup_20261120/source"
-"$proj/daphna_lab/.venv-vast/bin/python" -u "$study/run.py" "$SLURM_ARRAY_TASK_ID"
+"$proj/daphna_lab/.venv-vast/bin/python" -u "$study/run.py" "$SLURM_ARRAY_TASK_ID" --stop "${1:-2000}"
