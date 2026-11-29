@@ -1,0 +1,7 @@
+# Class-count utility
+
+Use the original MaxHerding acquisition and change the target weight. Let c be the observed class of the target's nearest acquired image and n_c the number of purchased annotations with that class. Set omega = log(1 + 1/(1+n_c)). This is the increase in the balanced utility sum_c log(1+n_c) from seeing one more label of class c. Within the batch the nearest-class map and the weights are fixed. The formula is a local surrogate for class balance. A class with no acquired representative cannot be predicted by 1NN.
+
+Compare to unit MaxHerding on the three fixed 5,000-image eligible pools at budgets 400, 800, 1200, 1600, 2000. The primary domain is clean CIFAR-100. Symmetric, asymmetric and fixed human annotations are also evaluated. Retain for confirmation if the mean accuracy difference on clean labels exceeds 1 percentage point with gains on a majority of budgets in each pool. Class-balanced acquisition is established. The specific question is the effect of this target-side log-utility increment on herding. [Bengar et al., WACV 2022](https://openaccess.thecvf.com/content/WACV2022/papers/Bengar_Class-Balanced_Active_Learning_for_Image_Classification_WACV_2022_paper.pdf)
+
+Clean accuracy gained 0.21 percentage points and won 11 of 15 paired checkpoints. Symmetric 20/30/50% changed +0.41/−0.12/−0.33 points. Asymmetric 20/30/50% changed +0.52/−0.05/−0.52. CIFAR-100N changed −0.23. This arm missed its promotion criterion.

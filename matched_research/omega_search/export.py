@@ -15,8 +15,9 @@ HUMAN = PROJECTS / "cifar100n_expansion_20261129"
 MARGINS = PROJECTS / "cifar100_broadcast_margin_20261129"
 BACKUPS = PROJECTS / "cifar100_omega_bootstrap_20261129"
 CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
-METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "split_js",
-           "midpoint_margin", "robust_margin", "second", "bootstrap")
+METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "split_js", "risk_only",
+           "midpoint_margin", "robust_margin", "second", "bootstrap",
+           "broadcast_js_05", "broadcast_js_07", "broadcast_js_10")
 
 
 def folder(condition, method):
@@ -25,8 +26,12 @@ def folder(condition, method):
         root = MARGINS / name
     elif method in ("second", "bootstrap"):
         root = BACKUPS
+    elif method == "risk_only":
+        root = PROJECTS / "cifar100_risk_native_20261129"
     elif method == "broadcast_js":
         root = HUMAN / "herding/js" if condition == "cifar100n" else FOLLOWUP
+    elif method.startswith("broadcast_js_"):
+        root = HUMAN / "herding/extension" if condition == "cifar100n" else PROJECTS / "cifar100_js_broadcast_depths_20261129/study"
     else:
         root = HUMAN / "herding/reference" if condition == "cifar100n" else STOCK
     return root / "trajectories" / name

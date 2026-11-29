@@ -31,9 +31,13 @@ def run(index):
     if index < original_count:
         arm = ARMS[index % len(ARMS)]
         condition = CONDITIONS[index // len(ARMS)]
-    else:
+    elif index < original_count + len(CONDITIONS):
         arm = 'split_js'
         condition = CONDITIONS[index-original_count]
+    else:
+        extra = index - original_count - len(CONDITIONS)
+        arm = ('takeover', 'takeover_uniform')[extra % 2]
+        condition = ('sym30', 'sym50', 'sym20', 'cifar100n', 'clean', 'asym20', 'asym30', 'asym50')[extra // 2]
     base = HUMAN/'herding/js' if condition == 'cifar100n' else ORIGINAL
     plan = worker.reference.checked_plan(base)
     checked = json.loads((ROOT/'verified.json').read_text())
@@ -62,8 +66,10 @@ def run(index):
     else:
         sys.path.insert(0, str(SOURCE/'weights'))
         from weights import target_weights
-        if arm == 'risk_only':
+        if arm in ('risk_only', 'takeover'):
             risk = load_source('risk_only_score', SOURCE/'unit_risk/risk_only.py')
+        if arm.startswith('takeover'):
+            normalize = load_source('takeover_normalization', SOURCE/'takeover/normalization.py')
     first = np.load(ROOT/'cache/first.npy')
     control = Path(plan['reference_root'])/'trajectories'/f'{condition}_maxherding'
     with np.load(control/'query_01.npz') as item:
@@ -92,6 +98,10 @@ def run(index):
                     weight, _ = broadcast.weights(graph, history, observations, cfg.MODEL.NUM_CLASSES, {'method': arm})
                 elif arm == 'risk_only':
                     weight = risk.risk_weight(arm, matrix, history, observations)
+                elif arm.startswith('takeover'):
+                    u = (target_weights(matrix, history, observations, "bootstrap") - 1
+                         if arm == "takeover" else np.ones(len(eligible)))
+                    weight = normalize.sparse_weights(state, u)
                 else:
                     weight = target_weights(matrix, history, observations, arm)
                 picked, gains = state.query(weight)
@@ -117,5 +127,5 @@ def run(index):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('index', choices=range(56), type=int)
+    p.add_argument('index', choices=range(72), type=int)
     run(p.parse_args().index)
