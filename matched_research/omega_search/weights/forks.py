@@ -13,7 +13,6 @@ def run(condition):
     arrays, eligible, _ = worker.load_data(ROOT, plan)
     matrix = worker.similarity(plan)
     noise = plan['noises'][condition]
-    oracle = worker.AcquiredOracle(noise['observed_path'], eligible, noise['observed_sha256'])
     source = REFERENCE / 'trajectories/clean_maxherding/selected_indices.npy'
     history = np.load(source)
     lookup = np.full(len(arrays['train.features']), -1, dtype=int)
@@ -29,11 +28,12 @@ def run(condition):
     dest.mkdir(parents=True, exist_ok=True)
     for budget in (400, 800, 1200, 1600):
         prefix = history_local[:budget]
-        observed = oracle.query(eligible[prefix])
         for method in ('maxherding',) + ARMS:
             path = dest / f'{method}_{budget}.json'
             if path.is_file():
                 continue
+            oracle = worker.AcquiredOracle(noise['observed_path'], eligible, noise['observed_sha256'])
+            observed = oracle.query(eligible[prefix])
             if method == 'maxherding':
                 chosen = history_local[budget:budget + 100]
             else:
