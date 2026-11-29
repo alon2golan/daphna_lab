@@ -15,6 +15,8 @@ elif [[ "$1" == verify-takeover ]]; then
   "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/scores/takeover/verify_full.py"
 elif [[ "$1" == replicate ]]; then
   "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/replicate.py" "$((20261207+SLURM_ARRAY_TASK_ID))"
+elif [[ "$1" == split-replicate ]]; then
+  "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/split_replication.py" "$SLURM_ARRAY_TASK_ID"
 else
   "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/run.py" "$SLURM_ARRAY_TASK_ID"
 fi
