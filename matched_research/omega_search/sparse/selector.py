@@ -7,13 +7,15 @@ from pathlib import Path
 import numpy as np
 
 
-def prepare(matrix, first, output, expected_hash):
+def prepare(matrix, first, output, expected_hash=None):
     output.mkdir(parents=True, exist_ok=True)
     baseline = np.max(matrix[first], axis=0)
     size = len(baseline)
     indptr = np.zeros(size + 1, dtype=np.int64)
-    with Path(matrix.filename).open('rb') as header:
-        digest = hashlib.sha256(header.read(matrix.offset))
+    digest = hashlib.sha256()
+    if expected_hash is not None:
+        with Path(matrix.filename).open('rb') as header:
+            digest.update(header.read(matrix.offset))
     # Keep original float32 entries. Subtraction from the running coverage is done
     # in float64, as in the dense worker, avoiding rounded residuals in the cache.
     with (output/'columns.bin').open('wb') as columns, (output/'similarity.bin').open('wb') as values:
@@ -26,12 +28,13 @@ def prepare(matrix, first, output, expected_hash):
             _, cols = np.nonzero(positive)
             cols.astype(np.int32).tofile(columns)
             block[positive].tofile(values)
-    if digest.hexdigest() != expected_hash:
+    if expected_hash is not None and digest.hexdigest() != expected_hash:
         raise ValueError('Native RBF checksum differs from the archived geometry')
     np.save(output/'indptr.npy', indptr)
     np.save(output/'baseline.npy', baseline)
     np.save(output/'first.npy', first)
-    (output/'cache.json').write_text(json.dumps(dict(rbf_sha256=expected_hash, n=size, nnz=int(indptr[-1]))))
+    key = 'rbf_sha256' if expected_hash is not None else 'subset_rbf_bytes_sha256'
+    (output/'cache.json').write_text(json.dumps({key:digest.hexdigest(), 'n':size, 'nnz':int(indptr[-1])}))
 
 
 class Continuation:

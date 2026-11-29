@@ -11,6 +11,8 @@ export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NU
 cd "$proj/cifar100_js_followup_20261120/source"
 if [[ "$1" == prepare ]]; then
   "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/prepare.py"
+elif [[ "$1" == replicate ]]; then
+  "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/replicate.py" "$((20261207+SLURM_ARRAY_TASK_ID))"
 else
   "$proj/daphna_lab/.venv-vast/bin/python" -u "$study/run.py" "$SLURM_ARRAY_TASK_ID"
 fi
