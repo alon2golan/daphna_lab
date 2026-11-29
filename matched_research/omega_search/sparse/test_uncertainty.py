@@ -21,7 +21,7 @@ def interval(image_differences, truth):
     return dict(delta_pp=round(mean,4), ci_low_pp=round(mean-half,4), ci_high_pp=round(mean+half,4))
 
 
-def analyze(bank, human, histories, native, output):
+def analyze(bank, human, histories, native, output, selection_output=None):
     hashes = json.loads((bank/'inputs.json').read_text())['bank_sha256']
     for key,value in hashes.items():
         if hashlib.sha256((bank/(key+'.npy')).read_bytes()).hexdigest()!=value:
@@ -83,11 +83,21 @@ def analyze(bank, human, histories, native, output):
         writer=csv.DictWriter(stream,fieldnames=rows[0],lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
+    if selection_output is not None:
+        train_truth = np.load(human/'clean.npy')
+        with selection_output.open('w',newline='') as stream:
+            writer=csv.DictWriter(stream,fieldnames=['method','budget','changed_labels','percent'],lineterminator='\n')
+            writer.writeheader()
+            for m,ids in ordered.items():
+                for b in BUDGETS:
+                    wrong = int(np.sum(observed[ids[:b]]!=train_truth[ids[:b]]))
+                    writer.writerow(dict(method=m,budget=b,changed_labels=wrong,percent=100*wrong/b))
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for field in ('bank','human','histories','native','output'):
         p.add_argument(field,type=Path)
+    p.add_argument('--selection-output',type=Path)
     args=p.parse_args()
-    analyze(args.bank,args.human,args.histories,args.native,args.output)
+    analyze(args.bank,args.human,args.histories,args.native,args.output,args.selection_output)

@@ -1,0 +1,16 @@
+method,budget,changed_labels,percent
+maxherding,400,140,35.0
+maxherding,800,286,35.75
+maxherding,1200,438,36.5
+maxherding,1600,615,38.4375
+maxherding,2000,766,38.3
+bootstrap,400,145,36.25
+bootstrap,800,305,38.125
+bootstrap,1200,462,38.5
+bootstrap,1600,624,39.0
+bootstrap,2000,811,40.55
+risk_only,400,142,35.5
+risk_only,800,319,39.875
+risk_only,1200,486,40.5
+risk_only,1600,684,42.75
+risk_only,2000,878,43.9
