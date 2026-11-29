@@ -1,0 +1,18 @@
+{
+  "archive/geometry.py": "ed0b51ad0decfd2d10e99f89ee38503f3cebfe85e024b388c7b3a70ec025e9ee",
+  "archive/inputs/asym20_observed.npy": "a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136",
+  "archive/inputs/asym30_observed.npy": "31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6",
+  "archive/inputs/asym50_observed.npy": "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63",
+  "archive/inputs/clean_observed.npy": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "archive/inputs/eligible.npy": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "archive/inputs/sym20_observed.npy": "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92",
+  "archive/inputs/sym30_observed.npy": "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6",
+  "archive/inputs/sym50_observed.npy": "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175",
+  "archive/trajectories/clean_maxherding/selected_indices.npy": "8b5d65ea1005c8a06d0b86b086b09eb07db720d2dca1c11ad743bed0809e570f",
+  "bank/test_features.npy": "d7ba6cfb072039698da1b4e67fe97636ab0d4e6b6158bd9d66b42959bab18e36",
+  "bank/test_targets.npy": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+  "bank/train_features.npy": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "bank/train_targets.npy": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "human/clean.npy": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "human/human.npy": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+}
