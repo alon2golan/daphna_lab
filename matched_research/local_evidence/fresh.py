@@ -11,11 +11,12 @@ if __name__ == "__main__":
     parser.add_argument("task", type=int, choices=range(21))
     parser.add_argument("work", type=Path)
     parser.add_argument("official", type=Path)
+    parser.add_argument("--first-seed", type=int, default=77)
     args = parser.parse_args()
     if npc.file_sha256(Path(npc.__file__)) != WRAPPER_SHA:
         raise ValueError("Released NPC adapter changed")
     condition = npc.CONDITIONS[args.task % 7]
-    seed = 77 + args.task // 7
+    seed = args.first_seed + args.task // 7
     npc.run(argparse.Namespace(
         condition=condition, seed=seed, smoke=False, inputs=args.official / "inputs",
         upstream=args.official / f"active_learning_with_label_noise-{npc.UPSTREAM_COMMIT}",
