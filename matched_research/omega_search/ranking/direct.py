@@ -8,7 +8,7 @@ import pandas as pd
 import evaluate as ranking
 
 
-METHODS = ("broadcast_js", "robust_margin", "midpoint_margin", "entropy", "random")
+METHODS = ("broadcast_js", "robust_margin", "midpoint_margin", "entropy", "random", "split_js")
 
 
 def query(method, graph, history, acquired_labels, available, rng):
@@ -16,12 +16,16 @@ def query(method, graph, history, acquired_labels, available, rng):
     order = rng.permutation(available)
     if method == "random":
         return order[:100]
-    initial = ranking.core.adapters.seed_evidence(graph, history, acquired_labels, 100)
-    p, _ = ranking.core._propagate_seeded(graph, initial, history, acquired_labels, 3, "observed")
-    q, _ = ranking.core._propagate_seeded(graph, initial, history, acquired_labels, 3, "soft")
+    if method == "split_js":
+        from committee import split_views
+        p, q, _, _ = split_views(ranking.core, graph, history, acquired_labels, 100)
+    else:
+        initial = ranking.core.adapters.seed_evidence(graph, history, acquired_labels, 100)
+        p, _ = ranking.core._propagate_seeded(graph, initial, history, acquired_labels, 3, "observed")
+        q, _ = ranking.core._propagate_seeded(graph, initial, history, acquired_labels, 3, "soft")
     mean = (p + q) / 2
     leader = mean.argmax(axis=1)
-    if method == "broadcast_js":
+    if method in ("broadcast_js", "split_js"):
         score = ranking.core.pairwise_js(p, q)
     elif method == "robust_margin":
         score = -np.minimum(ranking.margin(p, leader), ranking.margin(q, leader))

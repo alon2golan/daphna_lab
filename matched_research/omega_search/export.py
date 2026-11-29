@@ -15,13 +15,13 @@ HUMAN = PROJECTS / "cifar100n_expansion_20261129"
 MARGINS = PROJECTS / "cifar100_broadcast_margin_20261129"
 BACKUPS = PROJECTS / "cifar100_omega_bootstrap_20261129"
 CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
-METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast",
+METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "split_js",
            "midpoint_margin", "robust_margin", "second", "bootstrap")
 
 
 def folder(condition, method):
     name = f"{condition}_{method}"
-    if method in ("robust_margin", "midpoint_margin", "rank_broadcast"):
+    if method in ("robust_margin", "midpoint_margin", "rank_broadcast", "split_js"):
         root = MARGINS / name
     elif method in ("second", "bootstrap"):
         root = BACKUPS
@@ -77,7 +77,7 @@ def export(output):
                                 mlp=r["classifier_accuracy_percent"], one_nn=r["accuracy_1nn_percent"],
                                 membership_key=r["membership_key"], annotation_sha256=supplied["observed_sha256"]))
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(out[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(out[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(out)
     print(f"{len(out)} verified accuracy rows")
@@ -103,15 +103,52 @@ def export_direct(output):
         combined.extend(records)
     if combined:
         with output.open("w", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(combined[0]))
+            writer = csv.DictWriter(handle, fieldnames=list(combined[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(combined)
     print(f"{len(combined)} verified standalone accuracy rows")
 
 
+def export_sparse(output):
+    root = MARGINS / "sparse"
+    gate = json.loads((root / "verified.json").read_text())
+    if len(gate["matched"]) != 76:
+        raise ValueError("The native selection replay is incomplete")
+    rows = []
+    for file in sorted((root / "results").glob("*/metrics.csv")):
+        with file.open() as handle:
+            measured = list(csv.DictReader(handle))
+        for i, r in enumerate(measured, 1):
+            cond, method = r["condition"], r["method"]
+            if (file.parent.name, int(r["budget"]), int(r["test_count"])) != (f"{cond}_{method}", 100*i, 10000):
+                raise ValueError(f"Invalid 1NN trajectory {file}")
+            native = folder(cond, method) / f"budget_{100*i:04d}/metrics.json"
+            if i == 1:
+                native = folder(cond, "maxherding") / "budget_0100/metrics.json"
+            if native.exists():
+                checkpoint = json.loads(native.read_text())
+                if (r["membership_key"] != checkpoint["membership_key"]
+                    or abs(float(r["one_nn"])-checkpoint["accuracy_1nn_percent"]) > .021):
+                    raise ValueError(f"Sparse and native evaluations differ at {native}")
+            rows.append(r)
+    if rows:
+        with output.open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+    print(f"{len(rows)} verified sparse-continuation 1NN rows")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--direct", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--direct", action="store_true")
+    group.add_argument("--sparse", action="store_true")
     args = parser.parse_args()
-    (export_direct if args.direct else export)(args.output)
+    if args.direct:
+        export_direct(args.output)
+    elif args.sparse:
+        export_sparse(args.output)
+    else:
+        export(args.output)

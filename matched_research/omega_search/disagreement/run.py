@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 
-METHODS = ("robust_margin", "midpoint_margin", "rank_broadcast")
+METHODS = ("robust_margin", "midpoint_margin", "rank_broadcast", "split_js")
 CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
 BASE = Path("/cs/labs/daphna/tomn/projects")
 ORIGINAL = BASE / "cifar100_js_followup_20261120/study"
@@ -23,6 +23,9 @@ def margin_for_class(p, predicted):
 
 
 def uncertainty(fixed, soft, method):
+    if method == "split_js":
+        from deep_al.vast_noisy.herding_js_followup20261120 import core
+        return core.pairwise_js(fixed, soft) / np.log(2)
     if method == "rank_broadcast":
         from deep_al.vast_noisy.herding_js_followup20261120 import core
         from scipy.stats import rankdata
@@ -43,9 +46,13 @@ def weights(graph, labeled, observed, classes, task):
     from deep_al.vast_noisy.herding_js_followup20261120 import core
     if not len(labeled):
         return np.ones(graph.shape[0]), {"uniform": True}
-    initial = core.adapters.seed_evidence(graph, labeled, observed, classes)
-    p, p_log = core._propagate_seeded(graph, initial, labeled, observed, 3, "observed")
-    q, q_log = core._propagate_seeded(graph, initial, labeled, observed, 3, "soft")
+    if task["method"] == "split_js":
+        from committee import split_views
+        p, q, p_log, q_log = split_views(core, graph, labeled, observed, classes)
+    else:
+        initial = core.adapters.seed_evidence(graph, labeled, observed, classes)
+        p, p_log = core._propagate_seeded(graph, initial, labeled, observed, 3, "observed")
+        q, q_log = core._propagate_seeded(graph, initial, labeled, observed, 3, "soft")
     score = uncertainty(p, q, task["method"])
     if not np.isfinite(score).all() or score.min() < 0 or score.max() > 1:
         raise ValueError("Unexpected uncertainty")
@@ -55,6 +62,8 @@ def weights(graph, labeled, observed, classes, task):
 
 def run(index, stop):
     from deep_al.vast_noisy.herding_js_followup20261120 import worker
+    from snapshot_io import use_copied_inputs
+    use_copied_inputs(worker.evaluate.inputs)
     condition, method = CONDITIONS[index % len(CONDITIONS)], METHODS[index // len(CONDITIONS)]
     base = HUMAN if condition == "cifar100n" else ORIGINAL
     plan = worker.reference.checked_plan(base)

@@ -37,6 +37,8 @@ def prepare():
 
 
 def execute(index):
+    from snapshot_io import use_copied_inputs
+    use_copied_inputs(worker.evaluate.inputs)
     plan = worker.checked_plan(ROOT)
     task = plan["tasks"][index]
     arm = task["method"]

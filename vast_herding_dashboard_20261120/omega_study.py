@@ -14,7 +14,8 @@ NAMES = {
     "mlp_margin": "Classifier margin", "random": "Random",
     "bootstrap": "Bootstrap backup disagreement", "second": "Single backup disagreement",
     "gain": "Local correction gain", "risk_only": "Risk-only coverage",
-    "concentration": "Shared nearest-label coverage",
+    "concentration": "Shared nearest-label coverage", "split_js": "Split-label broadcast JS",
+    "all_anchors": "Kernel variance · all purchased images", "nearest": "Kernel variance · nearest purchased image",
 }
 
 
@@ -70,7 +71,8 @@ def pseudocode():
                 "2. **Mean margin** uses $\\omega=1+(1-m(h))/2$.\n"
                 "3. **Worst margin** uses $\\omega=1+(1-\\min(m(p),m(q)))/2$. "
                 "This is the worst margin over every mixture of the two predictions. The mean-margin control tests what taking the worst adds.\n"
-                "4. **Percentile JS** keeps the broadcast JS ordering. Replace $u$ with its percentile rank among all targets, averaging ties.")
+                "4. **Percentile JS** keeps the broadcast JS ordering. Replace $u$ with its percentile rank among all targets, averaging ties.\n"
+                "5. **Split-label JS** keeps the JS formula and both broadcast rules. In each purchased batch, a fixed randomized split sends 50 labels to the first rule and 50 to the second. Each view keeps its assigned labels in future batches.")
     st.markdown("**Nearest-label family.** Sort the purchased images from closest to farthest for each target. "
                 "Call the closest annotation y. Temporarily exclude that first image and draw m times, with replacement, "
                 "from the remaining m−1, where m is the number of purchased labels. "
@@ -82,6 +84,9 @@ def pseudocode():
                 "the old label is correct with probability $q_y$ and a newly drawn label is correct with probability $\\sum_c q_c^2$.\n"
                 "4. **Risk-only coverage** removes the uniform term and uses $\\omega=1-q_y$. This gives all coverage weight to estimated instability.\n"
                 "5. **Shared nearest-label coverage** ignores class labels. Map each target to its nearest purchased image, then weight the target by the fraction of the pool sharing that image.")
+    st.markdown("**Kernel variance.** A target the purchased images already represent gets less weight. The all-image version uses "
+                "$\\omega_j=1-S_{jL}S_{LL}^{-1}S_{Lj}$, the residual variance of a noiseless Gaussian process with covariance S. "
+                "The single-image control uses $\\omega_j=1-\\max_{l\\in L} S_{jl}^2$. Both versions see only the features.")
     st.markdown("**Standalone uncertainty.** Buy the 100 unqueried images with the highest uncertainty score directly. "
                 "Random ties are shared by all methods. The single-batch experiment branches once from each common MaxHerding history. "
                 "The sequential experiment uses each method's own purchases from the common initial 100 onward.")
@@ -97,7 +102,7 @@ def main():
         with explain:
             pseudocode()
         with results:
-            graph, nearest = st.tabs(["Unqueried training pool", "Held-out 1NN errors"])
+            graph, nearest, scale = st.tabs(["Unqueried training pool", "Held-out 1NN errors", "Broadcast weights"])
             with graph:
                 d = pd.read_csv(DATA / "results/ranking.csv")
                 target = st.selectbox("Error to detect", d.target.unique())
@@ -110,10 +115,10 @@ def main():
                 st.caption("Each row uses the same 10,000 clean test images. The released Trust Score requires two purchased labels per class. Sparse fallback rows have a separate name.")
                 st.dataframe(d.pivot_table(index="condition", columns="score", values="error_auroc").round(3))
                 st.dataframe(d)
+            with scale:
+                st.caption("A weight of 1 is MaxHerding. Overlap is the fraction of the acquired set or the next batch that matches MaxHerding.")
+                st.dataframe(pd.read_csv(DATA / "disagreement/broadcast_scale.csv"))
         return
-    panes = st.tabs(["Pseudocode", "Accuracy", "Accuracy vs reference"])
-    with panes[0]:
-        pseudocode()
     if kind == "Full-pool herding":
         file = DATA / "results/accuracy.csv"
     elif kind == "Standalone acquisition":
@@ -124,16 +129,23 @@ def main():
         file = DATA / "gain/pilot_20261129.csv"
     if not file.is_file():
         st.info("This experiment has no exported measurements yet.")
+        pseudocode()
         return
     frame = pd.read_csv(file)
     metric = "one_nn"
     if kind == "5,000-image pilots":
-        seed = st.selectbox("Acquisition pool seed", [20261129, 20261130, 20261201])
-        frame = pd.read_csv(DATA / f"gain/pilot_{seed}.csv")
-        risk = pd.read_csv(DATA / f"unit_risk/pilot_{seed}.csv")
-        mass = pd.read_csv(DATA / "weights/concentration.csv").rename(columns={"one_nn_percent": "one_nn"})
-        frame = pd.concat([frame, risk, mass[(mass.pool_seed == seed) & (mass.method == "concentration")]])
-        st.caption("Independent 5,000-image subsets of the eligible training pool. Each arm receives its own labels and shares the same initial 100.")
+        seed = st.selectbox("Acquisition pool seed", [20261129, 20261130, 20261201, 20261202, 20261203])
+        if seed >= 20261202:
+            frame = pd.read_csv(DATA / f"unit_risk/replicate_{seed}.csv")
+            st.caption("Fresh pool and synthetic noise draws, including 40%. The human annotations stay fixed across arms and seeds.")
+        else:
+            frame = pd.read_csv(DATA / f"gain/pilot_{seed}.csv")
+            risk = pd.read_csv(DATA / f"unit_risk/pilot_{seed}.csv")
+            mass = pd.read_csv(DATA / "weights/concentration.csv").rename(columns={"one_nn_percent": "one_nn"})
+            kernel = pd.read_csv(DATA / f"kernel_variance/pilot_{seed}.csv")
+            frame = pd.concat([frame, risk, mass[(mass.pool_seed == seed) & (mass.method == "concentration")],
+                               kernel[kernel.method != "maxherding"]])
+            st.caption("Independent 5,000-image subsets of the eligible training pool. The three original pools use the same fixed synthetic noise draw.")
     elif kind == "Single-batch purchases":
         frame = frame.rename(columns={"start": "budget", "after_accuracy": "one_nn"})
         st.caption("Horizontal axis gives the common starting budget. Accuracy is measured after buying 100 additional labels.")
@@ -141,10 +153,17 @@ def main():
         metric = st.radio("Test classifier", ["mlp", "one_nn"], horizontal=True,
                           format_func=lambda m: "300-epoch classifier" if m == "mlp" else "Cosine 1NN")
         st.caption("One acquisition seed. Checkpoint selection uses the shared 5,000-image clean validation set. A blank cell means the paired metric is pending.")
+        sparse = DATA / "results/sparse.csv"
+        if metric == "one_nn" and sparse.exists():
+            frame = pd.concat([frame, pd.read_csv(sparse)]).drop_duplicates(["condition", "method", "budget"])
+            st.caption("Additional 1NN checkpoints use the sparse implementation. Its selected order reproduced all 76 archived validation batches. The exporter checks each overlapping native fit.")
     else:
         st.caption("Every method takes 20 successive batches of 100. Each completed accuracy uses all 10,000 clean test images and the method's own acquisition history.")
         references = pd.read_csv(DATA / "results/accuracy.csv")
         frame = pd.concat([references[references.method.isin(["maxherding", "uherding"])], frame])
+    panes = st.tabs(["Pseudocode", "Accuracy", "Accuracy vs reference"])
+    with panes[0]:
+        pseudocode()
     with panes[1]:
         accuracy(frame, metric)
     with panes[2]:

@@ -11,6 +11,7 @@ Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Budgets along a trajectory
 | Comparison | Only component changed | Question |
 |---|---|---|
 | Broadcast JS vs percentile broadcast JS | Raw normalized JS becomes its within-pool percentile | Does the scale of the original weight matter? |
+| Split-label vs original broadcast JS | Give each existing broadcast rule a disjoint, fixed half of each acquired batch | Does sensitivity to which annotations were seen create a useful committee? |
 | Broadcast JS vs worst broadcast margin | Scalar score of the same two graph predictions | Does prediction ambiguity help select targets? |
 | Worst vs mean broadcast margin | Worst margin across rules becomes the margin of their average prediction | Does model disagreement add to ordinary uncertainty? |
 | MaxHerding vs bootstrap backup | Unit target weight becomes one plus the probability that dropping the nearest anchor changes the predicted label | Is unstable label coverage worth more? |
@@ -18,6 +19,7 @@ Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Budgets along a trajectory
 | Risk-only vs bootstrap backup | Drop the additive uniform term | Does directing all coverage toward unstable targets improve acquisition? |
 | Local correction gain vs bootstrap | Subtract the estimated disagreement between two plausible replacement labels | Does modeling correctable error help? |
 | Shared-nearest-label vs MaxHerding | Weight a target by the size of its nearest purchased image's territory | Does splitting overused labels improve accuracy? |
+| All-anchor vs nearest-anchor kernel variance | Weight by the RBF residual variance given every purchased image or only the nearest | Does accounting for overlapping anchors help? |
 
 ## Reading the results
 
@@ -29,6 +31,8 @@ Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Budgets along a trajectory
 The Streamlit page is **Uncertainty and herding**. Its **Pseudocode**, **Accuracy** and **Accuracy vs reference** views use these exports. Select **Error ranking** to see AUROC on the unqueried pool and the held-out nearest-neighbor diagnostic. Selecting an experiment or noise condition changes the rows being compared.
 
 The native acquisition arrays run under Slurm jobs 32712685 (two broadcast margins), 32712741 (two backup weights), and 32712897/32712898 (percentile broadcast). The standalone sequential array is 32712920. Run the two exporters on the research cluster as follows.
+
+The frozen archive reached the filesystem limit on hard links to its configuration. Native workers copy the identical common input files before calling the original snapshot builder. Array 32713179 resumes the five affected first batches. Stage `snapshot_io.py` alongside both workers and `disagreement/committee.py` alongside the standalone worker. The split-label standalone and full-pool acquisitions use jobs 32713261 and 32713267.
 
 ```sh
 python export.py accuracy.csv
