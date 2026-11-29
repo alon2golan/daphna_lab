@@ -139,7 +139,9 @@ def show_graph():
 
 
 def show_audits():
-    st.markdown("Each audit and clean-expansion arm spends the same extra 10% budget on verified clean answers. "
+    st.markdown("This earlier study uses 13-neighbor coverage and graph prediction. "
+                "**NPC rechecks** shows the released NPC pipeline comparison. "
+                "Each audit and clean-expansion arm spends the same extra 10% budget on verified clean answers. "
                 "The released LowBudgetAUM detector ranks requests in one control. Its acquisition and "
                 "graph predictor are shared with signed auditing.")
     root = HERE / "signed_audit" / "results"
@@ -185,17 +187,56 @@ def show_audits():
         st.markdown((HERE / "signed_audit" / "PROTOCOL.md").read_text())
 
 
+def show_npc_rechecks():
+    st.markdown("Both arms use released NPC acquisition on BYOL. After buying the same extra 10% clean "
+                "rechecks, both apply the answers and refit with the released final AUM filter and linear "
+                "classifier. The AUM arm rechecks the lowest margins. The signed arm ranks by the effect "
+                "of a proposed correction.")
+    root = RESULTS / "npc_signed_audit"
+    if (root / "by_setting.csv").exists():
+        grid = pd.read_csv(root / "by_setting.csv")
+        pairs = pd.read_csv(root / "per_seed.csv")
+        st.subheader("Signed minus AUM rechecks (pp)")
+        comparison_caption(grid, "delta_pp")
+        grid_table(grid, "delta_pp")
+        options = grid["condition"].drop_duplicates().tolist()
+        condition = st.selectbox("NPC recheck noise", options, index=options.index("sym50"),
+                                 format_func=NOISE.__getitem__)
+        columns = {
+            "budget": "Noisy labels", "requests": "Clean checks per arm", "official_pct": "Stock NPC (%)",
+            "aum_pct": "AUM rechecks (%)", "signed_pct": "Signed rechecks (%)", "delta_pp": "Signed Δ pp",
+        }
+        st.caption("Each cell averages three paired seeds. Stock NPC uses only the initial noisy-label budget.")
+        st.dataframe(grid.loc[grid["condition"] == condition, list(columns)].rename(columns=columns),
+                     hide_index=True, width="stretch")
+        budgets = grid.loc[grid["condition"] == condition, "budget"].tolist()
+        budget = st.selectbox("NPC recheck seed detail at labels", budgets, index=budgets.index(1600))
+        detail = {"seed": "Seed", **columns, "aum_corrected": "AUM labels corrected",
+                  "signed_corrected": "Signed labels corrected", "aum_kept": "AUM training rows",
+                  "signed_kept": "Signed training rows", "overlap": "Shared rechecks"}
+        subset = pairs.loc[(pairs["condition"] == condition) & (pairs["budget"] == budget), list(detail)]
+        st.dataframe(subset.rename(columns=detail), hide_index=True, width="stretch")
+        st.download_button("Download all NPC audit pairs", (root / "per_seed.csv").read_bytes(),
+                           "npc_signed_audit_per_seed.csv")
+    else:
+        st.info("The matched official NPC rechecks are running.")
+    with st.expander("Original NPC and the audit insertion"):
+        st.markdown((HERE / "npc_signed_audit" / "PROTOCOL.md").read_text())
+
+
 def main():
     st.set_page_config(page_title="CIFAR-100 research review", layout="wide")
     st.title("CIFAR-100 research review")
-    overview, npc, audits, graphs, vast, pilots = st.tabs([
-        "What held up", "NPC · AUM filter", "Signed audits", "Graph votes", "Protected VAST", "Pilot inventory",
+    overview, npc, npc_rechecks, audits, graphs, vast, pilots = st.tabs([
+        "What held up", "NPC · AUM filter", "NPC rechecks", "Signed audits", "Graph votes", "Protected VAST", "Pilot inventory",
     ])
     with overview:
         st.markdown((HERE / "REVIEW.md").read_text())
     with npc:
         show_npc()
         show_peer_only()
+    with npc_rechecks:
+        show_npc_rechecks()
     with audits:
         show_audits()
     with graphs:
