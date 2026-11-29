@@ -8,9 +8,7 @@ import sys
 
 # sbatch stores its original script. Read the effective allocation before importing BLAS.
 if os.environ.get('SLURM_JOB_ID'):
-    threads = int(os.environ.get('SLURM_CPUS_PER_TASK', '1'))
-    if sys.argv[1:] and sys.argv[1] in ('cifar100n', 'cifar100n_bootstrap', 'sym50'):
-        threads = min(threads, 2)
+    threads = min(2, int(os.environ.get('SLURM_CPUS_PER_TASK', '1')))
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         os.environ[name] = str(threads)
 
