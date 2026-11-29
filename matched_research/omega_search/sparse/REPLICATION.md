@@ -10,6 +10,8 @@ Array `32713501` uses two CPU workers. Its study folder is `sparse/replication_4
 
 Run `python3 collect_replications.py replication_40000 replication_paired.csv` from the cluster study folder. Each exported row contains the three absolute 1NN accuracies and both paired differences for one budget, condition, and seed.
 
+Both human-label subpools passed the prespecified primary endpoint. At 400/800/1,200/1,600/2,000 labels, seed 20261207 averaged +1.054 percentage points against MaxHerding (4/5 wins) and +0.308 against 1+u (4/5). Seed 20261208 averaged +1.040 against MaxHerding (5/5) and +0.220 against 1+u (3/5). `human_40k_paired.csv` contains every absolute accuracy and difference at all 20 measured budgets.
+
 ## Independent symmetric-noise draws on the original 45k
 
 The same two CPU workers run a distinct experiment after their human and clean 40k conditions. Fix all 45,000 original eligible images and their first 100 native MaxHerding queries. Draw 30%, 40%, and 50% symmetric noise independently of the original seed using the archived label generator with seeds 20261215 and 20261216. Validate that seed 0 regenerates the available original 30% and 50% labels byte-for-byte. Each of the six vectors is shared across all three arms, all budgets, and saved with a SHA-256. The same seed is used across rates within a draw. Report both seeds and all five primary budgets. The original 45k clean and fixed human results apply unchanged to this study, with pointers to all three arms' existing artifacts. The separate folder is `fresh_symmetric_45000/<seed>`. Export using `python3 collect_replications.py fresh_symmetric_45000 noise_paired.csv --fresh-noise`.
