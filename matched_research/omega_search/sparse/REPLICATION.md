@@ -4,13 +4,15 @@ The primary question is whether the full-pool human-label result survives changi
 
 **Primary endpoint.** On CIFAR-100N, average the paired 1NN percentage-point differences at 400, 800, 1,200, 1,600, and 2,000. The candidate must exceed MaxHerding by more than one point on average and exceed the matched 1+u control in **each** subpool. Report budget-by-budget differences and win counts. The clean and synthetic 20%, 30%, and 50% symmetric/asymmetric comparisons are secondary. No tuning uses the new outcomes.
 
-The two pools share 35,576 of their 40,000 images (88.94%). Both share the fixed human annotations, archived synthetic noise vectors, feature bank and clean test set. This checks sensitivity to the eligible population. A replicated human-noise draw would require new annotations.
+The two pools share 35,576 of their 40,000 images (88.94%). Under human labels the risk-only trajectories share 67 of their first 100 purchased images and 983 of their final 2,000 (49.15%). Both share the fixed human annotations, archived synthetic noise vectors, feature bank and clean test set. This checks sensitivity to the eligible population. A replicated human-noise draw would require new annotations.
 
 Array `32713501` uses two CPU workers. Its study folder is `sparse/replication_40000/<seed>/` on the cluster. Each split first verifies all 100 new choices and marginal gains on one later native dense human-risk acquisition at 400→500 labels. Every condition has its own MaxHerding observed labels and predictions, while MaxHerding reuses the identical label-independent indices within each split.
 
 Run `python3 collect_replications.py replication_40000 replication_paired.csv` from the cluster study folder. Each exported row contains the three absolute 1NN accuracies and both paired differences for one budget, condition, and seed.
 
 Both human-label subpools passed the prespecified primary endpoint. At 400/800/1,200/1,600/2,000 labels, seed 20261207 averaged +1.054 percentage points against MaxHerding (4/5 wins) and +0.308 against 1+u (4/5). Seed 20261208 averaged +1.040 against MaxHerding (5/5) and +0.220 against 1+u (3/5). `human_40k_paired.csv` contains every absolute accuracy and difference at all 20 measured budgets.
+
+All secondary runs completed. On the three symmetric rates, the six split/rate mean gains ranged from +1.452 to +2.286 over MaxHerding and from +0.178 to +1.294 over 1+u. Clean data lost against MaxHerding in both pools (−0.176, −0.402), as did asymmetric noise at 50% (−0.954, −0.268). Asymmetric 20% and 30% improved in both pools. `all_40k_paired.csv` contains all 320 matched cells, including the primary human subset.
 
 ## Independent symmetric-noise draws on the original 45k
 
