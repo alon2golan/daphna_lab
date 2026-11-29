@@ -1,13 +1,12 @@
 ## Graph votes experiment protocol
 
-All four methods use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. All four methods spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
+All three methods use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. All three methods spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
 
 | Method | Images whose observed labels it uses | How it predicts |
 |---|---|---|
 | Released NPC | The original LowBudgetAUM keep set $K$ | Fit Netta’s linear classifier |
 | Cosine 1NN | The same set $K$ | Copy the observed label of the single closest kept image |
 | Raw six-hop | The original set $K$ | Count six-hop votes with unit weights |
-| **AUM-rank six-hop** | The original set $K$ | Count the same walks and weight each source by its AUM rank |
 
 ### 1. Acquire labels with Netta’s NPC
 
@@ -67,20 +66,16 @@ h_i(x)=(TA^5)_{xi},\qquad K_c=\{i\in K\mid \tilde y_i=c\}.
 $$
 
 ~~~text
-GRAPH_PREDICT(K, a, method):
+GRAPH_PREDICT(K):
     build A on training features and T from test features into training
     for each observed class c represented in K:
         K_c ← retained images with observed label c
-        for each i in K_c:
-            r[i] ← zero-based AUM midrank within K_c, lowest AUM first
-            if method is raw:  omega[i] ← 1
-            if method is rank: omega[i] ← 0.5 + (r[i] + 0.5) / |K_c|
     for each test image x:
-        score[c] ← sum over i in K_c of omega[i] × h_i(x), or 0 if K_c is empty
+        score[c] ← sum over i in K_c of h_i(x), or 0 if K_c is empty
         predict the class with largest score, breaking ties by smallest class index
 ~~~
 
-The AUM weight averages one within each class. For example, two cat annotations with different AUM scores get weights 0.75 and 1.25. A sole dog annotation gets weight 1. If a test image reaches them by 6, 1, and 6 walks, raw votes give cat 7 and dog 6. AUM-rank votes give cat $6(0.75)+1(1.25)=5.75$ and dog 6. The comparison with raw six-hop isolates the AUM weight. The comparison with released NPC measures the full predictor replacement.
+If a test image reaches two kept cat annotations by 6 and 1 walks, and a kept dog annotation by 6 walks, cat wins 7 to 6. The comparison with released NPC measures the switch from the linear classifier to graph voting.
 
 ### 4. Cosine 1NN reference · predict with one kept image
 
@@ -99,8 +94,8 @@ COSINE_1NN(K):
         predict i's observed label
 ~~~
 
-This predictor spends the same acquisition budget and uses the same observed label set as both graph votes. The 1NN comparison measures the effect of using votes from longer walks instead of one direct neighbor.
+This predictor spends the same acquisition budget and uses the same observed label set as graph voting. The 1NN comparison measures the effect of aggregating votes from six-hop walks.
 
 ### 5. Compare paired results
 
-**Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed across the four methods. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)
+**Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed across the three methods. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)

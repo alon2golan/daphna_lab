@@ -12,10 +12,9 @@ CONDITIONS = {
     **{f"sym{rate}": f"Symmetric {rate}%" for rate in (30, 40, 50)},
     **{f"asym{rate}": f"Asymmetric {rate}%" for rate in (30, 40, 50)},
 }
-METHODS = {"npc_pct": "Released NPC", "nn_pct": "Cosine 1NN", "control_pct": "Raw six-hop",
-           "candidate_pct": "AUM-rank six-hop"}
+METHODS = {"npc_pct": "Released NPC", "nn_pct": "Cosine 1NN", "control_pct": "Raw six-hop"}
 RELATIVE = "Accuracy vs. reference"
-COLORS = ("#C98F00", "#8750B2", "#2563EB", "#15836C")
+COLORS = ("#C98F00", "#8750B2", "#2563EB")
 
 
 def _curve(scores, reference=None):
@@ -43,12 +42,10 @@ def _table(view, key, label, reference=None):
     columns = {key: label, **METHODS}
     table = view[list(columns)].rename(columns=columns)
     formats = {name: st.column_config.NumberColumn(format="%.2f%%") for name in METHODS.values()}
-    if reference is not None:
-        for column in ("control_pct", "candidate_pct"):
-            if column != reference:
-                delta = f"{METHODS[column]} Δ (pp)"
-                table[delta] = (view[column] - view[reference]).round(10)
-                formats[delta] = st.column_config.NumberColumn(format="%+.2f")
+    if reference is not None and reference != "control_pct":
+        delta = "Raw six-hop Δ (pp)"
+        table[delta] = (view["control_pct"] - view[reference]).round(10)
+        formats[delta] = st.column_config.NumberColumn(format="%+.2f")
     st.dataframe(table, hide_index=True, width="stretch", column_config=formats)
 
 
@@ -60,13 +57,14 @@ def show():
         st.markdown(Path(__file__).with_name("NPC_GRAPH_AUM_METHODS.md").read_text(encoding="utf-8"))
         return
 
-    pairs = pd.read_csv(Path(__file__).with_name("npc_graph_aum_pairs.csv"))
+    pairs = pd.read_csv(Path(__file__).with_name("npc_graph_aum_pairs.csv"),
+                        usecols=["study", "condition", "budget", "seed", *METHODS])
     scores = pairs.groupby(["condition", "budget"], as_index=False)[list(METHODS)].mean()
     st.caption(f"{len(pairs)} matched seed pairs · seeds 74–76 · zero clean rechecks")
 
     if view == RELATIVE:
         reference = st.selectbox("Reference", ("npc_pct", "control_pct", "nn_pct"),
-                                 index=1, format_func=METHODS.get, key="npc_graph_aum_reference")
+                                 index=2, format_func=METHODS.get, key="npc_graph_aum_reference")
         st.caption(f"{METHODS[reference]} is the zero line. Each difference uses the same noise, budget and seeds.")
         condition = st.selectbox("Noise condition", tuple(CONDITIONS), index=3, format_func=CONDITIONS.get,
                                  key="npc_graph_aum_relative_noise")
