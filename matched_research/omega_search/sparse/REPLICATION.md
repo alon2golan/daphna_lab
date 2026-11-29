@@ -33,3 +33,5 @@ Both original-seed order checks passed. `split_fresh_paired.csv` has the 120 mat
 | 30% | +0.866 | +0.524 |
 | 40% | +1.010 | −0.152 |
 | 50% | +0.888 | +0.190 |
+
+`split_fixed_paired.csv` has the 40 fixed clean and human-label control cells. Split JS averaged −0.090 points versus the native broadcast arm on clean data and +0.610 on CIFAR-100N. On CIFAR-100N, it gained +0.620 over MaxHerding and trailed risk-only by 0.544. Both workers completed successfully.
