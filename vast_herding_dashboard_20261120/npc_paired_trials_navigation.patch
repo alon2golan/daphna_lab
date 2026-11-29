@@ -1,0 +1,6 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -409,2 +409,3 @@
+         st.Page("npc_graph_aum.py", title="Graph votes", url_path="npc-graph-aum"),
++        st.Page("npc_paired_trials.py", title="Paired NPC experiments", url_path="npc-paired-trials"),
+         st.Page(signed_audit_comparison, title="Signed auditing", url_path="signed-auditing"),
