@@ -24,3 +24,15 @@ The human `1+u` direct control also replays its complete sparse acquisition hist
 The three priority jobs were reduced in place to two host CPUs each and one original GPU. The runner caps OpenBLAS, MKL and OpenMP to those two CPUs before importing NumPy or the native trainer. Acquisition, classifier architecture, CUDA training, random seed, sample order, validation set, optimizer, epoch count and reported evaluations use the same released settings.
 
 The six lower-priority jobs were subsequently resized in place to the same two host CPUs and original GPU request. Their nice values stayed at 100. All saved acquisitions and training instructions are identical to the submitted study.
+
+## Split-JS classifier replays
+
+`bash run.sh split prepare` creates a separate frozen plan in `/cs/labs/daphna/tomn/projects/cifar100_split_native_20261129`. This mode retains the native source, seed, hyperparameters and evaluator above, substituting the verified `split_js` acquisition history. It validates the direct broadcast-JS plans against every native input SHA and the epochs, seed, eligible/test/validation counts, budgets, geometry and reference roots. The original input hashes matched for synthetic and human data. The opposite `risk` mode and its submitted plan remain independent.
+
+| Condition | Sparse source | Native classifier job |
+|---|---|---:|
+| Symmetric 30% | `sym30_split_js` | 32714741 |
+| Symmetric 50% | `sym50_split_js` | 32714748 |
+| CIFAR-100N human | `cifar100n_split_js` | 32714749 |
+
+Each job needs two CPUs and one GPU. Nice 250 and serial `afterany` dependencies keep at most one split-JS replay eligible to use a GPU at a time, below the priority of native reference and NPC jobs. Each condition uses a separately audited 2,000-acquisition history, 20 training/evaluation budgets and all 10,000 clean test images. Streamlit collectors can read `cifar100_split_native_20261129/trajectories/<condition>_split_js/acquisitions.csv` plus `budget_####/metrics.json`. Compare against the `broadcast_js` native rows of `cifar100_js_followup_20261120/study` or `cifar100n_expansion_20261129/herding/js` and the original MaxHerding/U-Herding/JS rows.

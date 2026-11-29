@@ -20,18 +20,30 @@ from snapshot_io import use_copied_inputs
 
 PROJECTS = Path('/cs/labs/daphna/tomn/projects')
 ROOT = PROJECTS / 'cifar100_risk_native_20261129'
+SPLIT_ROOT = PROJECTS / 'cifar100_split_native_20261129'
 STOCK = PROJECTS / 'cifar100_herding_20261119/study'
 HUMAN = PROJECTS / 'cifar100n_expansion_20261129'
 SPARSE = PROJECTS / 'cifar100_broadcast_margin_20261129/sparse'
 CONDITIONS = ('cifar100n','clean','sym20','sym30','sym50','asym20','asym30','asym50')
 HUMAN_CONTROL = 'cifar100n_bootstrap'
+SPLIT_CONDITIONS = ('sym30','sym50','cifar100n')
 
 
 def reference(condition):
     return HUMAN / 'herding/reference' if condition == 'cifar100n' else STOCK
 
 
-def prepare():
+def verify_split_reference(condition, native):
+    broadcast = HUMAN / 'herding/js' if condition == 'cifar100n' else PROJECTS / 'cifar100_js_followup_20261120/study'
+    control = worker.source.read(broadcast / 'plan.json')
+    if control['reference_root'] != str(reference(condition)):
+        raise ValueError('Broadcast JS points to a different native study')
+    for key in ('budgets','epochs','seed','eligible_count','test_count','validation_count','geometry_ready','input_sha256'):
+        if native[key] != control[key]:
+            raise ValueError(f'Broadcast JS mismatch in {key}')
+
+
+def prepare(root, arms):
     plan = worker.checked_plan(STOCK)
     human = worker.checked_plan(reference('cifar100n'))
     np.testing.assert_array_equal(np.load(STOCK / 'inputs/eligible.npy'),
@@ -40,15 +52,17 @@ def prepare():
     np.testing.assert_array_equal(np.load(clean), np.load(HUMAN / 'inputs/clean.npy'))
     plan['noises']['cifar100n'] = human['noises']['cifar100n']
     tasks = []
-    for cond in CONDITIONS:
+    for cond, method in arms:
         base = human if cond == 'cifar100n' else plan
+        if method == 'split_js':
+            verify_split_reference(cond, plan)
         ref = next(t for t in base['tasks'] if t['condition'] == cond and t['method'] == 'maxherding')
-        tasks.append(dict(ref,id=cond+'_risk_only',method='risk_only'))
-    tasks.append(dict(tasks[0], id=HUMAN_CONTROL, method='bootstrap'))
-    plan.update(tasks=tasks,methods=['risk_only','bootstrap'],requested_evaluations=len(tasks)*len(plan['budgets']))
-    if not (ROOT / 'inputs').exists():
-        (ROOT / 'inputs').symlink_to(STOCK / 'inputs', target_is_directory=True)
-    worker.write(ROOT / 'plan.json', plan)
+        tasks.append(dict(ref,id=cond+'_'+method,method=method))
+    plan.update(tasks=tasks,methods=list(dict.fromkeys(t['method'] for t in tasks)),
+                requested_evaluations=len(tasks)*len(plan['budgets']))
+    if not (root / 'inputs').exists():
+        (root / 'inputs').symlink_to(STOCK / 'inputs', target_is_directory=True)
+    worker.write(root / 'plan.json', plan)
 
 
 def history(plan, task, eligible):
@@ -89,19 +103,18 @@ def history(plan, task, eligible):
     return eligible[chosen_all], labels, metrics
 
 
-def find_task(plan, name):
-    task_id = HUMAN_CONTROL if name == HUMAN_CONTROL else name+'_risk_only'
+def find_task(plan, task_id):
     return next(task for task in plan['tasks'] if task['id'] == task_id)
 
 
-def run(name):
+def run(task_id, root):
     use_copied_inputs(worker.evaluate.inputs)
-    plan = worker.checked_plan(ROOT)
-    task = find_task(plan, name)
+    plan = worker.checked_plan(root)
+    task = find_task(plan, task_id)
     c = task['condition']
-    arrays, eligible, _ = worker.load_data(ROOT, plan)
+    arrays, eligible, _ = worker.load_data(root, plan)
     rows, labels, metrics = history(plan, task, eligible)
-    folder = ROOT / 'trajectories' / task['id']
+    folder = root / 'trajectories' / task['id']
     folder.mkdir(parents=True, exist_ok=True)
     tmp = folder / 'acquisitions.tmp'
     with tmp.open('w', newline='') as stream:
@@ -109,7 +122,7 @@ def run(name):
         writer.writerow(('order', 'row_index', 'observed_annotation'))
         writer.writerows((j+1, int(i), int(y)) for j, (i,y) in enumerate(zip(rows, labels)))
     tmp.replace(folder/'acquisitions.csv')
-    prior = worker.source.read(ROOT/'inputs/prior_fits.json')
+    prior = worker.source.read(root/'inputs/prior_fits.json')
     control = reference(c) / 'trajectories' / (c+'_maxherding') / 'budget_0100'
     first = worker.source.read(control/'metrics.json')
     if first['membership_key'] != metrics[0]['membership_key']:
@@ -119,7 +132,7 @@ def run(name):
         b = int(m['budget'])
         remaining = eligible[~np.isin(eligible, rows[:b])]
         result = worker.evaluate.checkpoint(
-            ROOT, folder/f'budget_{b:04d}', plan, task, arrays, rows[:b], labels[:b], remaining, prior,
+            root, folder/f'budget_{b:04d}', plan, task, arrays, rows[:b], labels[:b], remaining, prior,
         )
         if (result['membership_key'] != m['membership_key'] or result['full_test_count'] != 10000
                 or abs(result['accuracy_1nn_percent']-float(m['one_nn'])) > .021):
@@ -127,25 +140,39 @@ def run(name):
         if b == 100:
             np.testing.assert_allclose(first['classifier_accuracy_percent'], result['classifier_accuracy_percent'])
         print(c,b,result['classifier_accuracy_percent'],result['accuracy_1nn_percent'],flush=True)
-        with worker.lock(ROOT/'summary.lock'):
-            worker.summary(ROOT,plan)
+        with worker.lock(root/'summary.lock'):
+            worker.summary(root,plan)
     worker.write(folder/'trajectory.json',dict(task, annotation_budget=len(rows),query_batches=len(metrics),
                                                source=str(SPARSE/'results'/task['id'])))
-    with worker.lock(ROOT/'summary.lock'):
-        worker.summary(ROOT,plan)
+    with worker.lock(root/'summary.lock'):
+        worker.summary(root,plan)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--study', choices=('risk','split'), default='risk')
     parser.add_argument('action', choices=('prepare','verify',HUMAN_CONTROL,*CONDITIONS))
     parser.add_argument('verify_condition',choices=(HUMAN_CONTROL,*CONDITIONS),nargs='?')
     args = parser.parse_args()
-    if args.action == 'prepare':
-        prepare()
-    elif args.action == 'verify':
-        plan = worker.checked_plan(ROOT)
-        task = find_task(plan, args.verify_condition)
-        rows, labels, metrics = history(plan,task,np.load(ROOT/'inputs/eligible.npy'))
-        print(task['condition'],len(rows),'ordered purchases,',len(metrics),'verified membership hashes')
+    if args.study == 'split':
+        root = SPLIT_ROOT
+        arms = [(c, 'split_js') for c in SPLIT_CONDITIONS]
+        default_method = 'split_js'
     else:
-        run(args.action)
+        root = ROOT
+        arms = [(c, 'risk_only') for c in CONDITIONS] + [('cifar100n','bootstrap')]
+        default_method = 'risk_only'
+    if args.action == 'prepare':
+        prepare(root, arms)
+    else:
+        name = args.verify_condition if args.action == 'verify' else args.action
+        task_id = name if name == HUMAN_CONTROL else f'{name}_{default_method}'
+        if task_id not in (f'{c}_{m}' for c, m in arms):
+            parser.error('Condition is outside the chosen study')
+        if args.action == 'verify':
+            plan = worker.checked_plan(root)
+            task = find_task(plan, task_id)
+            rows, labels, metrics = history(plan,task,np.load(root/'inputs/eligible.npy'))
+            print(task['id'],len(rows),'ordered purchases,',len(metrics),'verified membership hashes')
+        else:
+            run(task_id, root)
