@@ -52,6 +52,8 @@ def _table(frame, row, label):
 
 def show():
     st.title("CIFAR-100 · Signed auditing")
+    st.warning("Oracle-assisted pilot. Both arms use clean answers for 10% of acquired images. "
+               "The gains apply to choosing rechecks when a clean oracle is available.")
     view = st.segmented_control("View", ("Accuracy", RELATIVE, "Pseudocode"), default="Accuracy",
                                 key="signed_auditing_view", selection_mode="single")
     if view == "Pseudocode":
