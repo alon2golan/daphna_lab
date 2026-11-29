@@ -40,7 +40,8 @@ def digest(values):
     return hashlib.sha256(np.asarray(values, dtype="<i8").tobytes()).hexdigest()
 
 
-def run(bank, archive, human, seed, output):
+def run(bank, archive, human, seed, output, methods=("maxherding", "bootstrap", "second", "gain"),
+        extra_weight=None):
     manifest = json.loads((HERE.parents[1] / "human_grid/annotation_manifest.json").read_text())
     for name in ("clean", "human"):
         if hashlib.sha256((human / (name + ".npy")).read_bytes()).hexdigest() != manifest[name + "_sha256"]:
@@ -63,7 +64,7 @@ def run(bank, archive, human, seed, output):
     with output.open("x", newline="", buffering=1) as f:
         writer = csv.writer(f)
         writer.writerow(("pool_seed", "method", "condition", "budget", "one_nn", "pool_sha256", "acquired_order_sha256"))
-        for mode in ("maxherding", "bootstrap", "second", "gain"):
+        for mode in methods:
             for condition, observations in labels.items():
                 acquired = uniform[:100].copy()
                 for budget in range(100, 2001, 100):
@@ -71,8 +72,12 @@ def run(bank, archive, human, seed, output):
                         acquired = uniform[:budget]
                     elif budget > 100:
                         known = observations[pool[acquired]]
-                        omega = (gain_weights(sim, acquired, known) if mode == "gain"
-                                 else target_weights(sim, acquired, known, mode))
+                        if mode == "gain":
+                            omega = gain_weights(sim, acquired, known)
+                        elif mode in ("second", "bootstrap"):
+                            omega = target_weights(sim, acquired, known, mode)
+                        else:
+                            omega = extra_weight(mode, sim, acquired, known)
                         picks, _ = native.dense_select(sim, acquired, None, 100, omega)
                         acquired = np.r_[acquired, picks]
                     nearest = acquired[np.argmax(test_sim[:, acquired], axis=1)]
