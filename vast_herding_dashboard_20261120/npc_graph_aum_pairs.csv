@@ -1,0 +1,211 @@
+study,condition,budget,seed,npc_pct,control_pct,candidate_pct
+Graph votes,clean,400,74,51.16,55.09,55.25
+Graph votes,clean,800,74,54.27,56.96,57.05
+Graph votes,clean,1200,74,55.43,57.55,57.72
+Graph votes,clean,1600,74,57.14,57.69,57.87
+Graph votes,clean,2000,74,57.77,57.88,58.23
+Graph votes,sym30,400,74,40.42,46.08,46.2
+Graph votes,sym30,800,74,49.1,53.52,53.36
+Graph votes,sym30,1200,74,49.58,52.55,52.55
+Graph votes,sym30,1600,74,54.26,56.77,56.64
+Graph votes,sym30,2000,74,54.54,57.22,57.42
+Graph votes,sym40,400,74,36.03,42.14,42.36
+Graph votes,sym40,800,74,46.15,50.94,51.26
+Graph votes,sym40,1200,74,48.99,53.51,53.88
+Graph votes,sym40,1600,74,52.83,55.02,55.13
+Graph votes,sym40,2000,74,53.64,55.92,56.43
+Graph votes,sym50,400,74,29.05,35.1,35.23
+Graph votes,sym50,800,74,41.46,45.64,45.61
+Graph votes,sym50,1200,74,46.77,51.54,51.75
+Graph votes,sym50,1600,74,49.5,54.69,54.98
+Graph votes,sym50,2000,74,51.76,55.33,55.55
+Graph votes,asym30,400,74,37.64,41.93,42.01
+Graph votes,asym30,800,74,42.49,46.15,46.17
+Graph votes,asym30,1200,74,47.28,49.93,50.26
+Graph votes,asym30,1600,74,47.91,51.35,52.05
+Graph votes,asym30,2000,74,49.92,52.77,52.98
+Graph votes,asym40,400,74,29.75,33.63,33.74
+Graph votes,asym40,800,74,35.0,37.56,37.93
+Graph votes,asym40,1200,74,37.79,40.01,40.78
+Graph votes,asym40,1600,74,38.53,39.22,39.77
+Graph votes,asym40,2000,74,40.12,41.88,42.14
+Graph votes,asym50,400,74,27.07,30.43,30.52
+Graph votes,asym50,800,74,28.25,30.31,30.33
+Graph votes,asym50,1200,74,28.11,31.0,30.76
+Graph votes,asym50,1600,74,28.28,30.84,31.0
+Graph votes,asym50,2000,74,28.74,31.65,31.26
+Graph votes,clean,400,75,51.64,55.62,55.84
+Graph votes,clean,800,75,53.52,56.64,56.67
+Graph votes,clean,1200,75,55.9,57.57,57.72
+Graph votes,clean,1600,75,56.18,57.54,57.84
+Graph votes,clean,2000,75,58.65,57.74,57.92
+Graph votes,sym30,400,75,38.16,43.48,44.17
+Graph votes,sym30,800,75,48.31,51.31,51.7
+Graph votes,sym30,1200,75,51.92,54.71,54.97
+Graph votes,sym30,1600,75,52.89,56.32,56.41
+Graph votes,sym30,2000,75,55.59,56.35,56.92
+Graph votes,sym40,400,75,35.2,41.95,42.29
+Graph votes,sym40,800,75,46.18,50.27,50.89
+Graph votes,sym40,1200,75,50.42,54.27,54.68
+Graph votes,sym40,1600,75,52.56,55.61,55.75
+Graph votes,sym40,2000,75,53.3,56.4,56.8
+Graph votes,sym50,400,75,29.46,33.72,33.99
+Graph votes,sym50,800,75,40.41,45.63,46.03
+Graph votes,sym50,1200,75,46.46,50.39,50.73
+Graph votes,sym50,1600,75,50.51,54.19,54.65
+Graph votes,sym50,2000,75,52.89,55.9,56.12
+Graph votes,asym30,400,75,39.5,43.55,43.77
+Graph votes,asym30,800,75,42.25,46.48,46.37
+Graph votes,asym30,1200,75,44.34,48.32,48.95
+Graph votes,asym30,1600,75,46.95,49.98,50.49
+Graph votes,asym30,2000,75,49.08,50.71,51.72
+Graph votes,asym40,400,75,34.85,39.25,39.59
+Graph votes,asym40,800,75,37.33,40.56,40.95
+Graph votes,asym40,1200,75,38.49,41.98,42.22
+Graph votes,asym40,1600,75,41.25,43.33,43.41
+Graph votes,asym40,2000,75,40.76,43.74,43.87
+Graph votes,asym50,400,75,28.44,32.52,32.55
+Graph votes,asym50,800,75,27.63,29.94,30.17
+Graph votes,asym50,1200,75,28.42,29.45,29.46
+Graph votes,asym50,1600,75,27.41,28.8,29.33
+Graph votes,asym50,2000,75,27.83,28.62,28.82
+Graph votes,clean,400,76,51.0,55.54,55.66
+Graph votes,clean,800,76,53.42,56.86,57.08
+Graph votes,clean,1200,76,55.43,57.02,57.26
+Graph votes,clean,1600,76,57.51,57.88,58.09
+Graph votes,clean,2000,76,57.8,57.68,58.19
+Graph votes,sym30,400,76,37.21,43.49,43.53
+Graph votes,sym30,800,76,49.97,53.57,54.14
+Graph votes,sym30,1200,76,52.29,54.64,55.02
+Graph votes,sym30,1600,76,53.74,56.43,56.6
+Graph votes,sym30,2000,76,55.39,56.71,56.84
+Graph votes,sym40,400,76,34.96,40.66,40.98
+Graph votes,sym40,800,76,46.27,50.07,50.49
+Graph votes,sym40,1200,76,49.49,51.83,52.52
+Graph votes,sym40,1600,76,52.91,54.89,55.3
+Graph votes,sym40,2000,76,54.08,55.92,56.16
+Graph votes,sym50,400,76,28.61,34.53,34.56
+Graph votes,sym50,800,76,41.78,46.58,46.5
+Graph votes,sym50,1200,76,48.58,51.33,51.53
+Graph votes,sym50,1600,76,50.72,53.86,53.78
+Graph votes,sym50,2000,76,51.9,54.67,54.66
+Graph votes,asym30,400,76,37.28,40.57,40.59
+Graph votes,asym30,800,76,44.78,47.94,48.52
+Graph votes,asym30,1200,76,45.92,50.67,50.6
+Graph votes,asym30,1600,76,49.38,51.95,52.22
+Graph votes,asym30,2000,76,50.5,52.45,52.76
+Graph votes,asym40,400,76,33.03,35.64,35.67
+Graph votes,asym40,800,76,36.98,40.9,40.85
+Graph votes,asym40,1200,76,38.88,41.93,41.99
+Graph votes,asym40,1600,76,40.95,43.96,44.21
+Graph votes,asym40,2000,76,30.51,35.3,35.28
+Graph votes,asym50,400,76,23.06,24.86,24.84
+Graph votes,asym50,800,76,28.21,30.27,30.26
+Graph votes,asym50,1200,76,30.68,32.94,32.59
+Graph votes,asym50,1600,76,29.67,32.24,32.18
+Graph votes,asym50,2000,76,31.37,32.61,32.26
+NPC · AUM filter,clean,400,71,51.05,51.15,51.11
+NPC · AUM filter,clean,800,71,54.86,54.66,54.86
+NPC · AUM filter,clean,1200,71,55.88,55.69,55.84
+NPC · AUM filter,clean,1600,71,57.78,58.08,57.73
+NPC · AUM filter,clean,2000,71,58.21,58.42,58.27
+NPC · AUM filter,clean,400,72,51.25,51.69,51.33
+NPC · AUM filter,clean,800,72,53.47,53.75,53.64
+NPC · AUM filter,clean,1200,72,55.34,55.54,55.63
+NPC · AUM filter,clean,1600,72,56.87,56.3,56.44
+NPC · AUM filter,clean,2000,72,58.04,57.7,58.05
+NPC · AUM filter,clean,400,73,52.6,52.48,52.54
+NPC · AUM filter,clean,800,73,54.25,53.53,54.24
+NPC · AUM filter,clean,1200,73,55.53,54.89,55.58
+NPC · AUM filter,clean,1600,73,57.57,57.75,57.47
+NPC · AUM filter,clean,2000,73,59.28,59.28,59.32
+NPC · AUM filter,sym30,400,71,41.97,42.85,41.6
+NPC · AUM filter,sym30,800,71,51.23,50.61,51.37
+NPC · AUM filter,sym30,1200,71,52.35,52.47,52.42
+NPC · AUM filter,sym30,1600,71,53.5,53.66,53.59
+NPC · AUM filter,sym30,2000,71,54.62,54.73,54.89
+NPC · AUM filter,sym30,400,72,41.93,43.33,42.96
+NPC · AUM filter,sym30,800,72,50.21,50.19,50.27
+NPC · AUM filter,sym30,1200,72,52.32,51.69,52.3
+NPC · AUM filter,sym30,1600,72,53.83,54.06,53.74
+NPC · AUM filter,sym30,2000,72,54.79,55.36,55.16
+NPC · AUM filter,sym30,400,73,37.96,38.52,38.22
+NPC · AUM filter,sym30,800,73,50.94,50.6,50.88
+NPC · AUM filter,sym30,1200,73,52.28,52.24,52.61
+NPC · AUM filter,sym30,1600,73,53.92,54.42,54.57
+NPC · AUM filter,sym30,2000,73,54.47,55.32,55.41
+NPC · AUM filter,sym40,400,71,36.08,37.05,36.79
+NPC · AUM filter,sym40,800,71,45.55,46.44,46.07
+NPC · AUM filter,sym40,1200,71,50.71,50.56,51.0
+NPC · AUM filter,sym40,1600,71,51.71,51.66,51.6
+NPC · AUM filter,sym40,2000,71,53.9,54.01,54.33
+NPC · AUM filter,sym40,400,72,33.51,35.71,35.09
+NPC · AUM filter,sym40,800,72,45.4,46.75,45.82
+NPC · AUM filter,sym40,1200,72,49.44,50.11,49.79
+NPC · AUM filter,sym40,1600,72,51.02,51.89,51.21
+NPC · AUM filter,sym40,2000,72,52.86,54.04,53.38
+NPC · AUM filter,sym40,400,73,35.16,35.7,35.58
+NPC · AUM filter,sym40,800,73,46.36,47.1,46.85
+NPC · AUM filter,sym40,1200,73,50.06,49.8,50.78
+NPC · AUM filter,sym40,1600,73,51.71,52.01,51.87
+NPC · AUM filter,sym40,2000,73,52.45,52.94,52.9
+NPC · AUM filter,sym50,400,71,29.49,29.97,30.01
+NPC · AUM filter,sym50,800,71,39.65,40.65,40.36
+NPC · AUM filter,sym50,1200,71,45.97,46.98,46.73
+NPC · AUM filter,sym50,1600,71,49.06,50.43,50.54
+NPC · AUM filter,sym50,2000,71,50.6,51.02,51.36
+NPC · AUM filter,sym50,400,72,31.28,31.98,31.63
+NPC · AUM filter,sym50,800,72,41.76,43.21,43.27
+NPC · AUM filter,sym50,1200,72,45.17,46.3,46.54
+NPC · AUM filter,sym50,1600,72,47.87,49.37,49.95
+NPC · AUM filter,sym50,2000,72,51.57,52.15,51.89
+NPC · AUM filter,sym50,400,73,33.15,33.41,33.19
+NPC · AUM filter,sym50,800,73,43.5,43.21,43.25
+NPC · AUM filter,sym50,1200,73,48.18,47.99,48.17
+NPC · AUM filter,sym50,1600,73,52.12,51.74,52.49
+NPC · AUM filter,sym50,2000,73,52.88,53.39,53.53
+NPC · AUM filter,asym30,400,71,38.81,38.35,38.83
+NPC · AUM filter,asym30,800,71,40.0,39.94,40.19
+NPC · AUM filter,asym30,1200,71,44.02,42.92,44.28
+NPC · AUM filter,asym30,1600,71,45.76,45.37,45.56
+NPC · AUM filter,asym30,2000,71,47.07,46.87,47.31
+NPC · AUM filter,asym30,400,72,37.56,38.68,38.44
+NPC · AUM filter,asym30,800,72,41.06,40.55,41.36
+NPC · AUM filter,asym30,1200,72,46.64,45.58,45.93
+NPC · AUM filter,asym30,1600,72,48.01,46.84,47.83
+NPC · AUM filter,asym30,2000,72,48.67,47.97,48.8
+NPC · AUM filter,asym30,400,73,39.22,37.46,39.06
+NPC · AUM filter,asym30,800,73,44.53,42.47,43.96
+NPC · AUM filter,asym30,1200,73,47.29,47.14,46.93
+NPC · AUM filter,asym30,1600,73,49.33,47.79,49.66
+NPC · AUM filter,asym30,2000,73,50.45,48.74,50.8
+NPC · AUM filter,asym40,400,71,33.25,32.0,33.49
+NPC · AUM filter,asym40,800,71,35.88,34.75,35.77
+NPC · AUM filter,asym40,1200,71,36.9,34.09,35.4
+NPC · AUM filter,asym40,1600,71,38.01,36.96,38.01
+NPC · AUM filter,asym40,2000,71,39.87,39.15,39.94
+NPC · AUM filter,asym40,400,72,33.82,32.43,32.99
+NPC · AUM filter,asym40,800,72,38.15,37.39,38.15
+NPC · AUM filter,asym40,1200,72,41.47,39.9,40.88
+NPC · AUM filter,asym40,1600,72,42.31,42.28,42.69
+NPC · AUM filter,asym40,2000,72,43.23,43.03,43.13
+NPC · AUM filter,asym40,400,73,31.22,30.32,31.68
+NPC · AUM filter,asym40,800,73,35.71,33.65,35.71
+NPC · AUM filter,asym40,1200,73,38.32,36.12,38.24
+NPC · AUM filter,asym40,1600,73,40.44,38.91,39.92
+NPC · AUM filter,asym40,2000,73,41.25,38.98,40.35
+NPC · AUM filter,asym50,400,71,25.12,23.97,25.34
+NPC · AUM filter,asym50,800,71,28.58,27.25,28.65
+NPC · AUM filter,asym50,1200,71,28.66,26.25,27.33
+NPC · AUM filter,asym50,1600,71,30.87,29.2,30.38
+NPC · AUM filter,asym50,2000,71,30.56,27.98,30.4
+NPC · AUM filter,asym50,400,72,29.19,29.38,29.63
+NPC · AUM filter,asym50,800,72,29.23,29.88,30.29
+NPC · AUM filter,asym50,1200,72,30.44,31.34,31.39
+NPC · AUM filter,asym50,1600,72,32.65,34.21,32.95
+NPC · AUM filter,asym50,2000,72,32.05,32.07,32.52
+NPC · AUM filter,asym50,400,73,24.2,24.09,24.55
+NPC · AUM filter,asym50,800,73,29.39,26.16,28.55
+NPC · AUM filter,asym50,1200,73,28.8,27.15,28.55
+NPC · AUM filter,asym50,1600,73,29.94,29.13,29.45
+NPC · AUM filter,asym50,2000,73,29.86,28.27,29.43
