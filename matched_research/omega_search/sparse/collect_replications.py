@@ -5,15 +5,18 @@ import json
 from pathlib import Path
 
 
-def collect(root, output):
+def collect(root, output, fresh_noise=False):
     paired = []
-    for seed in (20261207,20261208):
+    seeds = (20261215,20261216) if fresh_noise else (20261207,20261208)
+    for seed in seeds:
         trial = root/str(seed)
-        if not (trial/'verified_0500.json').exists():
+        if not (trial/'inputs.json').exists() or (not fresh_noise and not (trial/'verified_0500.json').exists()):
             continue
         info = json.loads((trial/'inputs.json').read_text())
-        if (info['seed'],info['rows'],info['overlap_with_other']) != (seed,40000,35576):
+        if info['seed'] != seed or info['rows'] != (45000 if fresh_noise else 40000):
             raise ValueError('Population changed')
+        if not fresh_noise and info['overlap_with_other'] != 35576:
+            raise ValueError('Subpool overlap differs')
         cells = {}
         for file in sorted(trial.glob('*/metrics.csv')):
             with file.open() as stream:
@@ -52,5 +55,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('root', type=Path)
     p.add_argument('output', type=Path)
+    p.add_argument('--fresh-noise', action='store_true')
     args = p.parse_args()
-    collect(args.root,args.output)
+    collect(args.root,args.output,args.fresh_noise)

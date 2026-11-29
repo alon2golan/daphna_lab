@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 from deep_al.vast_noisy.herding_js_followup20261120 import worker
@@ -103,8 +104,64 @@ def collect(seed):
     train = worker.adapters.unit_features(arrays['train.features'][rows])
     test = worker.adapters.unit_features(arrays['test.features'])
     truth = np.load(provenance['files']['test.labels'])
-    for c in CASES:
-        noise = (human if c=='cifar100n' else original)['noises'][c]
+    labels = {c:(human if c=='cifar100n' else original)['noises'][c] for c in CASES}
+    def process(conditions):
+        run_cases(root,seed,conditions,labels,rows,matrix,cache,first,uniform_batches,train,test,truth)
+    process(('cifar100n','clean'))
+    # Use the existing two CPU allocations for the new independent annotation vectors.
+    # This reuses the full 45k geometry, not this split's 40k geometry.
+    fresh_symmetric(20261215+SEEDS.index(seed),original,arrays,eligible,native,test,truth,provenance)
+    process(CASES[2:])
+
+
+def fresh_symmetric(seed, original, arrays, eligible, native, test, truth, provenance):
+    root = ROOT/'fresh_symmetric_45000'/str(seed)
+    root.mkdir(parents=True,exist_ok=True)
+    clean = np.load(provenance['files']['train.labels'])
+    np.testing.assert_array_equal(clean,np.load(HUMAN/'inputs/clean.npy'))
+    data = SimpleNamespace(train_labels=clean,classes=100,dataset='cifar100')
+    cases = ('sym30','sym40','sym50')
+    labels = {}
+    for c in cases:
+        rate = int(c[3:])/100
+        if c in original['noises']:
+            reproduced = worker.adapters.generate_noise(data,'sym',rate,0)[0]
+            np.testing.assert_array_equal(reproduced,np.load(original['noises'][c]['observed_path']))
+        observed,_,info,_ = worker.adapters.generate_noise(data,'sym',rate,seed)
+        if int(np.sum(observed!=clean)) != int(len(clean)*rate):
+            raise ValueError('Fresh symmetric annotations are not the requested exact flip count')
+        file = root/(c+'_observed.npy')
+        np.save(file,observed)
+        labels[c]=dict(info,observed_path=str(file),observed_sha256=worker.adapters.manifests.file_hash(file))
+    native_archive = Path(original['reference_root'])/'trajectories/clean_maxherding'
+    uniform_batches = []
+    for i in range(1,21):
+        with np.load(native_archive/f'query_{i:02d}.npz') as q:
+            uniform_batches.append(q['local_indices'])
+    cache = ROOT/'cache'
+    first = np.load(cache/'first.npy')
+    np.testing.assert_array_equal(first,uniform_batches[0])
+    shared = {}
+    for c in ('clean','cifar100n'):
+        stock = HUMAN/'herding/reference' if c=='cifar100n' else Path(original['reference_root'])
+        shared[c] = dict(maxherding=str(stock/'trajectories'/f'{c}_maxherding'),
+                         bootstrap=str(ROOT/'results'/f'{c}_bootstrap'),
+                         risk_only=str(ROOT/'results'/f'{c}_risk_only'))
+    info = dict(seed=seed,rows=len(eligible),labels=labels,
+                eligible_training_rows_sha256=hashlib.sha256(eligible.tobytes()).hexdigest(),
+                original_rbf_sha256=json.loads((cache/'cache.json').read_text())['rbf_sha256'],
+                shared_conditions=shared)
+    (root/'inputs.json').write_text(json.dumps(info,indent=2))
+    train = worker.adapters.unit_features(arrays['train.features'][eligible])
+    run_cases(root,seed,cases,labels,eligible,native,cache,first,uniform_batches,train,test,truth)
+
+
+def run_cases(root,seed,conditions,labels,rows,matrix,cache,first,uniform_batches,train,test,truth):
+    sys.path.insert(0,str(SOURCE/'weights'))
+    from weights import target_weights
+    risk = load_source('fixed_risk_score', SOURCE/'unit_risk/risk_only.py')
+    for c in conditions:
+        noise = labels[c]
         for arm in ('maxherding','bootstrap','risk_only'):
             folder = root/f'{c}_{arm}'
             folder.mkdir(exist_ok=True)
