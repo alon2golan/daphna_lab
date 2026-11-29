@@ -1,0 +1,8 @@
+{
+  "source": "https://raw.githubusercontent.com/UCSC-REAL/cifar-10-100n/49df7d8a69e355470c77c1c2f2424916325a394b/data/CIFAR-100_human.pt",
+  "source_sha256": "bd2d80409754d420292d622e15e25248ba21e37d27429efac49c8da723f44394",
+  "disagreements": 20100,
+  "rows": 50000,
+  "clean_sha256": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "human_sha256": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+}
