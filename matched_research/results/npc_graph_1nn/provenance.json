@@ -1,0 +1,36 @@
+{
+  "archived_graph": "/cs/labs/daphna/tomn/projects/cifar_npc_rank_confirm_20261128",
+  "graph_proofs": {
+    "asym30_s74": "535fb5601ba1ff99bf790c46d021467952bd52e39970c1eca4f2fbcfcd801a77",
+    "asym30_s75": "b8c5e5fe5015c3d2588313f6ab75e304071396890f1323ecfcd0270609b40eb3",
+    "asym30_s76": "8e4bd0669cb050f70621e87f600b9aee0de1356c5e969e508a0205dcfd23c6d3",
+    "asym40_s74": "9fa9885644048fc3f46e742cbf218dfa5054ee421f1efe0e5ab4629d7a3b35ca",
+    "asym40_s75": "08614fe6e6ebb147ab4de9598d889d2ad8312b70fc6de5b6874e127cd3514526",
+    "asym40_s76": "ccf6918e07c67917be6624127b10d9691d8bda3cbaba3a3871e85fc92f3c6aa3",
+    "asym50_s74": "dbd33a610aeb0e766d1acbc981d3e12ab1cc3f6f82d0c4ed5329225a67cbd23d",
+    "asym50_s75": "24aa335f92c57cc8e89609a14011d3db996d495f7a29386de18112b21144da05",
+    "asym50_s76": "41997639306873af5501478843ff2143e42250fe710c9aed42175619ab98c86a",
+    "clean_s74": "859c8169d2d7e6c5d2aa4bb4f4177d251e834d5fe55e8a3dd5db04051eec466e",
+    "clean_s75": "0f8bb70106c6e917c004a4f14fd1b46210aa6391df5deb0974dcbe51adfdcd65",
+    "clean_s76": "638a62d19bcce0bb6963098b6e674d4f1b5c8506142c52281de17680363eb98c",
+    "sym30_s74": "4fe58614586109c6f46e7e3710d41fe1ff79afffa183ec0bae21f9ba2545505e",
+    "sym30_s75": "8e474bd2e423441e8542e94a549d21886a786253443e22d89ad603543b2a41ea",
+    "sym30_s76": "a3123f668e504201f48485144d8c6cc95534276810c7be93aad8988a831ff182",
+    "sym40_s74": "19ba183feda957fc90a303083cf88fe6a3d9de4b76050928bf3ffd8beb1bdf5f",
+    "sym40_s75": "fe176e239834212a621428036ab6d2d29f0d93c2100bde6e8e8f95b194b46cdf",
+    "sym40_s76": "e61c88f2c2bdaa99dc6ea51a444f674919d977d3c73d857b9b70d5f2997b1e3d",
+    "sym50_s74": "2539827adc03b1a287ac2832c828b5f52e275059cfa6e3eec06ed42daef617df",
+    "sym50_s75": "f81a9490d41c7ecb89589a34b73f1ffbb2d210dbfc6cc8010893c9e83e21f38b",
+    "sym50_s76": "5f8685e9e56f0c21be022a6cda0094c394730656e78bd6706443470afc3c678e"
+  },
+  "inputs": {
+    "test_features": "d7ba6cfb072039698da1b4e67fe97636ab0d4e6b6158bd9d66b42959bab18e36",
+    "test_targets": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+    "train_features": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476"
+  },
+  "pairs": 105,
+  "scorer_sha256": "ef16877bb053b7739f15b16bd1f64220b005ecb74dcec63f041df51924f8b62c",
+  "similarity": "float64 cosine, exact full scan of the original AUM keep set",
+  "test_count": 10000,
+  "tie_break": "first retained image in acquisition order"
+}

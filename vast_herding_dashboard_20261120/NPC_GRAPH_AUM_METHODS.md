@@ -1,10 +1,11 @@
 ## Graph votes experiment protocol
 
-All three methods use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. All three methods spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
+All four methods use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. All four methods spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
 
 | Method | Images whose observed labels it uses | How it predicts |
 |---|---|---|
 | Released NPC | The original LowBudgetAUM keep set $K$ | Fit Netta’s linear classifier |
+| Cosine 1NN | The same set $K$ | Copy the observed label of the single closest kept image |
 | Raw six-hop | The original set $K$ | Count six-hop votes with unit weights |
 | **AUM-rank six-hop** | The original set $K$ | Count the same walks and weight each source by its AUM rank |
 
@@ -81,6 +82,25 @@ GRAPH_PREDICT(K, a, method):
 
 The AUM weight averages one within each class. For example, two cat annotations with different AUM scores get weights 0.75 and 1.25. A sole dog annotation gets weight 1. If a test image reaches them by 6, 1, and 6 walks, raw votes give cat 7 and dog 6. AUM-rank votes give cat $6(0.75)+1(1.25)=5.75$ and dog 6. The comparison with raw six-hop isolates the AUM weight. The comparison with released NPC measures the full predictor replacement.
 
-### 4. Compare paired results
+### 4. Cosine 1NN reference · predict with one kept image
 
-**Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed across the three methods. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)
+For each test image $x$, search the entire original AUM keep set $K$ for the single largest cosine similarity. Take that image’s observed label as the prediction.
+
+$$
+i^*(x)=\arg\max_{i\in K} z_x^{\mathsf T}z_i,\qquad \hat y(x)=\tilde y_{i^*(x)}.
+$$
+
+~~~text
+COSINE_1NN(K):
+    normalize the BYOL features for retained and test images
+    for each test image x:
+        find the retained image i with the largest dot product with x
+        break exact ties by earliest acquisition order
+        predict i's observed label
+~~~
+
+This predictor spends the same acquisition budget and uses the same observed label set as both graph votes. The 1NN comparison measures the effect of using votes from longer walks instead of one direct neighbor.
+
+### 5. Compare paired results
+
+**Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed across the four methods. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)

@@ -12,9 +12,10 @@ CONDITIONS = {
     **{f"sym{rate}": f"Symmetric {rate}%" for rate in (30, 40, 50)},
     **{f"asym{rate}": f"Asymmetric {rate}%" for rate in (30, 40, 50)},
 }
-METHODS = {"npc_pct": "Released NPC", "control_pct": "Raw six-hop", "candidate_pct": "AUM-rank six-hop"}
+METHODS = {"npc_pct": "Released NPC", "nn_pct": "Cosine 1NN", "control_pct": "Raw six-hop",
+           "candidate_pct": "AUM-rank six-hop"}
 RELATIVE = "Accuracy vs. reference"
-COLORS = ("#C98F00", "#2563EB", "#15836C")
+COLORS = ("#C98F00", "#8750B2", "#2563EB", "#15836C")
 
 
 def _curve(scores, reference=None):
@@ -43,9 +44,11 @@ def _table(view, key, label, reference=None):
     table = view[list(columns)].rename(columns=columns)
     formats = {name: st.column_config.NumberColumn(format="%.2f%%") for name in METHODS.values()}
     if reference is not None:
-        delta = f"{METHODS['candidate_pct']} Δ (pp)"
-        table[delta] = (view["candidate_pct"] - view[reference]).round(10)
-        formats[delta] = st.column_config.NumberColumn(format="%+.2f")
+        for column in ("control_pct", "candidate_pct"):
+            if column != reference:
+                delta = f"{METHODS[column]} Δ (pp)"
+                table[delta] = (view[column] - view[reference]).round(10)
+                formats[delta] = st.column_config.NumberColumn(format="%+.2f")
     st.dataframe(table, hide_index=True, width="stretch", column_config=formats)
 
 
@@ -62,7 +65,7 @@ def show():
     st.caption(f"{len(pairs)} matched seed pairs · seeds 74–76 · zero clean rechecks")
 
     if view == RELATIVE:
-        reference = st.selectbox("Reference", ("npc_pct", "control_pct"),
+        reference = st.selectbox("Reference", ("npc_pct", "control_pct", "nn_pct"),
                                  index=1, format_func=METHODS.get, key="npc_graph_aum_reference")
         st.caption(f"{METHODS[reference]} is the zero line. Each difference uses the same noise, budget and seeds.")
         condition = st.selectbox("Noise condition", tuple(CONDITIONS), index=3, format_func=CONDITIONS.get,
