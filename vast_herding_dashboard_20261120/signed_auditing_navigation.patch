@@ -1,0 +1,21 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -395,12 +395,18 @@
+     show()
+ 
+ 
++def signed_audit_comparison():
++    from vast_herding_dashboard_20261120.signed_auditing import show
++    show()
++
++
+ if __name__ == "__main__":
+     st.set_page_config(page_title="CIFAR-100 studies", layout="wide")
+     st.navigation([
+         st.Page(balanced_comparison, title="Balanced selection", url_path="balanced-selection"),
+         st.Page(fixed_depth_comparison, title="Balance with fixed depth", url_path="fixed-depths"),
+         st.Page(js_followup, title="JS comparison", url_path="js-followup"),
++        st.Page(signed_audit_comparison, title="Signed auditing", url_path="signed-auditing"),
+         st.Page(component_studies, title="Earlier component studies", url_path="component-studies"),
+         st.Page(herding, title="Herding comparison", default=True),
+         st.Page(js_relative_comparison, title="JS vs. MaxHerding", url_path="js-vs-maxherding", visibility="hidden"),
