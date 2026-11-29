@@ -36,3 +36,14 @@ The six lower-priority jobs were subsequently resized in place to the same two h
 | CIFAR-100N human | `cifar100n_split_js` | 32714749 |
 
 Each job needs two CPUs and one GPU. Nice 250 and serial `afterany` dependencies keep at most one split-JS replay eligible to use a GPU at a time, below the priority of native reference and NPC jobs. Each condition uses a separately audited 2,000-acquisition history, 20 training/evaluation budgets and all 10,000 clean test images. Streamlit collectors can read `cifar100_split_native_20261129/trajectories/<condition>_split_js/acquisitions.csv` plus `budget_####/metrics.json`. Compare against the `broadcast_js` native rows of `cifar100_js_followup_20261120/study` or `cifar100n_expansion_20261129/herding/js` and the original MaxHerding/U-Herding/JS rows.
+
+## Completed priority classifier comparisons
+
+Each row below averages 400, 800, 1200, 1600 and 2000 purchased labels. All 20 checkpoints were independently audited for each of these three classifier trajectories. Differences are percentage points on the original clean test set.
+
+| Condition | Risk-only MLP accuracy by budget (%) | Δ vs MaxHerding | Δ vs lab U-Herding | Δ vs base JS | Δ vs direct `1+u` |
+|---|---|---:|---:|---:|---:|
+| CIFAR-100N human | 38.53, 44.66, 47.34, 48.52, 50.34 | −0.194 (2/5) | −0.982 (0/5) | −0.558 (1/5) | −0.886 (1/5) |
+| Symmetric 50% | 29.23, 38.52, 44.73, 47.62, 49.37 | −0.100 (2/5) | −0.318 (2/5) | +0.232 (3/5) | Pending dense control |
+
+The human `1+u` MLP achieved 38.09, 45.61, 48.36, 50.30 and 51.46% at these budgets. Both native MLP comparisons with MaxHerding failed the majority-win criterion. The gains measured earlier on cosine 1NN belong to that downstream readout.
