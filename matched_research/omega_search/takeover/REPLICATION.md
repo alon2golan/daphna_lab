@@ -1,0 +1,7 @@
+# Independent confirmation
+
+Freeze candidate-pool seeds 20261209 and 20261210. Each seeds a new sample of 5,000 images from the 45,000 eligible originals. unit_risk/replicate.make_provider generates independent noise per pool, type and rate. Each method at a given seed receives the same synthetic annotation draw, or the same fixed clean or CIFAR-100N annotations. The human vector is shared across seeds. The generator must reproduce the six archived historical noise pools exactly at seed 0, including the original asymmetric CIFAR-100 superclass cycle. Each arm shares the first 100 centers, original coverage code, 100-query batches and cosine 1NN scorer on all 10,000 official clean test labels.
+
+Primary domain is symmetric 20%, 30%, 40% and 50% at budgets 400, 800, 1200, 1600 and 2000. Secondary outcomes are clean, each asymmetric rate and fixed human CIFAR-100N. Before collecting results, require mean gains of at least 1 pp over MaxHerding on each of the two draws, at least +0.5 pp over risk-only averaged over both draws, positive mean over geometry-only normalization (takeover_uniform), and a majority of paired budget/noise cells in the same domain. Include additive bootstrap (1+u) in the same grid. Report losses and all 20 budgets.
+
+The implementation imports the frozen weight functions from the original pilot and the risk-only control. No weight scaling or code parameter is retuned.
