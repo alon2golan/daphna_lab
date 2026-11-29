@@ -43,7 +43,7 @@ def run(args):
     lnl=O(identify_noisy_samples=lambda l_set,u_set:(np.ones(len(l_set),bool),None,None),
           is_clean=np.ones(len(eligible),bool),calc_noise_metrics=lambda a,b:[0]*9)
     with args.output.open("w",newline="",buffering=1) as out:
-        writer=csv.writer(out)
+        writer = csv.writer(out, lineterminator="\n")
         writer.writerow(("condition","budget","method","one_nn","overlap_next_100"))
         for row in json.loads(args.snapshots.read_text()):
             cond=row["condition"]

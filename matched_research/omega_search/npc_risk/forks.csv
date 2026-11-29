@@ -20,3 +20,12 @@ sym50,400,additive,32.910000000000004,61
 sym50,800,npc,34.57,100
 sym50,800,risk_only,35.08,28
 sym50,800,additive,35.05,46
+sym50,1200,npc,34.57,100
+sym50,1200,risk_only,34.98,25
+sym50,1200,additive,34.25,45
+sym50,1600,npc,34.31,100
+sym50,1600,risk_only,34.18,30
+sym50,1600,additive,34.13,63
+sym50,2000,npc,34.42,100
+sym50,2000,risk_only,34.25,16
+sym50,2000,additive,34.18,30

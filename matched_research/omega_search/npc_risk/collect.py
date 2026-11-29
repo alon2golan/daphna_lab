@@ -54,7 +54,7 @@ if __name__ == "__main__":
     p.add_argument("--table", choices=("paired","controls","histories"), default="paired")
     table = p.parse_args().table
     summaries = verified_rows()
-    out = csv.writer(sys.stdout)
+    out = csv.writer(sys.stdout, lineterminator="\n")
     if table == "histories":
         out.writerow(("condition","budget","arm","fit_inputs_sha256","global_history_sha256"))
         for key, (_, fit, history) in summaries.items():
