@@ -139,6 +139,7 @@ def show_graph():
 
 
 def show_audits():
+    st.warning("Oracle-assisted pilot. The audit gains require access to clean answers and fall outside the no-oracle protocol.")
     st.markdown("This earlier study uses 13-neighbor coverage and graph prediction. "
                 "**NPC rechecks** shows the released NPC pipeline comparison. "
                 "Each audit and clean-expansion arm spends the same extra 10% budget on verified clean answers. "
@@ -188,6 +189,8 @@ def show_audits():
 
 
 def show_npc_rechecks():
+    st.warning("Oracle-assisted pilot. Both arms use clean answers for 10% of acquired images. "
+               "The gains apply to choosing rechecks when a clean oracle is available.")
     st.markdown("Both arms use released NPC acquisition on BYOL. After buying the same extra 10% clean "
                 "rechecks, both apply the answers and refit with the released final AUM filter and linear "
                 "classifier. The AUM arm rechecks the lowest margins. The signed arm ranks by the effect "
