@@ -17,4 +17,15 @@ Risk-only versus additive changes sign across pilot noise conditions. On CIFAR-1
 
 The separate one-batch diagnostic starts each arm from ordinary NPC’s saved state 100 purchases before each endpoint and reports the new all-acquired 1NN score. Its mean differences against NPC are +0.21 and +0.13 for risk-only on human and symmetric 50%, and +0.41 and +0.03 for additive. Each of the ten ordinary replays reproduced the observed next 100 purchases in order. [One-batch scores](forks.csv)
 
+## Preregistered noise settings
+
+Asymmetric 50% and symmetric 30% were registered before either variant ran there. They use the same seed and test set as the pilots, with a different training annotation vector in each condition.
+
+| Noise | Weight | 400 | 800 | 1200 | 1600 | 2000 | Mean vs NPC | Wins vs NPC | Mean vs Weighted NPC |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Asymmetric 50% | Risk-only | +0.23 | +2.63 | +0.26 | −0.13 | +0.14 | +0.63 | 4/5 | +0.07 |
+| Symmetric 30% | Risk-only | +2.20 | +3.09 | −1.01 | −0.82 | −0.40 | +0.61 | 2/5 | +0.19 |
+
+Against ordinary NPC, all-acquired 1NN accuracy with risk-only weighting falls by 1.12 points on asymmetric 50% (0/5 wins) and 0.14 points on symmetric 30% (2/5). On both held-out noise settings the released classifier’s average gain against Weighted NPC stays below 0.2 points.
+
 Every 100-label checkpoint, including absolute accuracies and both 1NN evaluations, appears in the [paired scores](paired.csv). See the [matched controls](controls.csv) for both the original Weighted NPC comparison and the direct weight comparison. The [integrity table](histories.csv) records checksums for each arm’s own fit inputs and purchased global rows.
