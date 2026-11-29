@@ -14,3 +14,22 @@ Changing only the weight from 1+u to u made symmetric noise the strongest domain
 | CIFAR-100N human | +0.52 | 11/15 | +0.18 | 9/15 |
 
 Across symmetric rates, the 1+u control comparison won 35/45. Its per-pool mean gains were +0.49, +0.50 and +0.08 points. No domain passed both the +1.00 and +0.50 initial promotion thresholds. The paired raw results and score.py contain all budgets and permit reproducing the table.
+
+## Exploratory replication on two new pools and independent noise
+
+Two new draws each supplied 5,000 candidate training images. Eight independent synthetic vectors per pool covered the four symmetric and four asymmetric noise rates. All three methods shared each draw. The generator exactly reproduced all six archived seed-0 noise vectors for the original rates before generating new ones. The native CIFAR-100 transition matrix directs each asymmetric flip to the next fine class in the same superclass. Noise seeds and vector digests accompany the raw CSVs.
+
+| Labels supplied | vs MaxHerding (pp) | Wins | vs 1+u bootstrap (pp) | Wins |
+|---|---:|---:|---:|---:|
+| Clean | −0.37 | 2/10 | −0.12 | 3/10 |
+| Symmetric 20% | +0.83 | 9/10 | +0.31 | 8/10 |
+| Symmetric 30% | +0.64 | 10/10 | +0.35 | 8/10 |
+| Symmetric 40% | +0.84 | 10/10 | +0.43 | 10/10 |
+| Symmetric 50% | +0.53 | 8/10 | +0.33 | 6/10 |
+| Asymmetric 20% | +0.65 | 9/10 | +0.04 | 5/10 |
+| Asymmetric 30% | −0.18 | 2/10 | +0.09 | 5/10 |
+| Asymmetric 40% | +0.44 | 7/10 | −0.02 | 4/10 |
+| Asymmetric 50% | −0.37 | 2/10 | −0.32 | 2/10 |
+| CIFAR-100N human | +0.13 | 6/10 | +0.08 | 6/10 |
+
+The primary symmetric domain gained +0.71 pp vs MaxHerding (37/40) and +0.35 pp vs 1+u bootstrap (32/40). Symmetric gains were positive for both new pool/noise draws, with +0.94 and +0.48 pp vs MaxHerding, and +0.54 and +0.17 pp vs 1+u. The 1 pp target failed to replicate. The trial remains a reduced-pool 1NN result. Run score.py --replication for exact pairs by rate, domain and pool seed.
