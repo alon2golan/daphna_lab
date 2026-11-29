@@ -1,11 +1,10 @@
-## NPC graph votes and AUM filter experiment protocol
+## Graph votes experiment protocol
 
-Both studies use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. Both studies spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
+All three methods use the released Noise-Aware ProbCover (NPC) trajectory on CIFAR-100 BYOL. Each starts with zero acquired labels. It can see the features of the 50,000 training images and gets observed annotations only when it buys them. All three methods spend zero clean rechecks. Ground-truth test labels are used to score predictions on 10,000 held-out images. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
 
 | Method | Images whose observed labels it uses | How it predicts |
 |---|---|---|
 | Released NPC | The original LowBudgetAUM keep set $K$ | Fit Netta’s linear classifier |
-| **Peer-ranked AUM** | Rerank the acquired images and keep the same count as $K$ in each observed class | Fit Netta’s linear classifier |
 | Raw six-hop | The original set $K$ | Count six-hop votes with unit weights |
 | **AUM-rank six-hop** | The original set $K$ | Count the same walks and weight each source by its AUM rank |
 
@@ -58,34 +57,7 @@ $$
 
 The detector uses cross-entropy and SGD with batch size 64, learning rate 0.1, Nesterov momentum 0.9, and weight decay $10^{-4}$. For the reference classifier, fit $f(x)=Wx+b$ on raw BYOL using each retained image’s observed label. Train for 500 epochs with batch size 100, Nesterov SGD with momentum 0.9, weight decay 0.0003, and cosine learning rate from 0.025. Predict $\arg\max_c f_c(x)$ on each test image.
 
-### 3. NPC AUM filter · change which images the classifier trains on
-
-For every acquired image $i$, find its 13 nearest **other acquired** images by Euclidean distance on normalized BYOL. Let $N_i$ be those neighbors and $b_i$ be the farthest neighbor’s squared distance, using 1 if that distance is zero. The peer score is the weighted fraction whose observed labels match $i$:
-
-$$
-p_i=\frac{\sum_{j\in N_i} e^{-\|z_i-z_j\|^2/b_i}\mathbf 1[\tilde y_j=\tilde y_i]}
-{\sum_{j\in N_i} e^{-\|z_i-z_j\|^2/b_i}}.
-$$
-
-~~~text
-PEER_FILTER(L, K, a):
-    compute p[i] for each i in L
-    revised ← empty
-    for each observed class c:
-        rows ← all i in L with observed label c
-        quota ← count of rows in the original AUM keep set K
-        score[i] ← midrank(a[i] within rows) + midrank(p[i] within rows)
-        keep the top quota rows by score
-        break ties by original keep status, higher AUM, then acquisition order
-        add these rows to revised
-    return revised
-
-fit the same reference classifier on revised, using the saved initialization and optimizer state
-~~~
-
-Midranks increase with score and average tied ranks. A class with a quota of one still contributes one image. In a three-image class, AUM ranks $(2,1,0)$ plus agreement ranks $(0,2,1)$ give $(2,3,1)$, so the second image is kept. The **peer-only control** ranks by $p_i$ alone with the same quotas and tie rules. The original NPC acquisition and AUM scores come from the saved run for all three fits.
-
-### 4. Graph votes · change how the test prediction is made
+### 3. Graph votes · change how the test prediction is made
 
 Use the original AUM keep set $K$. In the training graph, each image points to its 13 nearest **other training images** by cosine similarity. This gives a binary adjacency matrix $A$. Each test image points to its 13 nearest training images, giving $T$. A test starts with one edge into training, then follows five training edges. Each route to a retained annotation $i$ is one vote for its observed class:
 
@@ -109,6 +81,6 @@ GRAPH_PREDICT(K, a, method):
 
 The AUM weight averages one within each class. For example, two cat annotations with different AUM scores get weights 0.75 and 1.25. A sole dog annotation gets weight 1. If a test image reaches them by 6, 1, and 6 walks, raw votes give cat 7 and dog 6. AUM-rank votes give cat $6(0.75)+1(1.25)=5.75$ and dog 6. The comparison with raw six-hop isolates the AUM weight. The comparison with released NPC measures the full predictor replacement.
 
-### 5. Compare paired results
+### 4. Compare paired results
 
-**NPC · AUM filter** uses seeds 71–73. **Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed within its study. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [AUM filter protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/netta) · [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)
+**Graph votes** uses the fresh confirmation seeds 74–76. Every comparison pairs the same noise draw, budget, and seed across the three methods. Conditions are clean, symmetric 30/40/50%, and asymmetric 30/40/50%. An asymmetric flip goes to the next class in the same superclass and wraps back to the first class. Accuracy curves show three-seed means. The relative view subtracts the chosen reference within each setting and reports percentage points. [Graph confirmation protocol and results](https://github.com/alon2golan/daphna_lab/tree/a5d8fa1/matched_research/rank_confirm)
