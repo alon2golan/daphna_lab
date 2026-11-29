@@ -10,7 +10,7 @@ import streamlit as st
 CONDITIONS = {
     "clean": "Clean",
     **{f"sym{rate}": f"Symmetric {rate}%" for rate in (30, 40, 50)},
-    **{f"asym{rate}": f"Cyclic asymmetric {rate}%" for rate in (30, 40, 50)},
+    **{f"asym{rate}": f"Asymmetric {rate}%" for rate in (30, 40, 50)},
 }
 AUM = "LowBudgetAUM rechecks"
 SIGNED = "Signed rechecks"

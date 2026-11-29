@@ -1,6 +1,6 @@
 ## Signed auditing experiment protocol
 
-Use the same released Noise-Aware ProbCover (NPC) runs in both arms. The pool $P$ contains all 50,000 CIFAR-100 training images with frozen 512-dimensional BYOL features. The test set has 10,000 held-out images. Seeds 74–76 each cover clean, symmetric 30/40/50%, and cyclic asymmetric 30/40/50% labels. Symmetric flips choose another class uniformly. Cyclic flips go to the next class within the fixed superclass cycle. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
+Use the same released Noise-Aware ProbCover (NPC) runs in both arms. The pool $P$ contains all 50,000 CIFAR-100 training images with frozen 512-dimensional BYOL features. The test set has 10,000 held-out images. Seeds 74–76 each cover clean, symmetric 30/40/50%, and asymmetric 30/40/50% labels. Symmetric flips choose another class uniformly. Asymmetric flips go to the next class in the same superclass, wrapping back to the first class. [Netta’s paper](https://arxiv.org/html/2504.04506v1) · [Pinned release](https://github.com/nettashafir/active_learning_with_label_noise/tree/733651bb0943a96392895103eb2ffc4e99a7c7d1)
 
 ### 1. Acquire noisy labels with Netta’s NPC
 
