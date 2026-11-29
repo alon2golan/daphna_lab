@@ -41,12 +41,14 @@ def digest(values):
 
 
 def run(bank, archive, human, seed, output, methods=("maxherding", "bootstrap", "second", "gain"),
-        extra_weight=None):
+        extra_weight=None, synthetic_labels=None):
     manifest = json.loads((HERE.parents[1] / "human_grid/annotation_manifest.json").read_text())
     for name in ("clean", "human"):
         if hashlib.sha256((human / (name + ".npy")).read_bytes()).hexdigest() != manifest[name + "_sha256"]:
             raise ValueError(f"Changed CIFAR-100N {name} input")
     train, test, truth, labels = load_inputs(bank, archive, human)
+    if synthetic_labels is not None:
+        labels = {**labels, **synthetic_labels(labels["clean"])}
     path = archive / "geometry.py"
     if hashlib.sha256(path.read_bytes()).hexdigest() != NATIVE_GEOMETRY:
         raise ValueError("Native selector differs")
