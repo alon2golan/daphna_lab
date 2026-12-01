@@ -14,6 +14,9 @@ FOLLOWUP = PROJECTS / "cifar100_js_followup_20261120/study"
 HUMAN = PROJECTS / "cifar100n_expansion_20261129"
 MARGINS = PROJECTS / "cifar100_broadcast_margin_20261129"
 BACKUPS = PROJECTS / "cifar100_omega_bootstrap_20261129"
+COMPLETION = PROJECTS / "cifar100_grid_fill_20261201"
+NEW_RATES = ("sym40", "asym40")
+SPLIT_FILLS = ("clean", "sym20", "asym20", "asym30", "asym50")
 CONDITIONS = ("clean", "sym20", "sym30", "sym50", "asym20", "asym30", "asym50", "cifar100n")
 METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "split_js", "risk_only",
            "midpoint_margin", "robust_margin", "second", "bootstrap",
@@ -22,7 +25,9 @@ METHODS = ("maxherding", "uherding", "js", "broadcast_js", "rank_broadcast", "sp
 
 def folder(condition, method):
     name = f"{condition}_{method}"
-    if method == "split_js":
+    if condition in NEW_RATES or (method == "split_js" and condition in SPLIT_FILLS):
+        root = COMPLETION
+    elif method == "split_js":
         root = PROJECTS / "cifar100_split_native_20261129"
     elif method in ("robust_margin", "midpoint_margin", "rank_broadcast"):
         root = MARGINS / name
@@ -46,11 +51,19 @@ def export(output):
     plan = json.loads((STOCK / "plan.json").read_text())
     human = json.loads((HUMAN / "herding/reference/plan.json").read_text())
     pools = {**plan["noises"], "cifar100n": human["noises"]["cifar100n"]}
+    conditions = CONDITIONS
+    completion_plan = COMPLETION / "plan.json"
+    if completion_plan.exists():
+        additions = json.loads(completion_plan.read_text())
+        if additions["seed"] != plan["seed"]:
+            raise ValueError("Completion grid uses a different seed")
+        pools.update({condition: additions["noises"][condition] for condition in NEW_RATES})
+        conditions += NEW_RATES
     eligible = np.load(STOCK / "inputs/eligible.npy")
     with np.load(folder("clean", "maxherding") / "query_01.npz") as query:
         initial = query["indices"]
     out = []
-    for condition in CONDITIONS:
+    for condition in conditions:
         supplied = pools[condition]
         path = Path(supplied["observed_path"])
         if hashlib.sha256(path.read_bytes()).hexdigest() != supplied["observed_sha256"]:
