@@ -1,5 +1,10 @@
 """Uncertainty scores and paired acquisition trials on the frozen CIFAR-100 BYOL features."""
+import io
+import os
 from pathlib import Path
+import subprocess
+import tarfile
+import tempfile
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -27,14 +32,53 @@ NAMES = {
 }
 
 
+@st.cache_data(ttl=90, show_spinner=False)
+def completed_grid():
+    """Read the final cluster export when available and keep an offline copy."""
+    cache = DATA / "results/complete_grid_20261201.tar.gz"
+    names = ("accuracy.csv", "published.csv", "paired.csv")
+    try:
+        if cache.is_file():
+            content = cache.read_bytes()
+        else:
+            remote = "/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/verified_exports"
+            command = f"tar -C {remote} -czf - " + " ".join(names)
+            connection = os.environ.get("HERDING_FOLLOWUP_CONNECTION")
+            socket = Path(f"/tmp/daphna-lab-ssh-{os.getuid()}/gateway.sock")
+            if connection:
+                args = ["bash", connection, "exec", command]
+            elif socket.is_socket():
+                args = ["ssh", "-S", str(socket), "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
+                        "tomn@phoenix-gw.cs.huji.ac.il", command]
+            else:
+                return {}
+            content = subprocess.run(args, capture_output=True, check=True, timeout=10).stdout
+        with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
+            tables = {name: pd.read_csv(archive.extractfile(name)) for name in names}
+        if not cache.exists():
+            with tempfile.NamedTemporaryFile(dir=cache.parent, delete=False) as stream:
+                stream.write(content)
+                temporary = Path(stream.name)
+            temporary.replace(cache)
+        return tables
+    except (OSError, subprocess.SubprocessError, tarfile.TarError, KeyError, ValueError, EOFError):
+        return {}
+
+
+def measured_table(relative):
+    tables = completed_grid()
+    name = Path(relative).name
+    return tables[name].copy() if name in tables else pd.read_csv(DATA / relative)
+
+
 def herding_data(metric):
-    frame = pd.read_csv(DATA / "results/accuracy.csv")
+    frame = measured_table("results/accuracy.csv")
     sparse = DATA / "results/sparse.csv"
     if metric == "one_nn" and sparse.exists():
         frame = pd.concat([frame, pd.read_csv(sparse)]).drop_duplicates(["condition", "method", "budget"])
     published = DATA / "results/published.csv"
     if metric == "one_nn" and published.is_file():
-        ref = pd.read_csv(published).rename(columns={"one_nn_all":"one_nn"})
+        ref = measured_table("results/published.csv").rename(columns={"one_nn_all":"one_nn"})
         frame = pd.concat([frame, ref], ignore_index=True)
     return frame.dropna(subset=[metric])
 
@@ -111,7 +155,7 @@ def npc_forks(condition):
 def npc_summary():
     st.subheader("Paired gains on Netta’s original classifier")
     st.caption("Only the acquisition weight changes. Additive NPC counts each uncovered target as 1 + its nearest-label instability. AUM and the released 500-epoch classifier stay fixed.")
-    pairs = pd.read_csv(DATA / "npc_risk/paired.csv")
+    pairs = measured_table("npc_risk/paired.csv")
     arm = st.radio("NPC acquisition weight", ["additive", "risk_only"], horizontal=True)
     pairs = pairs[(pairs["mode"] == arm) & (pairs.readout == "released_linear") & pairs.budget.isin(PRIMARY)]
     grid = pairs.pivot(index="condition", columns="budget", values="delta_pp")
@@ -370,7 +414,7 @@ def show_study(kind):
             st.markdown(Path(__file__).with_name(f"OMEGA_{document}_METHODS.md").read_text(encoding="utf-8"))
             return
         if kind == "Published controls":
-            frame = pd.read_csv(DATA / "results/published.csv")
+            frame = measured_table("results/published.csv")
             st.caption("Released NPC acquisition and its additive and risk-only variants · 500-epoch classifier and cosine 1NN · 10,000 clean test images. ProbCover’s filtered evaluations are auxiliary.")
             if view == "Single-batch purchases":
                 selected = st.selectbox("Noise condition",conditions_in(frame),format_func=condition_name,key="npc_fork_noise")
@@ -478,7 +522,7 @@ def show_study(kind):
         st.caption("Additional 1NN checkpoints use the sparse implementation. Its selected order reproduced all 76 archived validation batches. The exporter checks each overlapping native fit.")
     else:
         st.caption("Every method takes 20 successive batches of 100. Each completed accuracy uses all 10,000 clean test images and the method's own acquisition history.")
-        references = pd.read_csv(DATA / "results/accuracy.csv")
+        references = measured_table("results/accuracy.csv")
         frame = pd.concat([references.loc[references.method.isin(["maxherding", "uherding"]), ["method","budget","condition","one_nn"]], frame])
     metrics = HERD_METRICS if kind == "Full-pool herding" else {"one_nn":"Cosine 1NN"}
     show_comparison(frame, metrics, view, "maxherding", kind)
