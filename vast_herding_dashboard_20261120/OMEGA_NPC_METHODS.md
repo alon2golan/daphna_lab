@@ -8,7 +8,13 @@ Construct the original radius graph on unit-normalized BYOL features. For each c
 
 ### 2. Compute instability from AUM-kept annotations
 
-Run the released AUM detector on the purchased examples. Each arm uses its own actual acquisition history and AUM keep mask. For each target $j$, rank the $m$ kept anchors by their BYOL similarity, nearest first, and call their observed classes $y_1,\ldots,y_m$. Hide the first and draw $m$ times with replacement from the remaining anchors. The probability that the nearest drawn class differs from $y_1$ is
+Run the released internal AUM refresh and outer LowBudgetAUM pass. The detector trains a 101-class linear model for 40 epochs and assigns an extra, artificial class to $\lceil |L|/100\rceil$ threshold images from the unqueried pool. For a purchased image $i$, its AUM score is the mean difference between its observed-class logit and the highest rival logit over training visits $t$:
+
+$$
+a_i=\operatorname{mean}_t\bigl(f_t(i)_{\tilde y_i}-\max_{c\ne\tilde y_i} f_t(i)_c\bigr).
+$$
+
+Keep images whose scores reach the 80th percentile of the threshold images' scores. Each arm uses its own actual acquisition history and keep mask. At the beginning of the next batch only the balls of these kept centers count as previously covered. For each target $j$, rank the $m$ kept anchors by their BYOL similarity, nearest first, and call their observed classes $y_1,\ldots,y_m$. Hide the first and draw $m$ times with replacement from the remaining anchors. The probability that the nearest drawn class differs from $y_1$ is
 
 $$
 u_j=\sum_{k=1}^{m-1}\left[\left(\frac{m-k}{m-1}\right)^m-
@@ -31,7 +37,7 @@ Released Weighted NPC supplies an additional published comparison. It assigns we
 
 ~~~text
 For each batch after the shared first 100:
-    Run the original AUM filter on the current purchases.
+    Take the retained set produced by the released AUM pass on the current purchases.
     Compute target weights using only retained observed labels.
     Build the native NPC coverage mask.
     For each of 100 selections:

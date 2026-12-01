@@ -15,6 +15,19 @@ Start each broadcast from the annotations purchased before this batch. Run the J
 | Original broadcast JS | Both see every purchased annotation. |
 | Split-label broadcast JS | A fixed, seeded permutation divides each batch into two groups of 50. Each rule sees its assigned group. Assignments persist across future batches. |
 
+Within each rule, initialize each row with the 100-class prior $\alpha\mathbf1$, where $\alpha=0.01$. Visit acquired labels in order and add each source's graph-weighted one-hot vector to its neighbors that have not yet been visited. Start with every unqueried row eligible to receive updates. Then repeat three times:
+
+~~~text
+Normalize each current evidence row to class probabilities.
+Unlabeled rows above chance (largest probability > 0.010001) can send.
+Permanently freeze an unlabeled receiver once its largest probability exceeds 0.75.
+For each labeled or unfrozen receiving row:
+    Start its next evidence row at the prior.
+    Add graph-weighted labeled messages under this rule's broadcast convention.
+    Add graph-weighted evidence above the prior from unlabeled senders.
+Use the previous round for all sends; frozen rows retain their previous evidence.
+~~~
+
 For the resulting class distributions $p_j,q_j$ compute
 
 $$
