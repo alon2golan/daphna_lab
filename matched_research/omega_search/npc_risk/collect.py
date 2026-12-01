@@ -10,7 +10,7 @@ import numpy as np
 root = Path("/cs/labs/daphna/tomn/projects")
 published = root / "cifar100_published_controls_45k_20261129"
 trials = root / "cifar100_npc_bootstrap_weight_45k_20261129"
-conditions = ("cifar100n", "sym50", "asym50", "sym30")
+conditions = ("cifar100n", "sym50", "asym50", "sym30", "clean", "sym20", "asym20", "asym30", "sym40", "asym40")
 fields = ("one_nn_all", "one_nn_kept", "released_linear")
 arms = ("npc", "weighted_npc", "risk_only", "additive")
 
@@ -20,6 +20,8 @@ def verified_rows():
     population = json.loads((published / "inputs/inputs.json").read_text())
     summaries = {}
     for condition in conditions:
+        if condition not in population["annotations"]:
+            continue
         observed = np.load(population["annotations"][condition]["full"])
         for arm in arms:
             checks = published/"runs"/condition/arm if arm in arms[:2] else trials/arm/"runs"/condition/"npc"
