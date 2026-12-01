@@ -1,5 +1,7 @@
 # Uncertainty and herding
 
+The December 1 completion grid covers additive NPC, risk-only NPC, split-label broadcast JS and risk-only herding. The paired seed-zero grid contains ten annotation settings and twelve candidate/reference methods across the two families. Before submission, 83 of 120 trajectories had every classifier checkpoint from 400 to 2,000 in steps of 100. The 37 missing trajectories are covered by NPC jobs 32736118 and 32736127 and herding job 32736133. The one-time export job 32736140 verifies all 2,040 requested checkpoints including readout ranges, paired annotation fingerprints and the original acquisition-history checks. Its final tables are published on the lab cluster under `/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/verified_exports/`. For the local dashboard, `accuracy.csv` and `published.csv` belong in `results/`, and the three NPC score and history tables in `npc_risk/`. [Herding launch](grid_fill/README.md) · [NPC launch](npc_risk/PROTOCOL.md)
+
 The primary question is whether changing the weight of a target image changes which labels are acquired and improves held-out classification. A separate diagnostic asks whether the score ranks prediction errors. A classifier can fail on an image for which buying another nearby annotation would have little value.
 
 ## Paired design
