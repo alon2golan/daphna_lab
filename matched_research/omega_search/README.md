@@ -1,5 +1,13 @@
 # Uncertainty and herding
 
+## How to explain a candidate
+
+1. Name the published reference, what it selects, and which classifier makes the prediction. If the immediate reference is a lab variant, name it and also report its published parent.
+2. Start from zero labels. In plain language describe one baseline round in order: what is known, how candidates are scored, what gets purchased, how the model learns and when it is evaluated. Define each symbol or graph term on first use.
+3. Repeat the same steps for the candidate using the same words and notation. Bold the one or two changed steps. Give the exact score and one small numerical example showing how the same target contributes to each method.
+4. Report the paired accuracy difference in percentage points, wins out of matched budgets, and settings winning a strict majority of budgets. Keep native-classifier results and 1NN separate, and distinguish human labels, clean labels and synthetic noise. Include losses, incomplete pairs and number of seeds.
+5. End with the exact Streamlit page and controls for the pseudocode, absolute accuracies and paired differences. Keep the chat summary short and put the full budget grid in the app.
+
 The December 1 completion grid covers additive NPC, risk-only NPC, split-label broadcast JS and risk-only herding. The paired seed-zero grid contains ten annotation settings and twelve candidate/reference methods across the two families. Before submission, 83 of 120 trajectories had every classifier checkpoint from 400 to 2,000 in steps of 100. The 37 missing trajectories are covered by NPC jobs 32736118 and 32736127 and herding job 32736133. The one-time export job 32736140 verifies all 2,040 requested checkpoints including readout ranges, paired annotation fingerprints and the original acquisition-history checks. Its final tables are published on the lab cluster under `/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/verified_exports/`. For the local dashboard, `accuracy.csv` and `published.csv` belong in `results/`, and the three NPC score and history tables in `npc_risk/`. [Herding launch](grid_fill/README.md) · [NPC launch](npc_risk/PROTOCOL.md)
 
 The primary question is whether changing the weight of a target image changes which labels are acquired and improves held-out classification. A separate diagnostic asks whether the score ranks prediction errors. A classifier can fail on an image for which buying another nearby annotation would have little value.

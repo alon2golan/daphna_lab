@@ -157,10 +157,16 @@ def npc_summary():
     st.caption("Only the acquisition weight changes. Additive NPC counts each uncovered target as 1 + its nearest-label instability. AUM and the released 500-epoch classifier stay fixed.")
     pairs = measured_table("npc_risk/paired.csv")
     arm = st.radio("NPC acquisition weight", ["additive", "risk_only"], horizontal=True)
-    pairs = pairs[(pairs["mode"] == arm) & (pairs.readout == "released_linear") & pairs.budget.isin(PRIMARY)]
+    span = st.radio("Budgets to summarize", ["All 17 budgets", "Five primary budgets"], horizontal=True)
+    budgets = list(range(400, 2001, 100)) if span == "All 17 budgets" else PRIMARY
+    pairs = pairs[(pairs["mode"] == arm) & (pairs.readout == "released_linear") & pairs.budget.isin(budgets)]
     grid = pairs.pivot(index="condition", columns="budget", values="delta_pp")
+    wins = grid.round(8).gt(0).sum(axis=1)
+    counts = grid.count(axis=1)
+    st.write(f"{wins.sum()} wins in {counts.sum()} paired comparisons. "
+             f"{((wins * 2 > counts) & counts.eq(len(budgets))).sum()} settings won a majority of the selected budgets.")
     grid["Mean gain (pp)"] = grid.mean(axis=1)
-    grid["Budgets won"] = grid.reindex(columns=PRIMARY).gt(0).sum(axis=1)
+    grid["Budgets won"] = wins
     grid.index = grid.index.map(condition_name)
     grid.columns = grid.columns.map(str)
     st.dataframe(grid.round(2), width="stretch")
