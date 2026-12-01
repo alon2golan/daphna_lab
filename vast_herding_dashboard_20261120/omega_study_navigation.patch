@@ -1,7 +1,17 @@
 --- a/vast_herding_dashboard_20261120/app.py
 +++ b/vast_herding_dashboard_20261120/app.py
-@@ -408,3 +408,4 @@
+@@ -403,8 +403,14 @@
+ if __name__ == "__main__":
+     st.set_page_config(page_title="CIFAR-100 studies", layout="wide")
++    from vast_herding_dashboard_20261120.omega_study import risk_page, broadcast_page, npc_page
++
+     st.navigation([
+         st.Page(balanced_comparison, title="Balanced selection", url_path="balanced-selection"),
+         st.Page(fixed_depth_comparison, title="Balance with fixed depth", url_path="fixed-depths"),
          st.Page(js_followup, title="JS comparison", url_path="js-followup"),
++        st.Page(npc_page, title="NPC acquisition weights", url_path="npc-acquisition-weights"),
++        st.Page(risk_page, title="Risk-only herding", url_path="risk-only-herding"),
++        st.Page(broadcast_page, title="Broadcast uncertainty", url_path="broadcast-uncertainty"),
 +        st.Page("omega_study.py", title="Uncertainty and herding", url_path="omega-uncertainty"),
          st.Page("npc_graph_aum.py", title="Graph votes", url_path="npc-graph-aum"),
          st.Page("npc_paired_trials.py", title="Paired NPC experiments", url_path="npc-paired-trials"),
