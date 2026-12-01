@@ -1,4 +1,124 @@
 condition,method,budget,one_nn_all,one_nn_kept,released_linear,kept,annotation_sha256,filtered_readout_protocol
+asym20,npc,100,38.73,38.269999999999996,30.54,98,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,200,43.74,43.02,38.61,186,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,300,44.230000000000004,44.49,41.58,262,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,400,44.85,46.58,43.3,292,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,500,45.83,47.85,44.45,406,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,600,46.410000000000004,48.82,46.22,428,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,700,46.650000000000006,50.32,47.39,532,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,800,47.03,49.309999999999995,45.29,394,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,900,47.660000000000004,51.15,47.98,607,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1000,47.82,51.89,48.95,785,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1100,48.22,52.49,50.67,927,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1200,47.699999999999996,53.290000000000006,50.95,801,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1300,47.75,53.37,50.84,837,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1400,47.510000000000005,52.129999999999995,51.18,1161,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1500,47.33,53.09,51.56,1116,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1600,47.449999999999996,53.900000000000006,51.67,1002,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1700,47.620000000000005,53.54,52.42,1339,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1800,47.61,53.97,52.69,1235,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,1900,47.56,54.620000000000005,53.15,1126,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,npc,2000,47.75,54.05,53.83,1404,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,100,38.73,38.269999999999996,30.54,98,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,200,43.97,43.01,37.96,181,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,300,44.51,44.49,41.51,278,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,400,44.78,45.34,43.55,378,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,500,44.9,47.29,45.52,410,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,600,46.02,48.61,46.65,491,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,700,45.79,48.92,45.98,618,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,800,46.42,50.24999999999999,47.92,658,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,900,47.22,51.12,49.15,794,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1000,47.12,51.41,48.82,784,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1100,47.28,52.459999999999994,49.3,724,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1200,47.339999999999996,51.300000000000004,48.99,1034,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1300,47.339999999999996,53.080000000000005,49.81,829,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1400,47.07,52.480000000000004,50.11,1024,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1500,46.88,51.42,51.44,1281,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1600,47.11,53.080000000000005,51.38,1018,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1700,47.48,52.35999999999999,52.28,1412,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1800,47.54,52.88,52.36,1369,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,1900,47.55,52.629999999999995,52.82,1540,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,weighted_npc,2000,47.74,53.33,53.1,1448,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,released NPC AUM filter and Framework 2 linear classifier
+asym20,probcover,100,38.519999999999996,38.23,30.67,99,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,200,43.9,41.260000000000005,34.68,145,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,300,44.26,43.62,39.51,236,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,400,45.17,47.17,44.28,335,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,500,45.6,47.53,44.72,376,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,600,46.589999999999996,50.43,47.65,465,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,700,46.08,51.190000000000005,48.95,509,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,800,46.410000000000004,49.730000000000004,48.02,733,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,900,46.12,51.62,48.47,707,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1000,46.1,52.11,49.17,648,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1100,46.12,51.53,49.35,859,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1200,45.86,52.51,50.04,798,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1300,45.6,51.2,50.86,1040,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1400,45.72,51.019999999999996,50.99,1137,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1500,45.92,51.59,52.29,1186,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1600,45.839999999999996,50.86000000000001,52.57,1320,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1700,45.89,52.96999999999999,53.06,1157,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1800,46.050000000000004,53.53,54.0,1192,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,1900,45.98,51.970000000000006,53.96,1511,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym20,probcover,2000,46.21,54.300000000000004,54.69,1256,a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,npc,100,34.83,34.18,28.12,97,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,200,39.1,38.59,33.47,171,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,300,40.38,42.19,37.13,222,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,400,42.11,43.09,40.26,265,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,500,41.93,43.97,40.63,380,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,600,42.36,45.129999999999995,42.77,472,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,700,42.79,46.77,44.52,472,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,800,42.88,47.73,45.19,576,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,900,42.77,47.14,44.13,602,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1000,43.05,48.15,44.95,511,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1100,43.14,47.48,45.87,834,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1200,42.71,49.36,47.36,636,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1300,43.0,49.72,48.01,646,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1400,43.169999999999995,50.17,48.39,682,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1500,43.21,50.49,49.03,824,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1600,43.18,49.1,48.09,1138,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1700,42.94,49.71,48.0,742,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1800,43.07,50.2,48.12,852,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,1900,43.01,49.97,48.67,1155,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,npc,2000,42.93,50.23,49.14,1036,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,100,34.83,34.18,28.12,97,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,200,38.97,38.39,33.23,171,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,300,40.06,41.4,38.99,275,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,400,40.9,42.04,38.59,297,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,500,42.28,45.2,41.66,354,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,600,43.11,46.04,44.75,468,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,700,43.11,41.72,38.69,275,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,800,44.18,48.309999999999995,45.67,612,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,900,44.29,49.07,46.17,627,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1000,44.04,49.86,47.6,657,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1100,43.68,49.99,47.75,607,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1200,43.97,50.41,48.49,820,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1300,43.99,50.29,48.17,938,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1400,43.99,50.61,48.76,875,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1500,43.769999999999996,48.18,47.55,1255,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1600,43.41,50.92,49.41,762,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1700,43.44,50.67,49.88,913,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1800,43.79,50.92,50.08,1103,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,1900,43.84,51.54,50.36,962,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,weighted_npc,2000,43.95,52.080000000000005,50.79,1070,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,released NPC AUM filter and Framework 2 linear classifier
+asym30,probcover,100,34.22,34.01,28.09,98,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,200,39.04,38.01,33.58,154,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,300,39.14,40.1,36.94,239,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,400,39.89,41.71,39.18,314,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,500,40.65,43.49,40.22,357,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,600,41.6,45.989999999999995,43.69,459,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,700,40.699999999999996,45.22,42.96,482,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,800,40.910000000000004,43.28,42.9,742,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,900,40.68,46.129999999999995,44.02,689,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1000,40.77,46.57,42.45,471,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1100,40.93,46.22,44.6,852,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1200,40.86,48.25,46.07,771,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1300,40.6,46.48,46.05,1014,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1400,40.43,46.06,45.36,1108,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1500,40.63,47.11,47.08,1131,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1600,40.660000000000004,46.42,47.04,1262,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1700,40.77,48.46,48.24,1079,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1800,40.78,48.53,48.45,1128,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,1900,40.660000000000004,46.910000000000004,47.86,1409,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym30,probcover,2000,41.05,48.69,48.15,1171,31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 asym50,npc,100,25.650000000000002,25.75,20.58,98,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
 asym50,npc,200,28.21,28.110000000000003,22.57,154,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
 asym50,npc,300,29.93,30.44,28.1,254,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
@@ -59,6 +179,46 @@ asym50,probcover,1700,29.849999999999998,31.009999999999998,30.87,830,4f76cdc7d0
 asym50,probcover,1800,29.78,31.380000000000003,30.91,886,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 asym50,probcover,1900,29.62,29.86,30.39,1421,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 asym50,probcover,2000,29.94,31.290000000000003,30.64,986,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+asym50,npc_risk_only,100,25.650000000000002,25.75,20.58,98,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,200,29.110000000000003,27.82,24.7,174,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,300,29.21,27.41,25.84,247,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,400,28.720000000000002,28.12,26.2,316,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,500,29.580000000000002,29.29,27.24,390,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,600,29.98,29.62,26.29,467,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,700,28.810000000000002,28.57,25.94,485,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,800,28.71,28.000000000000004,26.58,650,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,900,28.749999999999996,28.78,29.15,534,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1000,28.71,29.09,28.72,531,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1100,28.96,29.549999999999997,29.32,563,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1200,29.299999999999997,29.5,29.56,684,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1300,28.98,29.21,29.79,887,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1400,28.499999999999996,29.080000000000002,28.41,683,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1500,28.470000000000002,29.53,29.35,816,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1600,28.470000000000002,29.07,28.59,760,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1700,28.689999999999998,29.03,29.67,1406,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1800,28.53,28.71,28.2,676,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,1900,28.68,28.939999999999998,29.11,1092,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_risk_only,2000,28.860000000000003,28.95,29.16,1340,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,100,25.650000000000002,25.75,20.58,98,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,200,28.74,28.189999999999998,24.32,175,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,300,29.45,29.23,26.6,258,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,400,28.749999999999996,28.060000000000002,25.48,296,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,500,28.810000000000002,30.39,27.28,361,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,600,30.09,29.549999999999997,27.57,380,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,700,30.880000000000003,30.29,28.0,415,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,800,30.380000000000003,30.819999999999997,29.32,477,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,900,30.490000000000002,31.979999999999997,30.34,554,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1000,30.85,31.64,30.17,745,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1100,31.419999999999998,32.64,29.77,512,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1200,31.14,31.91,30.61,744,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1300,30.69,31.41,30.4,821,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1400,30.7,31.19,30.08,879,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1500,30.409999999999997,29.93,28.78,627,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1600,31.009999999999998,32.14,29.93,795,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1700,30.759999999999998,30.680000000000003,29.99,1000,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1800,30.669999999999998,31.180000000000003,29.17,995,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,1900,30.36,31.5,28.95,1032,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
+asym50,npc_additive,2000,30.61,31.19,29.45,1366,4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63,released NPC AUM filter and Framework 2 linear classifier
 cifar100n,npc,100,36.42,36.730000000000004,27.48,95,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
 cifar100n,npc,200,41.79,42.0,36.37,188,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
 cifar100n,npc,300,42.17,43.45,37.47,265,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,released NPC AUM filter and Framework 2 linear classifier
@@ -219,6 +379,66 @@ clean,probcover,1700,56.120000000000005,57.07,57.67,1459,233cdd4afc94cd00f3ddec6
 clean,probcover,1800,56.169999999999995,57.25,58.07,1486,233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 clean,probcover,1900,56.010000000000005,56.98,58.92,1723,233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 clean,probcover,2000,56.35,57.28,57.78,1581,233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,npc,100,39.73,39.34,33.16,95,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,200,46.22,46.23,36.64,190,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,300,47.17,45.519999999999996,40.59,227,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,400,47.339999999999996,49.669999999999995,44.69,313,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,500,47.81,52.0,48.0,362,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,600,48.47,51.35999999999999,48.14,433,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,700,48.96,53.690000000000005,49.78,530,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,800,48.9,53.53,50.75,559,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,900,48.39,54.59,52.35,662,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1000,47.85,54.910000000000004,52.35,633,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1100,48.22,55.66,53.42,705,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1200,48.309999999999995,54.879999999999995,53.58,877,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1300,48.14,55.05,54.15,981,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1400,48.15,54.98,54.35,1112,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1500,48.06,55.54,54.92,1118,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1600,47.910000000000004,55.45,54.9,1203,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1700,47.61,55.589999999999996,55.13,1219,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1800,47.599999999999994,55.55,55.82,1360,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,1900,47.53,56.03,55.57,1321,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,npc,2000,47.54,56.00000000000001,55.87,1393,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,100,39.73,39.34,33.16,95,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,200,45.98,45.61,35.84,184,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,300,47.14,49.16,45.71,268,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,400,47.53,50.2,45.59,318,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,500,48.089999999999996,47.22,43.43,238,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,600,48.96,53.66,51.53,468,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,700,48.17,53.63,51.21,555,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,800,48.339999999999996,53.97,52.33,592,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,900,47.47,54.1,52.96,685,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1000,47.53,55.2,52.58,739,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1100,47.86,55.24,53.46,726,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1200,48.209999999999994,55.26,54.3,913,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1300,48.13,56.34,54.49,797,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1400,48.44,56.2,54.96,970,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1500,48.11,55.82,55.96,1067,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1600,47.73,56.26,56.52,1090,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1700,47.93,56.2,55.84,1132,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1800,48.13,56.06,56.63,1337,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,1900,48.16,56.779999999999994,56.74,1222,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,weighted_npc,2000,48.03,56.879999999999995,56.98,1334,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,released NPC AUM filter and Framework 2 linear classifier
+sym20,probcover,100,39.26,39.7,33.35,97,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,200,46.69,40.06,35.36,148,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,300,46.300000000000004,45.93,40.57,235,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,400,46.33,49.18,45.7,321,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,500,47.3,50.94,46.69,377,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,600,47.42,52.400000000000006,49.6,477,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,700,47.06,52.04,49.59,501,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,800,47.199999999999996,52.43,50.3,682,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,900,46.72,54.04,51.18,699,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1000,46.71,54.37,51.8,700,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1100,46.550000000000004,54.47,52.77,828,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1200,46.78,55.36,53.72,847,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1300,46.6,55.11000000000001,54.2,986,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1400,46.839999999999996,55.36,55.28,1071,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1500,46.57,55.21,54.91,1154,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1600,46.42,54.98,55.67,1226,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1700,46.46,55.67999999999999,55.78,1182,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1800,46.239999999999995,55.50000000000001,56.08,1234,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,1900,46.089999999999996,54.900000000000006,56.43,1454,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym20,probcover,2000,46.47,55.95,55.2,1253,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 sym30,npc,100,34.58,34.94,30.93,95,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,npc,200,40.97,42.01,34.16,183,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,npc,300,41.56,44.06,40.09,256,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
@@ -233,6 +453,12 @@ sym30,npc,1100,44.800000000000004,53.76,52.03,748,bfadde141bc8ee738e5f94c2f92058
 sym30,npc,1200,44.65,54.22,52.47,787,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,npc,1300,44.51,54.76,52.82,815,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,npc,1400,44.65,54.31,53.69,977,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,1500,44.519999999999996,55.13,54.56,905,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,1600,44.940000000000005,55.620000000000005,54.67,974,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,1700,44.68,55.410000000000004,54.74,1114,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,1800,44.45,55.93,55.51,1166,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,1900,44.28,55.64,54.91,1221,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc,2000,43.93,56.02,55.5,1230,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,weighted_npc,100,34.58,34.94,30.93,95,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,weighted_npc,200,41.260000000000005,41.620000000000005,34.86,195,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,weighted_npc,300,41.510000000000005,43.46,39.21,244,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
@@ -247,6 +473,12 @@ sym30,weighted_npc,1100,44.529999999999994,55.14,53.02,670,bfadde141bc8ee738e5f9
 sym30,weighted_npc,1200,44.32,54.559999999999995,52.83,807,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,weighted_npc,1300,44.37,55.45,53.21,646,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,weighted_npc,1400,44.46,55.589999999999996,53.81,840,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,1500,44.190000000000005,55.78999999999999,53.94,915,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,1600,43.69,56.3,54.26,844,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,1700,43.580000000000005,54.559999999999995,53.55,1169,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,1800,43.96,55.97,55.09,1089,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,1900,44.019999999999996,55.46,55.3,1201,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,weighted_npc,2000,43.94,55.45,55.46,1319,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym30,probcover,100,33.69,33.69,27.06,100,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 sym30,probcover,200,41.23,36.99,31.05,135,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 sym30,probcover,300,41.43,42.480000000000004,37.5,215,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
@@ -260,6 +492,53 @@ sym30,probcover,1000,41.99,53.300000000000004,50.59,598,bfadde141bc8ee738e5f94c2
 sym30,probcover,1100,41.67,53.1,51.2,761,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 sym30,probcover,1200,41.980000000000004,53.98,52.44,809,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
 sym30,probcover,1300,42.05,53.74,52.54,904,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1400,42.230000000000004,53.55,53.38,1003,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1500,42.04,54.120000000000005,54.17,1035,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1600,41.839999999999996,53.459999999999994,54.43,1149,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1700,41.64,54.81,55.31,1027,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1800,41.339999999999996,54.84,55.76,1059,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,1900,41.24,53.480000000000004,55.39,1330,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,probcover,2000,41.47,55.31,55.03,1197,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,AUM-filtered auxiliary evaluation of original ProbCover acquisitions
+sym30,npc_risk_only,100,34.58,34.94,30.93,95,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,200,41.589999999999996,43.419999999999995,36.97,181,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,300,43.69,46.29,41.01,238,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,400,44.81,49.3,44.79,326,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,500,45.09,51.67,47.33,335,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,600,45.86,53.64,50.77,409,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,700,45.07,53.32,51.08,388,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,800,44.690000000000005,54.2,52.33,538,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,900,43.93,52.87,51.53,648,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1000,43.86,52.93,50.69,668,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1100,43.53,54.31,51.52,618,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1200,43.919999999999995,54.459999999999994,51.46,748,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1300,44.31,53.959999999999994,53.44,889,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1400,43.76,54.56999999999999,53.03,865,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1500,43.29,55.120000000000005,53.77,836,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1600,43.419999999999995,55.02,53.85,890,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1700,43.49,53.620000000000005,54.48,1164,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1800,43.28,54.99000000000001,54.65,1022,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,1900,43.309999999999995,54.87,54.98,1135,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_risk_only,2000,43.24,54.58,55.1,1263,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,100,34.58,34.94,30.93,95,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,200,42.27,42.99,36.35,193,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,300,43.81,45.37,41.49,274,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,400,44.2,48.809999999999995,45.94,312,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,500,45.34,51.66,47.71,369,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,600,45.6,52.78,48.94,409,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,700,45.989999999999995,53.449999999999996,50.68,492,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,800,44.83,52.99,50.51,563,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,900,44.629999999999995,52.55,50.89,648,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1000,44.26,53.849999999999994,52.39,633,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1100,44.35,54.7,53.21,667,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1200,44.54,54.22,52.83,774,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1300,44.45,54.32,53.09,844,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1400,44.379999999999995,53.18000000000001,53.45,1037,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1500,44.56,55.02,54.61,982,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1600,44.57,56.169999999999995,54.98,914,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1700,44.61,54.94,55.47,1162,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1800,44.42,55.25,55.1,1107,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,1900,44.230000000000004,55.76,55.77,1142,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
+sym30,npc_additive,2000,44.3,55.60000000000001,56.28,1295,bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6,released NPC AUM filter and Framework 2 linear classifier
 sym50,npc,100,25.82,25.64,22.25,94,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,released NPC AUM filter and Framework 2 linear classifier
 sym50,npc,200,30.8,30.669999999999998,25.93,145,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,released NPC AUM filter and Framework 2 linear classifier
 sym50,npc,300,31.85,36.61,31.0,212,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,released NPC AUM filter and Framework 2 linear classifier

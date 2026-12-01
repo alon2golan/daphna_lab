@@ -297,6 +297,16 @@ def main():
         broadcast_candidate()
         return
     if kind == "Published controls":
+        st.subheader("Paired gains on Netta’s original classifier")
+        st.caption("Only the acquisition weight changes. Additive NPC counts each uncovered target as 1 + its nearest-label instability. AUM and the released 500-epoch classifier stay fixed.")
+        pairs = pd.read_csv(DATA / "npc_risk/paired.csv")
+        arm = st.radio("NPC acquisition weight", ["additive", "risk_only"], horizontal=True)
+        pairs = pairs[(pairs["mode"] == arm) & (pairs.readout == "released_linear") & pairs.budget.isin(PRIMARY)]
+        grid = pairs.pivot(index="condition", columns="budget", values="delta_pp").reindex(["cifar100n","sym50","asym50","sym30"])
+        grid["Mean gain (pp)"] = grid.mean(axis=1)
+        grid["Budgets won"] = grid[PRIMARY].gt(0).sum(axis=1)
+        st.dataframe(grid.round(2))
+        st.caption("Each entry is candidate minus ordinary NPC in percentage points. Human CIFAR-100N and symmetric 50% were pilots. Asymmetric 50% and symmetric 30% were preregistered holdouts. All use seed 0.")
         st.markdown("**Same pool, annotator, label budget and clean test set.** Netta's NPC, Weighted NPC and ProbCover "
                     "start empty and choose their own first 100 images. All-label 1NN compares acquisition with a common classifier. "
                     "NPC also filters purchased labels using AUM. Its released classifier and retained-label 1NN are shown separately.")
