@@ -14,3 +14,22 @@ The same bootstrap code and similarity bank as in additive NPC perform this calc
 **Verification.** GPU Slurm job 32742179 builds the original graph from the authors' pinned construct_graph source and normalizer. For every budget the actual released select_samples implementation is compared with the new weighted implementation under unit weights and with every acquisition in each of the ten archived original ProbCover sequences. CPU array 32742183 is gated on its success. The initial 0–15 tasks stopped at setup due to an incorrect feature-normalizer import. They were rerun in array 32742243 after correcting the import to the original submission20261019.adapters. Original tasks 16–19 ran successfully with that fix. The ordered purchases were unaffected by the import issue. Candidate and baseline histories store the observed annotations, local and original-bank row order, and per-budget membership hashes. The plain reference's all-label 1NN must also reproduce the archived matched readout within 0.021 percentage points. collect.py checks the histories against the ten pinned annotation vectors and rejects unmatched memberships.
 
 The acquisition root is /cs/labs/daphna/tomn/projects/cifar100_probcover_all_20261202. Each runs/CONDITION/METHOD subdirectory contains history.npz and metrics.csv. one_nn.csv holds the integrity-checked aggregate; units are percentage points on the 0–100 accuracy scale.
+
+## Measured cosine 1NN results
+
+All 400 checkpoints completed for the two arms. Differences below are additive minus original ProbCover in accuracy percentage points. Five primary budgets are 400, 800, 1,200, 1,600, and 2,000; the complete series covers all 17 checkpoints from 400 to 2,000.
+
+| Annotation setting | Primary mean | Wins / 5 | Full-series mean | Wins / 17 |
+|---|---:|---:|---:|---:|
+| Clean | −0.718 | 1 | −0.836 | 2 |
+| CIFAR-100N human | −0.274 | 1 | −0.393 | 2 |
+| Symmetric 20% | −0.044 | 2 | −0.164 | 5 |
+| Symmetric 30% | +0.176 | 2 | +0.101 | 7 |
+| Symmetric 40% | +0.670 | 5 | +0.532 | 13 |
+| Symmetric 50% | +0.374 | 3 | +0.324 | 11 |
+| Asymmetric 20% | +0.178 | 2 | +0.040 | 7 |
+| Asymmetric 30% | −0.258 | 2 | −0.272 | 4 |
+| Asymmetric 40% | −0.528 | 1 | −0.565 | 3 |
+| Asymmetric 50% | −0.252 | 2 | −0.260 | 5 |
+
+Uniform coverage beat the proposed weighting on average: additive averaged −0.068 points with 21 wins across 50 primary comparisons and −0.149 points with 59 wins across 170 full-series comparisons. The largest benefit appeared at 40% symmetric noise. Each condition has one training annotation draw and shares test images across methods and budgets.
