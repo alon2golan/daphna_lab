@@ -20,6 +20,7 @@ NAMES = {
     "rank_broadcast": "Percentile broadcast JS", "entropy": "Mean broadcast entropy",
     "mlp_margin": "Classifier margin", "random": "Random",
     "bootstrap": "Bootstrap backup disagreement", "second": "Single backup disagreement",
+    "additive_herding": "Additive herding (1 + u)", "additive_probcover": "Additive ProbCover (1 + u)",
     "gain": "Local correction gain", "risk_only": "Risk-only coverage",
     "concentration": "Shared nearest-label coverage", "split_js": "Split-label broadcast JS",
     "all_anchors": "Kernel variance · all purchased images", "nearest": "Kernel variance · nearest purchased image",
@@ -233,7 +234,7 @@ HERD_METRICS = {"mlp": "Classifier (MLP)", "one_nn": "Cosine 1NN"}
 NPC_METRICS = {"released_linear": "Classifier (released NPC)", "one_nn_all": "Cosine 1NN", "one_nn_kept": "AUM-kept cosine 1NN"}
 RISK_METHODS = ["maxherding","uherding","js","risk_only","bootstrap","second","npc","weighted_npc","probcover"]
 BROADCAST_METHODS = ["maxherding","uherding","js","broadcast_js","split_js","rank_broadcast","broadcast_only","risk_only"]
-PAGES = ["Risk-only herding","Broadcast uncertainty","Published controls","Full-pool herding","Standalone acquisition",
+PAGES = ["All-label acquisition","Risk-only herding","Broadcast uncertainty","Published controls","Full-pool herding","Standalone acquisition",
          "Single-batch purchases","5,000-image pilots","Error ranking"]
 TITLES = {"Published controls":"NPC acquisition weights"}
 METHOD_STYLES = {
@@ -242,6 +243,7 @@ METHOD_STYLES = {
     "npc":("#2563EB","solid","circle-open"), "weighted_npc":("#AD5814","dash","circle-open"),
     "probcover":("#15836C","dot","circle"), "npc_additive":("#A43671","dashdot","diamond"),
     "npc_risk_only":("#7651A1","solid","square"), "risk_only":("#A43671","dashdot","diamond"),
+    "additive_herding":("#A43671","dashdot","diamond"), "additive_probcover":("#A43671","dashdot","diamond"),
     "split_js":("#7651A1","solid","square"), "bootstrap":("#567626","dash","triangle-up")
 }
 COLORS = ("#8C620B","#186E6B","#963164","#B04346","#567626","#8D5A2B","#7651A1")
@@ -407,6 +409,9 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
 
 
 def show_study(kind):
+    if kind == "All-label acquisition":
+        all_label_page()
+        return
     title = TITLES.get(kind,kind)
     st.title(f"CIFAR-100 · {title}")
     reference = "npc" if kind == "Published controls" else "broadcast_js" if kind == "Broadcast uncertainty" else "maxherding"
@@ -532,6 +537,97 @@ def show_study(kind):
         frame = pd.concat([references.loc[references.method.isin(["maxherding", "uherding"]), ["method","budget","condition","one_nn"]], frame])
     metrics = HERD_METRICS if kind == "Full-pool herding" else {"one_nn":"Cosine 1NN"}
     show_comparison(frame, metrics, view, "maxherding", kind)
+
+
+def plain_probcover_data():
+    """Join readouts from the two all-observation ProbCover arms by exact history."""
+    identity = ["condition", "method", "budget", "seed", "annotation_sha256", "membership_key"]
+    policy = {"probcover", "additive_probcover"}
+    native = DATA / "all_label/probcover_native.csv"
+    cosine = DATA / "probcover_all/one_nn.csv"
+    frames = []
+    for path, scores in ((native, ["mlp", "one_nn"]), (cosine, ["one_nn"])):
+        if path.is_file():
+            rows = pd.read_csv(path, usecols=identity + scores)
+            if not rows.method.isin(policy).all() or not rows.seed.eq(0).all():
+                raise ValueError("Unexpected method or seed in plain ProbCover results")
+            if rows[identity + scores].isna().any().any() or rows.duplicated(["condition","budget","method"]).any():
+                raise ValueError("Incomplete or duplicate plain ProbCover checkpoint")
+            frames.append(rows.set_index(identity))
+    if not frames:
+        return pd.DataFrame(columns=identity + ["mlp", "one_nn"])
+    results = frames[0]
+    if len(frames) == 2:
+        shared = results.index.intersection(frames[1].index)
+        if (results.loc[shared, "one_nn"] - frames[1].loc[shared, "one_nn"]).abs().gt(0.021).any():
+            raise ValueError("Native and cosine replay disagree on the same ProbCover history")
+        results = results.combine_first(frames[1])
+    results = results.reset_index()
+    if results.duplicated(["condition","budget","method"]).any() or results.groupby("condition").annotation_sha256.nunique().gt(1).any():
+        raise ValueError("Different annotation or acquisition history in the matched ProbCover results")
+    if results[results.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
+        raise ValueError("The plain ProbCover arms have different first purchases")
+    if "mlp" not in results:
+        results["mlp"] = float("nan")
+    return results
+
+
+def additive_scorecard(data, candidate, references, key):
+    st.subheader("Additive weight vs. its references")
+    metric_col, range_col = st.columns(2)
+    metrics = [m for m in HERD_METRICS if m in data and data[m].notna().any()]
+    metric = metric_col.selectbox("Evaluation", metrics, format_func=HERD_METRICS.get, key=key+"_paired_metric")
+    ranges = {"Five primary budgets":PRIMARY, "Every 100 labels from 400 to 2,000":range(400,2001,100)}
+    which = range_col.selectbox("Budgets in mean", list(ranges), key=key+"_paired_budgets")
+    selected = data[data.budget.isin(ranges[which])].pivot(index=["condition","budget"], columns="method", values=metric)
+    if candidate not in selected:
+        st.info("Waiting for the additive arm’s verified checkpoints.")
+        return
+    deltas = selected[[r for r in references if r in selected]].rsub(selected[candidate], axis="index")
+    comparisons = deltas.round(8).stack().rename("difference").reset_index()
+    if comparisons.empty:
+        st.info("Waiting for the candidate and reference at matching budgets.")
+        return
+    summary = comparisons.groupby(["condition","method"]).difference.agg(
+        **{"Mean gain (pp)":"mean","Wins":lambda v: v.gt(0).sum(),"Ties":lambda v: v.eq(0).sum(),"Pairs":"count"}
+    ).reset_index()
+    summary["condition"] = summary.condition.map(condition_name)
+    summary["method"] = summary.method.map(NAMES)
+    st.caption("Additive accuracy minus reference accuracy at the same budget and annotation condition. Each pair uses seed 0 and the same 10,000 clean test targets.")
+    st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
+
+
+def all_label_page():
+    st.title("CIFAR-100 · All-label acquisition")
+    views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
+    view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
+    probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding"],
+                          index=0 if probcover_ready else 1, key="all_labels_family")
+    st.caption("Each acquired annotation enters evaluation. No AUM scores, filtering, relabeling or rechecks enter either comparison.")
+    if view == "Pseudocode":
+        name = "PROBCOVER" if family == "Plain ProbCover" else "HERDING"
+        st.markdown(Path(__file__).with_name(f"ALL_LABEL_{name}.md").read_text(encoding="utf-8"))
+        return
+    if family == "Plain ProbCover":
+        data = plain_probcover_data()
+        candidate, references = "additive_probcover", ["probcover"]
+    else:
+        candidate, references = "additive_herding", ["maxherding","uherding","js"]
+        native = measured_table("results/accuracy.csv")
+        data = native[native.method.isin([*references,"bootstrap"])].copy()
+        data["method"] = data.method.replace({"bootstrap":candidate})
+    if data.empty:
+        st.info("Waiting for verified plain ProbCover measurements. The comparison uses the original ProbCover selector, the all-label MLP and cosine 1NN.")
+        return
+    if view == "Accuracy":
+        native_done = data.mlp.notna().sum()
+        nn_done = data.one_nn.notna().sum()
+        st.caption(f"{native_done:,} verified all-label MLP checkpoints · {nn_done:,} verified all-label 1NN checkpoints")
+        candidate_progress(data, [candidate], list(HERD_METRICS))
+    widget_key = "all_labels_" + family
+    show_comparison(data, HERD_METRICS, view, references[0], widget_key,
+                    extra_scorecard=lambda: additive_scorecard(data, candidate, references, widget_key))
 
 
 def risk_page():
