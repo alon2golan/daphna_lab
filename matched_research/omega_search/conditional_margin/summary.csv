@@ -1,0 +1,11 @@
+domain,metric,n,mean_pp,wins,ties,avg_batch_overlap
+all,mlp,40,0.0405,23,0,65.575
+all,1nn,40,0.036,25,2,65.575
+clean,mlp,4,0.0025,2,0,67.0
+clean,1nn,4,0.0325,2,1,67.0
+human,mlp,4,0.0975,3,0,68.5
+human,1nn,4,0.1225,3,0,68.5
+symmetric,mlp,16,0.15625,11,0,65.0625
+symmetric,1nn,16,0.06312,10,1,65.0625
+asymmetric,mlp,16,-0.08,7,0,65.0
+asymmetric,1nn,16,-0.01187,10,0,65.0
