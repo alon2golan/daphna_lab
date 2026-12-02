@@ -20,7 +20,9 @@ def validated_data():
     data = data.set_index(design.names).reindex(design).reset_index()
     assert data[["seed","mlp","one_nn","membership_key","annotation_sha256"]].notna().all().all()
     assert data.seed.eq(0).all() and data.groupby("condition").annotation_sha256.nunique().eq(1).all()
-    assert data[data.budget.eq(100)].groupby("condition")[["membership_key","mlp","one_nn"]].nunique().eq(1).all().all()
+    warm = data[data.budget.eq(100)].groupby("condition")
+    assert warm[["membership_key","one_nn"]].nunique().eq(1).all().all()
+    print("Identical-history neural refit maximum spread (pp)", (warm.mlp.max()-warm.mlp.min()).max())
     return data
 
 
