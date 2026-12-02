@@ -335,7 +335,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -377,6 +377,8 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         return
     curves, scorecard = st.tabs(["Learning curves", "Scorecard"])
     with scorecard:
+        if leading_scorecard:
+            leading_scorecard()
         budget = st.selectbox("Acquired labels for comparison",budgets,index=len(budgets)-1,
                               format_func=lambda b:f"{b:,}",key=key+"_budget")
         summary = frame.loc[frame.budget.eq(budget)].copy()
@@ -577,7 +579,7 @@ def additive_scorecard(data, candidate, references, key):
     metric_col, range_col = st.columns(2)
     metrics = [m for m in HERD_METRICS if m in data and data[m].notna().any()]
     metric = metric_col.selectbox("Evaluation", metrics, format_func=HERD_METRICS.get, key=key+"_paired_metric")
-    ranges = {"Five primary budgets":PRIMARY, "Every 100 labels from 400 to 2,000":range(400,2001,100)}
+    ranges = {"Every 100 labels from 400 to 2,000":range(400,2001,100), "Five primary budgets":PRIMARY}
     which = range_col.selectbox("Budgets in mean", list(ranges), key=key+"_paired_budgets")
     selected = data[data.budget.isin(ranges[which])].pivot(index=["condition","budget"], columns="method", values=metric)
     if candidate not in selected:
@@ -588,12 +590,15 @@ def additive_scorecard(data, candidate, references, key):
     if comparisons.empty:
         st.info("Waiting for the candidate and reference at matching budgets.")
         return
-    summary = comparisons.groupby(["condition","method"]).difference.agg(
-        **{"Mean gain (pp)":"mean","Wins":lambda v: v.gt(0).sum(),"Ties":lambda v: v.eq(0).sum(),"Pairs":"count"}
-    ).reset_index()
+    statistics = {"Mean gain (pp)": "mean", "Wins": lambda v: v.gt(0).sum(),
+                  "Ties": lambda v: v.eq(0).sum(), "Pairs": "count"}
+    comparisons["method"] = comparisons.method.map(NAMES)
+    pooled = comparisons.groupby("method").difference.agg(**statistics).reset_index()
+    st.caption("All annotation settings. Each measured budget and condition contributes one paired accuracy difference, additive minus reference. All pairs use seed 0 and the same 10,000 clean test targets.")
+    st.dataframe(pooled.rename(columns={"method": "Reference"}).round(3), width="stretch", hide_index=True)
+    summary = comparisons.groupby(["condition","method"]).difference.agg(**statistics).reset_index()
     summary["condition"] = summary.condition.map(condition_name)
-    summary["method"] = summary.method.map(NAMES)
-    st.caption("Additive accuracy minus reference accuracy at the same budget and annotation condition. Each pair uses seed 0 and the same 10,000 clean test targets.")
+    st.caption("By annotation setting")
     st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
 
 
@@ -627,7 +632,7 @@ def all_label_page():
         candidate_progress(data, [candidate], list(HERD_METRICS))
     widget_key = "all_labels_" + family
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
-                    extra_scorecard=lambda: additive_scorecard(data, candidate, references, widget_key))
+                    leading_scorecard=lambda: additive_scorecard(data, candidate, references, widget_key))
 
 
 def risk_page():
