@@ -33,8 +33,16 @@ def collect(directory):
                 or not d[['one_nn','mlp']].apply(lambda x:x.between(0,100).all()).all()):
             raise ValueError('Unmatched trainer, noise draw, or native test metric')
         first = d[d.budget.eq(100)]
-        if first[['membership_key','mlp','one_nn']].nunique().ne(1).any():
+        if first[['membership_key','one_nn']].nunique().ne(1).any():
             raise ValueError('Unmatched first acquired group')
+        if d.reused.all():
+            # Preserve the original independent near-identical human warm-start fits.
+            mlp = first.set_index('method').mlp
+            expected_human = {m:31.42 if m=='margin_bootstrap' else 31.41 for m in METHODS}
+            if any(abs(mlp[m] - expected_human[m]) > 1e-8 for m in METHODS):
+                raise ValueError('Fixed human warm-start results changed')
+        elif first.mlp.nunique() != 1:
+            raise ValueError('Fresh-noise arms did not share their initial fit')
     if len({d.annotation_sha256.iat[0] for d in frames})!=3:
         raise ValueError('Repeated annotation vector')
     data=pd.concat(frames)[COLUMNS].sort_values(['noise_draw','condition','method','budget'])
