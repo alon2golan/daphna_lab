@@ -612,6 +612,35 @@ def additive_scorecard(data, candidates, references, key):
     st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
 
 
+def backup_replication():
+    with st.expander("Small-pool replication · cosine 1NN"):
+        path = DATA / "backup_consensus/replication/paired.csv"
+        if not path.is_file():
+            st.info("Waiting for verified small-pool pairs.")
+            return
+        st.caption("Two fresh 5,000-image pools share 531 images. Within each pool, methods share the first 100 purchases, the annotation draw and the 10,000 clean test targets. Synthetic draws differ across pools. CIFAR-100N uses the fixed human labels.")
+        first, second = st.columns(2)
+        candidate = first.selectbox("Replicated weight", ["backup_consensus", "backup_plurality"],
+                                    format_func=NAMES.get, key="small_backup_weight")
+        reference = second.selectbox("Replication reference", ["bootstrap", "maxherding"],
+                                     format_func=NAMES.get, key="small_backup_reference")
+        frame = pd.read_csv(path)
+        gain = f"{candidate}_vs_{reference}_pp"
+        rows = frame.loc[frame.budget.between(400, 2000), ["pool_seed", "condition", "budget", gain]].copy()
+        rows = rows.rename(columns={gain: "Gain (pp)"})
+        stats = {"Mean gain (pp)": "mean", "Wins": lambda v: v.gt(0).sum(),
+                 "Ties": lambda v: v.eq(0).sum(), "Pairs": "count"}
+        pooled = rows.assign(Pool="Both pools")
+        separate = rows.assign(Pool=rows.pool_seed.astype(str))
+        st.dataframe(pd.concat([pooled, separate]).groupby("Pool", sort=False)["Gain (pp)"].agg(**stats)
+                     .round(3).reset_index(), hide_index=True, width="stretch")
+        split = separate.groupby(["condition", "Pool"])["Gain (pp)"].agg(**stats).reset_index()
+        split["condition"] = split.condition.map(condition_name)
+        st.dataframe(split.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+        st.caption("Each pair uses the same pool, annotation condition and budget. The tables cover 400–2,000 labels in steps of 100. The export includes each original budget and all four accuracies.")
+        st.download_button("Download small-pool paired results", path.read_bytes(), "small_pool_1nn_paired.csv", "text/csv")
+
+
 def backup_ablation_data(references):
     native = measured_table("results/accuracy.csv")
     baseline = native[native.method.isin(references)].copy()
@@ -680,7 +709,9 @@ def all_label_page():
         candidate_progress(data, candidates, list(HERD_METRICS))
     widget_key = "all_labels_" + family
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
-                    leading_scorecard=lambda: additive_scorecard(data, candidates, references, widget_key), baseline_methods=references)
+                    leading_scorecard=lambda: additive_scorecard(data, candidates, references, widget_key),
+                    extra_scorecard=backup_replication if family == "Backup agreement ablation" else None,
+                    baseline_methods=references)
 
 
 def risk_page():
