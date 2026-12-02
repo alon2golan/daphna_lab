@@ -714,6 +714,61 @@ def backup_replication():
             st.dataframe(rows.rename(columns={"condition":"Noise condition", "seed":"Pool"}).round(3), hide_index=True, width="stretch")
             st.download_button("Download 40,000-image pool paired results", large.read_bytes(), "large_pool_1nn_paired.csv", "text/csv")
 
+    backup_validation()
+    conditional_margin_forks()
+
+
+def backup_validation():
+    path = DATA / "backup_consensus/asym40_validation/accuracy.csv"
+    if not path.is_file():
+        return
+    with st.expander("45,000-image asymmetric 40% validation · fresh noise draws"):
+        st.caption("The margin × instability weight follows a separate acquisition trajectory on each new draw. The same seed, noise vector, pool and clean test set are shared within each comparison. The original fixed human annotations appear once as a reused control.")
+        metric = st.selectbox("Validation readout", list(HERD_METRICS), format_func=HERD_METRICS.get, key="asym40_validation_metric")
+        frame = pd.read_csv(path, dtype={"noise_draw":"str"})
+        name = "margin_bootstrap"
+        refs = ["maxherding","bootstrap","uherding","js"]
+        rows = []
+        for (condition, draw), group in frame[frame.budget.between(400,2000)].groupby(["condition","noise_draw"]):
+            if group.annotation_sha256.nunique() != 1 or not group.seed.eq(0).all():
+                raise ValueError("Different annotations or evaluation seeds in an asymmetric 40% validation pair")
+            table = group.pivot(index="budget", columns="method", values=metric)
+            if name not in table:
+                continue
+            for ref in refs:
+                if ref in table:
+                    delta = (table[name] - table[ref]).dropna().round(8)
+                    if not delta.empty:
+                        rows.append({"Draw":str(draw), "Condition":condition_name(condition), "Reference":NAMES[ref],
+                                     "Mean gain (pp)":delta.mean(), "Wins":int(delta.gt(0).sum()),
+                                     "Ties":int(delta.eq(0).sum()), "Pairs":len(delta)})
+        if rows:
+            st.dataframe(pd.DataFrame(rows).round(3), width="stretch", hide_index=True)
+        else:
+            st.info("Waiting for matching budgets on the fresh draws.")
+        st.caption("The neural classifier criterion requires more than +0.50 points and at least 9 wins in 17 budgets against each of MaxHerding, U-Herding and the original additive weight on both new draws. Base JS provides an additional reference.")
+        st.download_button("Download full validation results", path.read_bytes(), "fresh_asymmetric40_accuracy.csv", "text/csv")
+
+
+def conditional_margin_forks():
+    path = DATA / "conditional_margin/pairs.csv"
+    if not path.is_file():
+        return
+    with st.expander("U-Herding conditioned on the top two classes · final-batch intervention"):
+        st.markdown(r"Rank the calibrated class probabilities $p_1\ge p_2\ge\cdots$. Original U-Herding uses $v=1-(p_1-p_2)$. The alternative uses $v_2=2p_2/(p_1+p_2)$, the same uncertainty after conditioning on the top two classes.")
+        st.caption("For each budget, start from the archived U-Herding history at 100 fewer labels. Both arms use its fitted acquisition classifier and temperature. Only the final 100 purchases can change. The 400, 800, 1,200 and 2,000-label interventions are evaluated separately.")
+        metric = st.selectbox("Intervention readout", list(HERD_METRICS), format_func=HERD_METRICS.get, key="conditional_margin_fork_metric")
+        metric = "1nn" if metric == "one_nn" else metric
+        data = pd.read_csv(path)
+        data["Gain (pp)"] = (data["candidate_"+metric] - data["u_"+metric]).round(8)
+        rows = pd.concat([data.assign(condition="All settings"), data])
+        summary = rows.groupby("condition", sort=False)["Gain (pp)"].agg(**{
+            "Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"
+        }).reset_index()
+        summary["condition"] = summary.condition.map(condition_name)
+        st.dataframe(summary.rename(columns={"condition":"Noise condition"}).round(3), width="stretch", hide_index=True)
+        st.download_button("Download all final-batch interventions", path.read_bytes(), "conditional_margin_paired.csv", "text/csv")
+
 
 def backup_ablation_data(references):
     native = measured_table("results/accuracy.csv")
