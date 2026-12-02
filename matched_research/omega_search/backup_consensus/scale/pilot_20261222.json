@@ -1,0 +1,42 @@
+{
+  "sym20": {
+    "noise_seed": 1186468474,
+    "rate": 0.2,
+    "label_sha256": "e88840b6e067442f6b74bb068263edfbfccad086960737e9a17e89932e80f69e"
+  },
+  "sym30": {
+    "noise_seed": 331169898,
+    "rate": 0.3,
+    "label_sha256": "243cc91dfdc4c3879e58052a41ce3bf33547f0701819a7098e724a9d4a54295e"
+  },
+  "sym40": {
+    "noise_seed": 3721805998,
+    "rate": 0.4,
+    "label_sha256": "aa706246cf69a20914fd0a1adc4968e6e4f69bc4fd7b25aa4106975d1eac2d7a"
+  },
+  "sym50": {
+    "noise_seed": 1954243233,
+    "rate": 0.5,
+    "label_sha256": "a0b7e8376bbbd2d1a9389ea7e67a0329f650dd1ed077c33e73b4e358d3f2230c"
+  },
+  "asym20": {
+    "noise_seed": 2999990306,
+    "rate": 0.19846,
+    "label_sha256": "2f26b75a169d6ebf709b04fab1ed35c57988251c0602922f18334c53bb618752"
+  },
+  "asym30": {
+    "noise_seed": 656108044,
+    "rate": 0.29792,
+    "label_sha256": "c00b3d2ba0066b212de85c8fb3c82025f81d063f5a7698dcd9cf065bff569e6d"
+  },
+  "asym40": {
+    "noise_seed": 2067796249,
+    "rate": 0.40142,
+    "label_sha256": "c6fe00583b76effda5d8cc864cb0749f0c1a3e7ed3fba14c9725104fe2cbaac0"
+  },
+  "asym50": {
+    "noise_seed": 1446572396,
+    "rate": 0.498,
+    "label_sha256": "60f18760d7033ea77a1f82d35993432fe09f970090d6cab022cf786573507165"
+  }
+}

@@ -5,7 +5,7 @@ import pandas as pd
 
 
 HERE = Path(__file__).resolve().parent
-REFERENCES = ["maxherding", "bootstrap", "uherding", "js"]
+REFERENCES = ["maxherding", "bootstrap", "uherding", "js", "risk_only"]
 CANDIDATES = ["backup_plurality", "backup_consensus", "margin_bootstrap"]
 CONDITIONS = ["clean","cifar100n",*[f"{k}{r}" for k in ("sym","asym") for r in (20,30,40,50)]]
 
