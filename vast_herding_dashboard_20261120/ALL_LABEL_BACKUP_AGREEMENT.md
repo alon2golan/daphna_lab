@@ -44,6 +44,8 @@ The second row counts only draws in which the two groups support **the same alte
 
 Against U-Herding, the comparison measures the effect of adding backup instability. Against the original additive rule, it measures the effect of introducing the classifier margin.
 
+**Bonus size ablation on the two 5,000-image pools.** Call the consensus bonus $s_j$. On each arm's current purchase history, compute the mean of each bonus over the pool. The two extra weights are $1+u_j\bar s/\bar u$ (original priorities, consensus mean bonus) and $1+s_j\bar u/\bar s$ (consensus priorities, original mean bonus). A zero denominator gives unit weights. The paired cosine 1NN results are in the small-pool section of the scorecard.
+
 ### 3. Query and evaluate
 
 ~~~text

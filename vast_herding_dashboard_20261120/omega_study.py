@@ -671,6 +671,21 @@ def backup_replication():
         st.download_button("Download small-pool paired results", path.read_bytes(), "small_pool_1nn_paired.csv", "text/csv")
 
 
+    scale = DATA / "backup_consensus/scale/summary.csv"
+    if scale.is_file():
+        with st.expander("Does agreement change the bonus size or the target priorities?"):
+            st.caption("Mechanism check on the same two 5,000-image pools. Each arm freezes its weights for one batch and follows its own purchase history afterward.")
+            st.markdown("On clean labels the consensus gain over the original additive rule was +1.177 points for cosine 1NN. Shrinking the original bonus to the consensus mean gained +0.577. Applying consensus priorities at that smaller scale added +0.600. Restoring the consensus bonus to the original mean scored −0.304 against the original rule.")
+            frame = pd.read_csv(scale)
+            domain = st.selectbox("Mechanism check domain", list(frame.domain.unique()), key="backup_scale_domain",
+                                  format_func=lambda d: {"all":"All settings", "symmetric":"Symmetric", "asymmetric":"Asymmetric"}.get(d, condition_name(d)))
+            names = {**NAMES, "bootstrap_small":"Original bonus at consensus scale", "consensus_restored":"Consensus at original bonus scale"}
+            rows = frame[frame.domain.eq(domain)].drop(columns="domain").copy()
+            rows["candidate"] = rows.candidate.map(names)
+            rows["reference"] = rows.reference.map(names)
+            st.dataframe(rows.rename(columns={"seed":"Pool", "candidate":"Weight", "reference":"Reference", "pairs":"Pairs",
+                                              "gain_pp":"Mean gain (pp)", "wins":"Wins", "ties":"Ties"}).round(3),
+                         hide_index=True, width="stretch")
     pilot = DATA / "replacement_probability/summary.csv"
     if pilot.is_file():
         with st.expander("Other geometric ablation · 5,000-image pools"):
@@ -684,6 +699,20 @@ def backup_replication():
             st.dataframe(rows.rename(columns={"seed":"Pool", "candidate":"Weight", "reference":"Reference",
                                               "pairs":"Pairs", "gain_pp":"Mean gain (pp)", "wins":"Wins", "ties":"Ties"}).round(3),
                          hide_index=True, width="stretch")
+
+    large = DATA / "backup_consensus/large_replication/paired.csv"
+    if large.is_file():
+        with st.expander("40,000-image pool replication · clean and CIFAR-100N · cosine 1NN"):
+            st.caption("Compare the same-alternative consensus weight on two additional 40,000-image pools. Tables cover each paired budget from 400 to 2,000 labels. Both pools share the original test images and overlap in their training images.")
+            differences = {"maxherding":"vs_maxherding_pp", "bootstrap":"vs_bootstrap_pp", "risk_only":"vs_risk_only_pp"}
+            reference = st.selectbox("40,000-image pool reference", list(differences), format_func=NAMES.get, key="large_backup_reference")
+            frame = pd.read_csv(large)
+            rows = frame[frame.budget.between(400,2000)].groupby(["condition","seed"])[differences[reference]].agg(
+                **{"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}
+            ).reset_index()
+            rows["condition"] = rows.condition.map(condition_name)
+            st.dataframe(rows.rename(columns={"condition":"Noise condition", "seed":"Pool"}).round(3), hide_index=True, width="stretch")
+            st.download_button("Download 40,000-image pool paired results", large.read_bytes(), "large_pool_1nn_paired.csv", "text/csv")
 
 
 def backup_ablation_data(references):
