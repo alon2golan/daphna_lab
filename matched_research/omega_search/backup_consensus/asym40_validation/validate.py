@@ -1,6 +1,6 @@
 """Full-pool native confirmation on two previously unused asymmetric-40 annotation draws."""
 import argparse
-import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -95,6 +95,12 @@ def run(index):
     matrix = worker.similarity(plan)
     original = worker.study.acquisition_weights
     if task['method'] == 'margin_bootstrap':
+        first_margin = root/'trajectories/asym40_uherding/query_02.npz'
+        deadline = time.monotonic() + 1200
+        while not first_margin.is_file():
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Same-draw U-Herding calibration unavailable: {first_margin}')
+            time.sleep(5)
         arrays, eligible, cfg = worker.load_data(root, plan)
         features = np.asarray(arrays['train.features'][eligible])
         normalized = worker.a.unit_features(features)
@@ -132,5 +138,15 @@ if __name__ == '__main__':
         for seed in SEEDS:
             native.ROOT = STUDY/str(seed)
             native.collect()
+            trajectory = native.ROOT/'trajectories'
+            names = ('uherding','bootstrap','margin_bootstrap')
+            first = [trajectory/f'asym40_{arm}'/'query_02.npz' for arm in names]
+            if all(file.is_file() for file in first):
+                with np.load(first[0]) as u, np.load(first[1]) as b, np.load(first[2]) as product:
+                    np.testing.assert_array_equal(u['previous_local_rows'], product['previous_local_rows'])
+                    np.testing.assert_array_equal(b['previous_local_rows'], product['previous_local_rows'])
+                    np.testing.assert_array_equal(u['weights'], product['margin'])
+                    np.testing.assert_array_equal(b['weights'], product['additive'])
+                    np.testing.assert_array_equal(u['weights'] * b['weights'], product['weights'])
     else:
         run(int(action))
