@@ -21,7 +21,7 @@ Order the $m$ purchased images by similarity to target $j$, nearest first. Call 
 | U-Herding (lab fixed bandwidth) | $1-(p_{(1)}-p_{(2)})$, where $p_{(1)}$ and $p_{(2)}$ are the two highest calibrated class probabilities. |
 | Base neighbor JS | $1+$ graph-weighted mean JS divergence between the target and its neighbors’ one-step class beliefs, divided by $\ln 2$. |
 
-**Both new arms** split the backups by rank. Group $A$ contains ranks $2,4,6,\ldots$ and $B'$ contains $3,5,7,\ldots$. In each group $g$ of size $n$, independently draw $n$ times with replacement. Let $q_g(c)$ be the probability that the nearest drawn backup has class $c$. Compute this exactly. Group rank $r$ (nearest is $r=1$) has probability
+**Two ablations** split the backups by rank. Group $A$ contains ranks $2,4,6,\ldots$ and $B'$ contains $3,5,7,\ldots$. In each group $g$ of size $n$, independently draw $n$ times with replacement. Let $q_g(c)$ be the probability that the nearest drawn backup has class $c$. Compute this exactly. Group rank $r$ (nearest is $r=1$) has probability
 
 $$
 p_r=\left(\frac{n-r+1}{n}\right)^n-\left(\frac{n-r}{n}\right)^n,\qquad
@@ -34,6 +34,15 @@ $$
 | Backups agree on the alternative | $1+\sum_{c\ne y_1} q_A(c)q_{B'}(c)$ |
 
 The second row counts only draws in which the two groups support **the same alternative class**. For example, suppose $y_1$ is cat, group $A$ is [dog, cat], and group $B'$ is [bird, cat]. In two draws a group's closer backup appears with probability $3/4$. The first weight is $1+(3/4)^2=1.5625$. The second is $1$ because the two groups support different alternatives. The hypothesis is that agreement on a specific alternative identifies more useful regions to label.
+
+**Third ablation.** Let $v_j=1-(p_{(1)}-p_{(2)})$ be the lab U-Herding weight. Multiply it by the original additive instability, $\omega_j=v_j(1+u_j)$. This gives four matched combinations:
+
+|  | Uniform starting weight | Calibrated margin starting weight |
+|---|---|---|
+| Without backup instability | MaxHerding, $1$ | U-Herding, $v_j$ |
+| With backup instability | Original additive, $1+u_j$ | U-Herding × additive instability, $v_j(1+u_j)$ |
+
+Against U-Herding, the comparison measures the effect of adding backup instability. Against the original additive rule, it measures the effect of introducing the classifier margin.
 
 ### 3. Query and evaluate
 
@@ -52,4 +61,4 @@ For each batch, including the first:
 Stop at 2,000 labels.
 ~~~
 
-The proposed change is the target weight in the published weighted-coverage objective. The four references and both new arms share the selector and classifier protocol. [MaxHerding, ECCV 2024](https://arxiv.org/abs/2407.12212) · [U-Herding, ICLR 2025](https://proceedings.iclr.cc/paper_files/paper/2025/hash/0302fb83c62991efbccf0a003e4f5a92-Abstract-Conference.html)
+The proposed change is the target weight in the published weighted-coverage objective. The four references and all three new arms share the selector and classifier protocol. [MaxHerding, ECCV 2024](https://arxiv.org/abs/2407.12212) · [U-Herding, ICLR 2025](https://proceedings.iclr.cc/paper_files/paper/2025/hash/0302fb83c62991efbccf0a003e4f5a92-Abstract-Conference.html)

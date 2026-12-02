@@ -30,6 +30,7 @@ NAMES = {
     "npc_risk_only": "NPC with risk weight", "npc_additive": "NPC with additive risk",
     "broadcast_only": "Broadcast JS without offset",
     **{f"broadcast_js_{d:02}": f"Broadcast JS · {d} steps" for d in (5, 7, 10)},
+    "margin_bootstrap": "U-Herding × additive instability",
     "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
 }
 
@@ -244,6 +245,7 @@ METHOD_STYLES = {
     "npc":("#2563EB","solid","circle-open"), "weighted_npc":("#AD5814","dash","circle-open"),
     "probcover":("#15836C","dot","circle"), "npc_additive":("#A43671","dashdot","diamond"),
     "npc_risk_only":("#7651A1","solid","square"), "risk_only":("#A43671","dashdot","diamond"),
+    "margin_bootstrap":("#B04346","longdash","star"),
     "backup_consensus":("#7651A1","solid","square"), "backup_plurality":("#A43671","dashdot","diamond"),
     "additive_herding":("#A43671","dashdot","diamond"), "additive_probcover":("#A43671","dashdot","diamond"),
     "split_js":("#7651A1","solid","square"), "bootstrap":("#567626","dash","triangle-up")
@@ -610,16 +612,22 @@ def additive_scorecard(data, candidates, references, key):
     st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
 
 
-def backup_ablation_data(references, candidates):
+def backup_ablation_data(references):
     native = measured_table("results/accuracy.csv")
     baseline = native[native.method.isin(references)].copy()
-    path = DATA / "backup_consensus/accuracy.csv"
-    if not path.exists():
+    runs = []
+    for filename, arms in (("accuracy.csv", ["backup_consensus","backup_plurality"]),
+                           ("margin_accuracy.csv", ["margin_bootstrap"])):
+        path = DATA / "backup_consensus" / filename
+        if path.is_file():
+            table = pd.read_csv(path, usecols=baseline.columns.tolist())
+            if not table.method.isin(arms).all():
+                raise ValueError(f"Unexpected method in {filename}")
+            runs.append(table)
+    if not runs:
         return baseline
-    rows = pd.read_csv(path, usecols=baseline.columns.tolist())
-    if rows.empty:
-        return baseline
-    if (not rows.method.isin(candidates).all() or not rows.seed.eq(0).all()
+    rows = pd.concat(runs, ignore_index=True)
+    if (not rows.seed.eq(0).all()
             or rows.isna().any().any() or rows.duplicated(["condition","method","budget"]).any()):
         raise ValueError("Unexpected method, seed or incomplete backup agreement checkpoint")
     pair = ["condition", "budget", "seed", "annotation_sha256"]
@@ -648,9 +656,9 @@ def all_label_page():
         data = plain_probcover_data()
         candidates, references = ["additive_probcover"], ["probcover"]
     elif family == "Backup agreement ablation":
-        candidates = ["backup_consensus", "backup_plurality"]
+        candidates = ["backup_consensus", "backup_plurality", "margin_bootstrap"]
         references = ["maxherding", "bootstrap", "uherding", "js"]
-        data = backup_ablation_data(references, candidates)
+        data = backup_ablation_data(references)
         if not data.method.isin(candidates).any():
             st.info("Candidate measurements are pending. The charts currently show the four matched references.")
     else:
@@ -664,7 +672,7 @@ def all_label_page():
     if view == "Accuracy":
         if family == "Backup agreement ablation":
             candidate_rows = data[data.method.isin(candidates)]
-            st.caption(f"{len(candidate_rows):,} / 400 verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
+            st.caption(f"{len(candidate_rows):,} / {200 * len(candidates)} verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
         else:
             native_done = data.mlp.notna().sum()
             nn_done = data.one_nn.notna().sum()
