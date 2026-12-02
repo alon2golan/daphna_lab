@@ -30,6 +30,7 @@ NAMES = {
     "npc_risk_only": "NPC with risk weight", "npc_additive": "NPC with additive risk",
     "broadcast_only": "Broadcast JS without offset",
     **{f"broadcast_js_{d:02}": f"Broadcast JS · {d} steps" for d in (5, 7, 10)},
+    "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
 }
 
 
@@ -243,6 +244,7 @@ METHOD_STYLES = {
     "npc":("#2563EB","solid","circle-open"), "weighted_npc":("#AD5814","dash","circle-open"),
     "probcover":("#15836C","dot","circle"), "npc_additive":("#A43671","dashdot","diamond"),
     "npc_risk_only":("#7651A1","solid","square"), "risk_only":("#A43671","dashdot","diamond"),
+    "backup_consensus":("#7651A1","solid","square"), "backup_plurality":("#A43671","dashdot","diamond"),
     "additive_herding":("#A43671","dashdot","diamond"), "additive_probcover":("#A43671","dashdot","diamond"),
     "split_js":("#7651A1","solid","square"), "bootstrap":("#567626","dash","triangle-up")
 }
@@ -335,7 +337,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -393,7 +395,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         condition = noise.selectbox("Noise condition",conditions,index=human_index,format_func=condition_name,key=key+"_condition")
         data = frame[frame.condition.eq(condition)]
         available = list(data.method.unique())
-        references = [m for m in available if m in ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random")]
+        references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
         choices = {"All methods":available, "Candidates only":[m for m in available if m not in references],
                    "Baselines only":references}
         group = groups.selectbox("Methods to show",[g for g,items in choices.items() if items],key=key+"_methods")
@@ -574,8 +576,14 @@ def plain_probcover_data():
     return results
 
 
-def additive_scorecard(data, candidate, references, key):
-    st.subheader("Additive weight vs. its references")
+def additive_scorecard(data, candidates, references, key):
+    if len(candidates) == 1:
+        st.subheader("Additive weight vs. its references")
+        candidate = candidates[0]
+    else:
+        st.subheader("Backup weight vs. its references")
+        candidate = st.selectbox("Weight to compare", candidates, format_func=NAMES.get, key=key+"_candidate")
+        references = [*references, *(c for c in candidates if c != candidate)]
     metric_col, range_col = st.columns(2)
     metrics = [m for m in HERD_METRICS if m in data and data[m].notna().any()]
     metric = metric_col.selectbox("Evaluation", metrics, format_func=HERD_METRICS.get, key=key+"_paired_metric")
@@ -583,7 +591,7 @@ def additive_scorecard(data, candidate, references, key):
     which = range_col.selectbox("Budgets in mean", list(ranges), key=key+"_paired_budgets")
     selected = data[data.budget.isin(ranges[which])].pivot(index=["condition","budget"], columns="method", values=metric)
     if candidate not in selected:
-        st.info("Waiting for the additive arm’s verified checkpoints.")
+        st.info("Waiting for this acquisition weight’s verified checkpoints.")
         return
     deltas = selected[[r for r in references if r in selected]].rsub(selected[candidate], axis="index")
     comparisons = deltas.round(8).stack().rename("difference").reset_index()
@@ -594,7 +602,7 @@ def additive_scorecard(data, candidate, references, key):
                   "Ties": lambda v: v.eq(0).sum(), "Pairs": "count"}
     comparisons["method"] = comparisons.method.map(NAMES)
     pooled = comparisons.groupby("method").difference.agg(**statistics).reset_index()
-    st.caption("All annotation settings. Each measured budget and condition contributes one paired accuracy difference, additive minus reference. All pairs use seed 0 and the same 10,000 clean test targets.")
+    st.caption("All annotation settings. Each measured budget and condition contributes one paired accuracy difference, selected weight minus reference. All pairs use seed 0 and the same 10,000 clean test targets.")
     st.dataframe(pooled.rename(columns={"method": "Reference"}).round(3), width="stretch", hide_index=True)
     summary = comparisons.groupby(["condition","method"]).difference.agg(**statistics).reset_index()
     summary["condition"] = summary.condition.map(condition_name)
@@ -602,37 +610,69 @@ def additive_scorecard(data, candidate, references, key):
     st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
 
 
+def backup_ablation_data(references, candidates):
+    native = measured_table("results/accuracy.csv")
+    baseline = native[native.method.isin(references)].copy()
+    path = DATA / "backup_consensus/accuracy.csv"
+    if not path.exists():
+        return baseline
+    rows = pd.read_csv(path, usecols=baseline.columns.tolist())
+    if rows.empty:
+        return baseline
+    if (not rows.method.isin(candidates).all() or not rows.seed.eq(0).all()
+            or rows.isna().any().any() or rows.duplicated(["condition","method","budget"]).any()):
+        raise ValueError("Unexpected method, seed or incomplete backup agreement checkpoint")
+    pair = ["condition", "budget", "seed", "annotation_sha256"]
+    matched = rows.merge(baseline[baseline.method.eq("maxherding")][pair], on=pair, validate="many_to_one")
+    if len(matched) != len(rows):
+        raise ValueError("A backup agreement checkpoint has no matching MaxHerding reference")
+    combined = pd.concat([baseline, rows], ignore_index=True)
+    if combined[combined.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
+        raise ValueError("Backup agreement and MaxHerding have different first purchases")
+    return combined
+
+
 def all_label_page():
     st.title("CIFAR-100 · All-label acquisition")
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding"],
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation"],
                           index=0 if probcover_ready else 1, key="all_labels_family")
-    st.caption("Each acquired annotation enters evaluation. No AUM scores, filtering, relabeling or rechecks enter either comparison.")
+    st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if view == "Pseudocode":
-        name = "PROBCOVER" if family == "Plain ProbCover" else "HERDING"
+        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT"}[family]
         st.markdown(Path(__file__).with_name(f"ALL_LABEL_{name}.md").read_text(encoding="utf-8"))
         return
     if family == "Plain ProbCover":
         data = plain_probcover_data()
-        candidate, references = "additive_probcover", ["probcover"]
+        candidates, references = ["additive_probcover"], ["probcover"]
+    elif family == "Backup agreement ablation":
+        candidates = ["backup_consensus", "backup_plurality"]
+        references = ["maxherding", "bootstrap", "uherding", "js"]
+        data = backup_ablation_data(references, candidates)
+        if not data.method.isin(candidates).any():
+            st.info("Candidate measurements are pending. The charts currently show the four matched references.")
     else:
-        candidate, references = "additive_herding", ["maxherding","uherding","js"]
+        candidates, references = ["additive_herding"], ["maxherding","uherding","js"]
         native = measured_table("results/accuracy.csv")
         data = native[native.method.isin([*references,"bootstrap"])].copy()
-        data["method"] = data.method.replace({"bootstrap":candidate})
+        data["method"] = data.method.replace({"bootstrap":candidates[0]})
     if data.empty:
         st.info("Waiting for verified plain ProbCover measurements. The comparison uses the original ProbCover selector, the all-label MLP and cosine 1NN.")
         return
     if view == "Accuracy":
-        native_done = data.mlp.notna().sum()
-        nn_done = data.one_nn.notna().sum()
-        st.caption(f"{native_done:,} verified all-label MLP checkpoints · {nn_done:,} verified all-label 1NN checkpoints")
-        candidate_progress(data, [candidate], list(HERD_METRICS))
+        if family == "Backup agreement ablation":
+            candidate_rows = data[data.method.isin(candidates)]
+            st.caption(f"{len(candidate_rows):,} / 400 verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
+        else:
+            native_done = data.mlp.notna().sum()
+            nn_done = data.one_nn.notna().sum()
+            st.caption(f"{native_done:,} verified all-label MLP checkpoints · {nn_done:,} verified all-label 1NN checkpoints")
+        candidate_progress(data, candidates, list(HERD_METRICS))
     widget_key = "all_labels_" + family
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
-                    leading_scorecard=lambda: additive_scorecard(data, candidate, references, widget_key))
+                    leading_scorecard=lambda: additive_scorecard(data, candidates, references, widget_key), baseline_methods=references)
 
 
 def risk_page():
