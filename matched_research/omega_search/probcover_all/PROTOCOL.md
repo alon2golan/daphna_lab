@@ -33,3 +33,7 @@ All 400 checkpoints completed for the two arms. Differences below are additive m
 | Asymmetric 50% | −0.252 | 2 | −0.260 | 5 |
 
 Uniform coverage beat the proposed weighting on average: additive averaged −0.068 points with 21 wins across 50 primary comparisons and −0.149 points with 59 wins across 170 full-series comparisons. The largest benefit appeared at 40% symmetric noise. Each condition has one training annotation draw and shares test images across methods and budgets.
+
+## Measured all-label neural classifier results
+
+All 400 native 300-epoch evaluations finished. Each neural fit's ordered training membership and annotation checksum also matches its acquisition and 1NN row. Additive ProbCover gained +0.280 points over plain ProbCover across the five primary budgets in ten settings, with 29/50 wins. Across all 17 budgets from 400 to 2,000 it gained +0.202 points, with 96 wins, 2 ties and 72 losses. On fixed human annotations the neural head gained +1.144 points (4/5), or +1.319 across the full interval (16/17), although 1NN lost on these same histories. At symmetric 40% the neural head gained +0.880 (5/5) and +0.722 across the full interval (16/17). The clean and asymmetric 40% primary means were −0.250 and −0.384. The single-seed evidence supports a benefit in particular settings, with small pooled gains. [Absolute neural accuracies and membership hashes](../all_label/probcover_native.csv)
