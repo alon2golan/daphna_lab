@@ -671,6 +671,21 @@ def backup_replication():
         st.download_button("Download small-pool paired results", path.read_bytes(), "small_pool_1nn_paired.csv", "text/csv")
 
 
+    pilot = DATA / "replacement_probability/summary.csv"
+    if pilot.is_file():
+        with st.expander("Other geometric ablation · 5,000-image pools"):
+            st.markdown(r"For target $j$, count the unpurchased candidates closer than the nearest purchase, $r_j$. Use either $\omega_j=r_j$ or $\omega_j=r_j(1+u_j)$ in the same MaxHerding score. Both candidates fell short of the screening criterion in the two cosine 1NN pilots.")
+            data = pd.read_csv(pilot)
+            domain = st.selectbox("Pilot domain", list(data.domain.unique()), key="replacement_domain",
+                                  format_func=lambda d: {"all":"All settings", "symmetric":"Symmetric", "asymmetric":"Asymmetric"}.get(d, condition_name(d)))
+            rows = data[data.domain.eq(domain)].drop(columns="domain").copy()
+            rows["candidate"] = rows.candidate.map({"replacement":"Replacement count", "replacement_additive":"Replacement count × (1 + u)"})
+            rows["reference"] = rows.reference.map(NAMES)
+            st.dataframe(rows.rename(columns={"seed":"Pool", "candidate":"Weight", "reference":"Reference",
+                                              "pairs":"Pairs", "gain_pp":"Mean gain (pp)", "wins":"Wins", "ties":"Ties"}).round(3),
+                         hide_index=True, width="stretch")
+
+
 def backup_ablation_data(references):
     native = measured_table("results/accuracy.csv")
     baseline = native[native.method.isin(references)].copy()
