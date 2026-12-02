@@ -586,6 +586,7 @@ def additive_scorecard(data, candidates, references, key):
         st.subheader("Backup weight vs. its references")
         candidate = st.selectbox("Weight to compare", candidates, format_func=NAMES.get, key=key+"_candidate")
         references = [*references, *(c for c in candidates if c != candidate)]
+        backup_decision(data, candidate)
     metric_col, range_col = st.columns(2)
     metrics = [m for m in HERD_METRICS if m in data and data[m].notna().any()]
     metric = metric_col.selectbox("Evaluation", metrics, format_func=HERD_METRICS.get, key=key+"_paired_metric")
@@ -610,6 +611,35 @@ def additive_scorecard(data, candidates, references, key):
     summary["condition"] = summary.condition.map(condition_name)
     st.caption("By annotation setting")
     st.dataframe(summary.rename(columns={"condition":"Noise condition","method":"Reference"}).round(3), width="stretch", hide_index=True)
+
+
+def backup_decision(data, candidate):
+    with st.expander("Prespecified neural classifier comparison"):
+        st.caption("Each cell gives mean gain in percentage points and strict wins over paired budgets from 400 to 2,000. A complete domain meets the screening criterion if the weight gains at least 0.50 points and wins more than half the pairs against each of the three references. Independent confirmation uses a fresh pool or annotation draw.")
+        scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values="mlp")
+        refs = ["maxherding", "bootstrap", "uherding"]
+        if candidate not in scores:
+            st.info("Waiting for this weight's neural classifier checkpoints.")
+            return
+        domains = {
+            "All settings": conditions_in(data), "Clean": ["clean"], "CIFAR-100N · human": ["cifar100n"],
+            "Symmetric": [f"sym{rate}" for rate in (20,30,40,50)],
+            "Asymmetric": [f"asym{rate}" for rate in (20,30,40,50)],
+        }
+        deltas = scores[refs].rsub(scores[candidate], axis="index").round(8)
+        rows = []
+        for domain, conditions in domains.items():
+            paired = deltas.loc[deltas.index.get_level_values("condition").isin(conditions)].dropna()
+            wins = paired.gt(0).sum()
+            means = paired.mean()
+            complete = len(paired) == 17 * len(conditions)
+            success = (means.ge(0.50 - 1e-10) & wins.gt(len(paired) / 2)).all()
+            row = {"Domain": domain, "Pairs": f"{len(paired)} / {17 * len(conditions)}"}
+            for ref in refs:
+                row[NAMES[ref]] = f"{means[ref]:+.2f} · {wins[ref]} wins" if len(paired) else "Pending"
+            row["Result"] = ("Meets criterion" if success else "Below criterion") if complete else "Pending"
+            rows.append(row)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def backup_replication():
