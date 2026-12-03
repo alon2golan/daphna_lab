@@ -46,6 +46,8 @@ def target_weights(assignments, acquired, method):
     if not len(acquired):
         return np.ones(len(assignments))
     observed_share = (np.bincount(assignments[acquired], minlength=groups)+1) / (len(acquired)+groups)
+    if method == 'partition_static':
+        return (len(assignments)/(groups*counts))[assignments]
     if method == 'partition_population':
         desired_share = counts / len(assignments)
     elif method == 'partition_uniform':

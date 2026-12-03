@@ -21,7 +21,7 @@ from pilot_gain import digest, NATIVE_GEOMETRY
 from pilot import load_inputs
 
 
-def run(bank, archive, human, seed):
+def run(bank, archive, human, seed, static=False):
     pinned=json.loads((bank/'inputs.json').read_text())
     for key,sha in pinned['bank_sha256'].items():
         if hashlib.sha256((bank/f'{key}.npy').read_bytes()).hexdigest()!=sha:
@@ -54,7 +54,8 @@ def run(bank, archive, human, seed):
     if set(controls.pool_sha256)!={digest(pool)} or set(controls[controls.budget.eq(100)].acquired_order_sha256)!={digest(pool[first])}:
         raise ValueError('Mismatched candidate pool or warm start')
     rows=[]
-    for method in ('partition_population','partition_uniform'):
+    methods = ('partition_static',) if static else ('partition_population','partition_uniform')
+    for method in methods:
         history=first.copy()
         for budget in range(100,2001,100):
             if budget>100:
@@ -68,7 +69,8 @@ def run(bank, archive, human, seed):
     pairs=pd.concat([candidates,controls]).pivot(index=['pool_seed','pool_sha256','condition','budget'],columns='method',values='one_nn')
     if len(pairs)!=200 or pairs.isna().any().any() or pairs.xs(100,level='budget').round(8).nunique(axis=1).gt(1).any():
         raise ValueError('Incomplete paired experiment')
-    pairs.reset_index().to_csv(HERE/f'small_{seed}.csv',index=False,float_format='%.2f')
+    study = 'static' if static else 'small'
+    pairs.reset_index().to_csv(HERE/f'{study}_{seed}.csv',index=False,float_format='%.2f')
 
 
 if __name__=='__main__':
@@ -76,5 +78,6 @@ if __name__=='__main__':
     for key in ('bank','archive','human'):
         p.add_argument(key,type=Path)
     p.add_argument('seed',type=int,choices=[20261221,20261222])
+    p.add_argument('--static', action='store_true')
     args=p.parse_args()
-    run(args.bank,args.archive,args.human,args.seed)
+    run(args.bank,args.archive,args.human,args.seed,args.static)
