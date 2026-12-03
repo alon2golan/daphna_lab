@@ -47,7 +47,17 @@ Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball aroun
 | Uncovered targets | $R_t=\mathbf1[s_t=0]$. Each target counts until its first purchased center covers it. |
 | Discount by vote margin | $R_t=q^{m_t}$, where $m_t$ is the largest minus second-largest class vote count at $t$. An empty ball or a tie gives $m_t=0$ and $R_t=1$. |
 
-Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
+Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Of the two radius-support rules, only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
+
+### Cluster label uncertainty
+
+Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set
+
+$$
+\omega_j=\frac{1-\sum_{c=1}^{100}p_c^2}{n+2}.
+$$
+
+This is the sum of the posterior variances of the 100 class proportions. Disagreement among observed labels raises the numerator. Additional purchases raise the denominator. The counts-only control uses $\omega_j=1/(n+2)$. In the 5,000-image pilots, a further pair divided both weights by $n+2$ once more. For the label-aware arm this gives the expected reduction in summed variance from one more label drawn from that cluster. These quantities model uncertainty in the *observed* class proportions. The classifier still trains on each individual purchased label.
 
 ### Published and matched references
 

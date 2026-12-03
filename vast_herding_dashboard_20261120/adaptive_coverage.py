@@ -8,6 +8,7 @@ ADAPTIVE_FILES = {
     "partition/static_accuracy.csv": ["partition_static"],
     "information/accuracy.csv": ["linear_vopt", "neighbor_vopt"],
     "support/accuracy.csv": ["uncovered_support", "vote_discount_support"],
+    "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
     "radius_degree":"Radius neighbor count",
@@ -19,6 +20,8 @@ ADAPTIVE_NAMES = {
     "neighbor_vopt":"Variance reduction · neighbor-mean features",
     "uncovered_support":"Radius support · uncovered targets",
     "vote_discount_support":"Radius support · discounted by vote margin",
+    "posterior_variance":"Cluster class-proportion variance",
+    "count_variance":"Cluster variance · count-only control",
 }
 REQUIRED = ("maxherding", "uherding", "bootstrap")
 
@@ -150,3 +153,19 @@ def partition_pilot(directory, names, condition_name):
         split["condition"] = split.condition.map(condition_name)
         st.dataframe(split.rename(columns={"pool_seed":"Pool", "condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
         st.download_button("Download paired 5,000-image cluster results", data.to_csv(index=False), "small_partition_results.csv", "text/csv")
+
+    posterior = directory / "posterior/summary.csv"
+    if posterior.is_file():
+        with st.expander("Cluster label uncertainty · two fresh 5,000-image pools · cosine 1NN"):
+            st.caption("Each pool has its own 100-way spherical partition and fresh synthetic annotation draws. Four weights isolate the effects of class disagreement and purchased count in each cluster. The full-pool tables above use the neural classifier and 1NN on a separate set of histories.")
+            summary = pd.read_csv(posterior)
+            labels = {**names, "posterior_reduction":"One-purchase variance reduction", "count_reduction":"Count-only reduction"}
+            domains = list(summary.domain.unique())
+            domain = st.selectbox("Posterior pilot condition", domains, index=domains.index("overall"),
+                                  format_func=lambda d: {"overall":"All settings", "all_symmetric":"All symmetric", "all_asymmetric":"All asymmetric"}.get(d, condition_name(d)), key="adaptive_posterior_domain")
+            table = summary[summary.domain.eq(domain)].drop(columns="domain").copy()
+            table["method"] = table.method.map(labels)
+            table["reference"] = table.reference.map(labels)
+            st.dataframe(table.rename(columns={"seed":"Pool", "method":"Weight", "reference":"Reference", "mean_pp":"Mean gain (pp)",
+                                                "wins":"Wins", "ties":"Ties", "budgets":"Pairs"}).round(3), hide_index=True, width="stretch")
+            st.download_button("Download posterior pilot comparisons", posterior.read_bytes(), "posterior_pilot_summary.csv", "text/csv")
