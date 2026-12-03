@@ -1,0 +1,19 @@
+{
+  "selector_sha256": "7be124e6335b3a3be5ac59a5fe5086c32f9a5437cf2f1772815439f29ceb6e92",
+  "graph_edges": 695348,
+  "pool_rows_sha256": "daa9deb4f89340bba4694f0b63f679b9e23fea2eb5c5ee2d39a6817c630360a0",
+  "edge_sha256": "97d18ec60bb469596dc2b8b98ecb6239ce4a7b52ba15915d09d10867d03d048e",
+  "ordered_global_rows_sha256": "7c9bc11fd8bffb519d68c6a3dba34340e2eedbee30869f6e6d751aa98baf6960",
+  "empty_start": true,
+  "original_max_start_overlap": 19,
+  "historical_seed_roots": [
+    "cifar100_broadcast_margin_20261129/sparse/replication_40000/20261207",
+    "cifar100_native_40k_inner_20261203/20261207",
+    "cifar100_native_40k_support_20261203/20261207",
+    "cifar100_support_pool_confirm_20261203/20261207",
+    "cifar100_uncertain_support_pool_20261203/candidate/20261207",
+    "cifar100_uncertain_support_pool_20261203/uherding/20261207"
+  ],
+  "paper_order_files": [],
+  "verified_matching_orders": []
+}

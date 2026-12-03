@@ -75,6 +75,8 @@ def adaptive_pseudocode(document, focus):
         return
     folder = next(file.rsplit("/", 1)[0] for file, methods in ADAPTIVE_FILES.items() if selected in methods)
     method_sections = ["Count uncovered neighbors"] if selected=="uncovered_support" else headings[folder]
+    if selected=="inner_bootstrap_support":
+        method_sections = ["Count uncovered neighbors","Place uncertainty on each uncovered neighbor"]
     wanted = [*method_sections, "Published and matched references", "Run each arm"]
     intro, *sections = document.split("\n### ")
     text = intro + "".join("\n### " + section for section in sections if section.partition("\n")[0] in wanted)
@@ -816,8 +818,8 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                            "placement_direction":"Placement direction replicated", "substantive_placement":"Placement ≥0.50 pp",
                            "mean_vs_H":"Mean vs raw H (pp)", "mean_vs_outer":"Mean vs center placement (pp)"}
                 st.dataframe(claims[list(columns)].rename(columns=columns).round(3),hide_index=True,width="stretch")
-        intervals_file = directory / "uncertain_draw_confirmation/paired_intervals.csv"
-        if intervals_file.is_file() and candidate in ("outer_bootstrap_support","uncovered_support"):
+        intervals_file = study / "paired_intervals.csv" if candidate=="inner_bootstrap_support" else directory / "uncertain_draw_confirmation/paired_intervals.csv"
+        if intervals_file.is_file() and candidate in ("inner_bootstrap_support","outer_bootstrap_support","uncovered_support"):
             intervals = pd.read_csv(intervals_file,dtype={"noise_draw":str})
             panel = intervals[intervals.method.eq(candidate) & intervals.metric.eq(metric)].copy()
             if not panel.empty:
@@ -968,6 +970,20 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
             else:
                 st.info("Waiting for the selected intervention.")
             st.download_button("Download all paired U-Herding interventions", file.read_bytes(), "agreement_mix_last_batch.csv","text/csv")
+            previous = directory / "previous_batch/pairs.csv"
+            if previous.is_file():
+                st.markdown("**Using the last purchased batch to choose H or U**")
+                st.caption("Predict the previous 100 images using the classifier and nearest neighbors that were available before those labels arrived. If the classifier predicted more observed labels correctly, use U for the next batch. Otherwise use H. This experiment reuses two measured final-batch choices from each common U-Herding prefix.")
+                rows = pd.read_csv(previous)
+                comparisons = {"u":"Always U","h":"Always H","fixed":"Fixed early H, late U"}
+                stats = []
+                for suffix, label in comparisons.items():
+                    gain = rows[f"{metric}_minus_{suffix}"].round(8)
+                    stats.append({"Reference":label,"Mean gain (pp)":gain.mean(),"Wins":gain.gt(0).sum(),"Ties":gain.eq(0).sum(),"Pairs":len(gain)})
+                st.dataframe(pd.DataFrame(stats).round(3),hide_index=True,width="stretch")
+                selected_h = rows.chosen.eq("hard_endpoint").sum()
+                st.caption(f"The rule chose H in {selected_h}/{len(rows)} branches. The native neural experiment fell below its advancement criterion.")
+                st.download_button("Download previous-batch decisions and paired outcomes",previous.read_bytes(),"previous_batch_interventions.csv","text/csv")
 
 
 def cold_start_factorial(directory, original, names, metrics, conditions, condition_name, probcover_file):
@@ -1135,3 +1151,34 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
         st.download_button("Download native 40k pool measurements",file.read_bytes(),"native_40k_confirmation.csv","text/csv")
         if inner.is_file():
             st.download_button("Download 40k neighbor-wise uncertainty follow-up",inner.read_bytes(),"native_40k_inner.csv","text/csv")
+    pc_study = file.parent / "probcover"
+    summary = pc_study / "summary.csv"
+    if summary.is_file():
+        with st.expander("Published plain ProbCover on two 40,000-image pools"):
+            st.caption("This follow-up checks whether center H(1+u) beats published plain ProbCover on fixed CIFAR-100N. Clean, symmetric 50% and asymmetric 40% provide comparisons. ProbCover starts empty and buys its own first 100 on each pool. All purchases use the same features, annotations, classifier and test images within a pool.")
+            native = pc_study / "accuracy.csv"
+            native_count = len(pd.read_csv(native)) if native.is_file() else 0
+            st.caption(f"Plain ProbCover has {native_count} / 40 dedicated neural checkpoints. The two pools share 35,576 training images.")
+            left, right = st.columns(2)
+            methods = ["outer_bootstrap_support","uncovered_support","inner_bootstrap_support"]
+            method = left.selectbox("40k selector vs published ProbCover",methods,format_func=names.get,key="external_pc_pool_method")
+            readouts = {"mlp":"Original neural classifier · five budgets","one_nn":"Cosine 1NN · 17 budgets"}
+            metric = right.selectbox("40k ProbCover comparison readout",list(readouts),format_func=readouts.get,key="external_pc_pool_metric")
+            rows = pd.read_csv(summary).query("method == @method and metric == @metric and reference == 'probcover'").copy()
+            if rows.empty:
+                st.info("Waiting for complete matched curves for this readout.")
+            else:
+                rows["order"] = pd.Categorical(rows.condition,categories=["cifar100n","clean","sym50","asym40"],ordered=True)
+                rows = rows.sort_values(["order","pool_seed"])
+                passed = (rows.mean_pp.ge(.5-1e-10) & rows.wins.ge(4))
+                if metric=="mlp":
+                    both = passed.groupby(rows.condition).sum().eq(2)
+                    validated = [condition_name(c) for c in both[both].index]
+                    st.caption("A condition qualifies if both pools achieve a mean gain of 0.50 pp and at least four of five wins each. " +
+                               (", ".join(validated) + " qualified." if validated else "No condition has yet qualified on both pools."))
+                rows["condition"] = rows.condition.map(condition_name)
+                labels = {"condition":"Condition","pool_seed":"Pool","mean_pp":"Mean gain vs ProbCover (pp)","wins":"Wins","ties":"Ties","n":"Budgets"}
+                st.dataframe(rows[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
+            paired = pc_study / "paired.csv"
+            if paired.is_file():
+                st.download_button("Download paired 40k ProbCover accuracies",paired.read_bytes(),"40k_probcover_pairs.csv","text/csv")

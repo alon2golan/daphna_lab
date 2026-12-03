@@ -116,6 +116,31 @@ Let $O_t=\mathbf1[s_t=0]$ mean that target $t$ has no purchased radius neighbor.
 
 Earlier work multiplied a candidate’s informativeness by its average similarity to the pool. Here the neighbor count changes as purchases cover the pool, and it weights each target inside the sum used to score a candidate. Comparing $H(1+u)$ against $H$ isolates how much the uncertainty factor adds. [Settles and Craven, §3.4](https://aclanthology.org/D08-1112.pdf)
 
+### Place uncertainty on each uncovered neighbor
+
+1. Begin with the same 100 MaxHerding purchases. For a target image $j$, list its neighbors $B(j)$ within the original BYOL radius. Mark neighbor $t$ open when no purchased image is in its radius ball, $O_t=\mathbf1[B(t)\cap L=\varnothing]$.
+2. For **each open neighbor $t$**, sort the $m$ purchases by distance to $t$. Note the observed label of the nearest purchase and set it aside. Draw $m$ times with replacement from the remaining $m-1$ purchases. Let $u_t$ be the probability that the closest drawn purchase gives a different label. The probability that backup rank $k$ wins is $[(m-k)/(m-1)]^m-[(m-k-1)/(m-1)]^m$. Sum these probabilities over backups whose labels differ from the original nearest label.
+3. Give target $j$ weight $\omega_j=\sum_{t\in B(j)} O_t(1+u_t)$. Raw H gives each open neighbor one vote. Center placement first counts the open neighbors, then multiplies the whole count by $1+u_j$. **Inner placement gives each open neighbor its own $1+u_t$ before adding.**
+4. Freeze those weights for the batch. Score each available candidate $i$ by $\sum_j\omega_j\max(0,K(j,i)-c_j)$ and choose the largest. Update Gaussian coverage after every choice. After 100 choices request the usual 100 annotations, train on all purchases, and repeat. This uses only labels obtained in ordinary batches.
+
+**Worked choice.** There are two purchased cats and one purchased dog. For target B, two of its neighbors are still open. List the three purchased labels nearest first around each location:
+
+| Location | Nearest purchase | Backups, nearest first | Probability of a different backup label |
+|---|---|---|---:|
+| Target B | cat | cat, dog | $1/8$ |
+| First open neighbor | dog | cat, cat | $1$ |
+| Second open neighbor | cat | dog, cat | $7/8$ |
+
+There are three draws from two backups. The nearer backup appears at least once with probability $1-(1/2)^3=7/8$. The farther one wins only when all three draws choose it, with probability $1/8$.
+
+Candidate B improves Gaussian coverage of target B by 0.14. Candidate A improves a different target by 0.40. A’s target has one open neighbor, and both that neighbor and A’s target have $u=1/8$. All other Gaussian gains are zero.
+
+| Rule | A’s score | B’s score | Buy |
+|---|---:|---:|---|
+| Raw H | $1\times0.40=0.40$ | $2\times0.14=0.28$ | A |
+| Center $H_j(1+u_j)$ | $1.125\times0.40=0.45$ | $2(1+1/8)\times0.14=0.315$ | A |
+| Inner $\sum_t O_t(1+u_t)$ | $1.125\times0.40=0.45$ | $[(1+1)+(1+7/8)]\times0.14=0.5425$ | **B** |
+
 ### Compare neighbors in two image representations
 
 1. Begin with the original 100 MaxHerding purchases. Compute the uncovered-neighbor count $H_j$ on BYOL features. For each target $j$, rank all $m$ purchased images by proximity twice, once in BYOL and once in Barlow Twins. Both lists contain the same images and observed labels.
