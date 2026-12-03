@@ -18,7 +18,7 @@ TASKS.append((intervention.UNIT, "cifar100n", ROOT/intervention.UNIT/"human_geom
 
 def run(index):
     for name, digest in {
-        "study.py": "06f473c5c38825526e3a9ece7f651cd6b327e0abeba9618446b",
+        "study.py": "06f473c5c38825526e3a9ece7f651cd6b327e0abf392c670f18abeba9618446b",
         "intervention.py": "ec1a62880f1ca91c283f4de86d8473c5a9e0f1fa98842c51c8d415f94f3b4b47",
     }.items():
         if hashlib.sha256((Path(intervention.__file__).resolve().parent/name).read_bytes()).hexdigest() != digest:
