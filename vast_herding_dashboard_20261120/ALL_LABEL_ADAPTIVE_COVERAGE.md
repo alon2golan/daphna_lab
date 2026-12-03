@@ -74,7 +74,7 @@ Recompute these weights before each batch. The hypothesized benefit is choosing 
 
 **Example.** Candidate A improves one target by 0.25. That target has four uncovered neighbors. Candidate B improves two targets by 0.35 each, and each has one uncovered neighbor. Plain MaxHerding buys B because $0.70>0.25$. Hard support buys A because $4\times0.25=1.00>0.70$.
 
-Swapping the two sums gives $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-c_j)$. An uncovered image therefore gives weight to improvements in its own neighborhood. The weights stay fixed during each batch, so the usual diminishing returns of weighted Gaussian coverage still apply within that batch.
+Swapping the sums gives $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-c_j)$: each uncovered image gives one vote to each neighbor, and a purchase earns each vote times its improvement in Gaussian similarity to that neighbor. Holding these nonnegative votes fixed within the batch gives weighted MaxHerding’s usual diminishing returns in the coverage score.
 
 ### Discount support by label votes
 

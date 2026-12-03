@@ -313,6 +313,10 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                                                                  "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}).reset_index()
                     stats["condition"] = stats.condition.map(condition_name)
                     st.dataframe(stats.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+                    c = st.selectbox(f"Budgets vs {name}",conditions,format_func=condition_name,key="external_budget_"+method)
+                    curve = paired[paired.condition.eq(c)].sort_values("budget")
+                    columns = {"budget":"Purchased labels",metric:names[candidate]+" (%)",metric+"_external":name+" (%)","gain":"Gain (pp)"}
+                    st.dataframe(curve[list(columns)].rename(columns=columns).round(3),hide_index=True,width="stretch")
 
     interval_file = next(directory / name.replace("accuracy.csv", "paired_intervals.csv")
                          for name, methods in ADAPTIVE_FILES.items() if candidate in methods)
@@ -1180,9 +1184,41 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
         st.caption(f"{int(complete.sum())} / {len(conditions)} conditions have all five matched budgets on both pools. {replicated}")
         st.dataframe(pooled,hide_index=True,width="stretch")
         st.dataframe(pd.DataFrame(domains),hide_index=True,width="stretch")
+        a,b = st.columns(2)
+        pool = a.selectbox("40k pool for budget details",[20261207,20261208],key="native_pool_details")
+        condition = b.selectbox("40k condition for budget details",conditions,index=conditions.index("cifar100n"),format_func=condition_name,key="native_pool_detail_condition")
+        try:
+            checkpoints = scores.xs((pool,condition),level=("pool_seed","condition")).reindex(SCREEN)
+        except KeyError:
+            checkpoints = pd.DataFrame(index=pd.Index(SCREEN,name="budget"),columns=[candidate,*refs],dtype=float)
+        st.caption("Each row gives test accuracy in percent for the selected pool, annotation condition and budget.")
+        st.dataframe(checkpoints.rename(columns=names).rename_axis("Purchased labels").reset_index().round(3),hide_index=True,width="stretch")
         st.download_button("Download native 40k pool measurements",file.read_bytes(),"native_40k_confirmation.csv","text/csv")
         if inner.is_file():
             st.download_button("Download 40k neighbor-wise uncertainty follow-up",inner.read_bytes(),"native_40k_inner.csv","text/csv")
+    early = file.parent / "early/accuracy.csv"
+    if early.is_file():
+        with st.expander("Independent 40,000-image pools · 500, 600 and 700 labels"):
+            st.caption("These three intermediate budgets were chosen after examining 400 and 800 labels on the same pools. The primary endpoint is H versus unit MaxHerding. A condition qualifies when the mean gain reaches 0.50 points with at least two strict wins out of three in each pool.")
+            raw = pd.read_csv(early)
+            st.caption(f"{len(raw)} / 240 native checkpoints. Both pools use the shared clean test set and share 35,576 training images.")
+            a,b = st.columns(2)
+            ref = a.selectbox("Early-budget reference",list(REQUIRED),format_func=names.get,key="early_pool_ref")
+            metric = b.selectbox("Early-budget readout",["mlp","one_nn"],format_func={"mlp":"Original neural classifier","one_nn":"Cosine 1NN"}.get,key="early_pool_metric")
+            cells = raw.pivot(index=["pool_seed","condition","budget"],columns="method",values=metric).reindex(columns=["uncovered_support",ref])
+            cells["gain"] = (cells["uncovered_support"]-cells[ref]).round(7)
+            matched = cells.dropna().reset_index()
+            if matched.empty:
+                st.info("Waiting for matching checkpoints.")
+            else:
+                stats = matched.groupby(["pool_seed","condition"]).gain.agg(mean="mean",wins=lambda s:s.gt(0).sum(),n="size").reset_index()
+                stats["result"] = ["Pending" if r.n<3 else "Meets criterion" if r.mean>=.5-1e-8 and r.wins>=2 else "Below criterion" for r in stats.itertuples()]
+                passed = stats[stats.result.eq("Meets criterion")].groupby("condition").size()
+                both = [condition_name(c) for c in passed[passed.eq(2)].index]
+                st.caption("Conditions meeting the criterion on both pools so far: "+(", ".join(both) if both else "none")+".")
+                stats["condition"] = stats.condition.map(condition_name)
+                st.dataframe(stats.rename(columns={"pool_seed":"Pool","condition":"Condition","mean":"Mean gain (pp)","wins":"Wins","n":"Paired budgets","result":"Pool result"}).round(3),hide_index=True,width="stretch")
+                st.download_button("Download early-budget native measurements",early.read_bytes(),"40k_early_budget.csv","text/csv")
     pc_study = file.parent / "probcover"
     summary = pc_study / "summary.csv"
     if summary.is_file():
@@ -1214,4 +1250,10 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
                 st.dataframe(rows[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
             paired = pc_study / "paired.csv"
             if paired.is_file():
+                a,b = st.columns(2)
+                pool = a.selectbox("40k ProbCover pool",[20261207,20261208],key="external_pc_pool")
+                condition = b.selectbox("40k ProbCover condition",["cifar100n","clean","sym50","asym40"],format_func=condition_name,key="external_pc_condition")
+                points = pd.read_csv(paired).query("metric == @metric and method == @method and pool_seed == @pool and condition == @condition and budget >= 400")
+                values = {"budget":"Purchased labels","candidate_accuracy":names[method]+" (%)","reference_accuracy":"Published plain ProbCover (%)","difference_pp":"Gain (pp)"}
+                st.dataframe(points.sort_values("budget")[list(values)].rename(columns=values).round(3),hide_index=True,width="stretch")
                 st.download_button("Download paired 40k ProbCover accuracies",paired.read_bytes(),"40k_probcover_pairs.csv","text/csv")

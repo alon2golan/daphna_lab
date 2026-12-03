@@ -39,6 +39,8 @@ NAMES = {
     "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
     "error_repeat_probcover":"Symmetric-error inversion discount",
     "gaussian_tie_probcover":"Gaussian tie-break",
+    "released_uherding_byol":"Released U-Herding · original margin", "released_uherding_unit":"Released U-Herding · matched unit",
+    "released_uherding_support":"Released U-Herding · uncovered support",
     "initial_density_then_unit":"Density first, then MaxHerding", "uncovered_support_from_empty":"Hard support from zero labels",
     **ADAPTIVE_NAMES,
 }
@@ -348,7 +350,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=()):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -369,7 +371,11 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         if not available:
             st.info("Waiting for verified checkpoints for this evaluation.")
             return
-        reference = ref.selectbox("Reference",available,index=available.index(default_reference) if default_reference in available else 0,
+        options = [m for m in (reference_choices or available) if m in available]
+        if not options:
+            st.info("Waiting for a matched reference checkpoint.")
+            return
+        reference = ref.selectbox("Reference",options,index=options.index(default_reference) if default_reference in options else 0,
                                   format_func=names,key=key+"_reference")
         st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference),
                         width="stretch",config={"displaylogo":False},key=key+"_relative_plot")
@@ -821,15 +827,103 @@ def matched_herding_data(references, study, files):
     return combined
 
 
+def released_weight_page(view):
+    """Compare three weights inside the authors' sampled, adaptive-bandwidth selector."""
+    folder = DATA / "adaptive_coverage/published_uherding"
+    margin, unit, support = "released_uherding_byol", "released_uherding_unit", "released_uherding_support"
+    if view == "Pseudocode":
+        st.markdown(Path(__file__).with_name("ALL_LABEL_RELEASED_U.md").read_text(encoding="utf-8"))
+        return
+    reference = pd.read_csv(folder / "accuracy.csv")
+    keys = ["condition","method","budget","seed"]
+    arms = []
+    for filename in ("accuracy.csv","one_nn.csv"):
+        path = folder / "weight_only" / filename
+        if not path.is_file():
+            continue
+        part = pd.read_csv(path)
+        if part.duplicated(keys).any() or not part.method.isin([unit,support]).all():
+            raise ValueError("Unexpected row in the released U weight study")
+        arms.append(part)
+    frame = reference
+    if arms:
+        merged = pd.concat(arms,ignore_index=True)
+        grouping = merged.groupby(keys)
+        if grouping[["membership_key","annotation_sha256","one_nn"]].nunique().gt(1).any().any():
+            raise ValueError("The native-head and nearest-neighbor exports disagree")
+        new = grouping.first().reset_index()
+        match = ["condition","budget","seed","annotation_sha256"]
+        if len(new.merge(reference[match],on=match,validate="many_to_one")) != len(new):
+            raise ValueError("A released U variant lacks a matching paper reference")
+        frame = pd.concat([reference,new],ignore_index=True)
+        if frame.loc[frame.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
+            raise ValueError("The released U variants acquired different first batches")
+    measured = frame[frame.method.isin([support,unit])]
+    st.caption(f"Authors’ selector on BYOL · {measured.mlp.count()} / 100 planned new neural checkpoints · {measured.one_nn.count()} / 400 planned new 1NN checkpoints. The original margin arm has {len(reference)} archived checkpoints.")
+    if measured.empty:
+        st.info("The new support and unit arms are pending. Original U-Herding accuracy and the three algorithms are available.")
+
+    def scorecard():
+        st.subheader("Uncovered support inside released U-Herding")
+        st.caption("A native setting qualifies when H gains at least 0.50 percentage points and wins at least four of five budgets against each control. The five budgets range from 400 to 2,000. Human annotations are evaluated separately.")
+        neural = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"],columns="method",values="mlp").reindex(columns=[support,unit,margin])
+        rows, qualifying = [], set()
+        for condition in conditions_in(reference):
+            group = neural.loc[condition]
+            row = {"Condition":condition_name(condition)}
+            passes = []
+            for method,ref,name in [(support,margin,"H − original margin"),(support,unit,"H − matched unit"),(unit,margin,"Unit − original margin")]:
+                d = (group[method]-group[ref]).dropna().round(8)
+                row[name] = f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                if method == support:
+                    passes.append(None if len(d)!=len(PRIMARY) else bool(d.mean()>=.5-1e-10 and d.gt(0).sum()>=4))
+            row["H vs both controls"] = "Pending" if None in passes else "Meets criterion" if all(passes) else "Below criterion"
+            if row["H vs both controls"] == "Meets criterion":
+                qualifying.add(condition)
+            rows.append(row)
+        st.dataframe(pd.DataFrame(rows),width="stretch",hide_index=True)
+        sym = {f"sym{k}" for k in (20,30,40,50)}
+        asym = {f"asym{k}" for k in (20,30,40,50)}
+        promoted = [name for name, ok in [("all symmetric rates",sym<=qualifying),("all asymmetric rates",asym<=qualifying),
+                    ("clean plus six synthetic rates","clean" in qualifying and len(qualifying & (sym|asym))>=6)] if ok]
+        if any(r["H vs both controls"]=="Pending" for r in rows):
+            st.caption("The full native screen will establish whether any noise family qualifies for all 17 neural budgets.")
+        elif promoted:
+            st.caption("Qualified for 17-budget native evaluation: "+", ".join(promoted)+".")
+        else:
+            st.caption("The five-budget screen is complete. No broad or whole-family criterion qualified for the 17-budget native evaluation.")
+        if measured.empty:
+            return
+        with st.expander("Context with full-pool H and plain ProbCover"):
+            st.caption("Full-pool H and published plain ProbCover use their own first batches. Within a condition they use the same budget, BYOL bank, annotation vector, native classifier and test images.")
+            left,right = st.columns(2)
+            c = left.selectbox("Context condition",conditions_in(reference),format_func=condition_name,key="released_u_context_c")
+            metric = right.selectbox("Context evaluation",list(HERD_METRICS),format_func=HERD_METRICS.get,key="released_u_context_m")
+            base = measured[measured.method.eq(support)&measured.condition.eq(c)].dropna(subset=[metric])
+            details = base[["budget",metric]].set_index("budget").rename(columns={metric:"Released U with H (%)"})
+            for source,m,label in [(folder.parent/"support/accuracy.csv","uncovered_support","Full-pool H"),(DATA/"all_label/probcover_native.csv","probcover","Plain ProbCover")]:
+                if source.is_file():
+                    ext = pd.read_csv(source)
+                    pair = base.merge(ext[ext.method.eq(m)],on=["condition","budget","seed","annotation_sha256"],suffixes=("","_external"),validate="one_to_one").set_index("budget")
+                    details[label+" (%)"] = pair[metric+"_external"]
+                    details["H minus "+label+" (pp)"] = pair[metric]-pair[metric+"_external"]
+            st.dataframe(details.sort_index().round(3),width="stretch")
+    show_comparison(frame,HERD_METRICS,view,margin,"released_u",leading_scorecard=scorecard,
+                    baseline_methods=[margin,unit],featured_methods=[support],reference_choices=[margin,unit])
+
+
 def all_label_page():
     st.title("CIFAR-100 · All-label acquisition")
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    default_family = {"adaptive":3, "repeat":4, "ties":5}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break"],
+    default_family = {"adaptive":3, "repeat":4, "ties":5, "released-u":6}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break", "Released U-Herding · weight only"],
                           index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
+    if family == "Released U-Herding · weight only":
+        released_weight_page(view)
+        return
     focus = st.query_params.get("weight")
     if focus not in ADAPTIVE_NAMES:
         focus = "uncovered_support"
