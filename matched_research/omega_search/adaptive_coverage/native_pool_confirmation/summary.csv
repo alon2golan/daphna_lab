@@ -20,6 +20,13 @@ pool_seed,method,domain,metric,reference,n,mean_pp,wins,ties,joint_wins,individu
 20261207,outer_bootstrap_support,sym20,mlp,uherding,5,0.47000,3,0,2,False,False
 20261207,outer_bootstrap_support,sym20,mlp,bootstrap,5,0.79200,4,0,2,False,False
 20261207,outer_bootstrap_support,sym20,mlp,uncovered_support,5,0.32800,4,0,2,False,False
+20261207,uncovered_support,sym30,mlp,maxherding,5,0.52800,1,0,1,False,False
+20261207,uncovered_support,sym30,mlp,uherding,5,-0.01400,1,0,1,False,False
+20261207,uncovered_support,sym30,mlp,bootstrap,5,0.52000,4,0,1,False,False
+20261207,outer_bootstrap_support,sym30,mlp,maxherding,5,0.44200,2,0,1,False,False
+20261207,outer_bootstrap_support,sym30,mlp,uherding,5,-0.10000,1,0,1,False,False
+20261207,outer_bootstrap_support,sym30,mlp,bootstrap,5,0.43400,2,0,1,False,False
+20261207,outer_bootstrap_support,sym30,mlp,uncovered_support,5,-0.08600,2,0,1,False,False
 20261207,uncovered_support,clean,one_nn,maxherding,5,1.24800,5,0,5,True,True
 20261207,uncovered_support,clean,one_nn,uherding,5,1.44600,5,0,5,True,True
 20261207,uncovered_support,clean,one_nn,bootstrap,5,1.31800,5,0,5,True,True
@@ -41,3 +48,10 @@ pool_seed,method,domain,metric,reference,n,mean_pp,wins,ties,joint_wins,individu
 20261207,outer_bootstrap_support,sym20,one_nn,uherding,5,1.48400,5,0,5,True,True
 20261207,outer_bootstrap_support,sym20,one_nn,bootstrap,5,1.10000,5,0,5,True,True
 20261207,outer_bootstrap_support,sym20,one_nn,uncovered_support,5,0.58400,5,0,5,True,True
+20261207,uncovered_support,sym30,one_nn,maxherding,5,0.68400,5,0,4,False,False
+20261207,uncovered_support,sym30,one_nn,uherding,5,0.69000,4,0,4,False,False
+20261207,uncovered_support,sym30,one_nn,bootstrap,5,0.41600,4,0,4,False,False
+20261207,outer_bootstrap_support,sym30,one_nn,maxherding,5,1.41000,5,0,5,True,True
+20261207,outer_bootstrap_support,sym30,one_nn,uherding,5,1.41600,5,0,5,True,True
+20261207,outer_bootstrap_support,sym30,one_nn,bootstrap,5,1.14200,5,0,5,True,True
+20261207,outer_bootstrap_support,sym30,one_nn,uncovered_support,5,0.72600,5,0,5,True,True

@@ -1,0 +1,11 @@
+pool_seed,method,domain,metric,reference,n,mean_pp,wins,ties,joint_wins,individual_checks_pass,condition_pass
+20261207,inner_bootstrap_support,clean,mlp,maxherding,5,1.04400,5,0,4,False,False
+20261207,inner_bootstrap_support,clean,mlp,uherding,5,0.44400,4,0,4,False,False
+20261207,inner_bootstrap_support,clean,mlp,bootstrap,5,1.09800,5,0,4,False,False
+20261207,inner_bootstrap_support,clean,mlp,uncovered_support,5,-0.24600,2,0,4,False,False
+20261207,inner_bootstrap_support,clean,mlp,outer_bootstrap_support,5,0.02600,4,0,4,False,False
+20261207,inner_bootstrap_support,clean,one_nn,maxherding,5,0.94000,5,0,5,True,True
+20261207,inner_bootstrap_support,clean,one_nn,uherding,5,1.13800,5,0,5,True,True
+20261207,inner_bootstrap_support,clean,one_nn,bootstrap,5,1.01000,5,0,5,True,True
+20261207,inner_bootstrap_support,clean,one_nn,uncovered_support,5,-0.30800,1,0,5,True,True
+20261207,inner_bootstrap_support,clean,one_nn,outer_bootstrap_support,5,-0.14200,1,0,5,True,True
