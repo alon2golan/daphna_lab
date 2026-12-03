@@ -851,7 +851,8 @@ def all_label_page():
     widget_key = "all_labels_" + family
     def scorecard():
         if family == "Adaptive coverage weights":
-            adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name)
+            adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
+                               DATA / "all_label/probcover_native.csv")
         else:
             additive_scorecard(data, candidates, references, widget_key)
 

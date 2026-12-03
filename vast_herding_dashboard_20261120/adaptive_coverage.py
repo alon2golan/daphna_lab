@@ -34,11 +34,12 @@ def condition_results(frame, metric, candidates, conditions):
             for ref in [*REQUIRED, "js"]:
                 record[f"{ref}_gain"] = gains[ref]
                 record[f"{ref}_wins"] = int(wins[ref])
+                record[f"{ref}_ties"] = int(deltas[ref].eq(0).sum())
             output.append(record)
     return pd.DataFrame(output)
 
 
-def adaptive_scorecard(data, names, metrics, conditions, condition_name):
+def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
     st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Each fixed condition contributes 17 paired budgets from 400 to 2,000 labels. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
@@ -55,12 +56,30 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name):
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / 17"}
         for ref in [*REQUIRED, "js"]:
-            out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {row[ref+'_wins']} wins" if row.pairs else "Pending"
+            out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {row[ref+'_wins']}W / {row[ref+'_ties']}T" if row.pairs else "Pending"
         out["Budgets beating all three"] = f"{row.joint} / {row.pairs}"
         out["Result"] = row.result
         displayed.append(out)
-    st.caption("Each reference cell shows mean gain (pp) and strict wins. Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. Base JS is an additional reference.")
+    st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. Base JS is an additional reference.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     decision_file, checkpoints = st.columns(2)
     decision_file.download_button("Download condition scorecard", results.to_csv(index=False), "adaptive_"+metric+"_summary.csv", "text/csv")
     checkpoints.download_button("Download measured checkpoints", data.to_csv(index=False), "adaptive_native_checkpoints.csv", "text/csv")
+
+    if probcover_path.is_file():
+        with st.expander("Contextual comparison with plain ProbCover"):
+            st.caption("Plain ProbCover uses the same pool, annotation draw, trainer and test set. Its radius-based acquisition rule and first purchases differ from MaxHerding. This comparison is reported separately from the target-weight ablation.")
+            reference = pd.read_csv(probcover_path).query("method == 'probcover'")
+            pair_keys = ["condition", "budget", "seed", "annotation_sha256"]
+            observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
+            pairs = observed.merge(reference[pair_keys+[metric]], on=pair_keys, suffixes=("", "_probcover"), validate="one_to_one")
+            if len(pairs) != len(observed):
+                raise ValueError("ProbCover context uses different annotation draws or budgets")
+            if pairs.empty:
+                st.info("Waiting for candidate measurements.")
+            else:
+                pairs["gain"] = (pairs[metric] - pairs[metric+"_probcover"]).round(8)
+                by_condition = pairs.groupby("condition").gain.agg(**{"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(),
+                                                                     "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}).reset_index()
+                by_condition["condition"] = by_condition.condition.map(condition_name)
+                st.dataframe(by_condition.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")

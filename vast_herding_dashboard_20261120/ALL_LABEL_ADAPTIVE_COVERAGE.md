@@ -36,7 +36,7 @@ $$
 \omega_j=\frac{\phi_j^\top A^{-1} M A^{-1}\phi_j}{1+\phi_j^\top A^{-1}\phi_j}.
 $$
 
-Recompute these weights before each batch. The hypothesized benefit is choosing centers that cover many targets whose features would fill gaps in the purchased set. This is classical V-optimal design used as a *target weight* inside MaxHerding. The measured neural classifier and 1NN still train on the original features and all purchased annotations.
+Recompute these weights before each batch. The hypothesized benefit is choosing centers that cover many targets whose features would fill gaps in the purchased set. This is classical V-optimal design used as a *target weight* inside MaxHerding. The measured neural classifier and 1NN still train on the original features and all purchased annotations. [Transductive experimental design](https://www.dbs.ifi.lmu.de/~tresp/papers/icml2006_actv.pdf)
 
 ### Published and matched references
 
