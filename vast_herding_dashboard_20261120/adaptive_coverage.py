@@ -2,7 +2,10 @@
 import pandas as pd
 import streamlit as st
 
+SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
+SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "agreement_slope/accuracy.csv": SLOPE_ARMS,
     "density/accuracy.csv": ["radius_degree", "sqrt_radius_degree"],
     "partition/accuracy.csv": ["partition_population", "partition_uniform"],
     "partition/static_accuracy.csv": ["partition_static"],
@@ -14,6 +17,8 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "observed_agreement_slope":"Learned label-agreement slope",
+    "rising_coverage_slope":"Fixed rising agreement slope",
     "radius_degree":"Radius neighbor count",
     "sqrt_radius_degree":"Square-root radius neighbor count",
     "open_target":"Open targets only",
@@ -38,6 +43,7 @@ REQUIRED = ("maxherding", "uherding", "bootstrap")
 def adaptive_pseudocode(document, focus):
     headings = {
         "density": ["Radius density"],
+        "agreement_slope":["Predict the benefit of better coverage"],
         "saturation":["Radius density", "Stop weighting a target after a nearby image has been purchased"],
         "partition":["Cluster balance"],
         "partition/posterior":["Cluster balance", "Cluster label uncertainty"],
@@ -92,13 +98,18 @@ def condition_results(frame, metric, candidates, conditions):
     for candidate in candidates:
         for condition in conditions:
             subset = scores.loc[condition].reindex(columns=[candidate, *REQUIRED, "js"]).dropna()
+            screen = metric == "mlp" and candidate in SLOPE_ARMS
+            if screen:
+                subset = subset[subset.index.isin(SCREEN)]
+            target = 5 if screen else 17
             deltas = subset[list(REQUIRED) + ["js"]].rsub(subset[candidate], axis="index").round(8)
             wins, gains = deltas.gt(0).sum(), deltas.mean()
             comparable = len(subset)
-            passed = gains.loc[list(REQUIRED)].ge(0.5-1e-10).all() and wins.loc[list(REQUIRED)].ge(14).all()
-            record = dict(candidate=candidate, condition=condition, pairs=comparable,
+            passed = gains.loc[list(REQUIRED)].ge(0.5-1e-10).all() and wins.loc[list(REQUIRED)].ge(4 if screen else 14).all()
+            label = ("Screen passed" if passed else "Below screen") if screen else ("Meets criterion" if passed else "Below criterion")
+            record = dict(candidate=candidate, condition=condition, pairs=comparable, planned=target,
                           joint=int(deltas[list(REQUIRED)].gt(0).all(axis=1).sum()),
-                          result=("Meets criterion" if passed else "Below criterion") if comparable==17 else "Pending")
+                          result=label if comparable == target else "Pending")
             for ref in [*REQUIRED, "js"]:
                 record[f"{ref}_gain"] = gains[ref]
                 record[f"{ref}_wins"] = int(wins[ref])
@@ -114,15 +125,24 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
     summary = []
     for method, rows in results.groupby("candidate", sort=False):
-        met = rows.loc[rows.result.eq("Meets criterion"), "condition"].map(condition_name).tolist()
-        summary.append({"Weight": names[method], "Complete conditions": f"{rows.pairs.eq(17).sum()} / {len(rows)}",
+        met = rows.loc[rows.result.isin(["Meets criterion","Screen passed"]), "condition"].map(condition_name).tolist()
+        summary.append({"Weight": names[method], "Planned budgets":int(rows.planned.iloc[0]), "Complete conditions": f"{rows.pairs.eq(rows.planned).sum()} / {len(rows)}",
                         "Conditions meeting criterion": ", ".join(met) if met else "—",
                         "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
     candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
+    if metric == "mlp" and candidate in SLOPE_ARMS:
+        st.caption("Agreement-slope arms have a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the learned arm is promoted.")
+        tested = results[results.candidate.eq(candidate)]
+        if candidate == "observed_agreement_slope" and tested.pairs.eq(5).all():
+            passed = set(tested.loc[tested.result.eq("Screen passed"), "condition"])
+            synthetic = [f"{family}{rate}" for family in ("asym","sym") for rate in (20,30,40,50)]
+            family_passed = any(all(f"{family}{rate}" in passed for rate in (20,30,40,50)) for family in ("asym","sym"))
+            promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
+            st.markdown("**Learned slope meets its promotion rule.**" if promote else "**Learned slope falls below its promotion rule.**")
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
-        out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / 17"}
+        out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / {row.planned}"}
         for ref in [*REQUIRED, "js"]:
             out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {row[ref+'_wins']}W / {row[ref+'_ties']}T" if row.pairs else "Pending"
         out["Budgets beating all three"] = f"{row.joint} / {row.pairs}"
@@ -133,6 +153,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "observed_agreement_slope":["rising_coverage_slope"], "rising_coverage_slope":["observed_agreement_slope"],
             "radius_degree": ["sqrt_radius_degree"], "sqrt_radius_degree":["radius_degree"],
             "open_target":["sqrt_open_target"], "sqrt_open_target":["sqrt_radius_degree","open_target"],
             "partition_uniform":["partition_static","partition_population"], "partition_population":["partition_uniform"],
@@ -469,34 +490,65 @@ def direct_herding_context(data, candidate, controls, names, metrics, condition_
         st.dataframe(by_condition.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")
 
 
-def partition_confirmation(directory, names, metrics, condition_name):
-    primary, secondary = (directory / "partition/confirmation" / name for name in ("accuracy.csv", "extras.csv"))
-    if not primary.is_file() and not secondary.is_file():
-        return
-    with st.expander("Population share · fresh asymmetric noise checks"):
-        st.caption("Two fresh asymmetric 40% annotation draws reuse the original 45,000-image pool, seed-zero classifier, and frozen population-share purchases. Each draw must meet the 0.50 pp and 14/17 wins threshold against each of MaxHerding, lab U-Herding and 1+u. The original fixed CIFAR-100N seed-zero control is reported once.")
-        metric = st.selectbox("Population-share replication readout", list(metrics), format_func=metrics.get, key="adaptive_population_repl_metric")
-        for file, n, title in [(primary,17,"Seventeen-budget confirmation"),(secondary,5,"Five-budget follow-up")]:
-            if not file.is_file():
-                continue
-            records = pd.read_csv(file, keep_default_na=False)
-            keys = ["condition", "seed", "noise_draw", "annotation_sha256", "budget"]
-            scores = records[records.budget.between(400,2000)].pivot(index=keys, columns="method", values=metric)
-            scores = scores.reindex(columns=["partition_population", *REQUIRED]).dropna()
-            diffs = scores[list(REQUIRED)].rsub(scores.partition_population, axis=0).round(8)
-            summaries = []
-            for (condition, seed, draw), group in diffs.groupby(level=["condition","seed","noise_draw"]):
-                wins, mean = group.gt(0).sum(), group.mean()
-                row = {"Condition":condition_name(condition), "Head seed":seed, "Annotation draw":str(draw) if str(draw) else "Fixed human",
-                       "Pairs":f"{len(group)} / {n}", "Joint wins":group.gt(0).all(axis=1).sum()}
+def independent_confirmations(directory, original, names, metrics, condition_name, conditions):
+    with st.expander("Independent draws and head seeds · hard support and cluster population share"):
+        c, m = st.columns(2)
+        candidate = c.selectbox("Independently checked weight", ["uncovered_support", "partition_population"], format_func=names.get, key="independent_weight")
+        metric = m.selectbox("Independent-fold readout", list(metrics), format_func=metrics.get, key="independent_metric")
+        st.caption("The 45,000-image pool, test images and label-independent purchases stay fixed. Each comparison uses its own matching annotations and head seed. A new synthetic draw changes the observed labels; CIFAR-100N always uses the fixed official annotations.")
+        study = directory / ("support_confirmation" if candidate=="uncovered_support" else "partition/confirmation")
+        primary = directory.parent / "backup_consensus/asym40_validation/accuracy.csv"
+        five = directory / "density/confirmation/accuracy.csv"
+        inputs = [primary, five, study / "accuracy.csv", study / "extras.csv"]
+        if metric=="one_nn":
+            inputs.extend([five.with_name("one_nn.csv"), study / "one_nn.csv"])
+        base = original[original.condition.eq("cifar100n") & original.method.isin([candidate,*REQUIRED])]
+        combined = [base.assign(noise_draw="fixed-human")]
+        for file in inputs:
+            if file.is_file():
+                rows = pd.read_csv(file, keep_default_na=False)
+                if metric in rows:
+                    combined.append(rows)
+        rows = pd.concat(combined, ignore_index=True, sort=False)
+        rows = rows[rows.method.isin([candidate,*REQUIRED]) & rows.budget.between(400,2000)].dropna(subset=[metric])
+        keys = ["condition", "seed", "annotation_sha256", "budget", "method"]
+        unique = rows.groupby(keys, sort=False)[metric].agg(["max","min"])
+        if (unique["max"]-unique["min"]).gt(.021).any() or rows.groupby(keys).membership_key.nunique().gt(1).any():
+            raise ValueError("Independent fold sources give different scores or purchases for the same checkpoint")
+        rows = rows.drop_duplicates(keys)
+        primary_cases = [("asym40",0,str(draw)) for draw in [20261231,20270101]] + [("cifar100n",0,"fixed-human")]
+        secondary_conditions = conditions if candidate=="uncovered_support" else ["asym20","asym30","asym50","cifar100n"]
+        secondary_cases = [(condition,seed,None) for seed in (101,202) for condition in secondary_conditions]
+        proofs = []
+        for cases, planned, heading in [(primary_cases,17,"Seventeen-budget confirmation"),(secondary_cases,5,"Five-budget follow-up")]:
+            st.markdown(f"**{heading}**")
+            st.caption("Two asymmetric 40% draws with head seed zero. Each draw must achieve +0.50 pp and 14/17 wins versus all three references. The fixed human result is shown once as original evidence." if planned==17 else
+                       "Each fold measures five budgets under a common head seed, 101 or 202, for all arms. The four-of-five screen also requires +0.50 mean points versus each reference. These checkpoints are separate from the seventeen-budget confirmation.")
+            output = []
+            for condition, seed, draw in cases:
+                subset = rows[rows.condition.eq(condition) & rows.seed.eq(seed)]
+                if draw not in (None, "fixed-human"):
+                    subset = subset[subset.noise_draw.astype(str).str.replace(r"\.0$", "", regex=True).eq(draw)]
+                if planned==5:
+                    subset = subset[subset.budget.isin(SCREEN)]
+                hashes = subset.annotation_sha256.unique()
+                if len(hashes)>1:
+                    raise ValueError("Fold with different annotation vectors across methods")
+                scores = subset.pivot(index="budget", columns="method", values=metric).reindex(columns=[candidate,*REQUIRED]).dropna()
+                diffs = scores[list(REQUIRED)].rsub(scores[candidate], axis=0).round(8)
+                wins, means = diffs.gt(0).sum(), diffs.mean()
+                actual = len(diffs)
+                draw_name = draw or ("Fixed human" if condition=="cifar100n" else "Clean" if condition=="clean" else
+                                     str(subset.noise_draw.iloc[0]) if len(subset) else "Pending")
+                row = {"Condition":condition_name(condition), "Head seed":seed, "Annotation draw":draw_name, "Pairs":f"{actual} / {planned}"}
                 for ref in REQUIRED:
-                    row[names[ref]] = f"{mean[ref]:+.2f} pp · {wins[ref]}W"
-                if n==17:
-                    passed = wins.ge(14).all() and mean.ge(.5-1e-10).all()
-                    row["Result"] = "Reused human control" if condition=="cifar100n" else ("Meets criterion" if passed else "Below criterion") if len(group)==17 else "Pending"
-                summaries.append(row)
-            st.markdown(f"**{title}**")
-            if n==5:
-                st.caption("Asymmetric 20%, 30%, 50% and fixed human labels with head seeds 101 and 202. These five budgets are 400, 800, 1,200, 1,600 and 2,000; they are reported separately from the seventeen-budget criterion.")
-            st.dataframe(pd.DataFrame(summaries), hide_index=True, width="stretch")
-            st.download_button(f"Download {n}-budget population-share checkpoints", file.read_bytes(), f"partition_population_{n}_budget.csv", "text/csv")
+                    row[names[ref]] = f"{means[ref]:+.2f} pp · {wins[ref]}W" if actual else "Pending"
+                row["Joint wins"] = int(diffs.gt(0).all(axis=1).sum())
+                passed = wins.ge(14 if planned==17 else 4).all() and means.ge(.5-1e-10).all()
+                row["Result"] = ("Reused human control" if draw=="fixed-human" else "Meets criterion" if passed else "Below criterion") if actual==planned else "Pending"
+                output.append(row)
+                if actual:
+                    proofs.append(scores.reset_index().assign(condition=condition, seed=seed, annotation_sha256=hashes[0], assessment=heading))
+            st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
+        if proofs:
+            st.download_button("Download matched independent-fold checkpoints", pd.concat(proofs).to_csv(index=False), f"{candidate}_{metric}_independent.csv", "text/csv")

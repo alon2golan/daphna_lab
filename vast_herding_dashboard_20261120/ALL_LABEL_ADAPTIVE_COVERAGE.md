@@ -21,6 +21,14 @@ At the start of a batch set $o_j=1$ when no purchased image is within radius 0.6
 | Uniform | MaxHerding, $1$ | Open targets, $o_j$ |
 | Square-root count | $\sqrt{d_j}$ | Square-root count on open targets, $o_j\sqrt{d_j}$ |
 
+### Predict the benefit of better coverage
+
+For each purchased image, find its nearest *other* purchased image, resolving a tie in purchase order. Record that Gaussian similarity and whether the two observed labels agree (1 or 0). Rescale similarities to $x\in[0,1]$ using their observed minimum and maximum. Clip new values to that interval and use $1/2$ if the range is zero. Fit a least-squares agreement curve $p(x)=a+\ell(x-x^2/2)+r x^2/2$ with $\ell,r\ge0$ and free intercept $a$.
+
+For target $j$, rescale its current best similarity to a purchase to obtain $x_j$. Set $\omega_j=p'(x_j)=(1-x_j)\ell+x_jr$. A small improvement in similarity then has approximate value “slope times improvement.” If $\ell=0.2$ and $r=0.8$, the target at $x=0.25$ receives 0.35 and the target at $x=0.75$ receives 0.65. A constant positive slope recovers ordinary MaxHerding. Use unit weights if all slopes vanish. The label-independent ablation fixes $\ell=0,r=1$.
+
+With independent symmetric errors of rate $e$ among $C$ classes, observed agreement for a fixed pair equals $\lambda^2$ times true agreement plus $(1-\lambda^2)/C$, where $\lambda=1-Ce/(C-1)$. The fitted intercept can absorb the shift, and a common positive slope multiplier leaves the selected image unchanged. This argument concerns population agreement conditional on a fixed pair distribution. The empirical study checks adaptively acquired labels and also tests asymmetric and human noise. The initial neural screen uses five budgets; 1NN is evaluated at every budget.
+
 ### Cluster balance
 
 Before any labels are purchased, divide the 45,000 eligible unit embeddings into $G=100$ clusters by spherical k-means. Let $n_g$ count all images in cluster $g$. At each later batch, let $m$ be the number of images already bought and $l_g$ the number of those purchases in $g$. With one starting count per cluster, its purchased share is $q_g=(l_g+1)/(m+G)$. For each target $j$ in $g$, set
@@ -57,6 +65,10 @@ Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball aroun
 |---|---|
 | Uncovered targets | $R_t=\mathbf1[s_t=0]$. Each target counts until its first purchased center covers it. |
 | Discount by vote margin | $R_t=q^{m_t}$, where $m_t$ is the largest minus second-largest class vote count at $t$. An empty ball or a tie gives $m_t=0$ and $R_t=1$. |
+
+**Hard support example.** Candidate A improves Gaussian coverage of one target by 0.25; that target has four still-uncovered radius neighbors. Candidate B improves two targets by 0.35 each; each has one still-uncovered neighbor. MaxHerding buys B ($0.70>0.25$). Hard support buys A ($4\times0.25=1.00>0.70$). After selecting A, update the Gaussian coverage immediately. Recount uncovered neighbors at the start of the next batch.
+
+Swapping the two sums gives the hard-support gain $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-c_j)$. Every uncovered image $t$ therefore contributes through improvements in its neighborhood. During a batch the weights stay fixed. Covering one target well reduces the possible extra gain from another nearby purchase, the diminishing-returns property of the weighted facility-location objective.
 
 Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Of the two radius-support rules, only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
 

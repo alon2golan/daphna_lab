@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, partition_confirmation
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, partition_confirmation
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -883,7 +883,8 @@ def all_label_page():
         if family == "Adaptive coverage weights":
             rows = data[data.method.isin(candidates)]
             planned = 200 * len(candidates)
-            st.caption(f"{rows.mlp.count():,} / {planned:,} final neural classifier checkpoints · {rows.one_nn.count():,} / {planned:,} measured 1NN checkpoints · {len(data)-len(rows):,} matched reference checkpoints.")
+            neural_planned = planned - 150 * len(SLOPE_ARMS)
+            st.caption(f"{rows.mlp.count():,} / {neural_planned:,} planned neural checkpoints (agreement slopes use five budgets) · {rows.one_nn.count():,} / {planned:,} measured 1NN checkpoints · {len(data)-len(rows):,} matched reference checkpoints.")
         elif family == "Backup agreement ablation":
             candidate_rows = data[data.method.isin(candidates)]
             st.caption(f"{len(candidate_rows):,} / {200 * len(candidates)} verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
@@ -891,7 +892,8 @@ def all_label_page():
             native_done = data.mlp.notna().sum()
             nn_done = data.one_nn.notna().sum()
             st.caption(f"{native_done:,} verified all-label MLP checkpoints · {nn_done:,} verified all-label 1NN checkpoints")
-        candidate_progress(data, candidates, list(HERD_METRICS))
+        candidates_for_progress = [m for m in candidates if m not in SLOPE_ARMS]
+        candidate_progress(data, candidates_for_progress, list(HERD_METRICS))
     widget_key = "all_labels_" + family
     def scorecard():
         if family == "Adaptive coverage weights":
@@ -914,7 +916,7 @@ def all_label_page():
             rival_pilot(data, DATA / "adaptive_coverage", NAMES, condition_name)
             support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
-            partition_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
+            independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data))
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
     elif family == "Backup agreement ablation":
         extra = backup_replication
