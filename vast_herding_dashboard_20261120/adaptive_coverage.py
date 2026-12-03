@@ -8,6 +8,7 @@ ADAPTIVE_FILES = {
     "partition/static_accuracy.csv": ["partition_static"],
     "information/accuracy.csv": ["linear_vopt", "neighbor_vopt"],
     "saturation/accuracy.csv": ["open_target", "sqrt_open_target"],
+    "root_support/accuracy.csv": ["sqrt_uncovered_support", "sqrt_vote_discount_support"],
     "support/accuracy.csv": ["uncovered_support", "vote_discount_support"],
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
@@ -23,6 +24,8 @@ ADAPTIVE_NAMES = {
     "neighbor_vopt":"Variance reduction · neighbor-mean features",
     "uncovered_support":"Radius support · uncovered targets",
     "vote_discount_support":"Radius support · discounted by vote margin",
+    "sqrt_uncovered_support":"Square-root radius support · uncovered targets",
+    "sqrt_vote_discount_support":"Square-root radius support · discounted by vote margin",
     "posterior_variance":"Cluster class-proportion variance",
     "count_variance":"Cluster variance · count-only control",
 }
@@ -78,7 +81,7 @@ def condition_results(frame, metric, candidates, conditions):
     return pd.DataFrame(output)
 
 
-def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path):
+def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
     st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Each fixed condition contributes 17 paired budgets from 400 to 2,000 labels. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
@@ -105,23 +108,34 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     decision_file.download_button("Download condition scorecard", results.to_csv(index=False), "adaptive_"+metric+"_summary.csv", "text/csv")
     checkpoints.download_button("Download measured checkpoints", data.to_csv(index=False), "adaptive_native_checkpoints.csv", "text/csv")
 
-    if probcover_path.is_file():
-        with st.expander("Contextual comparison with plain ProbCover"):
-            st.caption("Plain ProbCover uses the same pool, annotation draw, trainer and test set. Its radius-based acquisition rule and first purchases differ from MaxHerding. This comparison is reported separately from the target-weight ablation.")
-            reference = pd.read_csv(probcover_path).query("method == 'probcover'")
-            pair_keys = ["condition", "budget", "seed", "annotation_sha256"]
-            observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
-            pairs = observed.merge(reference[pair_keys+[metric]], on=pair_keys, suffixes=("", "_probcover"), validate="one_to_one")
-            if len(pairs) != len(observed):
-                raise ValueError("ProbCover context uses different annotation draws or budgets")
-            if pairs.empty:
-                st.info("Waiting for candidate measurements.")
-            else:
-                pairs["gain"] = (pairs[metric] - pairs[metric+"_probcover"]).round(8)
-                by_condition = pairs.groupby("condition").gain.agg(**{"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(),
-                                                                     "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}).reset_index()
-                by_condition["condition"] = by_condition.condition.map(condition_name)
-                st.dataframe(by_condition.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+    external_specs = [
+        ("Plain ProbCover", "probcover", probcover_path, "greedily covers targets inside a fixed radius"),
+        ("Published TypiClust", "typiclust", directory / "partition/published_typiclust/accuracy.csv",
+         "selects typical images from underrepresented clusters"),
+    ]
+    for name, method, native_file, acquisition in external_specs:
+        file = native_file
+        if method == "typiclust" and metric == "one_nn" and native_file.with_name("one_nn.csv").is_file():
+            file = native_file.with_name("one_nn.csv")
+        if file.is_file():
+            with st.expander(f"Contextual comparison with {name}"):
+                st.caption(f"{name} {acquisition}, starting with its own first 100. It uses the same pool, annotation draw, trainer and test set. Delta is the selected target weight minus this external selector.")
+                reference = pd.read_csv(file)
+                reference = reference[reference.method.eq(method)]
+                pair_keys = ["condition", "budget", "seed", "annotation_sha256"]
+                observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
+                paired = observed.merge(reference[pair_keys+[metric]], on=pair_keys, suffixes=("", "_external"), validate="one_to_one")
+                expected = observed.merge(reference[["condition", "budget"]], on=["condition","budget"], validate="one_to_one")
+                if len(paired) != len(expected):
+                    raise ValueError(f"{name} uses different annotation draws or seeds")
+                if paired.empty:
+                    st.info("Waiting for matching checkpoints.")
+                else:
+                    paired["gain"] = (paired[metric] - paired[metric+"_external"]).round(8)
+                    stats = paired.groupby("condition").gain.agg(**{"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(),
+                                                                 "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}).reset_index()
+                    stats["condition"] = stats.condition.map(condition_name)
+                    st.dataframe(stats.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
 
 
 def partition_pilot(directory, names, condition_name):
@@ -203,3 +217,42 @@ def density_confirmation(directory, names, metrics, condition_name):
         per_setting["condition"] = per_setting.condition.map(condition_name)
         st.dataframe(per_setting.rename(columns={"seed":"Head seed", "condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
         st.download_button("Download density replication checkpoints", path.read_bytes(), "density_replication_accuracy.csv", "text/csv")
+
+
+def density_profile(directory, metrics):
+    file = directory / "density/error_profile.csv"
+    if not file.is_file():
+        return
+    with st.expander("Square-root radius count · gains by test-image density"):
+        st.caption("After acquisition, test images were grouped by how many training images lay inside radius 0.65. Each table cell is the accuracy difference in percentage points between square-root density and MaxHerding, averaged across ten conditions and the budgets in that window.")
+        metric = st.selectbox("Test density readout", list(metrics), format_func=metrics.get, key="adaptive_test_density")
+        rows = pd.read_csv(file).query("metric == @metric").copy()
+        rows["gain"] = 100 * (rows.sqrt_correct - rows.max_correct) / rows.n
+        by_bin = rows.pivot_table(index="phase", columns="density_bin", values="gain")
+        totals = rows.groupby("phase")[["sqrt_correct", "max_correct", "n"]].sum()
+        by_bin["All images"] = 100 * (totals.sqrt_correct - totals.max_correct) / totals.n
+        by_bin = by_bin.reindex(index=["400-800", "1200-2000"], columns=[*rows.density_bin.unique(), "All images"])
+        st.dataframe(by_bin.rename_axis(index="Acquired labels", columns="Radius neighbors").round(2), width="stretch")
+
+def repeat_scorecard(data, candidates, names, metrics, conditions, condition_name):
+    st.subheader("Discounted repeat coverage vs. plain ProbCover")
+    weight, readout = st.columns(2)
+    candidate = weight.selectbox("Repeat coverage rule", candidates, format_func=names.get, key="repeat_weight")
+    metric = readout.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="repeat_metric")
+    st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. The adaptive and fixed discounts use the same first 100 as ProbCover.")
+    selected = data[data.budget.between(400,2000)].pivot(index=["condition","budget"], columns="method", values=metric)
+    other = next(m for m in candidates if m != candidate)
+    output = []
+    for condition in conditions:
+        scores = selected.loc[condition].reindex(columns=[candidate, "probcover", "additive_probcover", other])
+        record = {"Condition":condition_name(condition)}
+        for ref in ["probcover", "additive_probcover", other]:
+            gains = (scores[candidate] - scores[ref]).dropna().round(8)
+            wins = int(gains.gt(0).sum())
+            n = len(gains)
+            record[names[ref]] = f"{gains.mean():+.2f} pp · {wins}W / {n}" if n else "Pending"
+            if ref == "probcover":
+                record["Result vs. ProbCover"] = ("Meets criterion" if gains.mean() >= 0.5-1e-10 and wins >= 14 else "Below criterion") if n == 17 else "Pending"
+        output.append(record)
+    st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
+    st.download_button("Download all repeat coverage checkpoints", data.to_csv(index=False), "repeat_probcover_paired.csv", "text/csv")

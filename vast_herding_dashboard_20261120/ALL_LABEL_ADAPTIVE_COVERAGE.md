@@ -60,6 +60,8 @@ Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball aroun
 
 Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Of the two radius-support rules, only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
 
+The two square-root support arms replace the final sum with $\omega_j=\sqrt{\sum_{t\in B(j)} R_t}$. The operation comes after the neighborhood sum. A neighborhood with total remaining support 16 gets weight 4. Compare each square-root version to the same residual rule above to isolate this change.
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set

@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -36,6 +36,7 @@ NAMES = {
     **{f"broadcast_js_{d:02}": f"Broadcast JS · {d} steps" for d in (5, 7, 10)},
     "margin_bootstrap": "U-Herding × additive instability",
     "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
+    "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
     **ADAPTIVE_NAMES,
 }
 
@@ -552,17 +553,22 @@ def show_study(kind):
     show_comparison(frame, metrics, view, "maxherding", kind)
 
 
-def plain_probcover_data():
+def plain_probcover_data(repeat=False):
     """Join readouts from the two all-observation ProbCover arms by exact history."""
     identity = ["condition", "method", "budget", "seed", "annotation_sha256", "membership_key"]
     policy = {"probcover", "additive_probcover"}
     native = DATA / "all_label/probcover_native.csv"
     cosine = DATA / "probcover_all/one_nn.csv"
     frames = []
-    for path, scores in ((native, ["mlp", "one_nn"]), (cosine, ["one_nn"])):
+    exports = [(native, ["mlp", "one_nn"], policy), (cosine, ["one_nn"], policy)]
+    if repeat:
+        study = DATA / "adaptive_coverage/repeat_probcover"
+        repeat_methods = {"repeat_probcover", "fixed_repeat_probcover"}
+        exports.extend([(study / "accuracy.csv", ["mlp", "one_nn"], repeat_methods), (study / "one_nn.csv", ["one_nn"], repeat_methods)])
+    for path, scores, expected in exports:
         if path.is_file():
             rows = pd.read_csv(path, usecols=identity + scores)
-            if not rows.method.isin(policy).all() or not rows.seed.eq(0).all():
+            if not rows.method.isin(expected).all() or not rows.seed.eq(0).all():
                 raise ValueError("Unexpected method or seed in plain ProbCover results")
             if rows[identity + scores].isna().any().any() or rows.duplicated(["condition","budget","method"]).any():
                 raise ValueError("Incomplete or duplicate plain ProbCover checkpoint")
@@ -570,11 +576,11 @@ def plain_probcover_data():
     if not frames:
         return pd.DataFrame(columns=identity + ["mlp", "one_nn"])
     results = frames[0]
-    if len(frames) == 2:
-        shared = results.index.intersection(frames[1].index)
-        if (results.loc[shared, "one_nn"] - frames[1].loc[shared, "one_nn"]).abs().gt(0.021).any():
+    for additional in frames[1:]:
+        shared = results.index.intersection(additional.index)
+        if (results.loc[shared, "one_nn"] - additional.loc[shared, "one_nn"]).abs().gt(0.021).any():
             raise ValueError("Native and cosine replay disagree on the same ProbCover history")
-        results = results.combine_first(frames[1])
+        results = results.combine_first(additional)
     results = results.reset_index()
     if results.duplicated(["condition","budget","method"]).any() or results.groupby("condition").annotation_sha256.nunique().gt(1).any():
         raise ValueError("Different annotation or acquisition history in the matched ProbCover results")
@@ -809,17 +815,21 @@ def all_label_page():
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    default_family = 3 if st.query_params.get("study") == "adaptive" else (0 if probcover_ready else 1)
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights"],
+    default_family = {"adaptive":3, "repeat":4}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover"],
                           index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if view == "Pseudocode":
-        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE"}[family]
-        st.markdown(Path(__file__).with_name(f"ALL_LABEL_{name}.md").read_text(encoding="utf-8"))
+        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE", "Discounted repeat ProbCover":"REPEAT"}[family]
+        file = DATA / "adaptive_coverage/repeat_probcover/PROTOCOL.md" if family == "Discounted repeat ProbCover" else Path(__file__).with_name(f"ALL_LABEL_{name}.md")
+        st.markdown(file.read_text(encoding="utf-8"))
         return
     if family == "Plain ProbCover":
         data = plain_probcover_data()
         candidates, references = ["additive_probcover"], ["probcover"]
+    elif family == "Discounted repeat ProbCover":
+        data = plain_probcover_data(repeat=True)
+        candidates, references = ["repeat_probcover", "fixed_repeat_probcover"], ["probcover", "additive_probcover"]
     elif family == "Backup agreement ablation":
         candidates = ["backup_consensus", "backup_plurality", "margin_bootstrap"]
         references = ["maxherding", "bootstrap", "uherding", "js"]
@@ -860,7 +870,9 @@ def all_label_page():
     def scorecard():
         if family == "Adaptive coverage weights":
             adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
-                               DATA / "all_label/probcover_native.csv")
+                               DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage")
+        elif family == "Discounted repeat ProbCover":
+            repeat_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
         else:
             additive_scorecard(data, candidates, references, widget_key)
 
@@ -868,6 +880,7 @@ def all_label_page():
     if family == "Adaptive coverage weights":
         def extra():
             density_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
+            density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
     elif family == "Backup agreement ablation":
         extra = backup_replication
