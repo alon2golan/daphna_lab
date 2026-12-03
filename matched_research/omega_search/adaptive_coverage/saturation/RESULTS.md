@@ -1,0 +1,5 @@
+# Giving weight only to uncovered targets reduced native accuracy
+
+All 400 native fits finished. Setting an individual target’s weight to zero once covered lost 1.41 points to MaxHerding (21/170 wins), 1.84 to lab U and 1.79 to old 1+u. Multiplying the indicator by the square root of that target’s neighborhood size recovered 1.70 points relative to the indicator alone, but trailed the ungated square-root control by 0.14. Its own means against Max, lab U and old 1+u were +0.29, −0.14 and −0.09.
+
+The plain H rule uses each uncovered neighbor’s contribution when weighting a target. Comparing these two orders of operation on the same original classifier, H beat weighting only the target’s own uncovered status by 2.67 points at 168/170 budgets. Relative to static neighborhood size H gained 3.27 points at 166/170. These component comparisons use the same cold start, Gaussian similarity, batches, annotations and evaluator for every arm. [All native scores](accuracy.csv) · [Target weight definition](PROTOCOL.md) · [Four-way mechanism](../support/components.py)

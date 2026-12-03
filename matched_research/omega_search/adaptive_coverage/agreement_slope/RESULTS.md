@@ -1,0 +1,3 @@
+# Modeling bought-label agreement did not improve the weight
+
+The learned slope gained 0.38 neural points over MaxHerding (34/50), lost 0.10 to lab U (20/50), and lost 0.02 to old 1+u (21/50). It beat all three together at 12/50 budgets. Against the fixed rising-slope control its mean was −0.22, with 25/50 wins. None of the ten settings met the prespecified gain and win threshold against the three herding references. At symmetric 40% its gain over Max was +1.39 and its difference from lab U was −0.02. The reported neural screen contains the five planned budgets for both learned and fixed rules. [Formula and advancement rule](PROTOCOL.md) · [All native checkpoints](accuracy.csv) · [Full nearest-neighbor curves](one_nn.csv)
