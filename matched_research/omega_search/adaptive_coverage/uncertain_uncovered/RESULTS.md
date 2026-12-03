@@ -18,6 +18,8 @@ The original neural comparison is complete. Each method used the same BYOL featu
 
 Each difference is in accuracy percentage points. The released U-Herding code uses its published bandwidth and candidate subsampling. The lab U row isolates the target weight under the shared kernel. Netta’s acquisitions retain their AUM feedback, while this cross-selector comparison gives the same classifier every purchased observation. Its released filtered training pipeline has a separate end-to-end result. [U-Herding controls](../published_uherding/README.md) · [NPC controls](../published_npc/README.md)
 
+Netta's original filtered, 500-epoch Framework 2 linear classifier averaged 46.55% for NPC and 46.64% for Weighted NPC over the same 170 budgets and settings. The neighbor-weight method with the 300-epoch MLP averaged 46.69%. Its end-to-end leads were +0.13 and +0.04 points. Changing the predictor and training subset together prevents attributing these small differences to acquisition. The matched-predictor comparisons above give the corresponding selections −0.27 and −0.49 points. [Released end-to-end measurements](../../results/published.csv)
+
 | Neighbor weight, original MLP | vs Max | vs lab U | vs 1+u | vs H | vs ProbCover | Joint wins |
 |---|---:|---:|---:|---:|---:|---:|
 | Clean | +0.76 | −0.03 | +0.41 | −0.28 | −1.49 | 3/17 |

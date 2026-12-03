@@ -1,0 +1,7 @@
+# Changing neighbor identities gives different results for H and ProbCover
+
+The original graph had 870,672 directed edges including self-edges. Local covariance retained 811,571 of these and global covariance retained 816,766. The neighbor count for every individual image was held fixed. All four new selectors used raw BYOL for evaluation. The local feature transform only changed which images counted as neighbors during acquisition.
+
+On cosine 1NN across the 170 original condition–budget pairs, local-covariance H gained +0.37 percentage points over global-covariance H, winning 119/170. It gained +1.04 over MaxHerding, +1.04 over lab U and +0.58 over 1+u. It beat all three at 126/170 budgets. Its direct difference from raw H was −0.06, with 70 wins. Asymmetric 20%, 30%, 40% and 50% gave +0.30, +0.48, +0.57 and +0.54 over raw H respectively. It lost 0.13 to raw H on clean and 0.31 on fixed human labels.
+
+For ProbCover the correct direct comparison uses the authors' original greedy selector and the same first 100. Local covariance lost 0.71 points to original ProbCover (34/170 wins) and 0.71 to global-covariance ProbCover (14/170). Global covariance averaged −0.01 against the original graph. All three methods use the same 1NN predictor and the same 10,000 clean test labels. The original-classifier advancement rule uses the accompanying five-budget neural screen. [Exact modification and decision rule](PROTOCOL.md) · [All 800 measured 1NN checkpoints](one_nn.csv)
