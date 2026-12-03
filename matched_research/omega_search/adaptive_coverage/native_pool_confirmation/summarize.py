@@ -8,15 +8,16 @@ HERE=Path(__file__).resolve().parent
 CASES=('clean','cifar100n','sym20','sym30','sym40','sym50','asym20','asym30','asym40','asym50')
 CANDIDATES=('uncovered_support','outer_bootstrap_support')
 PRIMARY=('maxherding','uherding','bootstrap')
-METHODS=(*PRIMARY,*CANDIDATES)
+MATCHES={'uncovered_support':PRIMARY,'outer_bootstrap_support':(*PRIMARY,'uncovered_support')}
 BUDGETS=(400,800,1200,1600,2000)
 POOLS=(20261207,20261208)
 HUMAN='fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319'
 
 
-def summarize(data, partial=False):
+def summarize(data, partial=False, matches=MATCHES):
+    methods=sorted(set(matches).union(*matches.values()))
     ix=['pool_seed','condition','method','budget']
-    expected=pd.MultiIndex.from_product([POOLS,CASES,METHODS,BUDGETS],names=ix)
+    expected=pd.MultiIndex.from_product([POOLS,CASES,methods,BUDGETS],names=ix)
     actual=data.set_index(ix).index
     if (actual.has_duplicates or len(actual.difference(expected)) or (not partial and len(actual)!=len(expected)) or not data.seed.eq(0).all()
             or data.groupby(['pool_seed','condition']).annotation_sha256.nunique().ne(1).any()
@@ -29,7 +30,7 @@ def summarize(data, partial=False):
     if not hashes[fixed].eq(1).all() or not hashes[~fixed].eq(seen[~fixed]).all():
         raise ValueError('Unexpected cross-pool annotation vectors')
     if partial:
-        data=data.groupby(['pool_seed','condition'],group_keys=False).filter(lambda g:len(g)==len(METHODS)*len(BUDGETS))
+        data=data.groupby(['pool_seed','condition'],group_keys=False).filter(lambda g:len(g)==len(methods)*len(BUDGETS))
     rows=[]
     for pool,g in data.groupby('pool_seed'):
         for metric in ('mlp','one_nn'):
@@ -40,8 +41,7 @@ def summarize(data, partial=False):
                 if len(block)==n:
                     domains[label]=block
             for domain,x in domains.items():
-                for arm in CANDIDATES:
-                    refs=(*PRIMARY,'uncovered_support') if arm=='outer_bootstrap_support' else PRIMARY
+                for arm,refs in matches.items():
                     diff=x[list(refs)].rsub(x[arm],axis=0).round(4)
                     joint=int(diff[list(PRIMARY)].gt(0).all(axis=1).sum())
                     individual=bool((diff[list(PRIMARY)].mean().ge(.5)&diff[list(PRIMARY)].gt(0).sum().ge(4)).all()) if domain in CASES else None

@@ -29,7 +29,12 @@ hash_file=worker.a.manifests.file_hash
 
 
 def history(pool,condition,method,plan):
-    origin=UNCERTAIN/'candidate' if method=='outer_bootstrap_support' else UNCERTAIN/'uherding' if method=='uherding' else BASE
+    if method in ('outer_bootstrap_support','inner_bootstrap_support'):
+        origin=UNCERTAIN/'candidate'
+    elif method=='uherding':
+        origin=UNCERTAIN/'uherding'
+    else:
+        origin=BASE
     folder=origin/str(pool)/condition
     order=(folder.parent if method in ('maxherding','uncovered_support') else folder)/method/'order.npz'
     eligible=np.load(ROOT/str(pool)/'inputs/eligible.npy')
@@ -236,7 +241,7 @@ def collect():
     print(len(out),'validated native 40k readouts',flush=True)
 
 
-if __name__=='__main__':
+def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('action',choices=['prepare','audit_main','audit_u','fit','collect'])
     p.add_argument('index',nargs='?',type=int)
@@ -249,3 +254,7 @@ if __name__=='__main__':
         fit(a.index)
     else:
         collect()
+
+
+if __name__=='__main__':
+    main()
