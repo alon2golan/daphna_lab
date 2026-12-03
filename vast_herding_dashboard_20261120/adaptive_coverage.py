@@ -143,12 +143,23 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
     st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The table shows five planned budgets for the smaller neural screens. A full-grid condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
+    published_path = directory / "uncertain_uncovered/scorecard.csv"
+    verified = pd.DataFrame()
+    if published_path.is_file():
+        archive = pd.read_csv(published_path)
+        if "joint_with_released_u" in archive:
+            verified = archive[archive.metric.eq(metric)].set_index(["method","condition"],verify_integrity=True)
     summary = []
     for method, rows in results.groupby("candidate", sort=False):
         met = rows.loc[rows.result.isin(["Meets criterion","Screen passed"]), "condition"].map(condition_name).tolist()
-        summary.append({"Weight": names[method], "Planned budgets":int(rows.planned.iloc[0]), "Complete conditions": f"{rows.pairs.eq(rows.planned).sum()} / {len(rows)}",
+        entry = {"Weight": names[method], "Planned budgets":int(rows.planned.iloc[0]), "Complete conditions": f"{rows.pairs.eq(rows.planned).sum()} / {len(rows)}",
                         "Conditions meeting criterion": ", ".join(met) if met else "—",
-                        "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
+                        "Joint wins · lab U": f"{rows.joint.sum()} / {rows.pairs.sum()}"}
+        if not verified.empty:
+            key = (method,"all_ten")
+            paper = verified.loc[key] if key in verified.index else None
+            entry["Joint wins · released U"] = f"{int(paper.joint_with_released_u)} / {int(paper.budgets)}" if paper is not None else "—"
+        summary.append(entry)
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
     candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
     if metric == "mlp" and candidate in FIVE_BUDGET_ARMS:
@@ -177,10 +188,18 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         if projected_deltas is not None:
             d = projected_deltas.get_group(row.condition) if row.condition in projected_deltas.groups else None
             out["Published plain ProbCover"] = f"{d.mean():+.2f} · {d.gt(0).sum()}W / {len(d)}" if d is not None else "Pending"
-        out["Budgets beating all three"] = f"{row.joint} / {row.pairs}"
+        out["Joint wins · lab U"] = f"{row.joint} / {row.pairs}"
+        key = (candidate,row.condition)
+        if key in verified.index:
+            paper = verified.loc[key]
+            if int(paper.joint_wins)!=int(row.joint) or int(paper.budgets)!=int(row.pairs):
+                raise ValueError("Released-comparator audit disagrees with the matched lab-U scorecard")
+            out["Joint wins · released U"] = f"{int(paper.joint_with_released_u)} / {int(paper.budgets)}"
+            out["Released U-Herding"] = f"{paper.released_uherding_byol_gain_pp:+.2f} · {int(paper.released_uherding_byol_wins)}W"
+            out["Published plain ProbCover"] = f"{paper.probcover_gain_pp:+.2f} · {int(paper.probcover_wins)}W"
         out["Result"] = row.result
         displayed.append(out)
-    st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. The 17 budget comparisons trace a single learning curve that reuses earlier purchases and the same test images. Base JS is an additional reference.")
+    st.caption("Each reference cell gives mean gain in percentage points and strict wins. Both joint counts require beating MaxHerding and the original 1+u at the same budget. The third reference is either fixed-bandwidth lab U or the authors’ released U-Herding with its own cold start and adaptive bandwidth. The condition criterion uses lab U. The 17 budgets share nested purchases and the same test images.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     if candidate == "shared_uncovered_support":
         st.caption("For the one-vote weight, each condition also has to clear the same threshold against raw H. This direct comparison isolates the effect of sharing one vote across all neighbors. Plain ProbCover is a published contextual reference.")
