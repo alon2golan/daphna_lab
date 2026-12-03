@@ -1,0 +1,11 @@
+{
+  "backend": "faiss_cpu",
+  "n_init": 3,
+  "faiss": "1.9.0",
+  "sklearn": "1.6.1",
+  "pandas": "2.2.3",
+  "seed": 0,
+  "pool_sha256": "6f9f49144cd680e24583acae003a371f528b6692e184baf178dbb26b736686bf",
+  "history_sha256": "777993e8e0aac0dc186f613ac2a3df934c46996f06bc8d2b6e3fb53b8c56448c",
+  "source_sha256": "f53ee21251e0d58115a340ba8eb57ca7a1e6b93fcdec0ac14fa13f07d777d229"
+}

@@ -29,3 +29,8 @@ def select(graph, counts, unavailable, discount, batch=100):
         counts[targets]+=1
         remaining_value[targets]=np.power(discount,counts[targets])
     return np.array(chosen,dtype=np.int64)
+
+
+def symmetric_error_rate(disagreement, classes=100):
+    """Invert pair disagreement when both labels come from one class with independent symmetric errors."""
+    return ((classes-1)/classes) * (1-np.sqrt(max(0.,1-classes*disagreement/(classes-1))))

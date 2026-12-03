@@ -7,7 +7,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 import run as study
-from utility import estimate_discount, select
+from utility import estimate_discount, select, symmetric_error_rate
 
 ROOT=Path(__file__).resolve().parent
 ORIGINAL=study.P/'cifar100_probcover_all_20261202'
@@ -50,7 +50,7 @@ def verify():
     print('Matched all 2,000 ordered original queries',flush=True)
 
 
-def acquire(task):
+def acquire(task, corrected=False):
     study.heads.verify_inputs()
     if worker.source.read(ROOT/'gate.json')['matched_order']!=2000:
         raise ValueError('Missing full q=0 equivalence')
@@ -62,7 +62,7 @@ def acquire(task):
     truth=np.load(worker.source.read(ROOT/'inputs/provenance.json')['files']['test.labels'])
     fixed=task==len(CONDITIONS)
     conditions=CONDITIONS if fixed else (CONDITIONS[task],)
-    method=METHODS[int(fixed)]
+    method='error_repeat_probcover' if corrected else METHODS[int(fixed)]
     if not fixed:
         noise=plan['noises'][conditions[0]]
         oracle=worker.AcquiredOracle(noise['observed_path'],eligible,noise['observed_sha256'])
@@ -80,6 +80,8 @@ def acquire(task):
             q=.5
         else:
             q,pairs,conflicts=estimate_discount(graph,hist,observed)
+            if corrected:
+                q=symmetric_error_rate(q)
         chosen=select(graph,counts,unavailable,q)
         hist=np.r_[hist,chosen]
         if b==100:
@@ -103,12 +105,12 @@ def early():
         for c in CONDITIONS:
             idx,_,records=study.heads.history(c,method,plan,eligible)
             np.testing.assert_array_equal(idx[:100],eligible[unit[:100]])
-            if method==METHODS[1]:
+            if method=='fixed_repeat_probcover':
                 if reference is None:
                     reference=idx
                 np.testing.assert_array_equal(idx,reference)
             rows.extend(records)
-    if len(rows)!=400:
+    if len(rows)!=len(CONDITIONS)*len(METHODS)*20:
         raise ValueError('Incomplete early readout')
     with (ROOT/'one_nn.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
