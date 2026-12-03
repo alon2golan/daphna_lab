@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from native import worker
+from native import STOCK, worker
 
 
 def histories(root, plan):
@@ -28,7 +28,7 @@ def replay(root, plan, index):
         ordered, local = archive["rows"], archive["local"]
         recorded = archive.get("known")
     np.testing.assert_array_equal(eligible[local], ordered)
-    with np.load(root / "uniform/after_0000.npz") as initial:
+    with np.load(STOCK / "uniform/after_0000.npz") as initial:
         np.testing.assert_array_equal(initial["local_indices"], local[:100])
     if len(ordered) != max(plan["budgets"]) or len(np.unique(ordered)) != len(ordered):
         raise ValueError(f"Invalid ordered history {path}")

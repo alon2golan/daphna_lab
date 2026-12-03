@@ -12,14 +12,15 @@ def radius_graph(edges, size):
 
 
 def target_weights(graph, purchased, observations, method, classes=100):
-    if method not in ("uncovered_support", "vote_discount_support"):
+    rule = method.removeprefix("sqrt_")
+    if rule not in ("uncovered_support", "vote_discount_support"):
         raise ValueError(method)
     if len(purchased)!=len(observations):
         raise ValueError("Each purchased center needs one observed annotation")
     covered = graph[purchased].tocoo()
     n = graph.shape[0]
     counts = np.bincount(covered.col, minlength=n)
-    if method == "uncovered_support":
+    if rule == "uncovered_support":
         residual = (counts==0).astype(float)
         meta = {}
     else:
@@ -35,4 +36,6 @@ def target_weights(graph, purchased, observations, method, classes=100):
         residual = discount ** margin
         meta = dict(discount=discount,pairs=pairs,conflicts=conflicts)
     omega = np.asarray(graph @ residual, dtype=float)
+    if method.startswith("sqrt_"):
+        omega = np.sqrt(omega)
     return (omega if np.any(omega>0) else np.ones(n)), meta

@@ -96,13 +96,14 @@ def fit(i):
     rows,known=history(task["condition"],task["method"],eligible)
     noise=plan["noises"][task["condition"]]
     oracle=worker.AcquiredOracle(noise["observed_path"],eligible,noise["observed_sha256"])
-    observed=oracle.query(rows)
-    if task["method"]==SOFT:
-        np.testing.assert_array_equal(known,observed)
+    observed=np.empty(0,dtype=np.int64)
     prior=worker.source.read(ROOT/"inputs/prior_fits.json")
     root=ROOT/"trajectories"/task["id"]
     for budget in plan["budgets"]:
-        picked,y=rows[:budget],observed[:budget]
+        observed=np.r_[observed,oracle.query(rows[len(observed):budget])]
+        picked,y=rows[:budget],observed
+        if task["method"]==SOFT:
+            np.testing.assert_array_equal(known[:budget],y)
         key=worker.study.membership_key(picked,y)
         with worker.lock(ROOT/"fit_locks"/f"{key}.lock"):
             score=worker.evaluate.checkpoint(ROOT,root/f"budget_{budget:04d}",plan,task,arrays,picked,y,
@@ -150,7 +151,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode",choices=("prepare","acquire","fit","collect"))
     parser.add_argument("index",type=int,nargs="?")
+    parser.add_argument("--square-root", action="store_true",
+                        help="Compress target weights after residual support is summed.")
     args=parser.parse_args()
+    if args.square_root:
+        ROOT=P/"cifar100_root_support_20261203"
+        HARD,SOFT="sqrt_uncovered_support","sqrt_vote_discount_support"
+        ACQUISITIONS=[("geometry",HARD), *((c,SOFT) for c in CASES)]
     native.ROOT=ROOT
     native.METHODS=(HARD,SOFT)
     if args.mode=="prepare":
