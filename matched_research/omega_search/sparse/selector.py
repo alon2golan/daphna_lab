@@ -60,8 +60,8 @@ class Continuation:
         self.coverage[cols] = np.maximum(self.coverage[cols], values)
         self.acquired[index] = True
 
-    def query(self, weights, batch=100, decreasing_weights_after_pick=None):
-        """Select greedily. Decreasing target weights preserve every cached upper bound."""
+    def marginal_scores(self, weights):
+        """Return each candidate's complete Gaussian improvement at the current purchases."""
         weights = np.asarray(weights, dtype=np.float64)
         if weights.shape != self.coverage.shape or not np.isfinite(weights).all() or np.min(weights) < 0:
             raise ValueError('Invalid target weights')
@@ -78,6 +78,12 @@ class Continuation:
             np.maximum(gain, 0, out=gain)
             gain *= weights[cols]
             marginal[start+valid] = np.add.reduceat(gain, p[valid]-p[0])
+        return marginal
+
+    def query(self, weights, batch=100, decreasing_weights_after_pick=None):
+        """Select greedily. Decreasing target weights preserve every cached upper bound."""
+        weights = np.asarray(weights, dtype=np.float64)
+        marginal = self.marginal_scores(weights)
         heap = [(-marginal[i], int(i), 0) for i in np.flatnonzero(~self.acquired)]
         heapq.heapify(heap)
         indices, gains = [], []
