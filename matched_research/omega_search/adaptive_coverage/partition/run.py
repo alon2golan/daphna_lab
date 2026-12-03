@@ -39,7 +39,7 @@ def cluster():
     print('Spherical clusters',len(np.unique(clusters)),'iterations',it,'cluster sizes',np.bincount(clusters).tolist(),flush=True)
 
 
-def acquire(method):
+def acquire(method, conditions=CONDITIONS, weight_function=None, observed_condition=None):
     heads.verify_inputs()
     plan = worker.checked_plan(ROOT)
     arrays,eligible,_ = worker.load_data(ROOT,plan)
@@ -63,22 +63,33 @@ def acquire(method):
     truth=arrays['test.labels'] if 'test.labels' in arrays else np.load(worker.source.read(ROOT/'inputs/provenance.json')['files']['test.labels'])
     if len(truth)!=10000:
         raise ValueError('Missing clean test observations')
+    if observed_condition is not None:
+        noise=plan['noises'][observed_condition]
+        oracle=worker.AcquiredOracle(noise['observed_path'],eligible,noise['observed_sha256'])
+        observed=oracle.query(eligible[history])
+    else:
+        observed=None
     for budget in plan['budgets']:
         if budget>100:
-            weights=target_weights(groups, history, method)
+            if weight_function is None:
+                weights=target_weights(groups, history, method)
+            else:
+                weights=weight_function(groups, history, observed, method)
             chosen,gains=state.query(weights)
             if budget==500:
                 native,native_gains=worker.study.query(matrix,history,weights)
                 np.testing.assert_array_equal(chosen,native)
                 np.testing.assert_allclose(gains/(len(eligible)-len(history)), native_gains, rtol=2e-12, atol=1e-15)
             history=np.r_[history,chosen]
+            if observed_condition is not None:
+                observed=np.r_[observed,oracle.query(eligible[chosen])]
         _,nearest=worker.evaluate.one_nn(train[history],np.arange(budget),test,device='cpu')
         nearest_at_budget[budget]=nearest
         print(method, budget,flush=True)
     if len(np.unique(history))!=len(history) or len(history)!=2000:
         raise ValueError('Invalid acquired membership')
     rows=eligible[history]
-    for condition in CONDITIONS:
+    for condition in conditions:
         folder=ACQUIRE/'runs'/condition/method
         folder.mkdir(parents=True,exist_ok=True)
         noise=plan['noises'][condition]
