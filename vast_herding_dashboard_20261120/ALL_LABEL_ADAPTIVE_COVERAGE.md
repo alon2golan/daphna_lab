@@ -62,6 +62,17 @@ Estimate $q$ from *already purchased* annotations in the current history. Across
 
 The two square-root support arms replace the final sum with $\omega_j=\sqrt{\sum_{t\in B(j)} R_t}$. The operation comes after the neighborhood sum. A neighborhood with total remaining support 16 gets weight 4. Compare each square-root version to the same residual rule above to isolate this change.
 
+### Give uncertainty to uncovered neighbors
+
+Let $O_t=\mathbf1[s_t=0]$ mean that target $t$ has no purchased radius neighbor. Let $b_t=1+u_t$ be the original bootstrap disagreement weight defined below. The hard count is $H_j=\sum_{t\in B(j)}O_t$.
+
+| Target weight | Where uncertainty enters |
+|---|---|
+| $\sum_{t\in B(j)}O_t b_t$ | Each uncovered neighbor contributes its own $1+u_t$. |
+| $H_j b_j$ | Count the uncovered neighbors, then multiply by the center target's $1+u_j$. |
+
+For two uncovered neighbors with weights 1.2 and 1.8 and a center weight of 1.1, the hard count is 2. The neighbor-weighted sum is 3.0. Weighting the center gives 2.2. In each arm this single target weight enters the same Gaussian MaxHerding sum.
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set

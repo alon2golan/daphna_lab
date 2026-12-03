@@ -347,7 +347,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_method=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=()):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -408,8 +408,8 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
         choices = {"All methods":available, "Candidates only":[m for m in available if m not in references],
                    "Baselines only":references}
-        if featured_method in available:
-            choices = {f"{names(featured_method)} and references":[*references, featured_method], **choices}
+        featured = {f"{names(m)} and references":[*references, m] for m in featured_methods if m in available}
+        choices = {**featured, **choices}
         group = groups.selectbox("Methods to show",[g for g,items in choices.items() if items],key=key+"_methods")
         methods = choices[group]
         curve_metrics = metrics
@@ -860,6 +860,9 @@ def all_label_page():
     elif family == "Adaptive coverage weights":
         references = ["maxherding", "bootstrap", "uherding", "js"]
         candidates = list(ADAPTIVE_NAMES)
+        focus = st.query_params.get("weight", "sqrt_radius_degree")
+        if focus not in candidates:
+            focus = "sqrt_radius_degree"
         data = matched_herding_data(references, "adaptive_coverage", ADAPTIVE_FILES)
         data = include_1nn_checkpoints(data, DATA / "adaptive_coverage")
         if not data.method.isin(candidates).any():
@@ -889,7 +892,7 @@ def all_label_page():
     def scorecard():
         if family == "Adaptive coverage weights":
             selected = adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
-                               DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage")
+                               DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage", focus)
         elif family in ("Discounted repeat ProbCover", "ProbCover tie-break"):
             selected = direct_probcover_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
             direct_herding_context(data, selected, measured_table("results/accuracy.csv"), NAMES, HERD_METRICS, condition_name)
@@ -911,7 +914,7 @@ def all_label_page():
         extra = backup_replication
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
                     leading_scorecard=scorecard, extra_scorecard=extra,
-                    baseline_methods=references, featured_method="sqrt_radius_degree" if family == "Adaptive coverage weights" else None)
+                    baseline_methods=references, featured_methods=[focus, "uncovered_support", "vote_discount_support", "sqrt_radius_degree"] if family == "Adaptive coverage weights" else ())
 
 
 def risk_page():

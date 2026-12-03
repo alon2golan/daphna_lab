@@ -8,6 +8,7 @@ ADAPTIVE_FILES = {
     "partition/static_accuracy.csv": ["partition_static"],
     "information/accuracy.csv": ["linear_vopt", "neighbor_vopt"],
     "saturation/accuracy.csv": ["open_target", "sqrt_open_target"],
+    "uncertain_uncovered/accuracy.csv": ["inner_bootstrap_support", "outer_bootstrap_support"],
     "root_support/accuracy.csv": ["sqrt_uncovered_support", "sqrt_vote_discount_support"],
     "support/accuracy.csv": ["uncovered_support", "vote_discount_support"],
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
@@ -24,6 +25,8 @@ ADAPTIVE_NAMES = {
     "neighbor_vopt":"Variance reduction · neighbor-mean features",
     "uncovered_support":"Radius support · uncovered targets",
     "vote_discount_support":"Radius support · discounted by vote margin",
+    "inner_bootstrap_support":"Uncovered neighbors · individual 1+u",
+    "outer_bootstrap_support":"Uncovered neighbors · center 1+u",
     "sqrt_uncovered_support":"Square-root radius support · uncovered targets",
     "sqrt_vote_discount_support":"Square-root radius support · discounted by vote margin",
     "posterior_variance":"Cluster class-proportion variance",
@@ -81,7 +84,7 @@ def condition_results(frame, metric, candidates, conditions):
     return pd.DataFrame(output)
 
 
-def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory):
+def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory, focus):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
     st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Each fixed condition contributes 17 paired budgets from 400 to 2,000 labels. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
@@ -93,7 +96,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                         "Conditions meeting criterion": ", ".join(met) if met else "—",
                         "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
-    candidate = st.selectbox("Weight for paired results", list(ADAPTIVE_NAMES), index=list(ADAPTIVE_NAMES).index("sqrt_radius_degree"), format_func=names.get, key="adaptive_scorecard_candidate")
+    candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / 17"}
@@ -111,7 +114,9 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             "open_target":["sqrt_open_target"], "sqrt_open_target":["sqrt_radius_degree","open_target"],
             "partition_uniform":["partition_static","partition_population"], "partition_population":["partition_uniform"],
             "partition_static":["partition_uniform"], "neighbor_vopt":["linear_vopt"], "linear_vopt":["neighbor_vopt"],
-            "uncovered_support":["vote_discount_support","sqrt_uncovered_support"],
+            "uncovered_support":["vote_discount_support","sqrt_uncovered_support","inner_bootstrap_support","outer_bootstrap_support"],
+            "inner_bootstrap_support":["uncovered_support","outer_bootstrap_support"],
+            "outer_bootstrap_support":["uncovered_support","inner_bootstrap_support"],
             "vote_discount_support":["uncovered_support","sqrt_vote_discount_support"],
             "sqrt_uncovered_support":["uncovered_support","sqrt_vote_discount_support"],
             "sqrt_vote_discount_support":["vote_discount_support","sqrt_uncovered_support"],
