@@ -273,15 +273,39 @@ def replay(rep):
     print("Verified",len(output),"1NN records",HEADS[rep],flush=True)
 
 
+def collect_nearest():
+    nearest={}
+    for rep,head in enumerate(HEADS, start=1):
+        root=STUDY/str(head)
+        path=root/"one_nn.csv"
+        if not path.exists():
+            continue
+        plan=worker.source.read(root/"plan.json")
+        with path.open() as f:
+            for r in csv.DictReader(f):
+                c,arm,b=r["condition"],r["method"],int(r["budget"])
+                key=(head,c,arm,b)
+                noise=plan["noises"][c]
+                if (int(r["seed"]),int(r["replicate"]),r["annotation_sha256"],r["noise_draw"])!=(head,rep,noise["observed_sha256"],str(noise["draw"] or "")):
+                    raise ValueError("Independent 1NN row uses a different fold or annotation")
+                if arm not in ARMS or b not in BUDGETS or key in nearest:
+                    raise ValueError("Unexpected or duplicate 1NN checkpoint")
+                nearest[key]=r
+    if nearest:
+        fields=["condition","method","budget","seed","replicate","noise_draw","annotation_sha256","membership_key","one_nn"]
+        tmp=STUDY/"one_nn.tmp"
+        with tmp.open("w",newline="") as f:
+            writer=csv.DictWriter(f,fieldnames=fields,lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(nearest[key] for key in sorted(nearest))
+        tmp.replace(STUDY/"one_nn.csv")
+    print(len(nearest),"merged independent 1NN checks",flush=True)
+    return nearest
+
+
 def collect():
     out=[]
-    nearest={}
-    for head in HEADS:
-        path=STUDY/str(head)/"one_nn.csv"
-        if path.exists():
-            with path.open() as f:
-                for r in csv.DictReader(f):
-                    nearest[(head,r["condition"],r["method"],int(r["budget"]))]=r
+    nearest=collect_nearest()
     for rep,c,arm in TASKS:
         root=STUDY/str(HEADS[rep])
         plan=worker.source.read(root/"plan.json")
@@ -322,7 +346,7 @@ def collect():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["prepare","collect","precompute","replay",*map(str,range(len(TASKS)))])
+    p.add_argument("action",choices=["prepare","collect","collect-nearest","precompute","replay",*map(str,range(len(TASKS)))])
     p.add_argument("index",type=int,nargs="?")
     args=p.parse_args()
     action=args.action
@@ -335,5 +359,8 @@ if __name__=="__main__":
     elif action=="collect":
         with worker.lock(STUDY/"export.lock"):
             collect()
+    elif action=="collect-nearest":
+        with worker.lock(STUDY/"export.lock"):
+            collect_nearest()
     else:
         run(int(action))
