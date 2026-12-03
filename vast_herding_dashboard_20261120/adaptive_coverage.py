@@ -266,12 +266,18 @@ def density_profile(directory, metrics):
         by_bin = by_bin.reindex(index=["400-800", "1200-2000"], columns=[*rows.density_bin.unique(), "All images"])
         st.dataframe(by_bin.rename_axis(index="Acquired labels", columns="Radius neighbors").round(2), width="stretch")
 
-def repeat_scorecard(data, candidates, names, metrics, conditions, condition_name):
-    st.subheader("Discounted repeat coverage vs. plain ProbCover")
-    weight, readout = st.columns(2)
-    candidate = weight.selectbox("Repeat coverage rule", candidates, format_func=names.get, key="repeat_weight")
-    metric = readout.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="repeat_metric")
-    st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. The adaptive and fixed discounts use the same first 100 as ProbCover.")
+def direct_probcover_scorecard(data, candidates, names, metrics, conditions, condition_name):
+    if len(candidates) > 1:
+        st.subheader("Discounted repeat coverage vs. plain ProbCover")
+        weight, readout = st.columns(2)
+        candidate = weight.selectbox("Repeat coverage rule", candidates, format_func=names.get, key="repeat_weight")
+        metric = readout.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="repeat_metric")
+    else:
+        st.subheader("Gaussian tie-break vs. plain ProbCover")
+        st.caption("Both arms maximize the exact count of newly covered targets at every pick. Only ties change. The proposed rule chooses the tied candidate with the greatest ordinary Gaussian coverage improvement.")
+        candidate = candidates[0]
+        metric = st.selectbox("Tie-break scorecard readout", list(metrics), format_func=metrics.get, key="ties_metric")
+    st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. All arms share ProbCover’s first 100.")
     selected = data[data.budget.between(400,2000)].pivot(index=["condition","budget"], columns="method", values=metric)
     references = ["probcover", "additive_probcover", *(m for m in candidates if m != candidate)]
     output = []
@@ -287,7 +293,7 @@ def repeat_scorecard(data, candidates, names, metrics, conditions, condition_nam
                 record["Result vs. ProbCover"] = ("Meets criterion" if gains.mean() >= 0.5-1e-10 and wins >= 14 else "Below criterion") if n == 17 else "Pending"
         output.append(record)
     st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
-    st.download_button("Download all repeat coverage checkpoints", data.to_csv(index=False), "repeat_probcover_paired.csv", "text/csv")
+    st.download_button("Download all ProbCover checkpoints for this study", data.to_csv(index=False), candidate+"_paired.csv", "text/csv")
     return candidate
 
 
@@ -394,3 +400,25 @@ def rival_pilot(data, directory, names, condition_name):
             passes = all(d.mean() >= 0.5-1e-10 and d.gt(0).sum()>=9 for d in asym) and all(r.mean().gt(0).all() for r in required)
             st.markdown("**1NN promotion criterion met.**" if passes else "**Below the 1NN promotion criterion.**")
         st.download_button("Download rival mixture 1NN checkpoints", file.read_bytes(), "rival_mix_one_nn.csv", "text/csv")
+
+
+def direct_herding_context(data, candidate, controls, names, metrics, condition_name):
+    with st.expander("Contextual comparison with herding selectors"):
+        st.caption("These selectors use different purchase rules and first batches. Each pair matches on budget, annotation vector, seed, classifier and the 10,000 clean test images.")
+        a, b = st.columns(2)
+        metric = a.selectbox("Herding context evaluation", list(metrics), format_func=metrics.get, key="direct_herding_metric")
+        reference = b.selectbox("Herding context reference", [*REQUIRED,"js"], format_func=names.get, key="direct_herding_ref")
+        keys = ["condition", "budget", "seed", "annotation_sha256"]
+        c = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
+        r = controls[controls.method.eq(reference)]
+        paired = c.merge(r[keys+[metric]], on=keys, suffixes=("", "_reference"), validate="one_to_one")
+        if len(paired) != len(c):
+            raise ValueError("Mismatched herding reference annotations, seed or budgets")
+        if paired.empty:
+            st.info("Waiting for matching candidate and reference checkpoints.")
+            return
+        paired["gain"] = (paired[metric]-paired[metric+"_reference"]).round(8)
+        by_condition = paired.groupby("condition").gain.agg(**{"Mean gain (pp)":"mean","Wins":lambda v:v.gt(0).sum(),
+                                                              "Ties":lambda v:v.eq(0).sum(),"Pairs":"count"}).reset_index()
+        by_condition["condition"] = by_condition.condition.map(condition_name)
+        st.dataframe(by_condition.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")

@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation, npc_context, rival_pilot
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation, npc_context, rival_pilot
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -38,6 +38,7 @@ NAMES = {
     "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
     "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
     "error_repeat_probcover":"Symmetric-error inversion discount",
+    "gaussian_tie_probcover":"Gaussian tie-break",
     **ADAPTIVE_NAMES,
 }
 
@@ -554,7 +555,7 @@ def show_study(kind):
     show_comparison(frame, metrics, view, "maxherding", kind)
 
 
-def plain_probcover_data(repeat=False):
+def plain_probcover_data(extension=None):
     """Join readouts from the two all-observation ProbCover arms by exact history."""
     identity = ["condition", "method", "budget", "seed", "annotation_sha256", "membership_key"]
     policy = {"probcover", "additive_probcover"}
@@ -562,7 +563,7 @@ def plain_probcover_data(repeat=False):
     cosine = DATA / "probcover_all/one_nn.csv"
     frames = []
     exports = [(native, ["mlp", "one_nn"], policy), (cosine, ["one_nn"], policy)]
-    if repeat:
+    if extension == "repeat":
         study = DATA / "adaptive_coverage/repeat_probcover"
         repeat_methods = {"repeat_probcover", "fixed_repeat_probcover"}
         exports.extend([
@@ -570,6 +571,10 @@ def plain_probcover_data(repeat=False):
             (study / "corrected_accuracy.csv", ["mlp", "one_nn"], {"error_repeat_probcover"}),
             (study / "corrected_one_nn.csv", ["one_nn"], {"error_repeat_probcover"}),
         ])
+    elif extension == "ties":
+        study = DATA / "adaptive_coverage/probcover_ties"
+        policy = {"gaussian_tie_probcover"}
+        exports.extend([(study / "accuracy.csv", ["mlp", "one_nn"], policy), (study / "one_nn.csv", ["one_nn"], policy)])
     for path, scores, expected in exports:
         if path.is_file():
             rows = pd.read_csv(path, usecols=identity + scores)
@@ -820,13 +825,17 @@ def all_label_page():
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    default_family = {"adaptive":3, "repeat":4}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover"],
+    default_family = {"adaptive":3, "repeat":4, "ties":5}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break"],
                           index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if view == "Pseudocode":
-        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE", "Discounted repeat ProbCover":"REPEAT"}[family]
-        file = DATA / "adaptive_coverage/repeat_probcover/PROTOCOL.md" if family == "Discounted repeat ProbCover" else Path(__file__).with_name(f"ALL_LABEL_{name}.md")
+        direct = {"Discounted repeat ProbCover":"repeat_probcover", "ProbCover tie-break":"probcover_ties"}
+        if family in direct:
+            file = DATA / "adaptive_coverage" / direct[family] / "PROTOCOL.md"
+        else:
+            titles = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE"}
+            file = Path(__file__).with_name(f"ALL_LABEL_{titles[family]}.md")
         st.markdown(file.read_text(encoding="utf-8"))
         if family == "Discounted repeat ProbCover":
             st.markdown(r"""**Symmetric-error inversion ablation.** Keep the shared first 100, radius, greedy score and classifiers above. Let $d=(D+1)/(T+2)$ be the observed disagreement rate of co-covering label pairs. Two independent observations of the same true class under symmetric 100-way errors of probability $q$ disagree with probability $2q-100q^2/99$. Invert this relation to give $q=(99/100)[1-\sqrt{\max(0,1-100d/99)}]$. This arm uses the resulting discount for every condition. Different true classes inside the same neighborhood can also contribute to $d$.""")
@@ -835,8 +844,11 @@ def all_label_page():
         data = plain_probcover_data()
         candidates, references = ["additive_probcover"], ["probcover"]
     elif family == "Discounted repeat ProbCover":
-        data = plain_probcover_data(repeat=True)
+        data = plain_probcover_data("repeat")
         candidates, references = ["repeat_probcover", "fixed_repeat_probcover", "error_repeat_probcover"], ["probcover", "additive_probcover"]
+    elif family == "ProbCover tie-break":
+        data = plain_probcover_data("ties")
+        candidates, references = ["gaussian_tie_probcover"], ["probcover", "additive_probcover"]
     elif family == "Backup agreement ablation":
         candidates = ["backup_consensus", "backup_plurality", "margin_bootstrap"]
         references = ["maxherding", "bootstrap", "uherding", "js"]
@@ -878,8 +890,9 @@ def all_label_page():
         if family == "Adaptive coverage weights":
             selected = adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
                                DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage")
-        elif family == "Discounted repeat ProbCover":
-            selected = repeat_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
+        elif family in ("Discounted repeat ProbCover", "ProbCover tie-break"):
+            selected = direct_probcover_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
+            direct_herding_context(data, selected, measured_table("results/accuracy.csv"), NAMES, HERD_METRICS, condition_name)
         else:
             additive_scorecard(data, candidates, references, widget_key)
             return
