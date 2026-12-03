@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial, metric_neighborhoods
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial, metric_neighborhoods, native_pool_confirmation
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial, metric_neighborhoods
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial, metric_neighborhoods, native_pool_confirmation
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -915,6 +915,7 @@ def all_label_page():
         def extra():
             density_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
             rival_pilot(data, DATA / "adaptive_coverage", NAMES, condition_name)
+            native_pool_confirmation(DATA / "adaptive_coverage", NAMES, conditions_in(data), condition_name, focus)
             support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name, focus)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data), focus)

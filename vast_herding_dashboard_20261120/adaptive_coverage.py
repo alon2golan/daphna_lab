@@ -785,3 +785,50 @@ def metric_neighborhoods(directory, original, names, metrics, conditions, condit
         st.dataframe(pd.DataFrame(output),hide_index=True,width="stretch")
         st.caption("H weights change only the neighborhood used to count uncovered targets. ProbCover changes only which targets each candidate covers. The neural screen requires ≥0.50 pp and ≥4/5 wins against the direct rule (and the three herding controls for H), together with a positive mean change over global covariance.")
         st.download_button("Download changed-neighborhood checkpoints",file.read_bytes(),"neighborhood_"+metric+".csv","text/csv")
+
+
+def native_pool_confirmation(directory, names, conditions, condition_name, focus):
+    file = directory / "native_pool_confirmation/accuracy.csv"
+    if not file.is_file():
+        return
+    with st.expander("Independent 40,000-image pools · original neural classifier"):
+        st.caption("Evaluate the original 300-epoch classifier at 400, 800, 1,200, 1,600 and 2,000 purchases on each pool. Both use head seed zero. The pools share 35,576 training images (88.94%), the validation split and clean test set. Each pool has its own acquired histories and synthetic draw, with the same official human annotations.")
+        choices = ["outer_bootstrap_support","uncovered_support"]
+        candidate = st.selectbox("40k neural acquisition weight",choices,index=choices.index(focus) if focus in choices else 0,
+                                 format_func=names.get,key="native_pool_weight")
+        rows = pd.read_csv(file)
+        if not rows.seed.eq(0).all() or not rows.budget.isin(SCREEN).all() or rows.groupby(["pool_seed","condition"]).annotation_sha256.nunique().gt(1).any():
+            raise ValueError("Unexpected 40k native classifier budget, annotation or head seed")
+        refs = [*REQUIRED, *(["uncovered_support"] if candidate=="outer_bootstrap_support" else [])]
+        scores = rows.pivot(index=["pool_seed","condition","budget"],columns="method",values="mlp").reindex(columns=[candidate,*refs])
+        diffs = scores[refs].rsub(scores[candidate],axis=0).round(8)
+        results, domains = [], []
+        for pool in (20261207, 20261208):
+            for c in conditions:
+                mask = (diffs.index.get_level_values("pool_seed")==pool) & (diffs.index.get_level_values("condition")==c)
+                part = diffs[mask]
+                row = {"Pool":pool, "Condition":condition_name(c)}
+                for ref in refs:
+                    d = part[ref].dropna()
+                    row[names[ref]] = f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                joint = part[list(REQUIRED)].dropna()
+                wins = joint.gt(0).all(axis=1).sum()
+                row["Joint wins"] = f"{wins} / {len(joint)}" if len(joint) else "Pending"
+                if len(joint)==5:
+                    means_pass = joint.mean().ge(.5-1e-10).all()
+                    row["Result"] = ("Meets criterion" if means_pass and wins>=4 else
+                                     "Individual wins only" if means_pass and joint.gt(0).sum().ge(4).all() else "Below criterion")
+                else:
+                    row["Result"] = "Pending"
+                results.append(row)
+            for label, cs in [("All settings",conditions), ("Symmetric",[c for c in conditions if c.startswith("sym")]),("Asymmetric",[c for c in conditions if c.startswith("asym")])]:
+                group = diffs[(diffs.index.get_level_values("pool_seed")==pool)&diffs.index.get_level_values("condition").isin(cs)]
+                out={"Pool":pool,"Group":label}
+                for ref in refs:
+                    d=group[ref].dropna()
+                    out[names[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                domains.append(out)
+        st.caption("The threshold requires a ≥0.50-point mean gain versus each of the three herding controls and a strict simultaneous win in at least four of five budgets within a condition. Compare H(1+u) to H to isolate the effect of the uncertainty multiplier.")
+        st.dataframe(pd.DataFrame(results),hide_index=True,width="stretch")
+        st.dataframe(pd.DataFrame(domains),hide_index=True,width="stretch")
+        st.download_button("Download native 40k pool measurements",file.read_bytes(),"native_40k_confirmation.csv","text/csv")
