@@ -333,6 +333,7 @@ if __name__=="__main__":
     elif action=="precompute":
         precompute_orders(args.index)
     elif action=="collect":
-        collect()
+        with worker.lock(STUDY/"export.lock"):
+            collect()
     else:
         run(int(action))

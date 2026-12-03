@@ -259,6 +259,7 @@ if __name__=="__main__":
     if action=="prepare":
         prepare()
     elif action=="collect":
-        collect()
+        with worker.lock(ROOT/"export.lock"):
+            collect()
     else:
         run(int(action))
