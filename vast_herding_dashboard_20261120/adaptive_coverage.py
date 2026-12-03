@@ -467,3 +467,36 @@ def direct_herding_context(data, candidate, controls, names, metrics, condition_
                                                               "Ties":lambda v:v.eq(0).sum(),"Pairs":"count"}).reset_index()
         by_condition["condition"] = by_condition.condition.map(condition_name)
         st.dataframe(by_condition.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")
+
+
+def partition_confirmation(directory, names, metrics, condition_name):
+    primary, secondary = (directory / "partition/confirmation" / name for name in ("accuracy.csv", "extras.csv"))
+    if not primary.is_file() and not secondary.is_file():
+        return
+    with st.expander("Population share · fresh asymmetric noise checks"):
+        st.caption("Two fresh asymmetric 40% annotation draws reuse the original 45,000-image pool, seed-zero classifier, and frozen population-share purchases. Each draw must meet the 0.50 pp and 14/17 wins threshold against each of MaxHerding, lab U-Herding and 1+u. The original fixed CIFAR-100N seed-zero control is reported once.")
+        metric = st.selectbox("Population-share replication readout", list(metrics), format_func=metrics.get, key="adaptive_population_repl_metric")
+        for file, n, title in [(primary,17,"Seventeen-budget confirmation"),(secondary,5,"Five-budget follow-up")]:
+            if not file.is_file():
+                continue
+            records = pd.read_csv(file, keep_default_na=False)
+            keys = ["condition", "seed", "noise_draw", "annotation_sha256", "budget"]
+            scores = records[records.budget.between(400,2000)].pivot(index=keys, columns="method", values=metric)
+            scores = scores.reindex(columns=["partition_population", *REQUIRED]).dropna()
+            diffs = scores[list(REQUIRED)].rsub(scores.partition_population, axis=0).round(8)
+            summaries = []
+            for (condition, seed, draw), group in diffs.groupby(level=["condition","seed","noise_draw"]):
+                wins, mean = group.gt(0).sum(), group.mean()
+                row = {"Condition":condition_name(condition), "Head seed":seed, "Annotation draw":str(draw) if str(draw) else "Fixed human",
+                       "Pairs":f"{len(group)} / {n}", "Joint wins":group.gt(0).all(axis=1).sum()}
+                for ref in REQUIRED:
+                    row[names[ref]] = f"{mean[ref]:+.2f} pp · {wins[ref]}W"
+                if n==17:
+                    passed = wins.ge(14).all() and mean.ge(.5-1e-10).all()
+                    row["Result"] = "Reused human control" if condition=="cifar100n" else ("Meets criterion" if passed else "Below criterion") if len(group)==17 else "Pending"
+                summaries.append(row)
+            st.markdown(f"**{title}**")
+            if n==5:
+                st.caption("Asymmetric 20%, 30%, 50% and fixed human labels with head seeds 101 and 202. These five budgets are 400, 800, 1,200, 1,600 and 2,000; they are reported separately from the seventeen-budget criterion.")
+            st.dataframe(pd.DataFrame(summaries), hide_index=True, width="stretch")
+            st.download_button(f"Download {n}-budget population-share checkpoints", file.read_bytes(), f"partition_population_{n}_budget.csv", "text/csv")
