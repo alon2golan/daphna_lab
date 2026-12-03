@@ -60,7 +60,7 @@ def inputs(rep):
     return stock, rows, arrays, plan, graph, Submatrix(worker.similarity(original), ids), np.load(src["files"]["test.labels"])
 
 
-def order(method, folder, stock, matrix, graph, eligible, noise):
+def order(method, folder, stock, matrix, graph, eligible, noise, calibration=None):
     # Reuse a label-independent order across the ten conditions in one replicate.
     place = folder.parent / method if method in ("maxherding", "uncovered_support") else folder / method
     place.mkdir(parents=True, exist_ok=True)
@@ -79,8 +79,17 @@ def order(method, folder, stock, matrix, graph, eligible, noise):
             scene = Continuation(stock / "cache")
             observed = None if method == "uncovered_support" else oracle.query(eligible[first])
             for budget in BUDGETS[1:]:
-                if method == "bootstrap":
+                if method == "uherding":
+                    if calibration is None:
+                        raise ValueError("The native U-Herding calibrator needs this pool's features")
+                    raw, normalized, cfg = calibration
+                    omega, _ = worker.evaluate.calibrated_margin(raw, normalized, selected, observed, cfg,
+                                                                place / f"calibration_{len(selected):04d}")
+                elif method == "bootstrap":
                     omega = bootstrap_weights(matrix, selected, observed, method)
+                elif method in ("outer_bootstrap_support", "inner_bootstrap_support"):
+                    multiplier = bootstrap_weights(matrix, selected, observed, "bootstrap")
+                    omega, _ = target_weights(graph, selected, observed, method, bootstrap=multiplier)
                 else:
                     answers = np.zeros(len(selected), dtype=int) if observed is None else observed
                     omega, _ = target_weights(graph, selected, answers, method)
@@ -112,9 +121,17 @@ def run(index):
     noise = plan["noises"][condition]
     folder = ROOT / str(seed) / condition
     folder.mkdir(parents=True, exist_ok=True)
+    calibration = None
+    if "uherding" in ARMS:
+        raw = np.asarray(arrays["train.features"][eligible])
+        cfg = worker.a.configuration(epochs=plan["epochs"])
+        cfg.merge_from_file(str(native.STOCK / "inputs/config.yaml"))
+        if cfg.RNG_SEED != 0:
+            raise ValueError("Unexpected acquisition classifier seed")
+        calibration = raw, worker.a.unit_features(raw), cfg
     records = []
     for method in ARMS:
-        selected = order(method, folder, stock, matrix, graph, eligible, noise)
+        selected = order(method, folder, stock, matrix, graph, eligible, noise, calibration)
         rows = eligible[selected]
         y = worker.AcquiredOracle(noise["observed_path"], eligible, noise["observed_sha256"]).query(rows)
         train = worker.a.unit_features(arrays["train.features"][rows])

@@ -32,7 +32,7 @@ def purchased_rows(eligible):
     return rows
 
 
-def collect(only_nn):
+def collect(only_nn, history=None):
     suffix = "_one_nn.csv" if only_nn else ".csv"
     output = []
     for kind, seed, condition in TASKS:
@@ -44,7 +44,7 @@ def collect(only_nn):
             records = list(csv.DictReader(f))
         plan = paired.NATIVE.checked_plan(dest)
         eligible = np.load(dest / "inputs/eligible.npy")
-        rows = purchased_rows(eligible)
+        rows = purchased_rows(eligible) if history is None else history(kind, seed, condition, eligible)
         noise = plan["noises"][condition]
         labels = paired.NATIVE.AcquiredOracle(noise["observed_path"], eligible, noise["observed_sha256"]).query(rows)
         budgets = list(range(100, 2001, 100)) if kind == "primary" else [400, 800, 1200, 1600, 2000]
