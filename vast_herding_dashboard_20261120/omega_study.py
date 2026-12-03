@@ -898,8 +898,9 @@ def all_label_page():
             selected = adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
                                DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage", focus)
         elif family in ("Discounted repeat ProbCover", "ProbCover tie-break"):
-            selected = direct_probcover_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
-            direct_herding_context(data, selected, measured_table("results/accuracy.csv"), NAMES, HERD_METRICS, condition_name)
+            herding = measured_table("results/accuracy.csv")
+            selected = direct_probcover_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name, herding, DATA / "adaptive_coverage")
+            direct_herding_context(data, selected, herding, NAMES, HERD_METRICS, condition_name)
         else:
             additive_scorecard(data, candidates, references, widget_key)
             return

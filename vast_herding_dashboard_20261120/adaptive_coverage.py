@@ -294,7 +294,7 @@ def density_profile(directory, metrics):
         by_bin = by_bin.reindex(index=["400-800", "1200-2000"], columns=[*rows.density_bin.unique(), "All images"])
         st.dataframe(by_bin.rename_axis(index="Acquired labels", columns="Radius neighbors").round(2), width="stretch")
 
-def direct_probcover_scorecard(data, candidates, names, metrics, conditions, condition_name):
+def direct_probcover_scorecard(data, candidates, names, metrics, conditions, condition_name, herding, directory):
     if len(candidates) > 1:
         st.subheader("Discounted repeat coverage vs. plain ProbCover")
         weight, readout = st.columns(2)
@@ -304,6 +304,23 @@ def direct_probcover_scorecard(data, candidates, names, metrics, conditions, con
         st.subheader("Gaussian tie-break vs. plain ProbCover")
         st.caption("Both arms maximize the exact count of newly covered targets at every pick. Only ties change. The proposed rule chooses the tied candidate with the greatest ordinary Gaussian coverage improvement.")
         candidate = candidates[0]
+        selections = directory / "probcover_ties/ties.csv"
+        if selections.is_file():
+            details = pd.read_csv(selections)
+            st.caption(f"{details.tied_candidates.gt(1).sum():,} of {len(details):,} picks after the shared first 100 had multiple equally good candidates by plain coverage. The Gaussian rule changed the release-order choice on {details.changed_tie.sum():,} of those picks on this trajectory.")
+        candidate_rows = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
+        if not candidate_rows.empty:
+            keys = ["condition", "budget", "seed", "annotation_sha256"]
+            direct = data[data.method.eq("probcover")]
+            for readout, label in metrics.items():
+                comp = candidate_rows.dropna(subset=[readout]).merge(direct[keys+[readout]], on=keys, validate="one_to_one", suffixes=("", "_ref"))
+                if comp.empty:
+                    continue
+                external = herding[herding.method.isin(REQUIRED)].pivot(index=keys, columns="method", values=readout)
+                comp = comp.set_index(keys).join(external, how="inner", validate="one_to_one")
+                gain = (comp[readout]-comp[readout+"_ref"]).round(8)
+                joint = comp[list(REQUIRED)].rsub(comp[readout], axis=0).round(8).gt(0).all(axis=1)
+                st.markdown(f"**{label}** · {gain.mean():+.2f} pp versus **plain ProbCover**, winning {gain.gt(0).sum()} of {len(gain)} paired budgets and settings. At those same checkpoints it beats all three herding controls together {joint.sum()}/{len(joint)} times.")
         metric = st.selectbox("Tie-break scorecard readout", list(metrics), format_func=metrics.get, key="ties_metric")
     st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. All arms share ProbCover’s first 100.")
     selected = data[data.budget.between(400,2000)].pivot(index=["condition","budget"], columns="method", values=metric)
