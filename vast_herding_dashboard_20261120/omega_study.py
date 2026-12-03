@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -856,9 +856,13 @@ def all_label_page():
         else:
             additive_scorecard(data, candidates, references, widget_key)
 
+    extra = None
+    if family == "Adaptive coverage weights":
+        extra = lambda: partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
+    elif family == "Backup agreement ablation":
+        extra = backup_replication
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
-                    leading_scorecard=scorecard,
-                    extra_scorecard=backup_replication if family == "Backup agreement ablation" else None,
+                    leading_scorecard=scorecard, extra_scorecard=extra,
                     baseline_methods=references)
 
 

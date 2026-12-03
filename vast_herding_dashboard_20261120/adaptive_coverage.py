@@ -83,3 +83,37 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                                                                      "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}).reset_index()
                 by_condition["condition"] = by_condition.condition.map(condition_name)
                 st.dataframe(by_condition.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+
+
+def partition_pilot(directory, names, condition_name):
+    seeds = [20261221, 20261222]
+    files = [directory / f"small_{seed}.csv" for seed in seeds]
+    if not all(path.is_file() for path in files):
+        return
+    with st.expander("Cluster share ablation · two 5,000-image pools · cosine 1NN"):
+        st.caption("Each pool has its own fixed partition and matching first 100 purchases. Synthetic noise draws vary across pools. The human condition uses the fixed aligned CIFAR-100N labels. The two pools overlap by 531 training images and share the 10,000 clean test images.")
+        data = pd.concat([pd.read_csv(path) for path in files])
+        keys = ["pool_seed", "pool_sha256", "condition", "budget"]
+        candidate_ids = ["partition_population", "partition_uniform"]
+        display_names = dict(names, partition_static="Fixed inverse cluster size")
+        static = [directory / f"static_{seed}.csv" for seed in seeds]
+        if all(path.is_file() for path in static):
+            extra = pd.concat([pd.read_csv(path) for path in static])
+            data = data.merge(extra[keys + ["partition_static"]], on=keys, validate="one_to_one")
+            candidate_ids.append("partition_static")
+            st.markdown(r"The fixed inverse-size ablation uses $\omega_j=N/(G n_g)$ for each target in cluster $g$. Unlike the two adaptive weights, its value stays fixed after the shared first batch.")
+        if len(data) != 400 or data.duplicated(keys).any() or data.isna().any().any():
+            raise ValueError("Incomplete 5,000-image-pool cluster study")
+        weight, ref = st.columns(2)
+        candidate = weight.selectbox("Cluster weight", candidate_ids, format_func=display_names.get, key="adaptive_small_partition")
+        options = [m for m in ["maxherding", "bootstrap", *candidate_ids] if m != candidate]
+        reference = ref.selectbox("Small-pool reference", options, format_func=display_names.get, key="adaptive_small_reference")
+        pairs = data.loc[data.budget.between(400, 2000)].copy()
+        pairs["gain"] = (pairs[candidate] - pairs[reference]).round(8)
+        stats = {"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}
+        pooled = pairs.groupby("pool_seed").gain.agg(**stats).reset_index()
+        st.dataframe(pooled.rename(columns={"pool_seed":"Pool"}).round(3), hide_index=True, width="stretch")
+        split = pairs.groupby(["pool_seed", "condition"]).gain.agg(**stats).reset_index()
+        split["condition"] = split.condition.map(condition_name)
+        st.dataframe(split.rename(columns={"pool_seed":"Pool", "condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+        st.download_button("Download paired 5,000-image cluster results", data.to_csv(index=False), "small_partition_results.csv", "text/csv")
