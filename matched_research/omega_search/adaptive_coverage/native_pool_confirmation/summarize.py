@@ -1,4 +1,5 @@
 """Pair full 40k native heads on exact rounds, noise and pool, keeping all test domains."""
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -13,24 +14,31 @@ POOLS=(20261207,20261208)
 HUMAN='fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319'
 
 
-def summarize(data):
+def summarize(data, partial=False):
     ix=['pool_seed','condition','method','budget']
     expected=pd.MultiIndex.from_product([POOLS,CASES,METHODS,BUDGETS],names=ix)
-    if (not data.set_index(ix).index.sort_values().equals(expected.sort_values()) or not data.seed.eq(0).all()
+    actual=data.set_index(ix).index
+    if (actual.has_duplicates or len(actual.difference(expected)) or (not partial and len(actual)!=len(expected)) or not data.seed.eq(0).all()
             or data.groupby(['pool_seed','condition']).annotation_sha256.nunique().ne(1).any()
-            or set(data.query('condition=="cifar100n"').annotation_sha256)!={HUMAN}
+            or not data.query('condition=="cifar100n"').annotation_sha256.eq(HUMAN).all()
             or data[['membership_key','training_key','mlp','one_nn']].isna().any().any()):
         raise ValueError('Incomplete classifier or invalid pool/annotation pairing')
     hashes=data.groupby('condition').annotation_sha256.nunique()
-    if not hashes[['clean','cifar100n']].eq(1).all() or not hashes.drop(['clean','cifar100n']).eq(2).all():
+    seen=data.groupby('condition').pool_seed.nunique()
+    fixed=hashes.index.isin(['clean','cifar100n'])
+    if not hashes[fixed].eq(1).all() or not hashes[~fixed].eq(seen[~fixed]).all():
         raise ValueError('Unexpected cross-pool annotation vectors')
+    if partial:
+        data=data.groupby(['pool_seed','condition'],group_keys=False).filter(lambda g:len(g)==len(METHODS)*len(BUDGETS))
     rows=[]
     for pool,g in data.groupby('pool_seed'):
         for metric in ('mlp','one_nn'):
             w=g.pivot(index=['condition','budget'],columns='method',values=metric)
             cv=w.index.get_level_values('condition')
-            domains={c:w[cv==c] for c in CASES}
-            domains.update(overall=w,all_asymmetric=w[cv.str.startswith('asym')],all_symmetric=w[cv.str.startswith('sym')])
+            domains={c:w[cv==c] for c in CASES if c in cv}
+            for label,block,n in [('overall',w,50),('all_asymmetric',w[cv.str.startswith('asym')],20),('all_symmetric',w[cv.str.startswith('sym')],20)]:
+                if len(block)==n:
+                    domains[label]=block
             for domain,x in domains.items():
                 for arm in CANDIDATES:
                     refs=(*PRIMARY,'uncovered_support') if arm=='outer_bootstrap_support' else PRIMARY
@@ -47,7 +55,12 @@ def summarize(data):
 
 
 if __name__=='__main__':
-    result=summarize(pd.read_csv(HERE/'accuracy.csv'))
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--partial',action='store_true',help='Emit only complete five-method pool-condition comparisons and full domain aggregates.')
+    args=p.parse_args()
+    result=summarize(pd.read_csv(HERE/'accuracy.csv'),args.partial)
+    if result.empty:
+        raise SystemExit('No complete five-method comparisons yet')
     result.to_csv(HERE/'summary.csv',index=False,float_format='%.5f')
     gates=result[result.domain.isin(CASES)&result.metric.eq('mlp')&result.reference.eq('maxherding')]
     print(gates.pivot(index=['method','domain'],columns='pool_seed',values='condition_pass').to_string())
