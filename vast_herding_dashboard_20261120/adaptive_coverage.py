@@ -104,6 +104,34 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         displayed.append(out)
     st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. Base JS is an additional reference.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
+    with st.expander("Operating ranges and direct component comparisons"):
+        scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
+        matched_controls = {
+            "radius_degree": ["sqrt_radius_degree"], "sqrt_radius_degree":["radius_degree"],
+            "open_target":["sqrt_open_target"], "sqrt_open_target":["sqrt_radius_degree","open_target"],
+            "partition_uniform":["partition_static","partition_population"], "partition_population":["partition_uniform"],
+            "partition_static":["partition_uniform"], "neighbor_vopt":["linear_vopt"], "linear_vopt":["neighbor_vopt"],
+            "uncovered_support":["vote_discount_support","sqrt_uncovered_support"],
+            "vote_discount_support":["uncovered_support","sqrt_vote_discount_support"],
+            "sqrt_uncovered_support":["uncovered_support","sqrt_vote_discount_support"],
+            "sqrt_vote_discount_support":["vote_discount_support","sqrt_uncovered_support"],
+            "posterior_variance":["count_variance"], "count_variance":["posterior_variance"],
+        }
+        choices = [*REQUIRED, "js", *matched_controls.get(candidate, [])]
+        control = st.selectbox("Reference for operating ranges", choices, format_func=names.get, key="adaptive_regime_reference")
+        pair = scores.reindex(columns=[candidate, control]).dropna()
+        difference = (pair[candidate]-pair[control]).round(8)
+        cond, budget = difference.index.get_level_values("condition"), difference.index.get_level_values("budget")
+        masks = {"All ten settings":cond.isin(conditions), "Clean":cond=="clean", "CIFAR-100N · human":cond=="cifar100n",
+                 "Symmetric 20–50%":cond.str.startswith("sym"), "Asymmetric 20–50%":cond.str.startswith("asym"),
+                 "400–800 labels · all settings":budget<=800, "900–1,200 labels · all settings":(budget>800) & (budget<=1200),
+                 "1,300–2,000 labels · all settings":budget>1200}
+        output = []
+        for label, mask in masks.items():
+            d = difference[mask]
+            output.append({"Range":label, "Mean gain (pp)":d.mean(), "Wins":d.gt(0).sum(), "Ties":d.eq(0).sum(), "Pairs":len(d)})
+        st.dataframe(pd.DataFrame(output).round(3), hide_index=True, width="stretch")
+        st.caption("Each observed condition–budget pair contributes equally. Choose a related weight as the reference to isolate the effect of the selected component. Partial exports show the count of available pairs.")
     decision_file, checkpoints = st.columns(2)
     decision_file.download_button("Download condition scorecard", results.to_csv(index=False), "adaptive_"+metric+"_summary.csv", "text/csv")
     checkpoints.download_button("Download measured checkpoints", data.to_csv(index=False), "adaptive_native_checkpoints.csv", "text/csv")
@@ -241,12 +269,12 @@ def repeat_scorecard(data, candidates, names, metrics, conditions, condition_nam
     metric = readout.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="repeat_metric")
     st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. The adaptive and fixed discounts use the same first 100 as ProbCover.")
     selected = data[data.budget.between(400,2000)].pivot(index=["condition","budget"], columns="method", values=metric)
-    other = next(m for m in candidates if m != candidate)
+    references = ["probcover", "additive_probcover", *(m for m in candidates if m != candidate)]
     output = []
     for condition in conditions:
-        scores = selected.loc[condition].reindex(columns=[candidate, "probcover", "additive_probcover", other])
+        scores = selected.loc[condition].reindex(columns=[candidate, *references])
         record = {"Condition":condition_name(condition)}
-        for ref in ["probcover", "additive_probcover", other]:
+        for ref in references:
             gains = (scores[candidate] - scores[ref]).dropna().round(8)
             wins = int(gains.gt(0).sum())
             n = len(gains)

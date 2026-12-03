@@ -37,6 +37,7 @@ NAMES = {
     "margin_bootstrap": "U-Herding × additive instability",
     "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
     "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
+    "error_repeat_probcover":"Symmetric-error inversion discount",
     **ADAPTIVE_NAMES,
 }
 
@@ -564,7 +565,11 @@ def plain_probcover_data(repeat=False):
     if repeat:
         study = DATA / "adaptive_coverage/repeat_probcover"
         repeat_methods = {"repeat_probcover", "fixed_repeat_probcover"}
-        exports.extend([(study / "accuracy.csv", ["mlp", "one_nn"], repeat_methods), (study / "one_nn.csv", ["one_nn"], repeat_methods)])
+        exports.extend([
+            (study / "accuracy.csv", ["mlp", "one_nn"], repeat_methods), (study / "one_nn.csv", ["one_nn"], repeat_methods),
+            (study / "corrected_accuracy.csv", ["mlp", "one_nn"], {"error_repeat_probcover"}),
+            (study / "corrected_one_nn.csv", ["one_nn"], {"error_repeat_probcover"}),
+        ])
     for path, scores, expected in exports:
         if path.is_file():
             rows = pd.read_csv(path, usecols=identity + scores)
@@ -823,13 +828,15 @@ def all_label_page():
         name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE", "Discounted repeat ProbCover":"REPEAT"}[family]
         file = DATA / "adaptive_coverage/repeat_probcover/PROTOCOL.md" if family == "Discounted repeat ProbCover" else Path(__file__).with_name(f"ALL_LABEL_{name}.md")
         st.markdown(file.read_text(encoding="utf-8"))
+        if family == "Discounted repeat ProbCover":
+            st.markdown(r"""**Symmetric-error inversion ablation.** Keep the shared first 100, radius, greedy score and classifiers above. Let $d=(D+1)/(T+2)$ be the observed disagreement rate of co-covering label pairs. Two independent observations of the same true class under symmetric 100-way errors of probability $q$ disagree with probability $2q-100q^2/99$. Invert this relation to give $q=(99/100)[1-\sqrt{\max(0,1-100d/99)}]$. This arm uses the resulting discount for every condition. Different true classes inside the same neighborhood can also contribute to $d$.""")
         return
     if family == "Plain ProbCover":
         data = plain_probcover_data()
         candidates, references = ["additive_probcover"], ["probcover"]
     elif family == "Discounted repeat ProbCover":
         data = plain_probcover_data(repeat=True)
-        candidates, references = ["repeat_probcover", "fixed_repeat_probcover"], ["probcover", "additive_probcover"]
+        candidates, references = ["repeat_probcover", "fixed_repeat_probcover", "error_repeat_probcover"], ["probcover", "additive_probcover"]
     elif family == "Backup agreement ablation":
         candidates = ["backup_consensus", "backup_plurality", "margin_bootstrap"]
         references = ["maxherding", "bootstrap", "uherding", "js"]
