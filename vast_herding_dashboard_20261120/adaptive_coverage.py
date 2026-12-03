@@ -805,7 +805,8 @@ def metric_neighborhoods(directory, original, names, metrics, conditions, condit
         local = candidate.startswith("local")
         global_control = candidate.replace("local","global",1)
         required = [same_selector,*REQUIRED] if same_selector=="uncovered_support" else [same_selector]
-        refs = [*required, *([global_control] if local else [])]
+        comparison = [*required, *([global_control] if local else [])]
+        refs = [*comparison, *(["probcover"] if same_selector=="uncovered_support" else [])]
         labels = {**names,**methods}
         n = 5 if metric=="mlp" else 17
         window = SCREEN if n==5 else range(400,2001,100)
@@ -818,7 +819,7 @@ def metric_neighborhoods(directory, original, names, metrics, conditions, condit
             for ref in refs:
                 d=difference[ref].dropna()
                 record[labels[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
-            joint=difference.dropna()
+            joint=difference[comparison].dropna()
             record["Matched budgets"]=f"{len(joint)} / {n}"
             if local and metric=="mlp":
                 passed = joint[required].mean().ge(.5-1e-10).all() and joint[required].gt(0).sum().ge(4).all() and joint[global_control].mean()>0
