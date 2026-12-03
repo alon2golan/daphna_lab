@@ -128,6 +128,36 @@ def fit(index):
     worker.write(folder/"trajectory.json",dict(task, acquisition_sha256=worker.a.manifests.file_hash(ROOT/f"{task['method']}.npz")))
 
 
+def nearest(index):
+    """Evaluate all fixed annotation vectors on the same ordered neighbor lookup."""
+    plan = worker.checked_plan(ROOT)
+    arrays, eligible, _ = worker.load_data(ROOT, plan)
+    method = METHODS[index]
+    rows = purchases(method)
+    feature = worker.a.unit_features(arrays["train.features"][rows])
+    tests = worker.a.unit_features(arrays["test.features"])
+    source = worker.source.read(ROOT / "inputs/provenance.json")
+    test_path = Path(source["files"]["test.labels"])
+    if worker.a.manifests.file_hash(test_path) != source["sha256"]["test.labels"]:
+        raise ValueError("Changed original test labels")
+    truth = np.load(test_path)
+    observations = {}
+    for condition in CONDITIONS:
+        noise = plan["noises"][condition]
+        observations[condition] = worker.AcquiredOracle(noise["observed_path"], eligible, noise["observed_sha256"]).query(rows)
+    records = []
+    for b in plan["budgets"]:
+        _, near = worker.evaluate.one_nn(feature[:b], np.arange(b), tests, device="cpu")
+        for condition, labels in observations.items():
+            records.append(dict(condition=condition, method=method, budget=b, one_nn=100*np.mean(labels[near]==truth),
+                                seed=plan["seed"], membership_key=worker.study.membership_key(rows[:b], labels[:b]),
+                                annotation_sha256=plan["noises"][condition]["observed_sha256"]))
+    with (ROOT/f"one_nn_{method}.csv").open("w",newline="") as f:
+        w = csv.DictWriter(f,fieldnames=list(records[0]),lineterminator="\n")
+        w.writeheader()
+        w.writerows(records)
+
+
 def collect():
     plan = worker.checked_plan(ROOT)
     eligible = np.load(ROOT / "inputs/eligible.npy")
@@ -160,13 +190,15 @@ def collect():
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode",choices=["prepare","acquire","fit","collect"])
+    p.add_argument("mode",choices=["prepare","acquire","fit","collect","nearest"])
     p.add_argument("index",type=int,nargs="?")
     args=p.parse_args()
     if args.mode=="prepare":
         prepare()
     elif args.mode=="collect":
         collect()
+    elif args.mode=="nearest":
+        nearest(args.index)
     elif args.mode=="acquire":
         acquire(args.index)
     else:

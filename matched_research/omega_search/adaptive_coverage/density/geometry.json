@@ -1,0 +1,20 @@
+{
+  "radius": 0.65,
+  "rows": 45000,
+  "edges": 870672,
+  "mean": 19.348266666666667,
+  "minimum": 1,
+  "maximum": 219,
+  "quantiles": [
+    1.0,
+    1.0,
+    4.0,
+    25.0,
+    59.0,
+    146.0,
+    219.0
+  ],
+  "without_neighbors": 15281,
+  "degree_sha256": "866222228ee273a870535a87c1762e37209f9eb8212aef7639b5cc0374ba5e82",
+  "edge_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d"
+}

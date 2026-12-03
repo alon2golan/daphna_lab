@@ -11,7 +11,7 @@ export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NU
 export PYTHONPATH="$work:$src:$p/vast_followup_20261024/runtime_deps:$p/vast_expanded_20261019/runtime_deps"
 export MPLCONFIGDIR="$work/mpl_cache"
 cd "$src"
-if [[ $# == 1 && ( "$1" == acquire || "$1" == fit ) ]]; then
+if [[ $# == 1 && ( "$1" == acquire || "$1" == fit || "$1" == nearest ) ]]; then
     set -- "$1" "$SLURM_ARRAY_TASK_ID"
 fi
 exec "$p/daphna_lab/.venv-vast/bin/python" -u "$work/density.py" "$@"
