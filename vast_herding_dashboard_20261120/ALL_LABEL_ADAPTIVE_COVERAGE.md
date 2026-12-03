@@ -119,6 +119,13 @@ Earlier work multiplied a candidate’s informativeness by its average similarit
 
 Earlier co-testing work selected examples where different views disagree. This experiment separates two sources of disagreement and uses each inside the same target weight. [Muslea, Minton and Knoblock, AAAI 2000](https://cdn.aaai.org/AAAI/2000/AAAI00-095.pdf)
 
+### One vote per uncovered image
+
+1. Start with the original 100 MaxHerding purchases. Draw a link between eligible unit BYOL features within radius 0.65. Also link each image to itself. Let $A_{jt}=1$ when the link exists and $d_t=\sum_j A_{jt}$ be the number of recipients of image $t$’s vote.
+2. At each batch, put $O_t=1$ when no purchased image is linked to $t$, otherwise zero. The original hard support assigns $H_j=\sum_t A_{jt}O_t$ to target $j$. **Change only the vote size**, giving target $j$ weight $\omega_j=\sum_t A_{jt} O_t/d_t$.
+3. Every uncovered image now spends exactly one vote, since $\sum_j A_{jt}/d_t=1$. For three mutually linked uncovered images and a fourth isolated uncovered image, raw H gives $[3,3,3,1]$; the shared votes give $[1,1,1,1]$. On a regular graph the weights differ by a common factor, so both rules rank candidates identically.
+4. Freeze the weights for the next 100 greedy Gaussian choices. After each choice, update the closest selected similarity for each target. If every target is covered, use uniform weights. Obtain the standard annotations and use them all in the original classifier. Recompute coverage for the next batch.
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set

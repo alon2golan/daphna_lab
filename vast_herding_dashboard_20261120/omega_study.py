@@ -885,7 +885,7 @@ def all_label_page():
             rows = data[data.method.isin(candidates)]
             planned = 200 * len(candidates)
             neural_planned = planned - 150 * len(FIVE_BUDGET_ARMS)
-            st.caption(f"{rows.mlp.count():,} / {neural_planned:,} planned neural checkpoints (agreement slopes, two-encoder weights and Gaussian projection use five budgets) · {rows.one_nn.count():,} / {planned:,} planned 1NN checkpoints · {len(data)-len(rows):,} matched reference checkpoints.")
+            st.caption(f"{rows.mlp.count():,} / {neural_planned:,} planned neural checkpoints (selected arms have five-budget screens) · {rows.one_nn.count():,} / {planned:,} planned 1NN checkpoints · {len(data)-len(rows):,} matched reference checkpoints.")
         elif family == "Backup agreement ablation":
             candidate_rows = data[data.method.isin(candidates)]
             st.caption(f"{len(candidate_rows):,} / {200 * len(candidates)} verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
