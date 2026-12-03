@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation, npc_context, rival_pilot
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation, npc_context, rival_pilot
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -876,17 +876,21 @@ def all_label_page():
     widget_key = "all_labels_" + family
     def scorecard():
         if family == "Adaptive coverage weights":
-            adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
+            selected = adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name,
                                DATA / "all_label/probcover_native.csv", DATA / "adaptive_coverage")
         elif family == "Discounted repeat ProbCover":
-            repeat_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
+            selected = repeat_scorecard(data, candidates, NAMES, HERD_METRICS, conditions_in(data), condition_name)
         else:
             additive_scorecard(data, candidates, references, widget_key)
+            return
+        npc_context(data, selected, measured_table("results/published.csv"), DATA / "adaptive_coverage/published_npc/accuracy.csv",
+                    NAMES, HERD_METRICS, condition_name)
 
     extra = None
     if family == "Adaptive coverage weights":
         def extra():
             density_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
+            rival_pilot(data, DATA / "adaptive_coverage", NAMES, condition_name)
             support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)

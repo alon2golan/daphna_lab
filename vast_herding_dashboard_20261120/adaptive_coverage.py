@@ -167,6 +167,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                     stats["condition"] = stats.condition.map(condition_name)
                     st.dataframe(stats.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
 
+    return candidate
+
 
 def partition_pilot(directory, names, condition_name):
     seeds = [20261221, 20261222]
@@ -286,6 +288,7 @@ def repeat_scorecard(data, candidates, names, metrics, conditions, condition_nam
         output.append(record)
     st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
     st.download_button("Download all repeat coverage checkpoints", data.to_csv(index=False), "repeat_probcover_paired.csv", "text/csv")
+    return candidate
 
 
 def support_pool_confirmation(directory, names, condition_name):
@@ -315,3 +318,79 @@ def support_pool_confirmation(directory, names, condition_name):
             summary.append(row)
         st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
         st.download_button("Download 40,000-image support checks", file.read_bytes(), "support_subpool_confirmation.csv", "text/csv")
+
+
+def npc_context(data, candidate, published, native_path, names, metrics, condition_name):
+    with st.expander("Released NPC and Weighted NPC · same classifier on all purchases"):
+        st.caption("Netta’s released selectors buy their own batches using AUM. For this comparison, each classifier receives every annotation bought by its selector. Each pair shares the 45,000-image BYOL pool, seed zero, budget, observed label vector and clean 10,000-image test set. Netta’s own filtered Framework 2 classifier is a separate evaluation in Published controls.")
+        npc_ids = ["npc", "weighted_npc"]
+        available = ["one_nn", "mlp"] if native_path.is_file() else ["one_nn"]
+        metric = st.selectbox("Matched NPC evaluation", available, format_func=metrics.get, key="adaptive_npc_readout")
+        if metric == "one_nn":
+            controls = published[published.method.isin(npc_ids)].rename(columns={"one_nn_all":"one_nn"})
+        else:
+            controls = pd.read_csv(native_path)
+            if not controls.method.isin(npc_ids).all() or not controls.seed.eq(0).all():
+                raise ValueError("Unexpected replayed NPC method or seed")
+        observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
+        keys = ["condition", "budget", "annotation_sha256"]
+        differences = []
+        for ref in npc_ids:
+            reference = controls[controls.method.eq(ref)]
+            pair = observed.merge(reference[keys + [metric]], on=keys, suffixes=("", "_ref"), validate="one_to_one")
+            if len(pair) != len(observed.merge(reference[["condition", "budget"]], on=["condition","budget"], validate="one_to_one")):
+                raise ValueError("Unmatched NPC annotation vectors within comparable budgets")
+            pair["Reference"] = names[ref]
+            pair["gain"] = (pair[metric] - pair[metric+"_ref"]).round(8)
+            differences.append(pair)
+        diffs = pd.concat(differences, ignore_index=True)
+        if diffs.empty:
+            st.info("Waiting for matching candidate and NPC checkpoints.")
+            return
+        stats = {"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}
+        summary = diffs.groupby("Reference").gain.agg(**stats).reset_index()
+        st.caption(f"{names[candidate]} minus each released selector, pooled over paired 400–2,000-label checkpoints.")
+        st.dataframe(summary.round(3), hide_index=True, width="stretch")
+        details = diffs.groupby(["condition","Reference"]).gain.agg(**stats).reset_index()
+        details["condition"] = details.condition.map(condition_name)
+        st.dataframe(details.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")
+        st.download_button("Download paired NPC acquisition comparisons", diffs[keys+["Reference",metric,metric+"_ref","gain"]].to_csv(index=False),
+                           f"{candidate}_vs_released_npc_{metric}.csv", "text/csv")
+
+
+def rival_pilot(data, directory, names, condition_name):
+    file = directory / "rival_mix/one_nn.csv"
+    if not file.is_file():
+        return
+    with st.expander("Recurring rival labels · full-pool 1NN pilot"):
+        st.markdown(r"""In overlapping neighborhoods, count disagreements between purchased labels. For each observed class $a$, $H_{ab}$ counts distinct disagreeing purchases paired with $b$ (one count per distinct pair of images), and $T_a=\sum_b H_{ab}$. Over classes with $T_a\ge 2$, estimate $g=\big[\sum_{a,b} H_{ab}(H_{ab}-1)/(T_a-1)\big]/\sum_a T_a$. Use zero when no class qualifies. The target weight is $g$ times the uncovered-support weight plus $(1-g)$ times the vote-discounted support weight, both on the current purchases. The control fixes $g=1/2$.""")
+        st.caption("Advance to neural confirmation if the adaptive mixture gains at least 0.50 pp on average and wins a majority against vote-discounted support at both asymmetric 40% and 50%, and has positive mean gains over each of MaxHerding, U-Herding and 1+u on clean, human and pooled symmetric noise.")
+        options = {"rival_mix_support":"Measured rival recurrence", "half_mix_support":"Fixed half mixture"}
+        method = st.selectbox("Rival mixture", list(options), format_func=options.get, key="adaptive_rival_choice")
+        raw = pd.read_csv(file)
+        if not raw.method.isin(options).all() or not raw.seed.eq(0).all():
+            raise ValueError("Invalid rival pilot methods or seeds")
+        relevant = data[data.method.isin([*REQUIRED,"vote_discount_support","uncovered_support"])]
+        first = pd.concat([raw, relevant])
+        if first[first.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
+            raise ValueError("Unequal first purchases in the rival pilot")
+        pair = ["condition", "budget", "seed", "annotation_sha256"]
+        if len(raw.merge(relevant[relevant.method.eq("maxherding")][pair], on=pair, validate="many_to_one")) != len(raw):
+            raise ValueError("Unmatched rival pilot annotations, budgets or seed")
+        scores = first[first.budget.between(400, 2000)].pivot(index=["condition","budget"],columns="method",values="one_nn")
+        refs = ["vote_discount_support", "uncovered_support", *REQUIRED]
+        differences = scores[refs].rsub(scores[method], axis=0).dropna().round(8)
+        summary = []
+        for condition, subset in differences.groupby(level="condition"):
+            row = {"Condition":condition_name(condition), "Pairs":len(subset)}
+            for ref in refs:
+                row[names[ref]] = f"{subset[ref].mean():+.2f} pp · {subset[ref].gt(0).sum()}W"
+            summary.append(row)
+        st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
+        if method == "rival_mix_support" and len(differences) == 170:
+            asym = [differences.loc[c,"vote_discount_support"] for c in ["asym40","asym50"]]
+            required = [differences.loc[c, list(REQUIRED)] for c in ["clean","cifar100n"]]
+            required.append(differences[differences.index.get_level_values("condition").str.startswith("sym")][list(REQUIRED)])
+            passes = all(d.mean() >= 0.5-1e-10 and d.gt(0).sum()>=9 for d in asym) and all(r.mean().gt(0).all() for r in required)
+            st.markdown("**1NN promotion criterion met.**" if passes else "**Below the 1NN promotion criterion.**")
+        st.download_button("Download rival mixture 1NN checkpoints", file.read_bytes(), "rival_mix_one_nn.csv", "text/csv")
