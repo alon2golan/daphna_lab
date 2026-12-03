@@ -83,7 +83,9 @@ def acquire(i,method):
         labels=np.r_[labels,oracle.query(eligible[picked])]
         discounts.append(q)
     np.testing.assert_array_equal(history[:100],first)
-    np.testing.assert_array_equal(labels,oracle.query(eligible[history]))
+    # The acquisition oracle accepts each row once. Verify the saved purchases independently.
+    verification=worker.AcquiredOracle(ann['observed_path'],eligible,ann['observed_sha256'])
+    np.testing.assert_array_equal(labels,verification.query(eligible[history]))
     if len(np.unique(history))!=2000:
         raise ValueError('Duplicate repeat coverage purchase')
     if method==ARMS[1] or c in ('clean','cifar100n'):

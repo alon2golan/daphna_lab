@@ -1,0 +1,9 @@
+condition,reference,readout,mean_pp,wins,ties,n
+cifar100n,npc,all_labels_native_300_epoch,0.63059,16,0,17
+cifar100n,npc,released_aum_filtered_framework2_linear,0.12588,11,0,17
+cifar100n,weighted_npc,all_labels_native_300_epoch,0.26471,12,0,17
+cifar100n,weighted_npc,released_aum_filtered_framework2_linear,-0.41412,7,0,17
+sym50,npc,all_labels_native_300_epoch,0.26118,8,0,17
+sym50,npc,released_aum_filtered_framework2_linear,-2.13235,1,0,17
+sym50,weighted_npc,all_labels_native_300_epoch,1.09647,13,0,17
+sym50,weighted_npc,released_aum_filtered_framework2_linear,-0.51000,6,0,17

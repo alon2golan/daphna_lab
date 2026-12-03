@@ -459,7 +459,57 @@ def direct_probcover_scorecard(data, candidates, names, metrics, conditions, con
         output.append(record)
     st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
     st.download_button("Download all ProbCover checkpoints for this study", data.to_csv(index=False), candidate+"_paired.csv", "text/csv")
+    if candidate == "error_repeat_probcover":
+        repeat_confirmation(directory / "repeat_probcover/confirmation", names, metrics, condition_name)
     return candidate
+
+
+def repeat_confirmation(folder, names, metrics, condition_name):
+    file, contexts = folder / "accuracy.csv", folder / "npc_paired.csv"
+    with st.expander("Symmetric-error inversion · focused replication"):
+        st.caption("The original 17-budget study identified CIFAR-100N and symmetric 50% as the two settings to check again. Clean and asymmetric 40% are additional checks. The follow-up uses two head seeds and five budgets. Human labels and clean labels stay fixed. Synthetic labels are redrawn independently for each head.")
+        if file.is_file():
+            rows = pd.read_csv(file)
+            if not rows.budget.isin(SCREEN).all() or rows.groupby(["seed","condition"]).annotation_sha256.nunique().gt(1).any():
+                raise ValueError("Unmatched budget or annotations in the focused ProbCover check")
+            metric = st.selectbox("Repeat coverage replication readout",list(metrics),format_func=metrics.get,key="repeat_confirmation_metric")
+            cases, refs = ["cifar100n","sym50","clean","asym40"], ["probcover","fixed_repeat_probcover"]
+            scores = rows.pivot(index=["seed","condition","budget"],columns="method",values=metric).reindex(columns=["error_repeat_probcover",*refs])
+            gains = scores[refs].rsub(scores.error_repeat_probcover,axis=0).round(8)
+            passed, output = {ref:set() for ref in refs}, []
+            for condition in cases:
+                for seed in (101,202):
+                    subset = gains[(gains.index.get_level_values("seed")==seed) & (gains.index.get_level_values("condition")==condition)]
+                    row = {"Condition":condition_name(condition),"Head seed":seed}
+                    for ref in refs:
+                        d = subset[ref].dropna()
+                        row[names[ref]] = f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                        if len(d)==5 and d.mean()>=.5-1e-10 and d.gt(0).sum()>=4:
+                            passed[ref].add((condition,seed))
+                    output.append(row)
+            st.dataframe(pd.DataFrame(output),hide_index=True,width="stretch")
+            if metric=="mlp":
+                st.caption("Qualification requires a mean gain of at least 0.50 points and four of five paired budget wins on each head.")
+                for ref in refs:
+                    both = [condition_name(c) for c in cases if all((c,s) in passed[ref] for s in (101,202))]
+                    st.caption(f"Against {names[ref]}, {', '.join(both) if both else 'no condition'} qualified on both heads.")
+            st.download_button("Download matched repeat-coverage replication",file.read_bytes(),"repeat_coverage_replication.csv","text/csv")
+        else:
+            st.info("The two-head replication is waiting for verified matched results.")
+        if contexts.is_file():
+            paired = pd.read_csv(contexts)
+            st.markdown("**Original 17-budget comparison with Netta’s selectors**")
+            st.caption("Matched acquisition comparisons give every purchase to the same 300-epoch MLP. Netta’s original Framework 2 filters the labels and uses its released linear classifier. Its absolute accuracy is shown alongside the all-label candidate.")
+            matched = paired[paired.readout.eq("all_labels_native_300_epoch")]
+            full = paired[paired.readout.eq("released_aum_filtered_framework2_linear")]
+            keys = ["condition","reference"]
+            table = matched.groupby(keys).agg(**{"Candidate MLP (%)":("candidate_accuracy","mean"), "NPC purchases · same MLP (%)":("reference_accuracy","mean"),
+                                                   "Matched gain (pp)":("difference_pp","mean"),"Matched wins":("difference_pp",lambda d:d.gt(0).sum()),
+                                                   "Budgets":("budget","count")})
+            table["Released filtered linear (%)"] = full.groupby(keys).reference_accuracy.mean()
+            table = table.reset_index()
+            table["condition"], table["reference"] = table.condition.map(condition_name), table.reference.map(names)
+            st.dataframe(table.rename(columns={"condition":"Condition","reference":"Selector"}).round(3),hide_index=True,width="stretch")
 
 
 def support_pool_confirmation(directory, names, condition_name, focus):
