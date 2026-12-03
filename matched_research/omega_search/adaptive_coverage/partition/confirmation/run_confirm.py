@@ -54,7 +54,7 @@ def purchased_rows(eligible):
     return rows
 
 
-def fit(i, only_nn=False):
+def fit(i, only_nn=False, original_first=None):
     kind,seed,c=TASKS[i]
     source,root=roots(kind,seed)
     plan=NATIVE.checked_plan(root)
@@ -70,12 +70,16 @@ def fit(i, only_nn=False):
     observed=NATIVE.AcquiredOracle(noise['observed_path'],eligible,noise['observed_sha256']).query(rows)
     task=next(t for t in plan['tasks'] if t['condition']==c)
     if kind=='primary':
-        expected=source/'trajectories/asym40_maxherding/budget_0100'
-        m=NATIVE.source.read(expected/'metrics.json')
-        key=NATIVE.study.membership_key(rows[:100],observed[:100])
-        if m['membership_key']!=key:
-            raise ValueError('Fresh first 100 purchased observations differ')
-        prior={key:str(expected/'classifier/result.json')}
+        prior={}
+        if original_first is None:
+            expected=source/'trajectories/asym40_maxherding/budget_0100'
+            m=NATIVE.source.read(expected/'metrics.json')
+            key=NATIVE.study.membership_key(rows[:100],observed[:100])
+            if m['membership_key']!=key:
+                raise ValueError('Fresh first 100 purchased observations differ')
+            prior={key:str(expected/'classifier/result.json')}
+        else:
+            np.testing.assert_array_equal(rows[:100], original_first)
         budgets=range(100,2001,100)
     else:
         prior={}

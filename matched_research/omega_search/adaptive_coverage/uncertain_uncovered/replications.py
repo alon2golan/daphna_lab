@@ -6,7 +6,7 @@ import pandas as pd
 
 STUDY = Path(__file__).resolve().parents[1]
 CANDIDATE = "outer_bootstrap_support"
-REFERENCES = ("maxherding", "uherding", "bootstrap", "uncovered_support", "inner_bootstrap_support")
+REFERENCES = ("maxherding", "uherding", "bootstrap", "uncovered_support", "inner_bootstrap_support", "probcover")
 KEY = ["condition", "budget", "seed", "annotation_sha256"]
 
 
@@ -65,9 +65,12 @@ def main():
         if archived.replicate.isna().any():
             raise ValueError("Unexpected primary noise draw")
         additional = read(STUDY / "density/confirmation" / file, metric)
+        probcover = read(STUDY / "fresh_probcover" / file, metric)
         for scope, count, baseline in (("primary", 17, archived), ("five", 5, additional)):
             if not hard.empty:
                 baseline = pd.concat([baseline, hard[hard.scope == scope]], ignore_index=True)
+            if not probcover.empty:
+                baseline = pd.concat([baseline, probcover[probcover.scope == scope]], ignore_index=True)
             group_rows = comparisons(candidates[candidates.scope == scope], baseline, metric, "replicate", count)
             rows.extend(dict(scope=scope, **r) for r in group_rows)
     if rows:
