@@ -52,9 +52,15 @@ def stratified_interval(delta, truth):
     return estimate, estimate-radius, estimate+radius
 
 
-def collect(root, reference_table):
+def collect(root, reference_table, extra=()):
     candidate = records(root / "accuracy.csv")
     controls = records(reference_table)
+    references = {name:(controls,None) for name in REFERENCES}
+    for directory, name in extra:
+        if name in references:
+            raise ValueError(f"Duplicate reference {name}")
+        location = Path(directory)
+        references[name] = (records(location/"accuracy.csv"),location)
     prov = worker.source.read(root / "inputs/provenance.json")
     for field in ("test.sample_ids","test.labels"):
         if worker.a.manifests.file_hash(prov["files"][field]) != prov["sha256"][field]:
@@ -69,13 +75,16 @@ def collect(root, reference_table):
             continue
         a = np.stack([correct(root / "trajectories" / f"{condition}_{arm}",
                               candidate[arm,condition,b],truth,ids) for b in BUDGETS])
-        for ref in REFERENCES:
+        for ref,(ref_table, location) in references.items():
+            if ref==arm:
+                continue
             before = []
             for b in BUDGETS:
-                row = controls[ref,condition,b]
+                row = ref_table[ref,condition,b]
                 if row["annotation_sha256"] != candidate[arm,condition,b]["annotation_sha256"] or row["seed"] != candidate[arm,condition,b]["seed"]:
                     raise ValueError("Unmatched training annotations or initialization")
-                before.append(correct(baseline_folder(condition,ref),row,truth,ids))
+                folder = baseline_folder(condition,ref) if location is None else location/"trajectories"/f"{condition}_{ref}"
+                before.append(correct(folder,row,truth,ids))
             deltas = a - np.stack(before)
             for metric, d in zip(("mlp","one_nn"), deltas.transpose(1,0,2)):
                 mean, lo, hi = stratified_interval(d,truth)
@@ -91,5 +100,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=Path)
     cli.add_argument("reference_table", type=Path)
+    cli.add_argument("--extra",nargs=2,action="append",default=[],metavar=("STUDY_ROOT","ARM"))
     args = cli.parse_args()
-    collect(args.root, args.reference_table)
+    collect(args.root, args.reference_table, args.extra)
