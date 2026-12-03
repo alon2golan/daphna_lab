@@ -270,13 +270,18 @@ def partition_pilot(directory, names, condition_name):
 
 
 def density_confirmation(directory, names, metrics, condition_name):
-    path = directory / "density/confirmation/accuracy.csv"
-    if not path.exists():
+    neural = directory / "density/confirmation/accuracy.csv"
+    nearest = neural.with_name("one_nn.csv")
+    if not neural.is_file() and not nearest.is_file():
         return
     with st.expander("Square-root radius count · two classifier and noise replications"):
         st.caption("Each arm uses the same pool, annotations and neural head seed within a replication. Evaluate at 400, 800, 1,200, 1,600 and 2,000 purchases. The clean and fixed human annotations are reused. For synthetic settings, both the annotation draw and head seed change between replications.")
         metric = st.selectbox("Density replication readout", list(metrics), format_func=metrics.get, key="adaptive_density_repl_metric")
         reference = st.selectbox("Density replication reference", list(REQUIRED), format_func=names.get, key="adaptive_density_repl_ref")
+        path = nearest if metric=="one_nn" and nearest.is_file() else neural
+        if not path.is_file():
+            st.info("Waiting for this readout.")
+            return
         measured = pd.read_csv(path)
         keys = ["replicate", "seed", "condition", "budget", "annotation_sha256"]
         query = measured[measured.method.eq("sqrt_radius_degree")]
@@ -297,7 +302,7 @@ def density_confirmation(directory, names, metrics, condition_name):
         }).reset_index()
         per_setting["condition"] = per_setting.condition.map(condition_name)
         st.dataframe(per_setting.rename(columns={"seed":"Head seed", "condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
-        st.download_button("Download density replication checkpoints", path.read_bytes(), "density_replication_accuracy.csv", "text/csv")
+        st.download_button("Download density replication checkpoints", path.read_bytes(), "density_replication_"+metric+".csv", "text/csv")
 
 
 def density_profile(directory, metrics):
