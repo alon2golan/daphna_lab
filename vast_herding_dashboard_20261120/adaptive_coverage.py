@@ -836,13 +836,24 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
         return
     with st.expander("Independent 40,000-image pools · original neural classifier"):
         st.caption("Evaluate the original 300-epoch classifier at 400, 800, 1,200, 1,600 and 2,000 purchases on each pool. Both use head seed zero. The pools share 35,576 training images (88.94%), the validation split and clean test set. Each pool has its own acquired histories and synthetic draw, with the same official human annotations.")
-        choices = ["outer_bootstrap_support","uncovered_support"]
+        inner = file.parent / "inner/accuracy.csv"
+        choices = ["outer_bootstrap_support","uncovered_support","inner_bootstrap_support"]
         candidate = st.selectbox("40k neural acquisition weight",choices,index=choices.index(focus) if focus in choices else 0,
                                  format_func=names.get,key="native_pool_weight")
         rows = pd.read_csv(file)
+        inner_rows = pd.read_csv(inner) if inner.is_file() else pd.DataFrame()
+        st.caption(f"The original study has {len(rows)} / 500 neural checkpoints. The neighbor-wise uncertainty follow-up has {len(inner_rows)} / 100 additional checkpoints. The follow-up was specified after seeing the original 45k results and three 40k center-weighted comparisons.")
+        if not inner_rows.empty:
+            if not inner_rows.method.eq("inner_bootstrap_support").all():
+                raise ValueError("Unexpected method in the 40k inner-placement export")
+            rows = pd.concat([rows, inner_rows], ignore_index=True)
         if not rows.seed.eq(0).all() or not rows.budget.isin(SCREEN).all() or rows.groupby(["pool_seed","condition"]).annotation_sha256.nunique().gt(1).any():
             raise ValueError("Unexpected 40k native classifier budget, annotation or head seed")
-        refs = [*REQUIRED, *(["uncovered_support"] if candidate=="outer_bootstrap_support" else [])]
+        refs = list(REQUIRED)
+        if candidate != "uncovered_support":
+            refs.append("uncovered_support")
+        if candidate == "inner_bootstrap_support":
+            refs.append("outer_bootstrap_support")
         scores = rows.pivot(index=["pool_seed","condition","budget"],columns="method",values="mlp").reindex(columns=[candidate,*refs])
         diffs = scores[refs].rsub(scores[candidate],axis=0).round(8)
         results, domains = [], []
@@ -872,6 +883,15 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
                     out[names[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
                 domains.append(out)
         st.caption("The threshold requires a ≥0.50-point mean gain versus each of the three herding controls and a strict simultaneous win in at least four of five budgets within a condition. Compare H(1+u) to H to isolate the effect of the uncertainty multiplier.")
-        st.dataframe(pd.DataFrame(results),hide_index=True,width="stretch")
+        pooled = pd.DataFrame(results)
+        resolved = pooled[pooled.Result.ne("Pending")]
+        complete = resolved.groupby("Condition").size().eq(2)
+        both = resolved.Result.eq("Meets criterion").groupby(resolved.Condition).sum().eq(2)
+        passed = both[both].index.tolist()
+        replicated = ", ".join(passed) + " met the threshold on both pools." if passed else "No condition has met the threshold on both pools so far."
+        st.caption(f"{int(complete.sum())} / {len(conditions)} conditions have all five matched budgets on both pools. {replicated}")
+        st.dataframe(pooled,hide_index=True,width="stretch")
         st.dataframe(pd.DataFrame(domains),hide_index=True,width="stretch")
         st.download_button("Download native 40k pool measurements",file.read_bytes(),"native_40k_confirmation.csv","text/csv")
+        if inner.is_file():
+            st.download_button("Download 40k neighbor-wise uncertainty follow-up",inner.read_bytes(),"native_40k_inner.csv","text/csv")
