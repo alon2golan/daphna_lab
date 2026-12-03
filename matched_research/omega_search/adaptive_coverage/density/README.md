@@ -39,3 +39,16 @@ Paired mean gain in percentage points across every 100-label checkpoint from 400
 | Square root | Plain ProbCover (context) | −1.176 (27) | −3.460 (0) |
 
 Against MaxHerding, square root’s neural mean over the ten settings decayed from +2.95 points at 400 to +1.18 at 800, +0.01 at 1,200, −0.45 at 1,600 and −0.87 at 2,000. At the 17 checkpoints it averaged +1.77 neural points under symmetric 40% and +1.92 under symmetric 50%, versus +0.19 with human labels. Raw degree emphasized dense neighborhoods too strongly for the full native readout. Square root improved over raw degree by 2.438 neural points (167/170 wins).
+
+### Error profile after selection
+
+The diagnostic counts training images within radius 0.65 of each test image, using unlabeled features. Of the 10,000 test images, 4,770 had zero neighbors, 1,562 had 1–3, 1,747 had 4–23 and 1,921 had at least 24. Each table entry is the average within-bin accuracy difference in points (square root minus Max), pooled over the ten conditions and each checkpoint in the stated window. Test labels enter only when scoring stored predictions; both arms use the same bin assignments.
+
+| Readout and budget | Zero neighbors | 1–3 | 4–23 | 24+ | All images |
+|---|---:|---:|---:|---:|---:|
+| MLP, 400–800 | −0.38 | −0.30 | +3.01 | +8.18 | +1.87 |
+| MLP, 1,200–2,000 | −1.52 | −2.30 | +0.15 | +3.83 | −0.32 |
+| 1NN, 400–800 | +0.50 | +1.08 | +2.89 | +2.84 | +1.46 |
+| 1NN, 1,200–2,000 | −0.45 | +0.13 | +0.70 | +0.91 | +0.10 |
+
+At 1,200–2,000 labels the dense test group retained a neural gain, while the two sparse groups, together 63.3% of all test images, fell below Max. The observed purchase-error fraction over nine noisy conditions averaged 31.5% vs Max’s 35.6% early, and 33.7% vs 34.8% later. This retrospective calculation uses clean training labels only to measure errors in labels acquired previously. Run profile.sh original to reproduce the saved aggregate counts in error_profile.csv and purchased.csv. The CPU radius calculation reproduces archived training degree exactly on a fixed random 256-row audit.

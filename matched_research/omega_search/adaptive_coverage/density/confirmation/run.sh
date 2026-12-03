@@ -11,4 +11,7 @@ export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NU
 export PYTHONPATH="$work:$src:$p/vast_followup_20261024/runtime_deps:$p/vast_expanded_20261019/runtime_deps"
 export MPLCONFIGDIR="$work/mpl_cache"
 cd "$src"
-exec "$p/daphna_lab/.venv-vast/bin/python" -u "$work/confirm.py" "${1:-$SLURM_ARRAY_TASK_ID}"
+if [[ "${1:-}" == precompute ]]; then
+    set -- precompute "$SLURM_ARRAY_TASK_ID"
+fi
+exec "$p/daphna_lab/.venv-vast/bin/python" -u "$work/confirm.py" "${1:-$SLURM_ARRAY_TASK_ID}" "${@:2}"

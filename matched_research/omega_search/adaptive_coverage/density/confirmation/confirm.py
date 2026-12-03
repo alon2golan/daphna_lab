@@ -200,7 +200,8 @@ def run(index):
         raise ValueError("New head RNG seed missing")
     folder=root/"trajectories"/task["id"]
     folder.mkdir(parents=True,exist_ok=True)
-    rows,labels=history(root,plan,task,eligible,arrays,folder)
+    with worker.lock(folder/"order.lock"):
+        rows,labels=history(root,plan,task,eligible,arrays,folder)
     for b in BUDGETS:
         chosen=rows[:b]
         r=worker.evaluate.checkpoint(root,folder/f"budget_{b:04d}",plan,task,arrays,chosen,labels[:b],
@@ -210,6 +211,24 @@ def run(index):
             raise ValueError("Unexpected training seed or fit membership")
         print(rep,c,arm,b,r["classifier_accuracy_percent"],flush=True)
     worker.write(folder/"complete.json",dict(head_seed=HEADS[rep],noise_draw=plan["noises"][c]["draw"],budgets=BUDGETS))
+
+
+def precompute_orders(index):
+    """Build fixed and bootstrap histories ahead of GPU evaluation."""
+    rep,condition=divmod(index,len(density.CONDITIONS))
+    condition=density.CONDITIONS[condition]
+    root=STUDY/str(HEADS[rep])
+    plan=worker.checked_plan(root)
+    arrays,eligible,_=worker.load_data(root,plan)
+    for arm in ARMS:
+        task=next(t for t in plan["tasks"] if t["id"]==f"{condition}_{arm}")
+        if arm=="uherding" and condition not in ("clean","cifar100n","asym40"):
+            continue
+        folder=root/"trajectories"/task["id"]
+        folder.mkdir(parents=True,exist_ok=True)
+        with worker.lock(folder/"order.lock"):
+            history(root,plan,task,eligible,arrays,folder)
+        print(HEADS[rep],task["id"],"history verified",flush=True)
 
 
 def collect():
@@ -250,10 +269,14 @@ def collect():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["prepare","collect",*map(str,range(len(TASKS)))])
-    action=p.parse_args().action
+    p.add_argument("action",choices=["prepare","collect","precompute",*map(str,range(len(TASKS)))])
+    p.add_argument("index",type=int,nargs="?")
+    args=p.parse_args()
+    action=args.action
     if action=="prepare":
         prepare()
+    elif action=="precompute":
+        precompute_orders(args.index)
     elif action=="collect":
         collect()
     else:
