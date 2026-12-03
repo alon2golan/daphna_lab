@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -123,9 +124,21 @@ def training_key(settings, rows, labels):
 def cache_locations():
     # Each native trainer uses <study>/model_cache, plus a small number of original legacy locations.
     paths=set()
-    for pattern in ('*/model_cache','*/study/model_cache','*/*/model_cache','*/*/*/model_cache',
-                    '*/cache/models','*/study/training_cache'):
-        paths.update(p for p in P.glob(pattern) if p.is_dir() and ROOT not in p.parents)
+    skip={'inputs','trajectories','runs','source','results','parts','acquisitions','round0','geometry',
+          'runtime_deps','data','logs','artifacts','models','history_locks','nn_cache','fit_locks',
+          'replication_40000','partitions','__pycache__','output','outputs','locks','wandb'}
+    queue=[(p,0) for p in P.iterdir() if p!=ROOT and p.is_dir() and p.name.startswith(('cifar','vast'))]
+    while queue:
+        parent,depth=queue.pop()
+        with os.scandir(parent) as entries:
+            for entry in entries:
+                if entry.name.startswith('.') or not entry.is_dir(follow_symlinks=False):
+                    continue
+                path=Path(entry.path)
+                if entry.name in ('model_cache','training_cache') or (parent.name=='cache' and entry.name=='models'):
+                    paths.add(path)
+                elif depth<3 and entry.name not in skip and not entry.name.startswith(('budget_','calibration_','inputs_')):
+                    queue.append((path,depth+1))
     return sorted(paths)
 
 
