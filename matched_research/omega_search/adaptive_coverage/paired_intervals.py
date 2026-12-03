@@ -60,7 +60,8 @@ def collect(root, reference_table, extra=()):
         if name in references:
             raise ValueError(f"Duplicate reference {name}")
         location = Path(directory)
-        references[name] = (records(location/"accuracy.csv"),location)
+        table = location if location.is_file() else location/"accuracy.csv"
+        references[name] = (records(table),table.parent)
     prov = worker.source.read(root / "inputs/provenance.json")
     for field in ("test.sample_ids","test.labels"):
         if worker.a.manifests.file_hash(prov["files"][field]) != prov["sha256"][field]:
@@ -70,6 +71,7 @@ def collect(root, reference_table, extra=()):
     if len(np.unique(ids)) != 10000 or np.unique(truth, return_counts=True)[1].tolist() != [100]*100:
         raise ValueError("Expected the original class-balanced clean CIFAR-100 test set")
     output = []
+    pending = []
     for arm, condition in sorted({(m,c) for m,c,_ in candidate}):
         if not all((arm,condition,b) in candidate for b in BUDGETS):
             continue
@@ -77,6 +79,11 @@ def collect(root, reference_table, extra=()):
                               candidate[arm,condition,b],truth,ids) for b in BUDGETS])
         for ref,(ref_table, location) in references.items():
             if ref==arm:
+                continue
+            if any((ref,condition,b) not in ref_table for b in BUDGETS):
+                if location is None:
+                    raise ValueError(f"Incomplete primary reference {ref} {condition}")
+                pending.append((arm,condition,ref))
                 continue
             before = []
             for b in BUDGETS:
@@ -94,12 +101,14 @@ def collect(root, reference_table, extra=()):
     if output:
         write(root / "paired_intervals.csv", output)
     print(len(output), "verified complete-curve paired test-image intervals")
+    if pending:
+        print("Additional reference curves still incomplete:", pending)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=Path)
     cli.add_argument("reference_table", type=Path)
-    cli.add_argument("--extra",nargs=2,action="append",default=[],metavar=("STUDY_ROOT","ARM"))
+    cli.add_argument("--extra",nargs=2,action="append",default=[],metavar=("STUDY_OR_CSV","ARM"))
     args = cli.parse_args()
     collect(args.root, args.reference_table, args.extra)

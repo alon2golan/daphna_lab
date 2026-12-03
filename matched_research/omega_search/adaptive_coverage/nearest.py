@@ -21,15 +21,17 @@ def histories(root, plan):
     return list(groups.items())
 
 
-def replay(root, plan, index):
+def replay(root, plan, index, expected_first=None):
     (method, path), conditions = histories(root, plan)[index]
     arrays, eligible, _ = worker.load_data(root, plan)
     with np.load(path) as archive:
         ordered, local = archive["rows"], archive["local"]
         recorded = archive.get("known")
     np.testing.assert_array_equal(eligible[local], ordered)
-    with np.load(STOCK / "uniform/after_0000.npz") as initial:
-        np.testing.assert_array_equal(initial["local_indices"], local[:100])
+    if expected_first is None:
+        with np.load(STOCK / "uniform/after_0000.npz") as initial:
+            expected_first = initial["local_indices"]
+    np.testing.assert_array_equal(expected_first, local[:100])
     if len(ordered) != max(plan["budgets"]) or len(np.unique(ordered)) != len(ordered):
         raise ValueError(f"Invalid ordered history {path}")
     features = worker.a.unit_features(arrays["train.features"][ordered])

@@ -1,0 +1,5 @@
+# The hard-coverage projection gives a restricted 1NN gain
+
+With the original common first 100 purchases, the projected target weight beat MaxHerding, lab U-Herding and 1+u at all 17 1NN budgets on clean and both 40% and 50% asymmetric noise. Its clean mean leads were +0.68, +0.95 and +0.83 points. The 40% asymmetric gains were +1.22, +0.74 and +0.82. The 50% asymmetric gains were +1.37, +2.10 and +1.39.
+
+Across all ten conditions it beat all three simultaneously at 66/170. Its average gain versus the binary open-target ablation was +1.13 points, with 163/170 strict wins. It trailed plain ProbCover at every budget by 3.63 points on average, and trailed H by 0.73. At the first pick of each batch it covered 52% of the maximum number of newly coverable targets on average. This fraction fell from 127/129 at 100 existing labels to 2/8 at 1,900. The projection's squared-error guarantee for individual targets leaves a visible gap in the actual candidate decisions. [Paired outputs](one_nn.csv) · [New targets per batch](radius_gains.json).

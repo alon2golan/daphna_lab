@@ -1,0 +1,3 @@
+# Agreement did not improve the U-Herding final batch
+
+The 90 native neural fits cover three alternatives on the same 30 U-Herding starting prefixes. The measured-agreement blend averaged +0.004 percentage points against U-Herding and beat it in 13/30 matched final batches. It gained 0.085 points over using H on that single batch and lost 0.110 to a fixed half-and-half blend. On clean it gained 0.11 on average and won 2/3. Symmetric 40% gained 0.59 versus U, while symmetric 50% lost 0.47. Neither noise family met the prespecified rule. The data do not warrant a full-trajectory trial of this particular mixing coefficient. [Shared-prefix measurements and ablations](pairs.csv) · [Weight and decision rule](PROTOCOL.md).
