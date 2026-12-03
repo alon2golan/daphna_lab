@@ -4,10 +4,11 @@ import streamlit as st
 
 SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
 VIEW_ARMS = ("view_disagreement_support", "view_ambiguity_support")
-RAW_SUPPORT_ABLATIONS = ("shared_uncovered_support","per_pick_uncovered_support")
+RAW_SUPPORT_ABLATIONS = ("shared_uncovered_support","per_pick_uncovered_support","integrated_uncovered_support")
 FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS)
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "integrated_support/accuracy.csv": ["integrated_uncovered_support"],
     "per_pick_support/accuracy.csv": ["per_pick_uncovered_support"],
     "shared_support/accuracy.csv": ["shared_uncovered_support"],
     "view_disagreement/accuracy.csv": VIEW_ARMS,
@@ -24,6 +25,7 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "integrated_uncovered_support":"Uncovered support across all Gaussian cutoffs",
     "per_pick_uncovered_support":"Refresh uncovered neighbors after each choice",
     "shared_uncovered_support":"One vote per uncovered image",
     "view_disagreement_support":"Uncovered neighbors · disagreement between two encoders",
@@ -67,6 +69,7 @@ def adaptive_pseudocode(document, focus):
         "view_disagreement":["Count uncovered neighbors", "Compare neighbors in two image representations"],
         "shared_support":["One vote per uncovered image"],
         "per_pick_support":["Refresh support after every choice"],
+        "integrated_support":["Average support over all Gaussian cutoffs"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
@@ -205,6 +208,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     if candidate == "shared_uncovered_support":
         st.caption("For the one-vote weight, each condition also has to clear the same threshold against raw H. This direct comparison isolates the effect of sharing one vote across all neighbors. Plain ProbCover is a published contextual reference.")
+    if candidate == "integrated_uncovered_support":
+        st.caption("The direct control H counts uncovered neighbors at one radius. This weight integrates that count over every Gaussian similarity cutoff, with the same outer Gaussian selector. The gate includes raw H and all three herding references.")
     if candidate == "per_pick_uncovered_support":
         st.caption("Raw H holds the counts fixed for the whole batch. This arm refreshes the counts after each location is chosen. Its gate requires each condition to clear the same threshold against raw H as well as the three herding references. Both arms request labels only after 100 choices.")
         archive = directory / "per_pick_support/acquisition.csv"
@@ -219,6 +224,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "integrated_uncovered_support":["uncovered_support"],
             "per_pick_uncovered_support":["uncovered_support"],
             "shared_uncovered_support":["uncovered_support"],
             "view_disagreement_support":["view_ambiguity_support","uncovered_support","outer_bootstrap_support"],
@@ -252,6 +258,27 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             output.append({"Range":label, "Mean gain (pp)":d.mean(), "Wins":d.gt(0).sum(), "Ties":d.eq(0).sum(), "Pairs":len(d)})
         st.dataframe(pd.DataFrame(output).round(3), hide_index=True, width="stretch")
         st.caption("Each observed condition–budget pair contributes equally. Choose a related weight as the reference to isolate the effect of the selected component. Partial exports show the count of available pairs.")
+        curves = directory / "support/component_curves.csv"
+        estimates = directory / "support/component_effects.csv"
+        if candidate in ("uncovered_support","open_target","radius_degree") and curves.is_file() and estimates.is_file():
+            st.markdown("**Which parts of H produce the gain?**")
+            st.caption("All four arms use the same original MaxHerding first batch, Gaussian score and classifier. Choose whether each target counts itself or its full radius neighborhood, and whether all images or only uncovered images count.")
+            level = st.selectbox("Component comparison condition",["all_ten",*conditions],format_func=lambda c:"All ten settings" if c=="all_ten" else condition_name(c),key="hard_support_components")
+            measured = pd.read_csv(curves).query("metric == @metric")
+            if level!="all_ten":
+                measured = measured[measured.condition.eq(level)]
+            arms = measured[["maxherding","radius_degree","open_target","uncovered_support"]].mean()
+            matrix = pd.DataFrame({"Images counted":["All images","Only uncovered images"],"Target itself (%)":[arms.maxherding,arms.open_target],
+                                   "Its radius neighborhood (%)":[arms.radius_degree,arms.uncovered_support]})
+            st.dataframe(matrix.round(3),hide_index=True,width="stretch")
+            effects = pd.read_csv(estimates).query("metric == @metric and condition == @level").copy()
+            contrasts = {"H_minus_Max":"H minus MaxHerding", "degree_minus_Max":"All-neighbor count minus MaxHerding",
+                         "open_self_minus_Max":"Open target minus MaxHerding", "H_minus_degree":"H minus all-neighbor count",
+                         "H_minus_open_self":"H minus open target", "interaction":"Interaction · difference of the two neighborhood effects"}
+            effects["Comparison"] = effects.contrast.map(contrasts)
+            labels = {"Comparison":"Comparison","mean_pp":"Mean contrast (pp)","lower_95_pp":"95% lower","upper_95_pp":"95% upper","wins":"Wins","ties":"Ties","budgets":"Pairs"}
+            st.dataframe(effects[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
+            st.caption("The interaction subtracts the neighborhood effect with all images from the neighborhood effect with only uncovered images. The 95% intervals quantify test-image variation on the fixed original training histories.")
     decision_file, checkpoints = st.columns(2)
     decision_file.download_button("Download condition scorecard", results.to_csv(index=False), "adaptive_"+metric+"_summary.csv", "text/csv")
     checkpoints.download_button("Download measured checkpoints", data.to_csv(index=False), "adaptive_native_checkpoints.csv", "text/csv")

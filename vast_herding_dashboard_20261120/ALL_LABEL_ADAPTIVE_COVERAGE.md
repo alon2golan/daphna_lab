@@ -169,6 +169,15 @@ Every remaining open count and positive Gaussian improvement can only fall as mo
 3. Every uncovered image now spends exactly one vote, since $\sum_j A_{jt}/d_t=1$. For three mutually linked uncovered images and a fourth isolated uncovered image, raw H gives $[3,3,3,1]$; the shared votes give $[1,1,1,1]$. On a regular graph the weights differ by a common factor, so both rules rank candidates identically.
 4. Freeze the weights for the next 100 greedy Gaussian choices. After each choice, update the closest selected similarity for each target. If every target is covered, use uniform weights. Obtain the standard annotations and use them all in the original classifier. Recompute coverage for the next batch.
 
+### Average support over all Gaussian cutoffs
+
+1. Begin with the same original 100 MaxHerding purchases. For pool image $t$, let $c_t$ be its greatest Gaussian similarity to any purchase. Let $K_{jt}$ be the Gaussian similarity between images $j$ and $t$.
+2. At a chosen similarity cutoff $\theta$, $j$ can newly represent $t$ when $c_t<\theta\leq K_{jt}$. Summing these indicators gives the count $H_j(\theta)$. Fixed-radius H uses one cutoff.
+3. **Average that count across every cutoff from 0 to 1.** Each pair contributes the length of its interval. This gives $\omega_j=\int_0^1 H_j(\theta)\,d\theta=\sum_t\max(0,K_{jt}-c_t)$. The sum includes all pool targets, including $j$. It is evaluated exactly. If every weight is zero, use unit weights.
+4. Freeze $\omega$ for the next 100 choices. For candidate $i$, calculate $\sum_j\omega_j\max(0,K_{ij}-c_j)$. Choose the largest and update $c_j$ after every choice. Request all 100 ordinary annotations together and use every purchase in the same classifier.
+
+**Example.** Two targets have current similarities $0.3,0.6$. Image $j$ reaches them with similarities $0.7,0.8$. At cutoff $0.65$ both can be newly represented. At $0.75$ only the second can. Their contribution averaged over all cutoffs is $(0.7-0.3)+(0.8-0.6)=0.6$. If these are the only improvements, $j$ receives weight $0.6$ in the next batch’s Gaussian score.
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set

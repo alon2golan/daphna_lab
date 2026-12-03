@@ -1,5 +1,14 @@
 # The original neural head favors counting unrepresented neighbors
 
+The full 2×2 comparison isolates two decisions about a target's weight. Should we count the target alone or its whole neighborhood? Should every image count or only images still uncovered? Each cell below uses the same Gaussian acquisition, first 100 purchases, noise vectors and native classifier. Entries show mean accuracy differences from MaxHerding in percentage points across all 170 original budgets and conditions.
+
+| What is counted | All images count | Only uncovered images count |
+|---|---:|---:|
+| Target itself | 0.00 (MaxHerding) | −1.41 |
+| Target's neighbors, including itself | −2.01 | **+1.26 (H)** |
+
+H gained 3.27 over counting every neighbor (166/170 wins) and 2.67 over counting only the target's own uncovered status (168 wins, one tie). Against MaxHerding its class-stratified 95% test-image interval was +1.02 to +1.51. The interaction between the two components was +4.68 (+4.33 to +5.02). It measures how the benefit of counting neighbors changes when already-covered images stop contributing. The interaction is a retrospective analysis of these fitted acquisition policies on the original panel. [Every factorial cell](component_curves.csv) · [Win counts and intervals](component_effects.csv)
+
 Both complete methods changed only the target weight of the Gaussian MaxHerding marginal. Hard support gives target j one vote for each still-uncovered image in its radius. Vote support gives those images full weight and discounts already-covered images according to the agreement of their purchased labels. Each row below is the mean difference in neural test accuracy, in percentage points, over the 17 budgets from 400 to 2,000. Joint wins count budgets where the candidate beats all three controls at once. U is the lab's fixed-bandwidth U-Herding. These are discovery outcomes on one 45k split with one annotation vector per condition.
 
 | Hard support | vs Max | vs U | vs 1+u | Joint wins |
