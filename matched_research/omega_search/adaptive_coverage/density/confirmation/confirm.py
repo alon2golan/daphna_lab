@@ -231,8 +231,57 @@ def precompute_orders(index):
         print(HEADS[rep],task["id"],"history verified",flush=True)
 
 
+def replay(rep):
+    """Predict using each available order without waiting for a neural fit."""
+    root=STUDY/str(HEADS[rep])
+    plan=worker.checked_plan(root)
+    arrays,eligible,_=worker.load_data(root,plan)
+    test=worker.a.unit_features(arrays["test.features"])
+    source=worker.source.read(root/"inputs/provenance.json")
+    truth_path=Path(source["files"]["test.labels"])
+    if digest(truth_path)!=source["sha256"]["test.labels"]:
+        raise ValueError("Unexpected test label provenance")
+    truth=np.load(truth_path)
+    nearest_by_order={}
+    output=[]
+    for task in plan["tasks"]:
+        path=root/"trajectories"/task["id"]/"order.npz"
+        if not path.exists():
+            continue
+        with np.load(path) as h:
+            rows,labels=h["rows"],h["labels"]
+        noise=plan["noises"][task["condition"]]
+        verify(rows,labels,eligible,worker.AcquiredOracle(noise["observed_path"],eligible,noise["observed_sha256"]))
+        # A geometric order may serve all ten annotations. The nearest index
+        # depends exclusively on the feature rows and their purchase order.
+        key=rows.tobytes()
+        if key not in nearest_by_order:
+            bank=worker.a.unit_features(arrays["train.features"][rows])
+            nearest_by_order[key]={b:worker.evaluate.one_nn(bank[:b],np.arange(b),test,device="cpu")[1] for b in BUDGETS}
+        for b,indices in nearest_by_order[key].items():
+            output.append(dict(seed=HEADS[rep],replicate=rep+1,condition=task["condition"],method=task["method"],
+                               noise_draw=noise["draw"],budget=b,annotation_sha256=noise["observed_sha256"],
+                               membership_key=worker.study.membership_key(rows[:b],labels[:b]),
+                               one_nn=100*np.mean(labels[indices]==truth)))
+    if output:
+        tmp=root/"one_nn.tmp"
+        with tmp.open("w",newline="") as f:
+            writer=csv.DictWriter(f,fieldnames=list(output[0]),lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(output)
+        tmp.replace(root/"one_nn.csv")
+    print("Verified",len(output),"1NN records",HEADS[rep],flush=True)
+
+
 def collect():
     out=[]
+    nearest={}
+    for head in HEADS:
+        path=STUDY/str(head)/"one_nn.csv"
+        if path.exists():
+            with path.open() as f:
+                for r in csv.DictReader(f):
+                    nearest[(head,r["condition"],r["method"],int(r["budget"]))]=r
     for rep,c,arm in TASKS:
         root=STUDY/str(HEADS[rep])
         plan=worker.source.read(root/"plan.json")
@@ -254,6 +303,10 @@ def collect():
             key=worker.study.membership_key(rows[:b],labels[:b])
             if key!=r["membership_key"]:
                 raise ValueError("Mismatched confirmation history")
+            cpu=nearest.get((HEADS[rep],c,arm,b))
+            if cpu is not None and (cpu["membership_key"]!=key or cpu["annotation_sha256"]!=noise["observed_sha256"]
+                                    or abs(float(cpu["one_nn"])-r["accuracy_1nn_percent"])>.021):
+                raise ValueError("Independent CPU replay differs from the fitted history")
             out.append(dict(condition=c,method=arm,budget=b,seed=HEADS[rep],replicate=rep+1,noise_draw=noise["draw"],
                             annotation_sha256=noise["observed_sha256"],membership_key=key,
                             mlp=r["classifier_accuracy_percent"],one_nn=r["accuracy_1nn_percent"]))
@@ -269,12 +322,14 @@ def collect():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["prepare","collect","precompute",*map(str,range(len(TASKS)))])
+    p.add_argument("action",choices=["prepare","collect","precompute","replay",*map(str,range(len(TASKS)))])
     p.add_argument("index",type=int,nargs="?")
     args=p.parse_args()
     action=args.action
     if action=="prepare":
         prepare()
+    elif action=="replay":
+        replay(args.index)
     elif action=="precompute":
         precompute_orders(args.index)
     elif action=="collect":
