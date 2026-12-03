@@ -11,6 +11,7 @@ SCREENS = {
     "integrated_support": "integrated_uncovered_support",
     "shared_support": "shared_uncovered_support",
     "budget_radius": "budget_radius_support",
+    "equal_mass": "equal_mass_support",
 }
 PRIMARY = ["uncovered_support", "maxherding", "uherding", "bootstrap"]
 BUDGETS = [400, 800, 1200, 1600, 2000]
@@ -21,7 +22,8 @@ HUMAN = "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
 
 def score(screen):
     candidate = SCREENS[screen]
-    new_controls = ["fixed_mean_radius_support"] if screen == "budget_radius" else []
+    new_controls = {"budget_radius": ["fixed_mean_radius_support"],
+                    "equal_mass": ["global_equal_edges_support"]}.get(screen, [])
     required = PRIMARY + new_controls
     sources = {
         ROOT/screen/"accuracy.csv": [candidate, *new_controls],

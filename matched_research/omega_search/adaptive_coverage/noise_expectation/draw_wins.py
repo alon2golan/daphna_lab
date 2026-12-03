@@ -52,18 +52,30 @@ def labels_for_draws(rng, clean, size, condition, transition, count):
     return labels
 
 
-def main():
+def original_panel(eligible):
+    acquisitions = orders(eligible)
+    pairs = [(method, ref) for method in acquisitions for ref in ("maxherding", "probcover") if method != ref]
+    pairs += [("initial_density_then_unit", "uncovered_support"),
+              ("uncovered_support_from_empty", "uncovered_support"),
+              ("uncovered_support_from_empty", "initial_density_then_unit")]
+    return acquisitions, pairs
+
+
+def run_panel(panel, destination):
     plan = WORKER.checked_plan(geometry.STUDY)
     source = WORKER.source.read(geometry.STUDY/"inputs/provenance.json")
     clean = np.load(source["files"]["train.labels"])
     truth = np.load(source["files"]["test.labels"])
     np.testing.assert_array_equal(clean, np.load(geometry.native.HUMAN/"clean.npy"))
     digest = WORKER.a.manifests.file_hash
-    if (digest(geometry.native.HUMAN/"human.npy") != geometry.native.HUMAN_HASH
+    if (len(clean) != 50000 or len(truth) != 10000
+            or digest(source["files"]["train.labels"]) != source["sha256"]["train.labels"]
+            or plan["noises"]["cifar100n"]["observed_sha256"] != geometry.native.HUMAN_HASH
+            or digest(geometry.native.HUMAN/"human.npy") != geometry.native.HUMAN_HASH
             or digest(source["files"]["test.labels"]) != source["sha256"]["test.labels"]):
         raise ValueError("Changed official annotation or test labels")
     arrays, eligible, _ = WORKER.load_data(geometry.STUDY, plan)
-    acquisitions = orders(eligible)
+    acquisitions, pairs = panel(eligible)
     union = np.unique(np.concatenate(list(acquisitions.values())))
     labels = clean[union]
     test = WORKER.a.unit_features(arrays["test.features"])
@@ -81,10 +93,6 @@ def main():
             raise ValueError("Incomplete nearest-neighbor assignments")
         counts[method] = votes
 
-    pairs = [(method, ref) for method in acquisitions for ref in ("maxherding", "probcover") if method != ref]
-    pairs += [("initial_density_then_unit", "uncovered_support"),
-              ("uncovered_support_from_empty", "uncovered_support"),
-              ("uncovered_support_from_empty", "initial_density_then_unit")]
     summary, original = [], []
     for condition, noise in sorted(plan["noises"].items()):
         annotation = Path(noise["observed_path"])
@@ -136,9 +144,9 @@ def main():
                                 high_95=np.quantile(means,.95), average_wins=wins.mean(),
                                 prob_14_wins=(wins>=14).mean(), prob_pass=keep.mean()))
         print(condition, "scored", len(sampled), "shared draws", flush=True)
-    write(ROOT/"draw_probabilities.csv", summary)
-    write(ROOT/"draw_observed.csv", original)
+    write(destination/"draw_probabilities.csv", summary)
+    write(destination/"draw_observed.csv", original)
 
 
 if __name__ == "__main__":
-    main()
+    run_panel(original_panel, ROOT)
