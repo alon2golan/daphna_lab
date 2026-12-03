@@ -3,9 +3,11 @@ import pandas as pd
 import streamlit as st
 
 SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
-FIVE_BUDGET_ARMS = (*SLOPE_ARMS, "projected_radius_gain")
+VIEW_ARMS = ("view_disagreement_support", "view_ambiguity_support")
+FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain")
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "view_disagreement/accuracy.csv": VIEW_ARMS,
     "projected_coverage/accuracy.csv": ["projected_radius_gain"],
     "agreement_slope/accuracy.csv": SLOPE_ARMS,
     "density/accuracy.csv": ["radius_degree", "sqrt_radius_degree"],
@@ -19,6 +21,8 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "view_disagreement_support":"Uncovered neighbors · disagreement between two encoders",
+    "view_ambiguity_support":"Uncovered neighbors · ambiguity within two encoders",
     "projected_radius_gain":"Gaussian projection of ProbCover gain",
     "observed_agreement_slope":"Learned label-agreement slope",
     "rising_coverage_slope":"Fixed rising agreement slope",
@@ -55,6 +59,7 @@ def adaptive_pseudocode(document, focus):
         "support":["Radius support remaining after purchased labels vote"],
         "root_support":["Radius support remaining after purchased labels vote"],
         "uncertain_uncovered":["Radius support remaining after purchased labels vote", "Give uncertainty to uncovered neighbors"],
+        "view_disagreement":["Radius support remaining after purchased labels vote", "Compare neighbors in two image representations"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
@@ -125,7 +130,7 @@ def condition_results(frame, metric, candidates, conditions):
 def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory, focus):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
-    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The agreement-slope and Gaussian-projection neural screens use five. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
+    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The agreement-slope, two-encoder and Gaussian-projection neural screens use five. A full-grid condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
     summary = []
     for method, rows in results.groupby("candidate", sort=False):
@@ -166,9 +171,13 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         displayed.append(out)
     st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. The 17 budget comparisons trace a single learning curve that reuses earlier purchases and the same test images. Base JS is an additional reference.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
+    if candidate in VIEW_ARMS:
+        two_view_controls(data, candidate, names, metric, conditions, condition_name)
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "view_disagreement_support":["view_ambiguity_support","uncovered_support","outer_bootstrap_support"],
+            "view_ambiguity_support":["view_disagreement_support","uncovered_support","outer_bootstrap_support"],
             "projected_radius_gain":["open_target", "uncovered_support"],
             "observed_agreement_slope":["rising_coverage_slope"], "rising_coverage_slope":["observed_agreement_slope"],
             "radius_degree": ["sqrt_radius_degree"], "sqrt_radius_degree":["radius_degree"],
@@ -247,6 +256,44 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 st.info("Waiting for this readout’s paired test-image export.")
 
     return candidate
+
+
+def two_view_controls(data, candidate, names, metric, conditions, condition_name):
+    other = next(method for method in VIEW_ARMS if method != candidate)
+    direct = [other, "uncovered_support", "outer_bootstrap_support"]
+    window = SCREEN if metric == "mlp" else range(400, 2001, 100)
+    scores = data[data.budget.isin(window)].pivot(index=["condition","budget"], columns="method", values=metric)
+    scores = scores.reindex(columns=[candidate, *direct, *REQUIRED])
+    differences = scores.drop(columns=candidate).rsub(scores[candidate], axis=0).round(8)
+    st.markdown("**Two-encoder comparisons**")
+    st.caption("Both new arms use the same purchased labels and the same pair of image encoders during acquisition. Only the definition of uncertainty changes between them. The H and H(1+u) controls use BYOL alone. Every classifier and evaluation uses BYOL.")
+    records, passed = [], set()
+    for condition in conditions:
+        part = differences.loc[condition]
+        record = {"Condition":condition_name(condition)}
+        for ref in direct:
+            gain = part[ref].dropna()
+            record[names[ref]] = f"{gain.mean():+.2f} pp · {gain.gt(0).sum()}W / {len(gain)}" if len(gain) else "Pending"
+        records.append(record)
+        original = part[list(REQUIRED)].dropna()
+        if len(original)==5 and original.mean().ge(.5-1e-10).all() and original.gt(0).sum().ge(4).all():
+            passed.add(condition)
+    st.dataframe(pd.DataFrame(records), hide_index=True, width="stretch")
+    if metric!="mlp" or candidate!=VIEW_ARMS[0]:
+        return
+    summary = []
+    synthetic = [c for c in conditions if c.startswith(("sym","asym"))]
+    domains = {"Clean and synthetic":["clean",*synthetic], "Symmetric":[c for c in synthetic if c.startswith("sym")],
+               "Asymmetric":[c for c in synthetic if c.startswith("asym")]}
+    for label, selected in domains.items():
+        part = differences[differences.index.get_level_values("condition").isin(selected)].dropna()
+        condition_gate = ("clean" in passed and len(passed.intersection(synthetic))>=6) if label=="Clean and synthetic" else set(selected)<=passed
+        complete = len(part)==5*len(selected)
+        verdict = "Meets criterion" if condition_gate and part[direct].mean().gt(0).all() else "Below criterion"
+        summary.append({"Claim":label, "Paired budgets":f"{len(part)} / {5*len(selected)}",
+                        "Result":verdict if complete else "Pending"})
+    st.caption("The neural rule requires a per-condition gain of at least 0.50 pp and four wins out of five against each herding reference. A broad claim needs clean and six of eight synthetic settings. A family claim needs all four rates. Each claim also requires a positive mean gain over all three direct controls on its domain. Fixed human noise is shown separately above.")
+    st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
 
 
 def partition_pilot(directory, names, condition_name):

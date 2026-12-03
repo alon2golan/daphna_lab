@@ -109,6 +109,16 @@ Let $O_t=\mathbf1[s_t=0]$ mean that target $t$ has no purchased radius neighbor.
 
 Earlier work multiplied a candidate’s informativeness by its average similarity to the pool. Here the neighbor count changes as purchases cover the pool, and it weights each target inside the sum used to score a candidate. Comparing $H(1+u)$ against $H$ isolates how much the uncertainty factor adds. [Settles and Craven, §3.4](https://aclanthology.org/D08-1112.pdf)
 
+### Compare neighbors in two image representations
+
+1. Begin with the original 100 MaxHerding purchases. Compute the uncovered-neighbor count $H_j$ on BYOL features. For each target $j$, rank all $m$ purchased images by proximity twice, once in BYOL and once in Barlow Twins. Both lists contain the same images and observed labels.
+2. In each list, sample $m$ purchases with replacement. The probability that rank $k$ is the closest sampled purchase is $s_k=((m-k+1)/m)^m-((m-k)/m)^m$. Sum these probabilities by class to obtain $p_c$ in BYOL and $q_c$ in Barlow Twins.
+3. Compare the lists in two ways. Disagreement between encoders is $d=\tfrac12\sum_c(p_c-q_c)^2$. Ambiguity within encoders is $a=1-\tfrac12\sum_c(p_c^2+q_c^2)$. Together they equal the probability that independent labels sampled from the two lists disagree, $1-\sum_c p_c q_c=d+a$.
+4. Change only the target weight. The primary arm uses $\omega_j=H_j(1+d)$. Its two-encoder control uses $\omega_j=H_j(1+a)$. If BYOL votes entirely for cat and Barlow entirely for dog, then $d=1$ and $a=0$. If both split their votes equally between cat and dog, then $d=0$ and $a=1/2$.
+5. Select 100 images with the original BYOL Gaussian gain, reveal their usual training labels, and repeat. Both the original neural classifier and cosine 1NN use BYOL features and all purchases. Barlow contributes only during acquisition.
+
+Earlier co-testing work selected examples where different views disagree. This experiment separates two sources of disagreement and uses each inside the same target weight. [Muslea, Minton and Knoblock, AAAI 2000](https://cdn.aaai.org/AAAI/2000/AAAI00-095.pdf)
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set
