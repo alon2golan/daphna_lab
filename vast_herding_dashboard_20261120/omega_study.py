@@ -1004,6 +1004,37 @@ def released_weight_page(view):
                     selected=wide.xs(study,level=("scope","replicate","condition")).reset_index().sort_values("budget")
                     st.dataframe(selected[["budget",support,unit,margin]].rename(columns={"budget":"Purchased labels",**NAMES}).round(3),hide_index=True,width="stretch")
                     st.caption("A native condition confirms when H gains at least 0.50 pp over both controls and wins at least 14/17 or 4/5 against each, on both folds. Repeated clean and human heads each use a single annotation vector.")
+        family_dir=folder/"weight_only/asymmetric_rates"
+        family_pairs=family_dir/"paired_summary.csv"
+        if family_pairs.is_file():
+            with st.expander("Released U-Herding · asymmetric 20–50% replication",expanded=True):
+                st.caption("Five matched budgets at two evaluation seeds and independent synthetic draws. Asymmetric 20%, 30% and 50% are newly acquired. The five-budget asymmetric 40%, clean and fixed human controls reuse the matching independent cohort. The 17-budget asymmetric 40% curves have their own analysis above.")
+                readout=st.selectbox("Asymmetric family readout",list(HERD_METRICS),format_func=HERD_METRICS.get,key="released_rates_metric")
+                rates=pd.read_csv(family_pairs).query("metric==@readout").copy()
+                if rates.empty:
+                    st.info("Waiting for matched results for this readout.")
+                else:
+                    rates["Contrast"]=[f"{a} − {b}" for a,b in zip(rates.method.map({support:"H",unit:"Unit"}),rates.reference.map({margin:"original margin",unit:"matched unit"}))]
+                    rates["Gain and strict wins"]=[f"{a:+.2f} pp · {w}W / {n}" for a,w,n in zip(rates.gain_pp,rates.wins,rates.budgets)]
+                    f="fold" if "fold" in rates else "replicate"
+                    table=rates.pivot(index=["condition",f],columns="Contrast",values="Gain and strict wins")
+                    if "simultaneous_wins" in rates:
+                        table["Joint wins vs both controls"]=rates[rates.method.eq(support)].groupby(["condition",f]).simultaneous_wins.first()
+                    table=table.reset_index()
+                    if readout=="mlp":
+                        h=rates[rates.method.eq(support)]
+                        done=h.budgets.eq(5).groupby(h.condition).sum().eq(4)
+                        passed=(h.gain_pp.ge(.5-1e-8)&h.wins.ge(4)).groupby(h.condition).sum().eq(4)
+                        selected=[f"asym{i}" for i in (20,30,40,50)]
+                        full=done.reindex(selected,fill_value=False)
+                        wins=passed.reindex(selected,fill_value=False)
+                        detail=", ".join(condition_name(c) for c in wins.index[wins]) or "none"
+                        st.markdown(f"**{int(wins.sum())}/4 asymmetric rates confirm on both folds** ({int(full.sum())}/4 fully measured). Qualifying rates: {detail}.")
+                    table["condition"]=table.condition.map(condition_name)
+                    st.dataframe(table.rename(columns={"condition":"Condition",f:"Fold"}),hide_index=True,width="stretch")
+                    raw=family_dir/"paired_cells.csv"
+                    if raw.is_file():
+                        st.download_button("Download asymmetric family budget pairs",raw.read_bytes(),"released_u_asymmetric_family.csv","text/csv")
         with st.expander("Released U-Herding · secondary cosine 1NN",expanded=True):
             cos=frame[frame.budget.between(400,2000)].pivot(index=["condition","budget"],columns="method",values="one_nn").reindex(columns=[support,unit,margin])
             summaries = []

@@ -1,0 +1,9 @@
+metric,condition,passes_primary_both_folds,passes_H_both_folds,passes_ProbCover_both_folds,passes_both_contexts_on_both_folds
+mlp,clean,False,False,False,False
+mlp,cifar100n,False,True,True,True
+mlp,sym50,False,False,False,False
+mlp,asym50,False,False,False,False
+one_nn,clean,False,False,False,False
+one_nn,cifar100n,False,True,False,False
+one_nn,sym50,False,False,False,False
+one_nn,asym50,False,False,False,False
