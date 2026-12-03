@@ -665,3 +665,56 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
             else:
                 st.info("Waiting for the selected intervention.")
             st.download_button("Download all paired U-Herding interventions", file.read_bytes(), "agreement_mix_last_batch.csv","text/csv")
+
+
+def cold_start_factorial(directory, original, names, metrics, conditions, condition_name, probcover_file):
+    paths = {metric:directory / "first_batch" / filename for metric,filename in (("mlp","accuracy.csv"),("one_nn","one_nn.csv"))}
+    if not any(file.is_file() for file in paths.values()):
+        return
+    with st.expander("Start empty · four-way first-batch ablation"):
+        st.caption("The original target-weight study shares MaxHerding’s first 100 purchases. This experiment starts all four arms with zero labels and deliberately varies the first 100. With no purchases, every target is uncovered and H equals its radius-ball size. Each arm uses the same Gaussian greedy rule and freezes the weights during each 100-image batch.")
+        readout, noise = st.columns(2)
+        metric = readout.selectbox("Cold-start readout", list(metrics), format_func=metrics.get, key="cold_start_metric")
+        condition = noise.selectbox("Cold-start condition", conditions, format_func=condition_name, key="cold_start_condition")
+        file = paths[metric]
+        if not file.is_file():
+            st.info("Waiting for this cold-start readout.")
+            return
+        new = pd.read_csv(file)
+        arms = {"maxherding":("Unit","Unit"), "uncovered_support":("Unit","Uncovered count H"),
+                "initial_density_then_unit":("Radius-ball size","Unit"), "uncovered_support_from_empty":("Radius-ball size","Uncovered count H")}
+        stock = original[original.method.isin([*REQUIRED,"uncovered_support"])]
+        sources = [stock,new]
+        if probcover_file.is_file():
+            sources.append(pd.read_csv(probcover_file).query("method == 'probcover'"))
+        rows = pd.concat(sources, ignore_index=True)
+        check = rows[rows.condition.eq(condition)]
+        if check.annotation_sha256.nunique()!=1 or not check.seed.eq(0).all():
+            raise ValueError("Cold-start arms differ in annotation vector or trainer seed")
+        scores = check.pivot(index="budget", columns="method", values=metric)
+        b = st.selectbox("Cold-start checkpoint", list(range(100,2001,100)), index=3, key="cold_start_budget")
+        score = scores.reindex(columns=arms, index=[b]).iloc[0]
+        same_later = {"initial_density_then_unit":"maxherding","uncovered_support_from_empty":"uncovered_support"}
+        comparison = []
+        for method,(first,later) in arms.items():
+            row = {"First 100":first, "After 100":later, "Method":names.get(method,method.replace("_"," ")),
+                   "Accuracy (%)":score[method], "Δ vs unit first, same later (pp)":score[method]-score[same_later[method]] if method in same_later else None}
+            comparison.append(row)
+        st.dataframe(pd.DataFrame(comparison).round(3), hide_index=True, width="stretch")
+        st.caption("Direct paired contrasts below use the five study budgets for neural MLP and all seventeen 400–2,000 budgets for 1NN. A row with an altered first batch is compared to its matching subsequent policy, the three usual herding controls and original plain ProbCover.")
+        window = SCREEN if metric=="mlp" else range(400,2001,100)
+        rows_out=[]
+        for method,matched in same_later.items():
+            record = {"Changed first batch, then use":arms[method][1]}
+            refs = list(dict.fromkeys([matched,*REQUIRED,"probcover"]))
+            for ref in refs:
+                sub = scores.reindex(index=window, columns=[method,ref]).dropna()
+                diff = (sub[method]-sub[ref]).round(8)
+                cell = f"{diff.mean():+.2f} pp · {diff.gt(0).sum()}W / {len(diff)}" if len(diff) else "Pending"
+                if ref==matched:
+                    record["Matched usual first 100"] = cell
+                if ref in (*REQUIRED,"probcover"):
+                    record[names[ref]]=cell
+            rows_out.append(record)
+        st.dataframe(pd.DataFrame(rows_out), hide_index=True, width="stretch")
+        st.download_button("Download all cold-start arms and controls", rows.to_csv(index=False), f"cold_start_{metric}.csv","text/csv")

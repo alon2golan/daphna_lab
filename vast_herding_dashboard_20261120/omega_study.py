@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, FIVE_BUDGET_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks, cold_start_factorial
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -39,6 +39,7 @@ NAMES = {
     "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
     "error_repeat_probcover":"Symmetric-error inversion discount",
     "gaussian_tie_probcover":"Gaussian tie-break",
+    "initial_density_then_unit":"Density first, then MaxHerding", "uncovered_support_from_empty":"Hard support from zero labels",
     **ADAPTIVE_NAMES,
 }
 
@@ -917,6 +918,7 @@ def all_label_page():
             support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name, focus)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data), focus)
+            cold_start_factorial(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, conditions_in(data), condition_name, DATA / "all_label/probcover_native.csv")
             transfer_and_forks(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name, conditions_in(data))
             expected_noise_curves(DATA / "adaptive_coverage", NAMES, condition_name)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
