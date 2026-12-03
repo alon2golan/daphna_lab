@@ -15,16 +15,19 @@ def target_weights(graph, purchased, observations, method, classes=100, bootstra
     rule = method.removeprefix("sqrt_")
     mixtures = ("rival_mix_support", "half_mix_support")
     boosted = ("inner_bootstrap_support", "outer_bootstrap_support")
-    if rule not in ("uncovered_support", "vote_discount_support", *mixtures, *boosted):
+    if rule not in ("uncovered_support", "shared_uncovered_support", "vote_discount_support", *mixtures, *boosted):
         raise ValueError(method)
     if len(purchased)!=len(observations):
         raise ValueError("Each purchased center needs one observed annotation")
     covered = graph[purchased].tocoo()
     n = graph.shape[0]
     counts = np.bincount(covered.col, minlength=n)
-    if rule == "uncovered_support" or rule in boosted:
+    if rule in ("uncovered_support", "shared_uncovered_support", *boosted):
         residual = (counts==0).astype(float)
         meta = {}
+        if rule == "shared_uncovered_support":
+            meta["uncovered"] = int(residual.sum())
+            residual /= graph.getnnz(axis=0)
         if rule in boosted:
             if bootstrap is None or bootstrap.shape!=(n,) or np.any((bootstrap<1)|(bootstrap>2+1e-12)) or not np.all(np.isfinite(bootstrap)):
                 raise ValueError("Expected the original 1+u weight for each eligible image")
@@ -52,6 +55,8 @@ def target_weights(graph, purchased, observations, method, classes=100, bootstra
             residual[counts>0] *= 1-mix
             meta["hard_share"] = mix
     omega = np.asarray(graph @ residual, dtype=float)
+    if rule == "shared_uncovered_support":
+        np.testing.assert_allclose(omega.sum(), meta["uncovered"], rtol=1e-12, atol=1e-12)
     if rule == "outer_bootstrap_support":
         omega *= bootstrap
     if method.startswith("sqrt_"):
