@@ -698,7 +698,34 @@ def expected_noise_curves(directory, names, condition_name):
     curves, checkpoints = (directory / "noise_expectation" / name for name in ("curves.csv", "budgets.csv"))
     if not curves.is_file() or not checkpoints.is_file():
         return
-    with st.expander("Exact effect of annotation draws · label-independent 1NN only"):
+    with st.expander("Noise sensitivity · fixed geometric purchases"):
+        interaction = directory / "noise_expectation/native_interaction.csv"
+        if interaction.is_file():
+            st.markdown("**How much extra gain appears when labels become noisy?**")
+            st.caption("These three selectors buy the same images on clean and noisy labels. Measure the candidate’s lead over its reference on clean labels, then measure the same lead with the noisy annotations. Subtract the clean lead to isolate the additional effect of changing annotations. This retrospective comparison uses the original 45,000-image pool and all 17 budgets.")
+            values = pd.read_csv(interaction, dtype={"panel":str})
+            left, middle, right = st.columns(3)
+            displays = {"mlp":"Original neural classifier", "one_nn":"Cosine 1NN"}
+            readout = left.selectbox("Noise interaction readout", list(displays), format_func=displays.get, key="noise_interaction_readout")
+            comparisons = {"H minus MaxHerding":("uncovered_support","maxherding"), "Plain ProbCover minus MaxHerding":("probcover","maxherding"),
+                           "H minus plain ProbCover":("uncovered_support","probcover")}
+            contrast = middle.selectbox("Noise interaction comparison", list(comparisons), key="noise_interaction_contrast")
+            source = right.selectbox("Annotation evidence", ["Two fresh asymmetric 40% draws", "Original screen"], key="noise_interaction_source")
+            method, baseline = comparisons[contrast]
+            selected = values[values.method.eq(method) & values.reference.eq(baseline) & values.metric.eq(readout)].copy()
+            fresh = source == "Two fresh asymmetric 40% draws"
+            selected = selected[selected.panel.ne("original") if fresh else selected.panel.eq("original")].copy()
+            if not fresh:
+                ordering = [f"{kind}{rate}" for kind in ("sym","asym") for rate in (20,30,40,50)] + ["cifar100n"]
+                selected["order"] = pd.Categorical(selected.condition, categories=ordering, ordered=True)
+                selected = selected.sort_values("order")
+            selected["Evaluation"] = (selected.panel.replace({"two_fixed_draws":"Mean of these two draws"}) if fresh else selected.condition.map(condition_name))
+            labels = {"clean_gap_pp":"Clean lead (pp)", "noisy_gap_pp":"Noisy lead (pp)", "extra_gain_pp":"Extra gain (pp)",
+                      "lower_95_pp":"95% lower (pp)", "upper_95_pp":"95% upper (pp)"}
+            st.dataframe(selected[["Evaluation",*labels]].rename(columns=labels).round(3), hide_index=True, width="stretch")
+            st.caption("The 95% interval measures variation across the 10,000 clean test images. It stratifies by true class, after averaging each image’s paired change over budgets. The two-draw mean first averages both observed draws on each image. Neither this interval nor the clean baseline averages over newly sampled training pools.")
+            st.download_button("Download paired clean-to-noisy comparisons",interaction.read_bytes(),"fixed_geometry_noise_interactions.csv","text/csv")
+        st.markdown("**Expected 1NN gain over annotation draws**")
         st.caption("For fixed purchase histories, each test image always uses the same nearest purchased image. Sum the probability that each such annotation matches its test label to get expected accuracy. The SD measures variation across training annotation draws on the fixed image bank. Human and clean columns use their actual labels. These calculations apply to label-independent selections and the 1NN classifier.")
         rows = pd.read_csv(curves)
         a, b = st.columns(2)
