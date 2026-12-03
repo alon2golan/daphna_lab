@@ -127,17 +127,22 @@ def ordered(kind, head, case, eligible):
     return eligible[local]
 
 
-def collect():
+def collect(partial=False):
     for only_nn, filename in ((False, "accuracy.csv"), (True, "one_nn.csv")):
         records = []
         for method in d.METHODS:
             setup(method)
             hard_audit.collect(only_nn, ordered)
-            with (paired.ROOT / filename).open() as handle:
+            output = paired.ROOT / filename
+            if partial and not output.exists():
+                continue
+            with output.open() as handle:
                 part = list(csv.DictReader(handle))
-            if len(part) != len(d.HEADS) * len(d.CASES) * len(d.FIVE):
+            if not partial and len(part) != len(d.HEADS) * len(d.CASES) * len(d.FIVE):
                 raise ValueError(f"Missing evaluated trajectories for {method}")
             records.extend(part)
+        if not records:
+            continue
         target = d.ROOT / ("new_" + filename)
         tmp = target.with_suffix(".tmp")
         with tmp.open("w", newline="") as handle:
@@ -151,11 +156,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "fit", "collect"))
     parser.add_argument("index", type=int, nargs="?")
+    parser.add_argument("--partial", action="store_true")
     args = parser.parse_args()
     if args.action == "prepare":
         prepare()
     elif args.action == "collect":
-        collect()
+        collect(args.partial)
     else:
         method, head, case = d.TASKS[args.index]
         setup(method)

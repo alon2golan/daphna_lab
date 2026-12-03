@@ -1,0 +1,4 @@
+metric,condition,tests,passes_both_refs_both_folds
+one_nn,asym40,4,True
+one_nn,cifar100n,4,True
+one_nn,clean,4,True

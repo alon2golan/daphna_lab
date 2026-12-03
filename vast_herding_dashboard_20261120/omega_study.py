@@ -1052,14 +1052,16 @@ def released_weight_page(view):
                         table["Joint wins vs both controls"]=rates[rates.method.eq(support)].groupby(["condition",f]).simultaneous_wins.first()
                     table=table.reset_index()
                     if readout=="mlp":
-                        h=rates[rates.method.eq(support)]
-                        done=h.budgets.eq(5).groupby(h.condition).sum().eq(4)
-                        passed=(h.gain_pp.ge(.5-1e-8)&h.wins.ge(4)).groupby(h.condition).sum().eq(4)
                         selected=[f"asym{i}" for i in (20,30,40,50)]
-                        full=done.reindex(selected,fill_value=False)
-                        wins=passed.reindex(selected,fill_value=False)
-                        detail=", ".join(condition_name(c) for c in wins.index[wins]) or "none"
-                        st.markdown(f"**{int(wins.sum())}/4 asymmetric rates confirm on both folds** ({int(full.sum())}/4 fully measured). Qualifying rates: {detail}.")
+                        decision=family_dir/"decisions.csv"
+                        if decision.is_file():
+                            certified=pd.read_csv(decision).query("metric=='mlp' and tests==4 and condition in @selected")
+                            if not certified.empty:
+                                wins=certified[certified.passes_both_refs_both_folds]
+                                detail=", ".join(condition_name(c) for c in wins.condition) or "none"
+                                st.markdown(f"**{len(wins)}/4 asymmetric rates confirm on both folds** ({len(certified)}/4 with verified native decisions). Qualifying rates: {detail}.")
+                            else:
+                                st.caption("No complete two-fold native decisions are available yet.")
                     table["condition"]=table.condition.map(condition_name)
                     st.dataframe(table.rename(columns={"condition":"Condition",f:"Fold"}),hide_index=True,width="stretch")
                     raw=family_dir/"paired_cells.csv"

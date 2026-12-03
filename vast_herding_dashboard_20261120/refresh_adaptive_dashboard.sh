@@ -1,0 +1,25 @@
+#!/bin/bash
+# Publish verified exports to the existing local Streamlit app after a collection.
+set -euo pipefail
+
+source_root=$(cd "$(dirname "$0")/.." && pwd)
+live_root=${DAPHNA_DASHBOARD_ROOT:-"$HOME/.codex/worktrees/cifar100-herding-20261119/daphna_lab"}
+app=vast_herding_dashboard_20261120
+study=matched_research/omega_search/adaptive_coverage
+if [[ ! -f "$live_root/$app/app.py" ]]; then
+    echo "Missing dashboard at $live_root/$app/app.py" >&2
+    exit 1
+fi
+cd "$source_root"
+changed=false
+for module in adaptive_coverage.py omega_study.py; do
+    if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+done
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,ALL_LABEL_ADAPTIVE_COVERAGE.md,ALL_LABEL_RELEASED_U.md,ALL_LABEL_PC_GAUSSIAN.md} "$live_root/"
+rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
+
+if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
+    launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
+fi
+curl --noproxy '*' -fsS --retry 8 --retry-delay 1 --retry-connrefused http://127.0.0.1:18510/_stcore/health
+echo

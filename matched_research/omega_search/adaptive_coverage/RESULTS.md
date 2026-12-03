@@ -6,6 +6,8 @@ Putting **plain uncovered-neighbor counts directly into the authors' released U-
 
 In that same authors' pipeline H gained **3.69 pp over the matched unit weight (47/50)**. Eight of ten settings cleared both source-matched controls: clean, fixed human, all four asymmetric rates and symmetric 40% and 50%. Symmetric 20% and 30% missed the published-margin criterion. The prespecified decision advanced both arms to every 100-label checkpoint. [Five-budget measurements](published_uherding/weight_only/five_budget_accuracy.csv) · [Paired source controls](published_uherding/weight_only/paired_summary.csv)
 
+On two fresh asymmetric-40% annotation draws, uncovered-neighbor weights beat the published margin by **2.48 points (17/17 budgets)** and **1.20 (15/17)**. With ordinary MaxHerding as the comparator the same gains were **−0.05 and −0.01**. At 20% asymmetric noise the first fresh fold gained only **0.03 points (2/5)** over published U. [Paired rate replications](published_uherding/weight_only/asymmetric_rates/paired_summary.csv) On two changed 40k pools, square-root voting gained **+0.87 and −0.82** over ProbCover on human labels. [Fresh comparisons](published_uherding/weight_only/confirmation/context_summary.csv) · [Running studies and exact resume instructions](HANDOFF_20261203.md)
+
 | New weight or selector | Comparison that isolates its change | Mean change vs that comparison | vs MaxHerding | vs lab U-Herding | vs original 1+u | Joint wins vs those three |
 |---|---|---:|---:|---:|---:|---:|
 | H counts uncovered neighbors | Unit MaxHerding | +1.26 | +1.26 | +0.83 | +0.88 | 109/170 |
