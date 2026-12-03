@@ -39,6 +39,7 @@ NAMES = {
     "repeat_probcover":"Observed disagreement discount", "fixed_repeat_probcover":"Fixed ½ discount",
     "error_repeat_probcover":"Symmetric-error inversion discount",
     "gaussian_tie_probcover":"Gaussian tie-break",
+    "pc_per_pick_h":"ProbCover start · refresh H after each choice", "pc_frozen_h":"ProbCover start · freeze H for a batch",
     "released_uherding_byol":"Released U-Herding · original margin", "released_uherding_unit":"Released U-Herding · matched unit",
     "released_uherding_support":"Released U-Herding · uncovered support",
     "initial_density_then_unit":"Density first, then MaxHerding", "uncovered_support_from_empty":"Hard support from zero labels",
@@ -578,9 +579,10 @@ def plain_probcover_data(extension=None):
             (study / "corrected_accuracy.csv", ["mlp", "one_nn"], {"error_repeat_probcover"}),
             (study / "corrected_one_nn.csv", ["one_nn"], {"error_repeat_probcover"}),
         ])
-    elif extension == "ties":
-        study = DATA / "adaptive_coverage/probcover_ties"
-        policy = {"gaussian_tie_probcover"}
+    elif extension in ("ties","pc-gaussian"):
+        folder,policy = ("probcover_ties",{"gaussian_tie_probcover"}) if extension=="ties" else (
+            "probcover_gaussian_support",{"pc_per_pick_h","pc_frozen_h"})
+        study = DATA / "adaptive_coverage" / folder
         exports.extend([(study / "accuracy.csv", ["mlp", "one_nn"], policy), (study / "one_nn.csv", ["one_nn"], policy)])
     for path, scores, expected in exports:
         if path.is_file():
@@ -827,6 +829,60 @@ def matched_herding_data(references, study, files):
     return combined
 
 
+def probcover_support_page(view):
+    folder = DATA / "adaptive_coverage/probcover_gaussian_support"
+    moving, frozen, paper = "pc_per_pick_h","pc_frozen_h","probcover"
+    if view=="Pseudocode":
+        st.markdown(Path(__file__).with_name("ALL_LABEL_PC_GAUSSIAN.md").read_text(encoding="utf-8"))
+        return
+    rows = plain_probcover_data("pc-gaussian")
+    rows = rows[rows.method.isin([moving,frozen,paper])]
+    measured = rows[rows.method.isin([moving,frozen])]
+    st.caption(f"{measured.mlp.count()} / 100 planned new neural checkpoints · {measured.one_nn.count()} / 400 planned new 1NN checkpoints. All three selectors buy the same released ProbCover first 100.")
+    def scorecard():
+        st.subheader("Gaussian gain after the original ProbCover start")
+        st.caption("Per-choice H against published ProbCover tests the selection score. Per-choice H against frozen H tests when votes refresh. The native criterion is a mean gain of at least 0.50 pp and at least four wins in five budgets per condition.")
+        m = st.selectbox("ProbCover-start scorecard readout",list(HERD_METRICS),format_func=HERD_METRICS.get,key="pc_start_metric")
+        budgets = PRIMARY if m=="mlp" else range(400,2001,100)
+        wide = rows[rows.budget.isin(budgets)].pivot(index=["condition","budget"],columns="method",values=m).reindex(columns=[moving,frozen,paper])
+        stats,passed = [], {paper:set(),frozen:set()}
+        for c in conditions_in(rows):
+            g=wide.loc[c]
+            row={"Condition":condition_name(c)}
+            for arm,ref,label in [(moving,paper,"Per-choice − paper"),(moving,frozen,"Per-choice − frozen"),(frozen,paper,"Frozen − paper")]:
+                d=(g[arm]-g[ref]).dropna().round(7)
+                row[label]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                if m=="mlp" and arm==moving and len(d)==5 and d.mean()>=.5-1e-8 and d.gt(0).sum()>=4:
+                    passed[ref].add(c)
+            stats.append(row)
+        st.dataframe(pd.DataFrame(stats),hide_index=True,width="stretch")
+        if m=="mlp" and wide[[moving,frozen]].notna().all().all():
+            for ref in (paper,frozen):
+                d=(wide[moving]-wide[ref]).round(7)
+                zones=[]
+                for name,cs in [("symmetric",[f"sym{v}" for v in (20,30,40,50)]),("asymmetric",[f"asym{v}" for v in (20,30,40,50)]),("broad",conditions_in(rows))]:
+                    scores=d[d.index.get_level_values("condition").isin(cs)]
+                    qualify = len(set(cs)&passed[ref])>=(6 if name=="broad" else 3) and scores.mean()>=.5-1e-8 and scores.gt(0).sum()>len(scores)/2
+                    if qualify:
+                        zones.append(name)
+                st.caption(f"Per-choice H vs {NAMES[ref]} qualified in {len(passed[ref])}/10 individual conditions. Family or broad criteria met: "+(", ".join(zones) if zones else "none")+".")
+        paired = folder/"paired.csv"
+        if paired.is_file():
+            with st.expander("Starting batch and contextual herding comparisons"):
+                st.caption("Compare per-choice and frozen H to their matching MaxHerding-start versions to isolate the first 100 purchases. Max, lab U and 1+u provide additional acquisition references.")
+                p=pd.read_csv(paired)
+                p=p[p.metric.eq(m)&p.budget.isin(budgets)]
+                candidate=st.selectbox("ProbCover-start arm",[moving,frozen],format_func=NAMES.get,key="pc_start_context_candidate")
+                targets=["per_pick_uncovered_support" if candidate==moving else "uncovered_support","maxherding","uherding","bootstrap"]
+                reference=st.selectbox("Starting-batch or contextual reference",targets,format_func=NAMES.get,key="pc_start_context_ref")
+                deltas=p[p.method.eq(candidate)&p.reference.eq(reference)].groupby("condition").difference_pp.agg(mean="mean",wins=lambda s:s.round(7).gt(0).sum(),n="size").reset_index()
+                deltas["condition"]=deltas.condition.map(condition_name)
+                st.dataframe(deltas.rename(columns={"condition":"Condition","mean":"Mean gain (pp)","wins":"Wins","n":"Budgets"}).round(3),hide_index=True,width="stretch")
+                st.download_button("Download all original and matched comparisons",paired.read_bytes(),"pc_start_pairs.csv","text/csv")
+    show_comparison(rows,HERD_METRICS,view,paper,"pc_gaussian",leading_scorecard=scorecard,
+                    baseline_methods=[paper,frozen],featured_methods=[moving],reference_choices=[paper,frozen])
+
+
 def released_weight_page(view):
     """Compare three weights inside the authors' sampled, adaptive-bandwidth selector."""
     folder = DATA / "adaptive_coverage/published_uherding"
@@ -897,6 +953,18 @@ def released_weight_page(view):
             st.caption("The five-budget screen is complete. No broad or whole-family criterion qualified for the 17-budget native evaluation.")
         if measured.empty:
             return
+        with st.expander("Released U-Herding · secondary cosine 1NN",expanded=True):
+            cos=frame[frame.budget.between(400,2000)].pivot(index=["condition","budget"],columns="method",values="one_nn").reindex(columns=[support,unit,margin])
+            summaries = []
+            domains = {"All ten settings":cos,**{condition_name(c):g for c,g in cos.groupby(level="condition")}}
+            for name,g in domains.items():
+                row={"Condition":name}
+                for ref in (margin,unit):
+                    diff=(g[support]-g[ref]).dropna().round(7)
+                    row[NAMES[ref]]=f"{diff.mean():+.3f} pp · {diff.gt(0).sum()}W / {len(diff)}" if len(diff) else "Pending"
+                summaries.append(row)
+            st.dataframe(pd.DataFrame(summaries),hide_index=True,width="stretch")
+            st.caption("Each cell compares H with one released-selector control. Cosine 1NN evaluates the same purchases at 400–2,000 labels. The native classifier decides whether the experiment advances.")
         with st.expander("Context with full-pool H and plain ProbCover"):
             st.caption("Full-pool H and published plain ProbCover use their own first batches. Within a condition they use the same budget, BYOL bank, annotation vector, native classifier and test images.")
             left,right = st.columns(2)
@@ -920,12 +988,17 @@ def all_label_page():
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    default_family = {"adaptive":3, "repeat":4, "ties":5, "released-u":6}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break", "Released U-Herding · weight only"],
-                          index=default_family, key="all_labels_family")
+    family_names = ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break", "Released U-Herding · weight only"]
+    if any((DATA/"adaptive_coverage/probcover_gaussian_support"/f).is_file() for f in ("accuracy.csv","one_nn.csv")):
+        family_names.append("ProbCover start · Gaussian support")
+    default_family = {"adaptive":3, "repeat":4, "ties":5, "released-u":6, "pc-gaussian":7}.get(st.query_params.get("study"), 0 if probcover_ready else 1)
+    family = st.selectbox("Acquisition family",family_names,index=default_family if default_family<len(family_names) else 0,key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if family == "Released U-Herding · weight only":
         released_weight_page(view)
+        return
+    if family == "ProbCover start · Gaussian support":
+        probcover_support_page(view)
         return
     focus = st.query_params.get("weight")
     if focus not in ADAPTIVE_NAMES:

@@ -226,6 +226,56 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         displayed.append(out)
     st.caption("Each reference cell gives mean gain in percentage points and strict wins. Both joint counts require beating MaxHerding and the original 1+u at the same budget. The third reference is either fixed-bandwidth lab U or the authors’ released U-Herding with its own cold start and adaptive bandwidth. The condition criterion uses lab U. The 17 budgets share nested purchases and the same test images.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
+    if candidate in ("sqrt_uncovered_support","sqrt_vote_discount_support"):
+        study = directory / "root_support/summary.csv"
+        if study.is_file():
+            with st.expander("Square-root weight vs original votes and published selectors",expanded=True):
+                st.caption("These are original-pool results across the seventeen budgets. Independent, fresh-noise confirmation is reported separately when measured.")
+                raw = pd.read_csv(study).query("method == @candidate and metric == @metric").copy()
+                raw["Gain and strict wins"] = [f"{g:+.2f} pp · {w}W / {n}" for g,w,n in zip(raw.mean_pp,raw.wins,raw.n)]
+                table = raw.pivot(index="condition",columns="reference",values="Gain and strict wins").reindex(["all_ten","clean","cifar100n",*conditions[2:]])
+                table = table.reindex(columns=[("uncovered_support" if candidate=="sqrt_uncovered_support" else "vote_discount_support"),*REQUIRED,"released_uherding_byol","probcover"])
+                table.index = ["All ten settings" if c=="all_ten" else condition_name(c) for c in table.index]
+                st.dataframe(table.rename(columns=names).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
+        confirmation = directory / "root_support/confirmation/paired_cells.csv"
+        if candidate=="sqrt_vote_discount_support" and confirmation.is_file():
+            with st.expander("Square-root votes · independent high-noise confirmation",expanded=True):
+                st.caption("Two independent head seeds (101 and 202), with separate synthetic draws at symmetric and asymmetric 50%. Clean and CIFAR-100N keep their original annotations. The native criterion requires ≥0.50 pp mean gain and ≥4/5 wins against each of raw votes, Max, fixed-bandwidth U and 1+u, on both folds separately.")
+                cells=pd.read_csv(confirmation)
+                cells=cells[cells.metric.eq(metric)]
+                if "method" in cells:
+                    cells=cells[cells.method.eq(candidate)]
+                if cells.empty:
+                    st.info("Waiting for measured pairs for this readout.")
+                else:
+                    required=["vote_discount_support",*REQUIRED]
+                    refs=[*required,"uncovered_support","probcover"]
+                    results=[]
+                    for (fold,c),g in cells.groupby(["replicate","condition"],sort=False):
+                        entry={"Fold":fold,"Condition":condition_name(c)}
+                        passed={}
+                        for ref in refs:
+                            q=g[g.reference.eq(ref)]
+                            if q.budget.duplicated().any() or not q.budget.isin(SCREEN).all():
+                                raise ValueError("Unexpected square-root confirmation budget")
+                            d=q.delta_pp.round(7)
+                            passed[ref]=None if len(d)!=5 else d.mean()>=.5-1e-8 and d.gt(0).sum()>=4
+                            entry[names[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                        for criteria,label in [(required,"All four controls"),(["uncovered_support","probcover"],"H and plain ProbCover")]:
+                            masks=[passed[r] for r in criteria]
+                            entry[label]="Pending" if None in masks else "Meets criterion" if all(masks) else "Below criterion"
+                        results.append(entry)
+                    result=pd.DataFrame(results)
+                    st.dataframe(result,hide_index=True,width="stretch")
+                    if metric=="mlp":
+                        for label,benefit,subset in [("All four controls","High-noise settings meeting the criterion on both folds",["sym50","asym50"]),("H and plain ProbCover","Fixed-human comparison on both heads",["cifar100n"])]:
+                            cases=[]
+                            for c in subset:
+                                part=result.loc[result.Condition.eq(condition_name(c)),label]
+                                verdict="pending" if len(part)<2 or part.eq("Pending").any() else "passed" if part.eq("Meets criterion").all() else "below criterion"
+                                cases.append(f"{condition_name(c)} {verdict}")
+                            st.caption(benefit+": "+", ".join(cases)+".")
+                    st.download_button("Download fresh square-root matched accuracies",confirmation.read_bytes(),"square_root_vote_confirmation_pairs.csv","text/csv")
     if candidate in RADIUS_ARMS:
         st.caption("The constant-radius arm uses the same intended average edge count across 19 batches. Qualifying the adaptive radius requires beating this control, original H, MaxHerding, fixed-bandwidth U and 1+u separately. The fixed-radius arm is the component control.")
         scales = directory / "budget_radius/scales.csv"
@@ -1046,6 +1096,19 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
                 selected_h = rows.chosen.eq("hard_endpoint").sum()
                 st.caption(f"The rule chose H in {selected_h}/{len(rows)} branches. The native neural experiment fell below its advancement criterion.")
                 st.download_button("Download previous-batch decisions and paired outcomes",previous.read_bytes(),"previous_batch_interventions.csv","text/csv")
+            overlap = directory / "class_overlap/summary.csv"
+            if overlap.is_file():
+                st.markdown("**Do uncovered neighbors vote for the same class?**")
+                st.markdown(r"For each open neighbor $t$ of target $j$, compare their calibrated class probabilities from the purchased-only classifier. Give the neighbor a fractional vote $s_{jt}=\sum_c\min(p_j(c),p_t(c))$, then use $\omega_j=\sum_{t\in B(j)\ {\rm open}}s_{jt}$ in the unchanged Gaussian gain. Two identical predictions yield one vote. The sorted control applies the same rule after sorting each probability vector, so it retains confidence and discards class identity.")
+                st.caption("For a target predicting (0.9, 0.1), neighbors predicting (0.8, 0.2) and (0.2, 0.8) contribute 0.9 and 0.3. H gives 2 votes, class overlap gives 1.2 and sorted confidence gives 1.8. Both new arms use the same 30 U-Herding prefixes at 400, 1,200 and 2,000 labels.")
+                grouped = pd.read_csv(overlap).query("metric == @metric").copy()
+                grouped["group"] = grouped.group.map(lambda x:{"all":"All ten settings","symmetric":"All symmetric","asymmetric":"All asymmetric"}.get(x,condition_name(x)))
+                labels = {"group":"Setting","pairs":"Paired forks","candidate_accuracy":"Accuracy (%)","u_gain_pp":"vs lab U (pp)","u_wins":"Wins vs U","hard_gain_pp":"vs H (pp)","hard_wins":"Wins vs H","confidence_gain_pp":"vs sorted confidence (pp)","confidence_wins":"Wins vs sorted"}
+                st.dataframe(grouped[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
+                st.caption("The native classifier missed the overall and both noise-family criteria. Each fork tests only its final 100 purchases.")
+                pairs = overlap.with_name("pairs.csv")
+                if pairs.is_file():
+                    st.download_button("Download all paired class-overlap forks",pairs.read_bytes(),"paired_class_overlap.csv","text/csv")
 
 
 def cold_start_factorial(directory, original, names, metrics, conditions, condition_name, probcover_file):
