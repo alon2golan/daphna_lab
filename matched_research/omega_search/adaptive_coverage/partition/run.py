@@ -86,6 +86,11 @@ def acquire(method, conditions=CONDITIONS, weight_function=None, observed_condit
         _,nearest=worker.evaluate.one_nn(train[history],np.arange(budget),test,device='cpu')
         nearest_at_budget[budget]=nearest
         print(method, budget,flush=True)
+    save_histories(method, conditions, plan, eligible, history, nearest_at_budget, truth)
+
+
+def save_histories(method, conditions, plan, eligible, history, nearest_at_budget, truth):
+    """Export every observed-label prefix with its exact test and purchase fingerprint."""
     if len(np.unique(history))!=len(history) or len(history)!=2000:
         raise ValueError('Invalid acquired membership')
     rows=eligible[history]
