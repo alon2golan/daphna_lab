@@ -26,6 +26,8 @@ def select(index):
     features = worker.a.unit_features(arrays["train.features"][eligible])
     noise = plan["noises"][condition]
     oracle = worker.AcquiredOracle(noise["observed_path"], eligible, noise["observed_sha256"])
+    answered = np.empty(0, dtype=np.int64)
+    observations = np.empty(0, dtype=np.int64)
     reference = paired_fork.reference(condition)
     first = np.load(paired_fork.CACHE/"first.npy")
     gmeta = worker.source.read(Path(plan["geometry"])/"geometry.json")["files"]["rbf"]["sha256"]
@@ -43,7 +45,10 @@ def select(index):
         np.testing.assert_array_equal(prefix[:100], first)
         if len(prefix) != budget-100:
             raise ValueError("Unexpected U-Herding prefix length")
-        observed = oracle.query(eligible[prefix])
+        np.testing.assert_array_equal(prefix[:len(answered)], answered)
+        observations = np.r_[observations, oracle.query(eligible[prefix[len(answered):]])]
+        answered = prefix
+        observed = observations
         calibration = reference/f"calibration_{len(prefix):04d}"
         checkpoint = torch.load(calibration/"best.pt", map_location="cpu", weights_only=True)
         head = worker.a.model.MLPClassifierTorch(features.shape[1], 256, cfg.MODEL.NUM_CLASSES).to("cuda")

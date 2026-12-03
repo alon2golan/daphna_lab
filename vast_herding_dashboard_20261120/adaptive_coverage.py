@@ -692,7 +692,9 @@ def direct_herding_context(data, candidate, controls, names, metrics, condition_
 
 
 def interval_table(rows, identifying):
-    st.caption("For each of the 10,000 clean test images, average the difference in correctness across the 17 budgets. The 95% interval uses a class-stratified normal approximation. It describes test-image variation for these training histories and annotation draws.")
+    if rows.budgets.nunique()!=1:
+        raise ValueError("Paired intervals in one table must use the same budget window")
+    st.caption(f"For each of the 10,000 clean test images, average the difference in correctness across the {int(rows.budgets.iloc[0])} budgets. The 95% interval uses a class-stratified normal approximation. It describes test-image variation for these training histories and annotation draws.")
     labels = {"mean_pp": "Mean gain (pp)", "lower_95_pp": "95% lower (pp)", "upper_95_pp": "95% upper (pp)"}
     columns = [*identifying, *labels]
     st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
@@ -717,8 +719,15 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         direct = ["uncovered_support"] if placement else []
         if candidate=="inner_bootstrap_support":
             direct.append("outer_bootstrap_support")
+        released_id = "released_uherding_byol"
+        release = directory / "published_uherding/confirmation"
+        fresh_u = (release / "accuracy.csv").is_file() or (metric=="one_nn" and (release / "one_nn.csv").is_file())
+        if fresh_u:
+            direct.append(released_id)
         compared = [candidate, *REQUIRED, "probcover", *direct]
-        available = [study, *(directory / folders[method] for method in direct)]
+        available = [study, *(directory / folders[method] for method in direct if method in folders)]
+        if fresh_u:
+            available.append(release)
         inputs = [primary, five, *(s / "accuracy.csv" for s in available), study / "extras.csv", probcover]
         if metric=="one_nn":
             inputs.extend([five.with_name("one_nn.csv"), *(s / "one_nn.csv" for s in available), probcover.with_name("one_nn.csv")])
@@ -728,6 +737,9 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         if published_human.is_file():
             ref = pd.read_csv(published_human).query("condition == 'cifar100n' and method == 'probcover'")
             combined.append(ref.assign(noise_draw="fixed-human"))
+        if fresh_u:
+            original_u = pd.read_csv(release.parent/"accuracy.csv").query("condition == 'cifar100n'")
+            combined.append(original_u.assign(noise_draw="fixed-human"))
         for file in inputs:
             if file.is_file():
                 rows = pd.read_csv(file, keep_default_na=False)
@@ -744,6 +756,8 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         secondary_conditions = conditions if candidate!="partition_population" else ["asym20","asym30","asym50","cifar100n"]
         secondary_cases = [(condition,seed,None) for seed in (101,202) for condition in secondary_conditions]
         st.caption("The plain ProbCover column uses the published selector’s own purchases with the same head seed, observed labels and budget. Its pair count is shown separately. The promotion criterion uses the three herding references.")
+        if fresh_u:
+            st.caption("The published U-Herding follow-up covers the two asymmetric 40% draws and the five-budget clean, human and asymmetric 40% folds. Both joint counts keep MaxHerding and 1+u and change only which U-Herding comparator is used. Other settings have a dash in the released-U column.")
         proofs = []
         for cases, planned, heading in [(primary_cases,17,"Seventeen-budget confirmation"),(secondary_cases,5,"Five-budget follow-up")]:
             st.markdown(f"**{heading}**")
@@ -772,9 +786,17 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                 external = measured.reindex(columns=["probcover", *direct])
                 for ref in external:
                     delta = measured.reindex(columns=[candidate])[candidate].sub(external[ref]).dropna().round(8)
-                    label = "Published plain ProbCover" if ref=="probcover" else names[ref]
+                    label = {"probcover":"Published plain ProbCover", released_id:"Released U-Herding"}.get(ref,names.get(ref,ref))
+                    if ref==released_id and condition not in ("clean","cifar100n","asym40"):
+                        row[label] = "—"
+                        continue
                     row[label] = f"{delta.mean():+.2f} pp · {delta.gt(0).sum()}W / {len(delta)}" if len(delta) else "Pending"
-                row["Joint wins"] = int(diffs.gt(0).all(axis=1).sum())
+                row["Joint wins · lab U"] = int(diffs.gt(0).all(axis=1).sum())
+                if fresh_u:
+                    controls = ["maxherding","bootstrap",released_id]
+                    compared_u = measured.reindex(columns=[candidate,*controls]).dropna()
+                    joint = compared_u[controls].lt(compared_u[candidate] - 1e-8, axis=0).all(axis=1)
+                    row["Joint wins · released U"] = f"{joint.sum()} / {len(joint)}" if len(joint) else "—"
                 passed = wins.ge(14 if planned==17 else 4).all() and means.ge(.5-1e-10).all()
                 row["Result"] = ("Reused human control" if draw=="fixed-human" else "Meets criterion" if passed else "Below criterion") if actual==planned else "Pending"
                 output.append(row)
@@ -805,6 +827,19 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                 interval_table(panel, ["Annotation draw","Reference"])
                 st.caption("The pooled interval averages the same two fixed draws per test image. Check the outcome of each draw in the 17-budget table above before interpreting the pooled mean.")
                 st.download_button("Download paired fresh-draw intervals",intervals_file.read_bytes(),"fresh_asymmetric_40_intervals.csv","text/csv")
+        fixed = directory / "fresh_probcover/fixed_label_intervals.csv"
+        if fixed.is_file() and metric=="mlp" and candidate in ("outer_bootstrap_support","uncovered_support"):
+            head_intervals = pd.read_csv(fixed,dtype={"head":str})
+            panel = head_intervals[head_intervals.method.eq(candidate)].copy()
+            st.markdown("**Fixed human and clean labels · matched classifier-seed intervals**")
+            st.caption("Use the same five budgets at head seeds 0, 101 and 202. Each selector keeps its own purchase order fixed across seeds for each condition. The three-head mean pairs the same test images across heads. Human minus clean measures the change in the candidate’s lead between label vectors.")
+            if not st.checkbox("Show individual classifier seeds",key="fixed_probcover_head_intervals"):
+                panel = panel[panel["head"].eq("three_heads")].copy()
+            panel["Head"] = panel["head"].replace({"three_heads":"Mean of three heads"})
+            panel["Evidence"] = panel.condition.map({"clean":"Clean","cifar100n":"CIFAR-100N · human","human_minus_clean":"Human minus clean"})
+            panel["Reference"] = panel.reference.map({"probcover":"Published plain ProbCover","uncovered_support":"Raw H"})
+            interval_table(panel,["Evidence","Reference","Head"])
+            st.download_button("Download fixed-label neural intervals",fixed.read_bytes(),"fixed_label_neural_intervals.csv","text/csv")
         if proofs:
             st.download_button("Download matched independent-fold checkpoints", pd.concat(proofs).to_csv(index=False), f"{candidate}_{metric}_independent.csv", "text/csv")
 

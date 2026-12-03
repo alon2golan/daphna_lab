@@ -1,0 +1,17 @@
+{
+  "tracked_csv_count": 255,
+  "tables_referencing_pool_seeds": [
+    "matched_research/omega_search/adaptive_coverage/native_pool_confirmation/accuracy.csv",
+    "matched_research/omega_search/adaptive_coverage/native_pool_confirmation/inner/accuracy.csv",
+    "matched_research/omega_search/adaptive_coverage/native_pool_confirmation/inner/summary.csv",
+    "matched_research/omega_search/adaptive_coverage/native_pool_confirmation/summary.csv",
+    "matched_research/omega_search/adaptive_coverage/pool_confirmation/one_nn.csv",
+    "matched_research/omega_search/adaptive_coverage/uncertain_pool_confirmation/one_nn.csv",
+    "matched_research/omega_search/adaptive_coverage/uncertain_pool_confirmation/paired_summary.csv",
+    "matched_research/omega_search/backup_consensus/large_replication/paired.csv",
+    "matched_research/omega_search/results/large_replicas.csv",
+    "matched_research/omega_search/sparse/all_40k_paired.csv",
+    "matched_research/omega_search/sparse/human_40k_paired.csv"
+  ],
+  "exact_pool_probcover_hits": []
+}
