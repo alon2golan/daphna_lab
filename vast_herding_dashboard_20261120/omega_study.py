@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -829,6 +829,7 @@ def all_label_page():
         references = ["maxherding", "bootstrap", "uherding", "js"]
         candidates = list(ADAPTIVE_NAMES)
         data = matched_herding_data(references, "adaptive_coverage", ADAPTIVE_FILES)
+        data = include_1nn_checkpoints(data, DATA / "adaptive_coverage")
         if not data.method.isin(candidates).any():
             st.info("Waiting for the first verified adaptive-weight checkpoints. The charts show the matched references.")
     else:
@@ -840,7 +841,11 @@ def all_label_page():
         st.info("Waiting for verified plain ProbCover measurements. The comparison uses the original ProbCover selector, the all-label MLP and cosine 1NN.")
         return
     if view == "Accuracy":
-        if family in ("Backup agreement ablation", "Adaptive coverage weights"):
+        if family == "Adaptive coverage weights":
+            rows = data[data.method.isin(candidates)]
+            planned = 200 * len(candidates)
+            st.caption(f"{rows.mlp.count():,} / {planned:,} final neural classifier checkpoints · {rows.one_nn.count():,} / {planned:,} measured 1NN checkpoints · {len(data)-len(rows):,} matched reference checkpoints.")
+        elif family == "Backup agreement ablation":
             candidate_rows = data[data.method.isin(candidates)]
             st.caption(f"{len(candidate_rows):,} / {200 * len(candidates)} verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
         else:

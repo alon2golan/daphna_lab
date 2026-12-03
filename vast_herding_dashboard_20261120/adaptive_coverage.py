@@ -23,6 +23,34 @@ ADAPTIVE_NAMES = {
 REQUIRED = ("maxherding", "uherding", "bootstrap")
 
 
+def include_1nn_checkpoints(data, directory):
+    identity = ["condition", "method", "budget", "seed", "annotation_sha256", "membership_key"]
+    early = []
+    for filename, arms in ADAPTIVE_FILES.items():
+        path = directory / filename.replace("accuracy.csv", "one_nn.csv")
+        if path.is_file():
+            rows = pd.read_csv(path, usecols=[*identity, "one_nn"])
+            if rows.isna().any().any() or not rows.method.isin(arms).all() or not rows.seed.eq(0).all():
+                raise ValueError(f"Invalid independent 1NN export {filename}")
+            early.append(rows)
+    if not early:
+        return data
+    paired = data.merge(pd.concat(early, ignore_index=True), how="outer", on=identity,
+                        validate="one_to_one", suffixes=("", "_early"))
+    if paired.duplicated(["condition","method","budget"]).any() or (
+        paired.one_nn.sub(paired.one_nn_early).abs().gt(.021).any()
+    ):
+        raise ValueError("Independent 1NN results differ from the native acquisition history")
+    pool = data[data.method.eq("maxherding")]
+    same_draw = ["condition","budget","seed","annotation_sha256"]
+    if len(paired.merge(pool[same_draw], on=same_draw, validate="many_to_one")) != len(paired):
+        raise ValueError("Unmatched 1NN annotation condition or budget")
+    if paired[paired.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
+        raise ValueError("The first 1NN acquisition histories differ")
+    paired["one_nn"] = paired.one_nn.combine_first(paired.one_nn_early)
+    return paired.drop(columns="one_nn_early")
+
+
 def condition_results(frame, metric, candidates, conditions):
     scores = frame[frame.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
     output = []
@@ -76,7 +104,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             st.caption("Plain ProbCover uses the same pool, annotation draw, trainer and test set. Its radius-based acquisition rule and first purchases differ from MaxHerding. This comparison is reported separately from the target-weight ablation.")
             reference = pd.read_csv(probcover_path).query("method == 'probcover'")
             pair_keys = ["condition", "budget", "seed", "annotation_sha256"]
-            observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
+            observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
             pairs = observed.merge(reference[pair_keys+[metric]], on=pair_keys, suffixes=("", "_probcover"), validate="one_to_one")
             if len(pairs) != len(observed):
                 raise ValueError("ProbCover context uses different annotation draws or budgets")
