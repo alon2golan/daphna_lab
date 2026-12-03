@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, repeat_scorecard, support_pool_confirmation
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -887,6 +887,7 @@ def all_label_page():
     if family == "Adaptive coverage weights":
         def extra():
             density_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
+            support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
     elif family == "Backup agreement ablation":

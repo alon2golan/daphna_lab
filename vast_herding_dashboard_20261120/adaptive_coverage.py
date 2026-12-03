@@ -102,7 +102,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         out["Budgets beating all three"] = f"{row.joint} / {row.pairs}"
         out["Result"] = row.result
         displayed.append(out)
-    st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. Base JS is an additional reference.")
+    st.caption("Each reference cell gives mean gain (pp), strict wins (W) and ties (T). Joint wins count budgets where the candidate beats MaxHerding, lab U-Herding and the original 1+u at the same time. The 17 budget comparisons trace a single learning curve that reuses earlier purchases and the same test images. Base JS is an additional reference.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
@@ -140,10 +140,12 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         ("Plain ProbCover", "probcover", probcover_path, "greedily covers targets inside a fixed radius"),
         ("Published TypiClust", "typiclust", directory / "partition/published_typiclust/accuracy.csv",
          "selects typical images from underrepresented clusters"),
+        ("Published U-Herding", "released_uherding_byol", directory / "published_uherding/accuracy.csv",
+         "uses the authors’ selector with adaptive Gaussian bandwidth, its native margin and a 35,000-candidate cap"),
     ]
     for name, method, native_file, acquisition in external_specs:
         file = native_file
-        if method == "typiclust" and metric == "one_nn" and native_file.with_name("one_nn.csv").is_file():
+        if method != "probcover" and metric == "one_nn" and native_file.with_name("one_nn.csv").is_file():
             file = native_file.with_name("one_nn.csv")
         if file.is_file():
             with st.expander(f"Contextual comparison with {name}"):
@@ -284,3 +286,32 @@ def repeat_scorecard(data, candidates, names, metrics, conditions, condition_nam
         output.append(record)
     st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
     st.download_button("Download all repeat coverage checkpoints", data.to_csv(index=False), "repeat_probcover_paired.csv", "text/csv")
+
+
+def support_pool_confirmation(directory, names, condition_name):
+    file = directory / "pool_confirmation/one_nn.csv"
+    if not file.is_file():
+        return
+    with st.expander("Radius support · prospective 40,000-image pool checks · cosine 1NN"):
+        rows = pd.read_csv(file)
+        candidates = ["vote_discount_support", "uncovered_support", "sqrt_vote_discount_support"]
+        references = ["maxherding", "bootstrap"]
+        st.caption("Two subpools share 35,576 training images and the clean test set. Each has its own first 100, radius graph and synthetic noise draw. Human annotation uses the same official fixed vector. The check measures sensitivity to changing the pool and draw together. Only 1NN and the two listed controls are evaluated here.")
+        candidate = st.selectbox("Subpool support weight", candidates, format_func=names.get, key="adaptive_support_subpool")
+        pairs = rows[rows.budget.between(400, 2000)].pivot(index=["pool_seed", "condition", "budget", "annotation_sha256"],
+                                                           columns="method", values="one_nn")
+        difference = pairs[references].rsub(pairs[candidate], axis=0).dropna().round(8)
+        summary = []
+        for (seed, condition), sub in difference.groupby(level=["pool_seed", "condition"]):
+            wins = sub.gt(0).sum()
+            means = sub.mean()
+            complete = len(sub) == 17
+            passes = means.ge(0.5-1e-10).all() and wins.ge(14).all()
+            row = {"Pool":seed, "Condition":condition_name(condition), "Pairs":len(sub)}
+            for ref in references:
+                row[names[ref]] = f"{means[ref]:+.2f} pp · {wins[ref]}W"
+            row["Joint wins"] = int(sub.gt(0).all(axis=1).sum())
+            row["Result"] = ("Meets criterion" if passes else "Below criterion") if complete else "Pending"
+            summary.append(row)
+        st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
+        st.download_button("Download 40,000-image support checks", file.read_bytes(), "support_subpool_confirmation.csv", "text/csv")
