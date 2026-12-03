@@ -71,7 +71,7 @@ def select(i):
         print(c,b,r,agreement,chance,flush=True)
 
 
-def fit(i):
+def fit(i, diagnostic_fields=("fraction","measured_trust","agreement","chance")):
     use_copied_inputs(worker.evaluate.inputs)
     plan=worker.checked_plan(ROOT)
     task=plan["tasks"][i]
@@ -83,7 +83,7 @@ def fit(i):
     for b in BUDGETS:
         with np.load(ROOT/"prefixes"/c/m/f"{b}.npz") as fork:
             prefix,new,old=fork["prefix"],fork["chosen"],fork["original"]
-            details={k:float(fork[k]) for k in ("fraction","measured_trust","agreement","chance")}
+            details={k:float(fork[k]) for k in diagnostic_fields}
         ref=worker.source.read(reference(c)/f"budget_{b:04d}/metrics.json")
         def observations(rows):
             oracle=worker.AcquiredOracle(noise["observed_path"],eligible,noise["observed_sha256"])
