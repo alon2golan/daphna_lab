@@ -21,6 +21,14 @@ At the start of a batch set $o_j=1$ when no purchased image is within radius 0.6
 | Uniform | MaxHerding, $1$ | Open targets, $o_j$ |
 | Square-root count | $\sqrt{d_j}$ | Square-root count on open targets, $o_j\sqrt{d_j}$ |
 
+### Fit Gaussian gains to plain ProbCover
+
+Use the regular first 100 MaxHerding purchases. At the beginning of every later batch, let $x_{ij}=\max(0,K(i,j)-c_j)$ be candidate $i$’s Gaussian improvement for target $j$. Let $y_{ij}=1$ if the target is still uncovered and $i$ lies within radius 0.65 of $j$, and zero otherwise. For each target compute
+
+$$\omega_j=\frac{\sum_{i\text{ available}} x_{ij}y_{ij}}{\sum_{i\text{ available}} x_{ij}^2}.$$
+
+Set the weight to zero when its denominator is zero. If every target gets zero, use unit weights for the batch. This is the slope that minimizes the squared difference between the Gaussian predictions $\omega_j x_{ij}$ and ProbCover’s binary gains $y_{ij}$ at that target. For gains $(0.4,0.2)$ and binary outcomes $(1,0)$, the fitted weight is $0.4/(0.4^2+0.2^2)=2$. Keep these weights fixed for 100 picks while updating the Gaussian coverage each time. Plain ProbCover directly uses the binary gains, with its own original first batch; compare it separately at each matched setting.
+
 ### Predict the benefit of better coverage
 
 For each purchased image, find its nearest *other* purchased image, resolving a tie in purchase order. Record that Gaussian similarity and whether the two observed labels agree (1 or 0). Rescale similarities to $x\in[0,1]$ using their observed minimum and maximum. Clip new values to that interval and use $1/2$ if the range is zero. Fit a least-squares agreement curve $p(x)=a+\ell(x-x^2/2)+r x^2/2$ with $\ell,r\ge0$ and free intercept $a$.

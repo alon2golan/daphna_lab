@@ -3,8 +3,10 @@ import pandas as pd
 import streamlit as st
 
 SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
+FIVE_BUDGET_ARMS = (*SLOPE_ARMS, "projected_radius_gain")
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "projected_coverage/accuracy.csv": ["projected_radius_gain"],
     "agreement_slope/accuracy.csv": SLOPE_ARMS,
     "density/accuracy.csv": ["radius_degree", "sqrt_radius_degree"],
     "partition/accuracy.csv": ["partition_population", "partition_uniform"],
@@ -17,6 +19,7 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "projected_radius_gain":"Gaussian projection of ProbCover gain",
     "observed_agreement_slope":"Learned label-agreement slope",
     "rising_coverage_slope":"Fixed rising agreement slope",
     "radius_degree":"Radius neighbor count",
@@ -44,6 +47,7 @@ def adaptive_pseudocode(document, focus):
     headings = {
         "density": ["Radius density"],
         "agreement_slope":["Predict the benefit of better coverage"],
+        "projected_coverage":["Fit Gaussian gains to plain ProbCover"],
         "saturation":["Radius density", "Stop weighting a target after a nearby image has been purchased"],
         "partition":["Cluster balance"],
         "partition/posterior":["Cluster balance", "Cluster label uncertainty"],
@@ -98,7 +102,7 @@ def condition_results(frame, metric, candidates, conditions):
     for candidate in candidates:
         for condition in conditions:
             subset = scores.loc[condition].reindex(columns=[candidate, *REQUIRED, "js"]).dropna()
-            screen = metric == "mlp" and candidate in SLOPE_ARMS
+            screen = metric == "mlp" and candidate in FIVE_BUDGET_ARMS
             if screen:
                 subset = subset[subset.index.isin(SCREEN)]
             target = 5 if screen else 17
@@ -121,7 +125,7 @@ def condition_results(frame, metric, candidates, conditions):
 def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory, focus):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
-    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The agreement-slope neural screen uses five. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
+    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The agreement-slope and Gaussian-projection neural screens use five. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
     summary = []
     for method, rows in results.groupby("candidate", sort=False):
@@ -131,20 +135,32 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                         "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
     candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
-    if metric == "mlp" and candidate in SLOPE_ARMS:
-        st.caption("Agreement-slope arms have a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the learned arm is promoted.")
+    if metric == "mlp" and candidate in FIVE_BUDGET_ARMS:
+        st.caption("This arm has a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the arm is promoted.")
         tested = results[results.candidate.eq(candidate)]
-        if candidate == "observed_agreement_slope" and tested.pairs.eq(5).all():
+        if candidate in ("observed_agreement_slope", "projected_radius_gain") and tested.pairs.eq(5).all():
             passed = set(tested.loc[tested.result.eq("Screen passed"), "condition"])
             synthetic = [f"{family}{rate}" for family in ("asym","sym") for rate in (20,30,40,50)]
             family_passed = any(all(f"{family}{rate}" in passed for rate in (20,30,40,50)) for family in ("asym","sym"))
             promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
-            st.markdown("**Learned slope meets its promotion rule.**" if promote else "**Learned slope falls below its promotion rule.**")
+            st.markdown("**The arm meets its promotion rule.**" if promote else "**The arm falls below its promotion rule.**")
+    projected_deltas = None
+    if candidate == "projected_radius_gain" and probcover_path.is_file():
+        ref = pd.read_csv(probcover_path).query("method == 'probcover'")
+        cand = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
+        if metric == "mlp":
+            cand = cand[cand.budget.isin(SCREEN)]
+        pair = cand.dropna(subset=[metric]).merge(ref[["condition","budget","seed","annotation_sha256",metric]],
+                         on=["condition","budget","seed","annotation_sha256"], suffixes=("", "_ref"), validate="one_to_one")
+        projected_deltas = pair.assign(delta=(pair[metric]-pair[metric+"_ref"]).round(8)).groupby("condition").delta
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / {row.planned}"}
         for ref in [*REQUIRED, "js"]:
             out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {row[ref+'_wins']}W / {row[ref+'_ties']}T" if row.pairs else "Pending"
+        if projected_deltas is not None:
+            d = projected_deltas.get_group(row.condition) if row.condition in projected_deltas.groups else None
+            out["Published plain ProbCover"] = f"{d.mean():+.2f} · {d.gt(0).sum()}W / {len(d)}" if d is not None else "Pending"
         out["Budgets beating all three"] = f"{row.joint} / {row.pairs}"
         out["Result"] = row.result
         displayed.append(out)
@@ -153,6 +169,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "projected_radius_gain":["open_target", "uncovered_support"],
             "observed_agreement_slope":["rising_coverage_slope"], "rising_coverage_slope":["observed_agreement_slope"],
             "radius_degree": ["sqrt_radius_degree"], "sqrt_radius_degree":["radius_degree"],
             "open_target":["sqrt_open_target"], "sqrt_open_target":["sqrt_radius_degree","open_target"],
