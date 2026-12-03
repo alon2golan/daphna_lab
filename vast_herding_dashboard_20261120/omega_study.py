@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -829,6 +829,9 @@ def all_label_page():
     family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break"],
                           index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
+    focus = st.query_params.get("weight", "sqrt_radius_degree")
+    if focus not in ADAPTIVE_NAMES:
+        focus = "sqrt_radius_degree"
     if view == "Pseudocode":
         direct = {"Discounted repeat ProbCover":"repeat_probcover", "ProbCover tie-break":"probcover_ties"}
         if family in direct:
@@ -836,7 +839,11 @@ def all_label_page():
         else:
             titles = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE"}
             file = Path(__file__).with_name(f"ALL_LABEL_{titles[family]}.md")
-        st.markdown(file.read_text(encoding="utf-8"))
+        document = file.read_text(encoding="utf-8")
+        if family == "Adaptive coverage weights":
+            adaptive_pseudocode(document, focus)
+            return
+        st.markdown(document)
         if family == "Discounted repeat ProbCover":
             st.markdown(r"""**Symmetric-error inversion ablation.** Keep the shared first 100, radius, greedy score and classifiers above. Let $d=(D+1)/(T+2)$ be the observed disagreement rate of co-covering label pairs. Two independent observations of the same true class under symmetric 100-way errors of probability $q$ disagree with probability $2q-100q^2/99$. Invert this relation to give $q=(99/100)[1-\sqrt{\max(0,1-100d/99)}]$. This arm uses the resulting discount for every condition. Different true classes inside the same neighborhood can also contribute to $d$.""")
         return
@@ -860,9 +867,6 @@ def all_label_page():
     elif family == "Adaptive coverage weights":
         references = ["maxherding", "bootstrap", "uherding", "js"]
         candidates = list(ADAPTIVE_NAMES)
-        focus = st.query_params.get("weight", "sqrt_radius_degree")
-        if focus not in candidates:
-            focus = "sqrt_radius_degree"
         data = matched_herding_data(references, "adaptive_coverage", ADAPTIVE_FILES)
         data = include_1nn_checkpoints(data, DATA / "adaptive_coverage")
         if not data.method.isin(candidates).any():

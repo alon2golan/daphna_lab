@@ -35,6 +35,29 @@ ADAPTIVE_NAMES = {
 REQUIRED = ("maxherding", "uherding", "bootstrap")
 
 
+def adaptive_pseudocode(document, focus):
+    headings = {
+        "density": ["Radius density"],
+        "saturation":["Radius density", "Stop weighting a target after a nearby image has been purchased"],
+        "partition":["Cluster balance"],
+        "partition/posterior":["Cluster balance", "Cluster label uncertainty"],
+        "information":["Reduce average predictive variance"],
+        "support":["Radius support remaining after purchased labels vote"],
+        "root_support":["Radius support remaining after purchased labels vote"],
+        "uncertain_uncovered":["Radius support remaining after purchased labels vote", "Give uncertainty to uncovered neighbors"],
+    }
+    selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
+                           format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
+    if selected == "all":
+        st.markdown(document)
+        return
+    folder = next(file.rsplit("/", 1)[0] for file, methods in ADAPTIVE_FILES.items() if selected in methods)
+    wanted = [*headings[folder], "Published and matched references", "Run each arm"]
+    intro, *sections = document.split("\n### ")
+    text = intro + "".join("\n### " + section for section in sections if section.partition("\n")[0] in wanted)
+    st.markdown(text)
+
+
 def include_1nn_checkpoints(data, directory):
     identity = ["condition", "method", "budget", "seed", "annotation_sha256", "membership_key"]
     early = []
