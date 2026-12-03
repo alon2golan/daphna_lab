@@ -9,7 +9,7 @@ import numpy as np
 import native
 from native import worker
 from nearest import write
-from replicate import Submatrix, split
+from subpool import Submatrix, split
 from selector import Continuation
 from weight import radius_graph, target_weights
 from weights import target_weights as bootstrap_weights
@@ -148,5 +148,18 @@ def collect():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("index", type=int, nargs="?")
+    cli.add_argument("--preflight", action="store_true")
     args = cli.parse_args()
-    collect() if args.index is None else run(args.index)
+    if args.preflight:
+        for rep, (seed, _) in enumerate(POOLS):
+            stock, eligible, arrays, plan, graph, matrix, truth = inputs(rep)
+            np.testing.assert_array_equal(np.asarray(graph.diagonal()), np.ones(len(eligible)))
+            first = np.load(stock / "cache/first.npy")
+            np.testing.assert_array_equal(np.load(stock / "uniform.npy")[0], first)
+            np.testing.assert_array_equal(eligible[first], np.load(stock / "clean_maxherding/order.npy")[:100])
+            assert len(truth) == 10000 and set(plan["noises"]) == set(CASES)
+            print(seed, len(eligible), graph.nnz, "matched rows, original first purchases and labels", flush=True)
+    elif args.index is None:
+        collect()
+    else:
+        run(args.index)

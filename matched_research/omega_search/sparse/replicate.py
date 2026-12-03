@@ -12,30 +12,12 @@ from deep_al.vast_noisy.herding_js_followup20261120 import worker
 
 from prepare import ORIGINAL, PROJECTS, ROOT
 from selector import Continuation, prepare
+from subpool import Submatrix, split
 from run import SOURCE, load_source
 
 SEEDS = (20261207, 20261208)
 CASES = ('cifar100n','clean','sym50','asym50','sym30','asym30','sym20','asym20')
 HUMAN = PROJECTS/'cifar100n_expansion_20261129'
-
-
-class Submatrix:
-    """Sorted square submatrix of the immutable native RBF without copying it to disk."""
-    def __init__(self, matrix, ids):
-        self.matrix = matrix
-        self.ids = ids
-        self.shape = (len(ids), len(ids))
-        self.dtype = matrix.dtype
-
-    def __getitem__(self, key):
-        selected = self.ids[key]
-        if np.ndim(selected) == 0:
-            return self.matrix[selected,self.ids]
-        return self.matrix[np.ix_(selected,self.ids)]
-
-
-def split(seed, n):
-    return np.sort(np.random.default_rng(seed).choice(n, 40000, replace=False))
 
 
 def collect(seed):
