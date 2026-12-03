@@ -344,7 +344,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_method=None):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -405,6 +405,8 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
         choices = {"All methods":available, "Candidates only":[m for m in available if m not in references],
                    "Baselines only":references}
+        if featured_method in available:
+            choices = {f"{names(featured_method)} and references":[*references, featured_method], **choices}
         group = groups.selectbox("Methods to show",[g for g,items in choices.items() if items],key=key+"_methods")
         methods = choices[group]
         curve_metrics = metrics
@@ -807,8 +809,9 @@ def all_label_page():
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
+    default_family = 3 if st.query_params.get("study") == "adaptive" else (0 if probcover_ready else 1)
     family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights"],
-                          index=0 if probcover_ready else 1, key="all_labels_family")
+                          index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if view == "Pseudocode":
         name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE"}[family]
@@ -870,7 +873,7 @@ def all_label_page():
         extra = backup_replication
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
                     leading_scorecard=scorecard, extra_scorecard=extra,
-                    baseline_methods=references)
+                    baseline_methods=references, featured_method="sqrt_radius_degree" if family == "Adaptive coverage weights" else None)
 
 
 def risk_page():

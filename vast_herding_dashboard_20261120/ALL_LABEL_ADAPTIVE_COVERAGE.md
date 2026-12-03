@@ -10,6 +10,17 @@ $$
 
 Before any labels are purchased, count the other eligible images within Euclidean distance 0.65 of target $j$ on the unit embeddings. Include $j$ once to obtain $d_j$. The two arms use $\omega_j=d_j$ and $\omega_j=\sqrt{d_j}$. A target with eight neighbors gets weight 9 or 3, respectively. The radius comes from the released ProbCover geometry. Both arms still purchase images using the Gaussian MaxHerding score above. After the shared first 100 purchases these weights stay fixed.
 
+**A small example.** Suppose candidate A improves Gaussian coverage by 0.3 for each of two targets whose radius counts are both 1. Candidate B improves one target by 0.4, and that target's count is 9. MaxHerding chooses A ($0.6>0.4$). Square-root radius weighting chooses B ($0.4\sqrt9=1.2>0.6$). The nine neighbors change the target's weight. They do not each contribute a separate Gaussian gain in this calculation.
+
+### Stop weighting a target after a nearby image has been purchased
+
+At the start of a batch set $o_j=1$ when no purchased image is within radius 0.65 of target $j$, and zero otherwise. This changes a *target weight*. Any still-available candidate may improve Gaussian coverage of open targets. Freeze the weights through the batch and update the Gaussian coverage after each pick. If every target is closed, use the underlying ungated weights.
+
+| Starting weight | Without radius gate | With radius gate |
+|---|---|---|
+| Uniform | MaxHerding, $1$ | Open targets, $o_j$ |
+| Square-root count | $\sqrt{d_j}$ | Square-root count on open targets, $o_j\sqrt{d_j}$ |
+
 ### Cluster balance
 
 Before any labels are purchased, divide the 45,000 eligible unit embeddings into $G=100$ clusters by spherical k-means. Let $n_g$ count all images in cluster $g$. At each later batch, let $m$ be the number of images already bought and $l_g$ the number of those purchases in $g$. With one starting count per cluster, its purchased share is $q_g=(l_g+1)/(m+G)$. For each target $j$ in $g$, set
@@ -57,7 +68,7 @@ $$
 \omega_j=\frac{1-\sum_{c=1}^{100}p_c^2}{n+2}.
 $$
 
-This is the sum of the posterior variances of the 100 class proportions. Disagreement among observed labels raises the numerator. Additional purchases raise the denominator. The counts-only control uses $\omega_j=1/(n+2)$. In the 5,000-image pilots, a further pair divided both weights by $n+2$ once more. For the label-aware arm this gives the expected reduction in summed variance from one more label drawn from that cluster. These quantities model uncertainty in the *observed* class proportions. The classifier still trains on each individual purchased label.
+This is the sum of the posterior variances of the 100 class proportions. For two purchases, [cat, cat] gives weight 0.1375, while [cat, dog] gives 0.1931. Both have the same denominator. Their observed disagreement changes the numerator. The counts-only control uses $\omega_j=1/(n+2)$. In the 5,000-image pilots, a further pair divided both weights by $n+2$ once more. For the label-aware arm this gives the expected reduction in summed variance from one more label drawn from that cluster. These quantities model uncertainty in the *observed* class proportions. The classifier still trains on each individual purchased label.
 
 ### Published and matched references
 

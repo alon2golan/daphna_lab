@@ -7,12 +7,15 @@ ADAPTIVE_FILES = {
     "partition/accuracy.csv": ["partition_population", "partition_uniform"],
     "partition/static_accuracy.csv": ["partition_static"],
     "information/accuracy.csv": ["linear_vopt", "neighbor_vopt"],
+    "saturation/accuracy.csv": ["open_target", "sqrt_open_target"],
     "support/accuracy.csv": ["uncovered_support", "vote_discount_support"],
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
     "radius_degree":"Radius neighbor count",
     "sqrt_radius_degree":"Square-root radius neighbor count",
+    "open_target":"Open targets only",
+    "sqrt_open_target":"Square-root count on open targets",
     "partition_population":"Match cluster population shares",
     "partition_uniform":"Match equal cluster shares",
     "partition_static":"Fixed inverse cluster size",
@@ -87,7 +90,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                         "Conditions meeting criterion": ", ".join(met) if met else "—",
                         "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
-    candidate = st.selectbox("Weight for paired results", list(ADAPTIVE_NAMES), format_func=names.get, key="adaptive_scorecard_candidate")
+    candidate = st.selectbox("Weight for paired results", list(ADAPTIVE_NAMES), index=list(ADAPTIVE_NAMES).index("sqrt_radius_degree"), format_func=names.get, key="adaptive_scorecard_candidate")
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / 17"}
