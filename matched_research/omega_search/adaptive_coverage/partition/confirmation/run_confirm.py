@@ -43,7 +43,7 @@ def prepare():
         NATIVE.write(dest/'plan.json',original)
 
 
-def fit(i):
+def fit(i, only_nn=False):
     kind,seed,c=TASKS[i]
     source,root=roots(kind,seed)
     plan=NATIVE.checked_plan(root)
@@ -83,18 +83,22 @@ def fit(i):
     output=[]
     for b in budgets:
         x,y=rows[:b],observed[:b]
-        with NATIVE.lock(root/'locks'/f'{c}_{b}.lock'):
-            record=NATIVE.evaluate.checkpoint(root,folder/f'budget_{b:04d}',plan,task,arrays,x,y,eligible[~np.isin(eligible,x)],prior)
         nearest=NATIVE.evaluate.one_nn(train[:b],y,test,device='cpu')[0]
-        if (record['membership_key']!=NATIVE.study.membership_key(x,y) or record['full_test_count']!=10000
-                or abs(100*np.mean(nearest==truth)-record['accuracy_1nn_percent'])>.021
-                or torch.load(record['classifier_checkpoint'],map_location='cpu',weights_only=True)['seed']!=head):
-            raise ValueError('Readout, membership, model seed or clean-test size mismatch')
+        nn=100*np.mean(nearest==truth)
+        key=NATIVE.study.membership_key(x,y)
         draw=seed if kind=='primary' else noise['draw']
-        output.append(dict(condition=c,method=METHOD,budget=b,seed=head,mlp=record['classifier_accuracy_percent'],
-                           one_nn=record['accuracy_1nn_percent'],membership_key=record['membership_key'],
-                           annotation_sha256=noise['observed_sha256'],noise_draw=draw,scope=kind))
-    target=root/f'{c}.csv'
+        row=dict(condition=c,method=METHOD,budget=b,seed=head,one_nn=nn,membership_key=key,
+                 annotation_sha256=noise['observed_sha256'],noise_draw=draw,scope=kind)
+        if not only_nn:
+            with NATIVE.lock(root/'locks'/f'{c}_{b}.lock'):
+                record=NATIVE.evaluate.checkpoint(root,folder/f'budget_{b:04d}',plan,task,arrays,x,y,eligible[~np.isin(eligible,x)],prior)
+            if (record['membership_key']!=key or record['full_test_count']!=10000
+                    or abs(nn-record['accuracy_1nn_percent'])>.021
+                    or torch.load(record['classifier_checkpoint'],map_location='cpu',weights_only=True)['seed']!=head):
+                raise ValueError('Readout, membership, model seed or clean-test size mismatch')
+            row.update(mlp=record['classifier_accuracy_percent'],one_nn=record['accuracy_1nn_percent'])
+        output.append(row)
+    target=root/(f'{c}_one_nn.csv' if only_nn else f'{c}.csv')
     tmp=target.with_suffix('.tmp')
     with tmp.open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(output[0]),lineterminator='\n')
@@ -107,5 +111,6 @@ def fit(i):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('action',choices=['prepare',*map(str,range(len(TASKS)))])
-    a=p.parse_args().action
-    prepare() if a=='prepare' else fit(int(a))
+    p.add_argument('--one-nn',action='store_true')
+    a=p.parse_args()
+    prepare() if a.action=='prepare' else fit(int(a.action),a.one_nn)
