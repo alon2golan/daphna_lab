@@ -1,0 +1,20 @@
+# Radius degree in Gaussian MaxHerding
+
+**Question.** Does emphasizing well-supported locations improve representation quality in the standard MaxHerding loop? For unit BYOL features, let
+
+    d_j = 1 + Σ_{k ≠ j} 1[||z_j - z_k||₂ < 0.65].
+
+The primary arm sets the target weight to its neighborhood size, ω_j = d_j. The paired ablation uses ω_j = √d_j to reduce the influence of the densest locations. Plain MaxHerding uses ω_j = 1. All arms share the original first 100 Gaussian MaxHerding purchases with uniform weights. For the remaining batches the procedure is
+
+1. Read the published ProbCover radius graph on the 45,000 eligible BYOL vectors, before acquiring labels. Count each other neighbor once per target. Each isolated target receives weight one under both rules.
+2. Set c_j to the greatest Gaussian similarity of target j to any previously chosen image. For each available candidate i calculate Σ_j ω_j max(0, exp(−||z_i−z_j||₂²)−c_j).
+3. Select the largest score using the native greedy tie order, update coverage and repeat until the batch contains 100 images. Repeat through 2,000 purchases. The density scores stay fixed throughout. One ordered list per arm applies under all annotation conditions.
+4. Reveal each purchased image’s observed annotation once. At each checkpoint fit the original all-label 300-epoch neural classifier and evaluate cosine 1NN on the same purchases. Both predict the 10,000 original clean test labels. The fixed split has 45,000 eligible training examples and 5,000 held out for the native classifier.
+
+The identity behind raw degree weighting is Σ_j d_j gain_j = Σ_{(j,k) in radius graph} gain_j, including one self edge per vertex. This rewards improving coverage at a target for each nearby image and gives dense regions extra influence beyond their frequency in the original sample. Square root compresses the resulting target-weight ratios. Both objectives are nonnegative weighted sums of the original marginal gains, so the standard fixed-weight coverage objective remains monotone and submodular.
+
+**Pairing.** Dataset, first 100, original Gaussian kernel and units, budget sequence, fixed seed, stored annotation vector, classifier code, validation rule and test targets match the existing MaxHerding, lab U-Herding, base JS and 1+u rows. Plain ProbCover is a separate contextual comparison because its acquisition kernel and first batch differ. The public radius graph was computed by the original ProbCover GPU implementation using a strict distance threshold and normalized BYOL features. A stored hash guards the graph and its source. The runner checks for duplicate directed edges, a single self edge per image, identical eligible row order, sparse-cache RBF hash and original first-batch order. For each new weight, it replays the second batch using the original dense selector and compares all 100 IDs and marginal gains against the accelerated computation. No queried or evaluation label enters the new score.
+
+**Setting.** Clean CIFAR-100, human CIFAR-100N, and symmetric/asymmetric 20/30/40/50%, separately. The runner validates the official full human fine-label vector and its matching clean labels against the feature bank before querying any subset. Report the twenty 100–2,000 checkpoints and paired gain for each of the seventeen 400–2,000 budgets.
+
+**Cluster layout.** Stage density.py, run.sh, ../../sparse/selector.py and ../../snapshot_io.py in /cs/labs/daphna/tomn/projects/cifar100_radius_degree_20261203. With the existing pinned project directories, run bash run.sh prepare. Run bash run.sh acquire 0 and bash run.sh acquire 1. When the two ordered histories exist, run bash run.sh fit INDEX for indices 0–19 on the original GPU environment. Finally run bash run.sh collect. The density arrays are degree.npy in local eligible-row order, and radius_degree.npz and sqrt_radius_degree.npz contain local and full-bank ordered purchase IDs. The verified export is accuracy.csv. Original launch IDs were 32754094, 32754095 and 32754097.
