@@ -1,0 +1,9 @@
+metric,domain,budgets,passing_conditions,herding_replication,placement_direction,substantive_placement,mean_vs_H,mean_vs_outer
+mlp,asym40_full,34,,False,False,False,-0.088824,0.091176
+mlp,broad,90,,False,False,False,0.100222,-0.059889
+mlp,symmetric,40,,False,False,False,0.218750,-0.103750
+mlp,asymmetric,40,,False,False,False,0.066250,0.030500
+one_nn,asym40_full,34,,False,False,False,-0.089118,-0.005882
+one_nn,broad,90,"asym20,asym30,clean",False,False,False,0.241000,-0.072000
+one_nn,symmetric,40,,False,False,False,0.327000,-0.119250
+one_nn,asymmetric,40,"asym20,asym30",False,False,False,0.266750,-0.051250
