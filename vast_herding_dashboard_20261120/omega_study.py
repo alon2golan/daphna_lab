@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves, transfer_and_forks
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -917,6 +917,7 @@ def all_label_page():
             support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name, focus)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
             independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data), focus)
+            transfer_and_forks(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name, conditions_in(data))
             expected_noise_curves(DATA / "adaptive_coverage", NAMES, condition_name)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
     elif family == "Backup agreement ablation":

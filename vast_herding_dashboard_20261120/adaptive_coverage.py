@@ -583,3 +583,63 @@ def expected_noise_curves(directory, names, condition_name):
         st.dataframe(table.round(3), hide_index=True, width="stretch")
         st.caption("The curve averages 17 deltas before calculating the SD to account for shared annotations across budgets.")
         st.download_button("Download exact draw results by budget", checkpoints.read_bytes(), "fixed_acquisition_1nn_by_budget.csv", "text/csv")
+
+
+def transfer_and_forks(directory, names, metrics, condition_name, conditions):
+    p = directory / "barlow_transfer"
+    if (p/"accuracy.csv").is_file() or (p/"one_nn.csv").is_file():
+        with st.expander("Barlow Twins transfer · same images, different frozen features"):
+            st.caption("The H(1+u) rule, radius 0.65, bandwidth, noise vectors and split were frozen before transfer. Purchase orders, neighborhood graph, lab U classifier and evaluation heads were rebuilt on Barlow Twins. Every difference in this panel uses two Barlow Twins arms.")
+            metric = st.selectbox("Barlow Twins readout", list(metrics), format_func=metrics.get, key="barlow_metric")
+            file = p / ("accuracy.csv" if metric=="mlp" else "one_nn.csv")
+            if not file.is_file():
+                st.info("Waiting for the selected Barlow Twins readout.")
+            else:
+                rows = pd.read_csv(file)
+                comparison = [*REQUIRED,"uncovered_support","probcover"]
+                candidate = "outer_bootstrap_support"
+                scores = rows.pivot(index=["condition","annotation_sha256","budget"],columns="method",values=metric).reindex(columns=[candidate,*comparison])
+                planned = 5 if metric=="mlp" else 17
+                window = SCREEN if metric=="mlp" else list(range(400,2001,100))
+                summary = []
+                for c in conditions:
+                    mask = (scores.index.get_level_values("condition")==c) & scores.index.get_level_values("budget").isin(window)
+                    part = scores[mask]
+                    diffs = part[comparison].rsub(part[candidate],axis=0).round(8)
+                    joint = diffs[list(REQUIRED)].dropna()
+                    row = {"Condition":condition_name(c),"Joint pairs":f"{len(joint)} / {planned}"}
+                    for ref in comparison:
+                        gain = diffs[ref].dropna()
+                        row[names[ref]] = f"{gain.mean():+.2f} pp · {gain.gt(0).sum()}W / {len(gain)}" if len(gain) else "Pending"
+                    passes = joint.mean().ge(.5-1e-10).all() and joint.gt(0).sum().ge(4 if metric=="mlp" else 14).all()
+                    row["Joint wins"] = int(joint.gt(0).all(axis=1).sum()) if len(joint) else None
+                    row["Result"] = ("Meets criterion" if passes else "Below criterion") if len(joint)==planned else "Pending"
+                    summary.append(row)
+                table = pd.DataFrame(summary)
+                st.dataframe(table, hide_index=True, width="stretch")
+                if metric=="mlp":
+                    st.caption("Neural transfer initially tests five budgets (400, 800, 1,200, 1,600 and 2,000): mean ≥0.50 pp and ≥4/5 wins over each required herding reference. Broad promotion requires clean plus six of eight synthetic conditions, or all four rates in one noise family. CIFAR-100N is reported separately.")
+                c = st.selectbox("Barlow Twins checkpoint table", conditions, format_func=condition_name, key="barlow_condition")
+                observed = scores[scores.index.get_level_values("condition")==c]
+                st.dataframe(observed.droplevel(["condition","annotation_sha256"]).rename(columns=names).round(3), width="stretch")
+                st.download_button("Download Barlow Twins checkpoints", file.read_bytes(), "barlow_twins_"+metric+".csv", "text/csv")
+
+    file = directory / "agreement_mix/pairs.csv"
+    if file.is_file():
+        with st.expander("U-Herding intervention · change only the last 100 purchases"):
+            st.caption("Each comparison starts with the same earlier U-Herding purchases and classifier state. Every fork changes only its final 100-image selection. Separate budget rows represent interventions on different prefixes of the original acquisition trajectory.")
+            st.markdown(r"""Let $a$ be the fraction of nearest purchased pairs with matching observed labels and $a_0$ the chance match rate of two distinct random purchases. Set $r=\max(0,(a-a_0)/(1-a_0))$, or zero when $a_0=1$. Mix normalized uncovered support $H$ and U-Herding uncertainty $v$ using $\omega=(1-r)H/\bar H+r v/\bar v$. Fixed $r=0$ and $r=1/2$ isolate the effect of estimating $r$. DCoM is related prior work on mixing coverage and prediction margin. The sole benchmark in this numerical intervention is the original U-Herding continuation. [Mishal & Weinshall, DCoM](https://arxiv.org/abs/2407.01804)""")
+            frame = pd.read_csv(file)
+            arms = {"agreement_mix":"Agreement-weighted mix","equal_mix":"Fixed half mixture","hard_endpoint":"Hard support only"}
+            method = st.selectbox("Last-batch intervention", list(arms), format_func=arms.get, key="agreement_fork_method")
+            metric = st.selectbox("Last-batch readout", list(metrics), format_func=metrics.get, key="agreement_fork_metric")
+            observed = frame[frame.method.eq(method)].copy()
+            observed["Gain vs U (pp)"] = (observed[metric]-observed["u_"+metric]).round(8)
+            if len(observed):
+                gains = observed["Gain vs U (pp)"]
+                st.markdown(f"**{gains.mean():+.2f} pp vs the original U-Herding continuation**, {gains.gt(0).sum()} wins, {gains.eq(0).sum()} ties across {len(gains)} interventions.")
+                observed["condition"] = observed.condition.map(condition_name)
+                st.dataframe(observed[["condition","budget","overlap","u_"+metric,metric,"Gain vs U (pp)"]].rename(columns={"condition":"Condition","budget":"Final budget","overlap":"Shared final-batch picks","u_"+metric:"U continuation",metric:arms[method]}), hide_index=True, width="stretch")
+            else:
+                st.info("Waiting for the selected intervention.")
+            st.download_button("Download all paired U-Herding interventions", file.read_bytes(), "agreement_mix_last_batch.csv","text/csv")
