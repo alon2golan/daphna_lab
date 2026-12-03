@@ -1171,7 +1171,12 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
         complete = resolved.groupby("Condition").size().eq(2)
         both = resolved.Result.eq("Meets criterion").groupby(resolved.Condition).sum().eq(2)
         passed = both[both].index.tolist()
-        replicated = ", ".join(passed) + " met the threshold on both pools." if passed else "No condition has met the threshold on both pools so far."
+        if passed:
+            replicated = ", ".join(passed) + " met the threshold on both pools."
+        elif complete.sum()==len(conditions):
+            replicated = "No condition met the threshold on both pools."
+        else:
+            replicated = "No condition has met the threshold on both pools so far."
         st.caption(f"{int(complete.sum())} / {len(conditions)} conditions have all five matched budgets on both pools. {replicated}")
         st.dataframe(pooled,hide_index=True,width="stretch")
         st.dataframe(pd.DataFrame(domains),hide_index=True,width="stretch")
@@ -1201,8 +1206,9 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
                 if metric=="mlp":
                     both = passed.groupby(rows.condition).sum().eq(2)
                     validated = [condition_name(c) for c in both[both].index]
-                    st.caption("A condition qualifies if both pools achieve a mean gain of 0.50 pp and at least four of five wins each. " +
-                               (", ".join(validated) + " qualified." if validated else "No condition has yet qualified on both pools."))
+                    result = ", ".join(validated) + " qualified." if validated else (
+                        "No condition qualified on both pools." if len(rows)==8 else "No condition has yet qualified on both pools.")
+                    st.caption("A condition qualifies if both pools achieve a mean gain of 0.50 pp and at least four of five wins each. " + result)
                 rows["condition"] = rows.condition.map(condition_name)
                 labels = {"condition":"Condition","pool_seed":"Pool","mean_pp":"Mean gain vs ProbCover (pp)","wins":"Wins","ties":"Ties","n":"Budgets"}
                 st.dataframe(rows[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
