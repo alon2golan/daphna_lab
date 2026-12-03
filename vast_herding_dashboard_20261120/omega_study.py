@@ -859,7 +859,10 @@ def released_weight_page(view):
         if frame.loc[frame.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
             raise ValueError("The released U variants acquired different first batches")
     measured = frame[frame.method.isin([support,unit])]
-    st.caption(f"Authors’ selector on BYOL · {measured.mlp.count()} / 100 planned new neural checkpoints · {measured.one_nn.count()} / 400 planned new 1NN checkpoints. The original margin arm has {len(reference)} archived checkpoints.")
+    screen = measured.budget.isin(PRIMARY)
+    extra = measured.loc[~screen,"mlp"].count()
+    extra_text = f" · {extra} additional neural checkpoints" if extra else ""
+    st.caption(f"Authors’ selector on BYOL · {measured.loc[screen,'mlp'].count()} / 100 planned new neural checkpoints{extra_text} · {measured.one_nn.count()} / 400 planned new 1NN checkpoints. The original margin arm has {len(reference)} archived checkpoints.")
     if measured.empty:
         st.info("The new support and unit arms are pending. Original U-Herding accuracy and the three algorithms are available.")
 

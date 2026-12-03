@@ -5,9 +5,11 @@ import streamlit as st
 SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
 VIEW_ARMS = ("view_disagreement_support", "view_ambiguity_support")
 RAW_SUPPORT_ABLATIONS = ("shared_uncovered_support","per_pick_uncovered_support","integrated_uncovered_support")
-FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS)
+RADIUS_ARMS = ("budget_radius_support","fixed_mean_radius_support")
+FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS)
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "budget_radius/accuracy.csv": RADIUS_ARMS,
     "integrated_support/accuracy.csv": ["integrated_uncovered_support"],
     "per_pick_support/accuracy.csv": ["per_pick_uncovered_support"],
     "shared_support/accuracy.csv": ["shared_uncovered_support"],
@@ -25,6 +27,8 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "budget_radius_support":"Uncovered support · budget-dependent radius",
+    "fixed_mean_radius_support":"Uncovered support · matched constant radius",
     "integrated_uncovered_support":"Uncovered support across all Gaussian cutoffs",
     "per_pick_uncovered_support":"Refresh uncovered neighbors after each choice",
     "shared_uncovered_support":"One vote per uncovered image",
@@ -70,6 +74,7 @@ def adaptive_pseudocode(document, focus):
         "shared_support":["One vote per uncovered image"],
         "per_pick_support":["Refresh support after every choice"],
         "integrated_support":["Average support over all Gaussian cutoffs"],
+        "budget_radius":["Choose a radius from the label budget"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
@@ -114,12 +119,18 @@ def include_1nn_checkpoints(data, directory):
     return paired.drop(columns="one_nn_early")
 
 
+def support_controls(candidate):
+    if candidate == "budget_radius_support":
+        return ["uncovered_support","fixed_mean_radius_support"]
+    return ["uncovered_support"] if candidate in (*RAW_SUPPORT_ABLATIONS,*RADIUS_ARMS) else []
+
+
 def condition_results(frame, metric, candidates, conditions):
     scores = frame[frame.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
     output = []
     for candidate in candidates:
         for condition in conditions:
-            direct = ["uncovered_support"] if candidate in RAW_SUPPORT_ABLATIONS else []
+            direct = support_controls(candidate)
             refs = [*REQUIRED, "js", *direct]
             subset = scores.loc[condition].reindex(columns=[candidate, *refs]).dropna()
             screen = metric == "mlp" and candidate in FIVE_BUDGET_ARMS
@@ -134,6 +145,7 @@ def condition_results(frame, metric, candidates, conditions):
             label = ("Screen passed" if passed else "Below screen") if screen else ("Meets criterion" if passed else "Below criterion")
             record = dict(candidate=candidate, condition=condition, pairs=comparable, planned=target,
                           joint=int(deltas[list(REQUIRED)].gt(0).all(axis=1).sum()),
+                          required_joint=int(deltas[gate].gt(0).all(axis=1).sum()),
                           result=label if comparable == target else "Pending")
             for ref in refs:
                 record[f"{ref}_gain"] = gains[ref]
@@ -170,14 +182,20 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     if metric == "mlp" and candidate in FIVE_BUDGET_ARMS:
         st.caption("This arm has a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the arm is promoted.")
         tested = results[results.candidate.eq(candidate)]
-        if candidate in ("observed_agreement_slope", "projected_radius_gain", *RAW_SUPPORT_ABLATIONS) and tested.pairs.eq(5).all():
+        if candidate in ("observed_agreement_slope", "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, "budget_radius_support") and tested.pairs.eq(5).all():
             passed = set(tested.loc[tested.result.eq("Screen passed"), "condition"])
             synthetic = [f"{family}{rate}" for family in ("asym","sym") for rate in (20,30,40,50)]
             family_passed = any(all(f"{family}{rate}" in passed for rate in (20,30,40,50)) for family in ("asym","sym"))
-            promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
-            st.markdown("**The arm meets its promotion rule.**" if promote else "**The arm falls below its promotion rule.**")
+            if candidate == "budget_radius_support":
+                scopes = [name for name, ok in [("clean","clean" in passed),("symmetric",all(f"sym{k}" in passed for k in (20,30,40,50))),
+                          ("asymmetric",all(f"asym{k}" in passed for k in (20,30,40,50))),
+                          ("full grid","clean" in passed and len(passed & set(synthetic))>=6)] if ok]
+                st.markdown("**Native scopes qualifying for confirmation:** "+(", ".join(scopes) if scopes else "none")+".")
+            else:
+                promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
+                st.markdown("**The arm meets its promotion rule.**" if promote else "**The arm falls below its promotion rule.**")
     projected_deltas = None
-    if candidate in ("projected_radius_gain", *RAW_SUPPORT_ABLATIONS) and probcover_path.is_file():
+    if candidate in ("projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS) and probcover_path.is_file():
         ref = pd.read_csv(probcover_path).query("method == 'probcover'")
         cand = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
         if metric == "mlp":
@@ -188,12 +206,14 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / {row.planned}"}
-        for ref in [*REQUIRED, "js", *(["uncovered_support"] if candidate in RAW_SUPPORT_ABLATIONS else [])]:
+        for ref in [*REQUIRED, "js", *support_controls(candidate)]:
             out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {int(row[ref+'_wins'])}W / {int(row[ref+'_ties'])}T" if row.pairs else "Pending"
         if projected_deltas is not None:
             d = projected_deltas.get_group(row.condition) if row.condition in projected_deltas.groups else None
             out["Published plain ProbCover"] = f"{d.mean():+.2f} · {d.gt(0).sum()}W / {len(d)}" if d is not None else "Pending"
         out["Joint wins · lab U"] = f"{row.joint} / {row.pairs}"
+        if candidate == "budget_radius_support":
+            out["Joint wins · all five controls"] = f"{int(row.required_joint)} / {row.pairs}"
         key = (candidate,row.condition)
         if key in verified.index:
             paper = verified.loc[key]
@@ -206,6 +226,15 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
         displayed.append(out)
     st.caption("Each reference cell gives mean gain in percentage points and strict wins. Both joint counts require beating MaxHerding and the original 1+u at the same budget. The third reference is either fixed-bandwidth lab U or the authors’ released U-Herding with its own cold start and adaptive bandwidth. The condition criterion uses lab U. The 17 budgets share nested purchases and the same test images.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
+    if candidate in RADIUS_ARMS:
+        st.caption("The constant-radius arm uses the same intended average edge count across 19 batches. Qualifying the adaptive radius requires beating this control, original H, MaxHerding, fixed-bandwidth U and 1+u separately. The fixed-radius arm is the component control.")
+        scales = directory / "budget_radius/scales.csv"
+        if scales.is_file():
+            with st.expander("Measured neighborhood sizes before each batch"):
+                geometry = pd.read_csv(scales).sort_values(["purchased","method"])
+                geometry["method"] = geometry.method.map(names)
+                columns = {"method":"Rule","purchased":"Already purchased","mean_neighbors":"Mean neighbors","open_images":"Images still open","cutoff":"Similarity cutoff"}
+                st.dataframe(geometry[list(columns)].rename(columns=columns).round(4),hide_index=True,width="stretch")
     if candidate == "shared_uncovered_support":
         st.caption("For the one-vote weight, each condition also has to clear the same threshold against raw H. This direct comparison isolates the effect of sharing one vote across all neighbors. Plain ProbCover is a published contextual reference.")
     if candidate == "integrated_uncovered_support":
@@ -224,6 +253,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "budget_radius_support":["fixed_mean_radius_support","uncovered_support"],
+            "fixed_mean_radius_support":["budget_radius_support","uncovered_support"],
             "integrated_uncovered_support":["uncovered_support"],
             "per_pick_uncovered_support":["uncovered_support"],
             "shared_uncovered_support":["uncovered_support"],
@@ -1202,22 +1233,50 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
             st.caption("These three intermediate budgets were chosen after examining 400 and 800 labels on the same pools. The primary endpoint is H versus unit MaxHerding. A condition qualifies when the mean gain reaches 0.50 points with at least two strict wins out of three in each pool.")
             raw = pd.read_csv(early)
             st.caption(f"{len(raw)} / 240 native checkpoints. Both pools use the shared clean test set and share 35,576 training images.")
+            if len(raw)==240:
+                full = raw.pivot(index=["pool_seed","condition","budget"],columns="method",values="mlp")
+                if set(full.index.get_level_values("budget")) != {500,600,700} or full[["uncovered_support",*REQUIRED]].isna().any().any():
+                    raise ValueError("The 240-checkpoint early-budget cohort has incomplete matches")
+                headlines = []
+                for reference in REQUIRED:
+                    gains = (full.uncovered_support-full[reference]).round(7)
+                    groups = gains.groupby(level=["pool_seed","condition"])
+                    success = (groups.mean().ge(.5-1e-8) & gains.gt(0).groupby(level=["pool_seed","condition"]).sum().ge(2))
+                    passed = success.groupby(level="condition").all()
+                    label = {"maxherding":"MaxHerding","uherding":"lab U","bootstrap":"1+u"}[reference]
+                    human = "passed" if passed.loc["cifar100n"] else "below criterion"
+                    headlines.append(f"**{label} {int(passed.sum())}/10** ({int(passed.drop('cifar100n').sum())}/9 clean or synthetic, CIFAR-100N {human})")
+                st.markdown("H passed on both pools at 500, 600 and 700 labels against "+ " · ".join(headlines)+".")
             a,b = st.columns(2)
             ref = a.selectbox("Early-budget reference",list(REQUIRED),format_func=names.get,key="early_pool_ref")
             metric = b.selectbox("Early-budget readout",["mlp","one_nn"],format_func={"mlp":"Original neural classifier","one_nn":"Cosine 1NN"}.get,key="early_pool_metric")
-            cells = raw.pivot(index=["pool_seed","condition","budget"],columns="method",values=metric).reindex(columns=["uncovered_support",ref])
+            wide = raw.pivot(index=["pool_seed","condition","budget"],columns="method",values=metric).reindex(columns=["uncovered_support",*REQUIRED])
+            cells = wide[["uncovered_support",ref]].copy()
             cells["gain"] = (cells["uncovered_support"]-cells[ref]).round(7)
             matched = cells.dropna().reset_index()
             if matched.empty:
                 st.info("Waiting for matching checkpoints.")
             else:
                 stats = matched.groupby(["pool_seed","condition"]).gain.agg(mean="mean",wins=lambda s:s.gt(0).sum(),n="size").reset_index()
+                joint = wide.dropna()
+                wins = joint[list(REQUIRED)].rsub(joint["uncovered_support"],axis=0).round(7).gt(0).all(axis=1)
+                counts = wins.groupby(level=["pool_seed","condition"]).agg(["sum","count"])
+                stats = stats.merge(counts,left_on=["pool_seed","condition"],right_index=True,how="left",validate="one_to_one")
+                stats["Joint wins vs all three"] = [f"{int(s)} / {int(n)}" if pd.notna(n) else "Pending" for s,n in zip(stats.pop("sum"),stats.pop("count"))]
                 stats["result"] = ["Pending" if r.n<3 else "Meets criterion" if r.mean>=.5-1e-8 and r.wins>=2 else "Below criterion" for r in stats.itertuples()]
                 passed = stats[stats.result.eq("Meets criterion")].groupby("condition").size()
                 both = [condition_name(c) for c in passed[passed.eq(2)].index]
                 st.caption("Conditions meeting the criterion on both pools so far: "+(", ".join(both) if both else "none")+".")
                 stats["condition"] = stats.condition.map(condition_name)
                 st.dataframe(stats.rename(columns={"pool_seed":"Pool","condition":"Condition","mean":"Mean gain (pp)","wins":"Wins","n":"Paired budgets","result":"Pool result"}).round(3),hide_index=True,width="stretch")
+                pool,cond = st.columns(2)
+                selected_pool = pool.selectbox("Early-budget pool",[20261207,20261208],key="early_budget_pool")
+                selected_condition = cond.selectbox("Early-budget annotation condition",conditions,format_func=condition_name,key="early_budget_condition")
+                try:
+                    points = wide.xs((selected_pool,selected_condition),level=("pool_seed","condition")).reindex([500,600,700])
+                except KeyError:
+                    points = pd.DataFrame(index=pd.Index([500,600,700],name="budget"),columns=wide.columns)
+                st.dataframe(points.rename(columns=names).rename_axis("Purchased labels").reset_index().round(3),hide_index=True,width="stretch")
                 st.download_button("Download early-budget native measurements",early.read_bytes(),"40k_early_budget.csv","text/csv")
     pc_study = file.parent / "probcover"
     summary = pc_study / "summary.csv"
