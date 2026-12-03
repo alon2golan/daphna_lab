@@ -472,11 +472,17 @@ def support_pool_confirmation(directory, names, condition_name, focus):
         choices = [*base, *placement]
         candidate = st.selectbox("Subpool support weight", choices, index=choices.index(focus) if focus in choices else 0,
                                  format_func=names.get, key="adaptive_support_subpool")
-        file = directory / "uncertain_pool_confirmation/one_nn.csv" if candidate in placement else original
+        later = directory / "uncertain_pool_confirmation/one_nn.csv"
+        file = later if candidate in placement else original
         required = list(REQUIRED) if candidate in placement else ["maxherding", "bootstrap"]
-        controls = [*required, "uncovered_support", *(m for m in placement if m != candidate)] if candidate in placement else required
-        st.caption("Two subpools share 35,576 training images and the clean test set. Each uses its own initial purchases, radius graph and synthetic draw. CIFAR-100N uses the same fixed human vector. The uncertainty-placement study also compares to lab U-Herding, the hard count and the other placement. Its primary decision requires all three herding references.")
+        controls = [*required, "uncovered_support", *(m for m in placement if m != candidate)] if candidate in placement else [*required, "uherding"]
+        st.caption("Two subpools share 35,576 training images and the clean test set. Each uses its own initial purchases, radius graph and synthetic draw. CIFAR-100N uses the fixed human vector. The initial support study prespecified MaxHerding and 1+u. The later uncertainty-placement study added lab U-Herding as a third required reference and supplies that same U-Herding comparison for the earlier arms.")
         rows = pd.read_csv(file if file.is_file() else original)
+        if candidate not in placement and later.is_file():
+            u_rows = pd.read_csv(later).query("method == 'uherding'")
+            rows = pd.concat([rows, u_rows], ignore_index=True)
+        if rows.groupby(["pool_seed", "condition"]).annotation_sha256.nunique().gt(1).any():
+            raise ValueError("The support replication cohorts use different annotation vectors")
         pairs = rows[rows.budget.between(400, 2000)].pivot(index=["pool_seed","condition","budget","annotation_sha256"], columns="method", values="one_nn")
         pairs = pairs.reindex(columns=[candidate,*controls])
         diffs = pairs[controls].rsub(pairs[candidate], axis=0).round(8)
@@ -490,11 +496,14 @@ def support_pool_confirmation(directory, names, condition_name, focus):
                 delta = sub[ref].dropna()
                 row[names[ref]] = f"{delta.mean():+.2f} pp · {delta.gt(0).sum()}W / {len(delta)}" if len(delta) else "Pending"
             row["Joint wins"] = int(paired.gt(0).all(axis=1).sum()) if total else None
+            if candidate not in placement:
+                all_three = sub[list(REQUIRED)].dropna()
+                row["Joint wins including lab U"] = f"{all_three.gt(0).all(axis=1).sum()} / {len(all_three)}"
             row["Result"] = ("Meets criterion" if passed else "Below criterion") if total==17 else "Pending"
             summary.append(row)
         st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
-        if file.is_file():
-            st.download_button("Download 40,000-image support checks", file.read_bytes(), candidate+"_subpool_confirmation.csv", "text/csv")
+        exported = rows[rows.method.isin([candidate, *controls])]
+        st.download_button("Download 40,000-image support checks", exported.to_csv(index=False), candidate+"_subpool_confirmation.csv", "text/csv")
 
 
 def npc_context(data, candidate, published, native_path, names, metrics, condition_name):
