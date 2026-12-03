@@ -10,3 +10,20 @@ This contextual baseline runs the original U-Herding selector by Bae, Sutherland
 The labels, split, classifier, seed and frozen features are matched to the weight-only experiments; the candidate cap, kernel schedule, and first acquisitions differ. This is a direct use of the published acquisition implementation on the shared BYOL representation with the lab training/calibration protocol. It is not an end-to-end replication of the paper's complete training setup.
 
 The research adapter imports the selector unchanged with the pinned candidate-size function and supplies BYOL as the external feature-loading dependency. The release files are not vendored in this tree. On the research cluster the privately staged source and its original license are under /cs/labs/daphna/tomn/projects/cifar100_published_uherding_byol_20261203/authors. The run script checks both upstream source hashes and license hash before use. To reproduce, stage this directory's run.py and run.sh alongside ../../snapshot_io.py, stage the pinned authors' uherding.py, io.py and LICENSE into authors/, run bash run.sh prepare, then bash run.sh INDEX for indices 0–9 on GPU. Run bash run.sh collect for the audited aggregate. Slurm prepared the plan in 32754672. The initial 32 GB GPU reservation 32754682 was never started because the account has no allocation on that GPU tier. Array 32755394 submits the same ten tasks to accessible 24 GB A5000 GPUs with 48 GB of host RAM. The first five completed on drape nodes. After the other five failed before producing a log on binky-05, array 32756532 resumed exactly those five tasks on the same A5000 model. The final export in 32757132 verifies the saved observed labels and membership at every budget. Each exported checkpoint includes model accuracy, cosine 1NN, annotation/membership fingerprints, actual bandwidth, calibration temperature and candidate count.
+
+## Paired results
+
+The final export contains all 200 planned checkpoints. The table uses all 170 condition–budget pairs from 400 to 2,000, each compared against released U-Herding on the same annotation draw, seed and evaluation head. Values give mean gain in percentage points, followed by strict wins / ties out of 170. Each cumulative budget shares purchases with earlier budgets.
+
+| Comparison against released U-Herding | Native MLP | Cosine 1NN |
+|---|---:|---:|
+| Uncovered support | +1.638 (149 / 2) | +1.616 (156 / 0) |
+| Uncovered support with outer 1+u | +1.683 (143 / 1) | +1.931 (160 / 0) |
+| Square-root radius count | +0.808 (97 / 1) | +1.058 (149 / 0) |
+| Plain MaxHerding | +0.377 (93 / 0) | +0.510 (121 / 2) |
+| Lab fixed-bandwidth U | +0.809 (118 / 1) | +0.509 (120 / 0) |
+| Original 1+u | +0.755 (111 / 1) | +0.973 (135 / 0) |
+| Base JS | +0.391 (98 / 0) | +0.431 (119 / 0) |
+| Plain ProbCover | +1.984 (157 / 0) | +4.518 (170 / 0) |
+
+On the MLP, uncovered support wins a majority of the budgets in nine of ten settings. Its mean is −0.34 points at symmetric 20%. The outer 1+u version wins a majority in all ten, with means of +0.09 at symmetric 20%, +2.05 on CIFAR-100N and +5.07 at symmetric 50%. Plain ProbCover also beats this released U comparator in all ten settings, so winning this comparison alone does not establish a best method. All primary values use the original seed-zero annotation panel.
