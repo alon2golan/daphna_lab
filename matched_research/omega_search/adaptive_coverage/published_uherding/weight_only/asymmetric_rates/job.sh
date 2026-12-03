@@ -9,7 +9,7 @@ base="$src:$p/vast_followup_20261024/runtime_deps:$p/vast_expanded_20261019/runt
 cd "$src"
 if [[ $1 == acquire ]]; then
     shift
-    export PYTHONPATH="$w/pinned:$p/cifar100_published_uherding_byol_20261203:$p/cifar100_residual_support_20261203:$base"
+    export PYTHONPATH="$w/pinned_same_device:$p/cifar100_published_uherding_byol_20261203:$p/cifar100_residual_support_20261203:$base"
     exec "$p/daphna_lab/.venv-vast/bin/python" -u "$w/acquire.py" "$@"
 fi
 export PYTHONPATH="$p/cifar100_released_u_fresh_20261203:$p/cifar100_fresh_plain_pc_20261203:$p/cifar100_partition_weights_20261203:$p/cifar100_probcover_heads_20261202:$p/cifar100_broadcast_margin_20261129/sparse:$base"

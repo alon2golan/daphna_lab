@@ -951,6 +951,12 @@ def released_weight_page(view):
                 totals.append(f"{NAMES[ref]} {gains.mean():+.2f} pp ({gains.gt(0).sum()}/{len(gains)} budget wins; {int(passed.sum())}/{int(complete.sum())} complete conditions meet the criterion)")
         if totals:
             st.caption("Native H gain over "+ " · ".join(totals)+".")
+        intervals=folder/"weight_only/test_intervals.csv"
+        if intervals.is_file():
+            ci=pd.read_csv(intervals).query("window=='five' and condition=='all_ten' and metric=='mlp' and method==@support").set_index("reference")
+            labels={margin:"original margin",unit:"matched unit"}
+            estimates=[f"{ci.at[r,'mean_pp']:+.2f} [{ci.at[r,'lower_95_pp']:.2f}, {ci.at[r,'upper_95_pp']:.2f}] pp vs {labels[r]}" for r in (margin,unit) if r in ci.index]
+            st.caption("Paired 95% test-image intervals across ten conditions: "+ " · ".join(estimates)+". These intervals condition on the original purchases, annotation draws and fitted models.")
         sym = {f"sym{k}" for k in (20,30,40,50)}
         asym = {f"asym{k}" for k in (20,30,40,50)}
         promoted = [name for name, ok in [("all symmetric rates",sym<=qualifying),("all asymmetric rates",asym<=qualifying),
@@ -961,6 +967,30 @@ def released_weight_page(view):
             st.caption("Qualified for 17-budget native evaluation: "+", ".join(promoted)+".")
         else:
             st.caption("The five-budget screen is complete. No broad or whole-family criterion qualified for the 17-budget native evaluation.")
+        if extra:
+            with st.expander("Native follow-up · all 17 budgets",expanded=True):
+                full=frame[frame.budget.between(400,2000)].pivot(index=["condition","budget"],columns="method",values="mlp").reindex(columns=[support,unit,margin])
+                mode=st.selectbox("Native budget window",["All 17 budgets","12 new intermediate budgets","Five original screening budgets"],key="release_full_window")
+                n,minimum=17,14
+                b=full.index.get_level_values("budget")
+                if mode.startswith("12"):
+                    full=full[~b.isin(PRIMARY)]
+                    n,minimum=12,10
+                elif mode.startswith("Five"):
+                    full=full[b.isin(PRIMARY)]
+                    n,minimum=5,4
+                output=[]
+                for condition,g in full.groupby(level="condition"):
+                    row={"Condition":condition_name(condition)}
+                    outcome=[]
+                    for ref in (margin,unit):
+                        gains=(g[support]-g[ref]).dropna().round(7)
+                        row[NAMES[ref]]=f"{gains.mean():+.2f} pp · {gains.gt(0).sum()}W / {len(gains)}" if len(gains) else "Pending"
+                        outcome.append(None if len(gains)!=n else gains.mean()>=.5-1e-8 and gains.gt(0).sum()>=minimum)
+                    row[f"Both ≥0.50 pp and ≥{minimum}/{n} wins"]="Pending" if None in outcome else "Meets criterion" if all(outcome) else "Below criterion"
+                    output.append(row)
+                st.dataframe(pd.DataFrame(output),hide_index=True,width="stretch")
+                st.caption("The 17-budget window includes every 100 labels from 400 through 2,000. The five-budget screen above remains fixed.")
         if measured.empty:
             return
         fresh_dir=folder/"weight_only/confirmation"

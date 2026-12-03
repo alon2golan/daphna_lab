@@ -304,6 +304,47 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                                 cases.append(f"{condition_name(c)} {verdict}")
                             st.caption(benefit+": "+", ".join(cases)+".")
                     st.download_button("Download fresh square-root matched accuracies",cells.to_csv(index=False),"square_root_vote_confirmation_pairs.csv","text/csv")
+                    fixed=fresh/"fixed_label_intervals.csv"
+                    if metric=="mlp" and fixed.is_file():
+                        st.markdown("**Fixed human and clean labels · three classifier seeds**")
+                        ci=pd.read_csv(fixed,dtype={"head":str}).query("head=='three_heads'").copy()
+                        ci["Condition"]=ci.condition.map(lambda c: "Human gain minus clean gain" if c=="human_minus_clean" else condition_name(c))
+                        ci["Reference"]=ci.reference.map(names)
+                        st.caption("Average over five budgets and evaluation seeds 0, 101 and 202 for each fixed annotation vector. The class-stratified paired 95% intervals use the same 10,000 clean test images across heads and budgets.")
+                        cols={"Condition":"Condition","Reference":"Reference","mean_pp":"Mean gain (pp)","lower_95_pp":"95% lower","upper_95_pp":"95% upper"}
+                        st.dataframe(ci[list(cols)].rename(columns=cols).round(3),hide_index=True,width="stretch")
+        new_pools=directory/"root_support/pool_confirmation"
+        source=new_pools/filename
+        if candidate=="sqrt_vote_discount_support" and source.is_file():
+            with st.expander("Square-root votes · two 40,000-image pools",expanded=True):
+                st.caption("The primary fixed-human question is whether the square root beats raw votes, H and published plain ProbCover on both pools. The 50% synthetic comparisons use each pool’s own annotations. The two pools share 35,576 images and the same test set.")
+                new=pd.read_csv(source)
+                control_path=directory/("native_pool_confirmation/accuracy.csv" if metric=="mlp" else "uncertain_pool_confirmation/one_nn.csv")
+                herd=pd.read_csv(control_path)
+                pc=pd.read_csv(directory/"native_pool_confirmation/probcover"/filename)
+                parts=pd.concat([new,herd[herd.method.isin(["uncovered_support",*REQUIRED])],pc],ignore_index=True)
+                parts=parts[parts.budget.isin(SCREEN)&parts.condition.isin(["clean","cifar100n","sym50","asym50"])]
+                refs=["vote_discount_support","uncovered_support","probcover",*REQUIRED]
+                wide=parts.pivot(index=["pool_seed","condition","budget","annotation_sha256"],columns="method",values=metric).reindex(columns=[candidate,*refs])
+                panel=[]
+                for (pool,c),g in wide.groupby(level=["pool_seed","condition"]):
+                    row={"Pool":pool,"Condition":condition_name(c)}
+                    status={}
+                    for ref in refs:
+                        d=(g[candidate]-g[ref]).dropna().round(7)
+                        row[names[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                        status[ref]=None if len(d)!=5 else d.mean()>=.5-1e-8 and d.gt(0).sum()>=4
+                    for check,title in [(refs[:3],"Raw votes, H and PC"),(["vote_discount_support",*REQUIRED],"Raw votes and three herding controls")]:
+                        passed=[status[k] for k in check]
+                        row[title]="Pending" if None in passed else "Meets criterion" if all(passed) else "Below criterion"
+                    panel.append(row)
+                out=pd.DataFrame(panel)
+                st.dataframe(out,hide_index=True,width="stretch")
+                if metric=="mlp":
+                    target=out.loc[out["Condition"].eq(condition_name("cifar100n")),"Raw votes, H and PC"]
+                    verdict="pending" if len(target)<2 or target.eq("Pending").any() else "confirmed" if target.eq("Meets criterion").all() else "below criterion"
+                    st.caption("Fixed human versus all three primary references on both pools: "+verdict+". The criterion requires ≥0.50 pp and ≥4/5 wins against every reference on each pool.")
+                st.download_button("Download square-root 40k pool checkpoints",source.read_bytes(),"square_root_40k_"+metric+".csv","text/csv")
     if candidate in RADIUS_ARMS:
         st.caption("The constant-radius arm uses the same intended average edge count across 19 batches. Qualifying the adaptive radius requires beating this control, original H, MaxHerding, fixed-bandwidth U and 1+u separately. The fixed-radius arm is the component control.")
         scales = directory / "budget_radius/scales.csv"

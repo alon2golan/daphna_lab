@@ -1,0 +1,3 @@
+method,job_id,state,allocated_gpu,node
+released_uherding_support,32758257_0,COMPLETED,gres/gpu:a5000=1,drape-02
+released_uherding_unit,32758257_2,COMPLETED,gres/gpu:a5000=1,drape-02

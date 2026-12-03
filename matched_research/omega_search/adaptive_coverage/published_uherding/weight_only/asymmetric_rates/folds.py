@@ -38,6 +38,8 @@ def prepare():
         raise ValueError("Wrong official human fine labels")
     if not (d.ORIGINAL / "anchor_check.json").exists():
         raise ValueError("Canonical author acquisitions have not passed their geometry audit")
+    with (d.ROOT / "anchor_jobs.csv").open() as handle:
+        allocations = {r["method"]: r for r in csv.DictReader(handle)}
     for method in d.METHODS:
         setup(method)
         paired.prepare()
@@ -68,8 +70,18 @@ def prepare():
                 orders.mkdir(exist_ok=True)
                 anchor = d.ORIGINAL / "orders" / f"clean_{method}"
                 summary = worker.source.read(anchor / "complete.json")
-                if not summary["actual_release_greedy"] or "a5000" not in summary["device"].lower():
+                allocation = allocations[method]
+                if not summary["actual_release_greedy"] or (allocation["state"], allocation["allocated_gpu"]) != ("COMPLETED", "gres/gpu:a5000=1"):
                     raise ValueError("Canonical weight needs actual same-device greedy history")
+                fresh = d.PROJECT / "cifar100_released_weights_fresh_20261203" / method / "primary/20261231/orders" / f"asym40_{method}"
+                if not worker.source.read(fresh / "complete.json")["actual_release_greedy"]:
+                    raise ValueError("The independent anchor did not rerun the greedy selector")
+                for budget in range(100, 2001, 100):
+                    rel = Path(f"query_{budget:04d}/history.npz")
+                    with np.load(anchor / rel) as first, np.load(fresh / rel) as second:
+                        for field in ("previous", "candidate", "picked", "weight_sha"):
+                            np.testing.assert_array_equal(first[field], second[field])
+                        np.testing.assert_allclose(first["bandwidth"], second["bandwidth"], rtol=2e-6, atol=1e-7)
                 link(orders / anchor.name, anchor)
 
 

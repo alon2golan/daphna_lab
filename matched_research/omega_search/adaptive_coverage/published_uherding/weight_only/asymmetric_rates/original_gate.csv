@@ -1,0 +1,9 @@
+condition,reference,gain_pp,wins,budgets,passes
+asym20,released_uherding_byol,1.250000,5,5,True
+asym20,released_uherding_unit,3.096000,5,5,True
+asym30,released_uherding_byol,1.126000,4,5,True
+asym30,released_uherding_unit,2.898000,5,5,True
+asym40,released_uherding_byol,2.632000,5,5,True
+asym40,released_uherding_unit,1.968000,5,5,True
+asym50,released_uherding_byol,2.388000,5,5,True
+asym50,released_uherding_unit,2.058000,5,5,True

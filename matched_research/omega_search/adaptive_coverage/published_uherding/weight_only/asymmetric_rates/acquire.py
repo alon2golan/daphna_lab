@@ -64,8 +64,8 @@ def genuine_margin(case):
 
 def run(index):
     method, head, case = d.TASKS[index]
-    for path, digest in [(Path(change.__file__), "06f473c5c38825526e3a9ece7f651cd6b327e0abf392c670f18abeba9618446b"),
-                         (Path(change.__file__).parent / "intervention.py", "ec1a62880f1ca91c283f4de86d8473c5a9e0f1fa98842c51c8d415f94f3b4b47"),
+    for path, digest in [(Path(change.__file__), "65fbe220006fefe958aa1998ad957eb03cbecb26524019fb1d2a06820d8cbc1d"),
+                         (Path(change.__file__).parent / "intervention.py", "eac335ed1754d9c845e95d85d528382721b0aeb82f521cb3ac3875a0d2d85b00"),
                          (Path(release.__file__), change.ADAPTER_SHA)]:
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Changed released-code adapter {path}")

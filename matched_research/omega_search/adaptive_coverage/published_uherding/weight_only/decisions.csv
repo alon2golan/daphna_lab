@@ -1,0 +1,5 @@
+scope,passes
+all_symmetric,False
+all_asymmetric,True
+clean_plus_six,True
+fixed_human,True
