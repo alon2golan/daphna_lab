@@ -126,6 +126,17 @@ Earlier work multiplied a candidate’s informativeness by its average similarit
 
 Earlier co-testing work selected examples where different views disagree. This experiment separates two sources of disagreement and uses each inside the same target weight. [Muslea, Minton and Knoblock, AAAI 2000](https://cdn.aaai.org/AAAI/2000/AAAI00-095.pdf)
 
+### Refresh support after every choice
+
+1. Begin with the same original 100 MaxHerding purchases. Let $S$ contain both previous purchases and images already chosen for the current batch. For each image $j$, its radius ball $B(j)$ includes itself and all eligible images at BYOL distance strictly below 0.65.
+2. The raw support comparator sets $H_j=\sum_{t\in B(j)}\mathbf1[B(t)\cap S=\varnothing]$ at the start of the batch. Both arms use $\omega_j=H_j$ inside the original Gaussian score. Select the available image with the largest total weighted improvement.
+3. **Change only the time when $H$ is updated.** As soon as you select a location $i$, add it to $S$, update Gaussian coverage, and recalculate $H_j(S)$ using the newly occupied locations. Raw H updates its Gaussian coverage each time too, but waits until the next batch to recalculate $H$.
+4. After 100 choices, request all 100 ordinary annotations together and train the same classifier on every purchase. Acquisition uses only the selected locations, so it can update the counts before their labels arrive.
+
+**Example.** Two candidates each improve Gaussian coverage of one target by 0.1. Their targets originally counted three and two uncovered neighbors. An earlier choice in this batch covers two neighbors of the first target. Raw H still scores the candidates 0.3 and 0.2, so it picks the first. Updating H gives 0.1 and 0.2, so it picks the second.
+
+Every remaining open count and positive Gaussian improvement can only fall as more images are selected. This makes the previous candidate score an upper bound for the next choice and permits exact lazy selection.
+
 ### One vote per uncovered image
 
 1. Start with the original 100 MaxHerding purchases. Draw a link between eligible unit BYOL features within radius 0.65. Also link each image to itself. Let $A_{jt}=1$ when the link exists and $d_t=\sum_j A_{jt}$ be the number of recipients of image $t$’s vote.
@@ -163,11 +174,12 @@ Use identical eligible images, frozen features, annotation draws and seed.
 Start with no purchases; apply unit weight for the shared first batch.
 For each batch of 100:
     Compute the arm's target weights using only information then available.
-    Freeze them for this batch.
+    Hold them fixed throughout the batch, except for the per-choice refresh arm.
     Initialize coverage using all purchased centers.
     Repeat 100 times:
-        Buy the available candidate with the largest weighted coverage gain.
+        Select the available candidate with the largest weighted coverage gain.
         Update each target's coverage with that candidate.
+        In the per-choice refresh arm, also recompute the uncovered-neighbor weights.
     Append the 100 selected images and their observed annotations.
     Evaluate with the same 300-epoch neural classifier and cosine 1NN on all purchases.
 Repeat through 2,000 labels.

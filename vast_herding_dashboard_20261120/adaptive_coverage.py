@@ -4,9 +4,11 @@ import streamlit as st
 
 SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
 VIEW_ARMS = ("view_disagreement_support", "view_ambiguity_support")
-FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", "shared_uncovered_support")
+RAW_SUPPORT_ABLATIONS = ("shared_uncovered_support","per_pick_uncovered_support")
+FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS)
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "per_pick_support/accuracy.csv": ["per_pick_uncovered_support"],
     "shared_support/accuracy.csv": ["shared_uncovered_support"],
     "view_disagreement/accuracy.csv": VIEW_ARMS,
     "projected_coverage/accuracy.csv": ["projected_radius_gain"],
@@ -22,6 +24,7 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "per_pick_uncovered_support":"Refresh uncovered neighbors after each choice",
     "shared_uncovered_support":"One vote per uncovered image",
     "view_disagreement_support":"Uncovered neighbors · disagreement between two encoders",
     "view_ambiguity_support":"Uncovered neighbors · ambiguity within two encoders",
@@ -63,6 +66,7 @@ def adaptive_pseudocode(document, focus):
         "uncertain_uncovered":["Count uncovered neighbors", "Give uncertainty to uncovered neighbors"],
         "view_disagreement":["Count uncovered neighbors", "Compare neighbors in two image representations"],
         "shared_support":["One vote per uncovered image"],
+        "per_pick_support":["Refresh support after every choice"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
@@ -110,7 +114,7 @@ def condition_results(frame, metric, candidates, conditions):
     output = []
     for candidate in candidates:
         for condition in conditions:
-            direct = ["uncovered_support"] if candidate=="shared_uncovered_support" else []
+            direct = ["uncovered_support"] if candidate in RAW_SUPPORT_ABLATIONS else []
             refs = [*REQUIRED, "js", *direct]
             subset = scores.loc[condition].reindex(columns=[candidate, *refs]).dropna()
             screen = metric == "mlp" and candidate in FIVE_BUDGET_ARMS
@@ -150,14 +154,14 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     if metric == "mlp" and candidate in FIVE_BUDGET_ARMS:
         st.caption("This arm has a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the arm is promoted.")
         tested = results[results.candidate.eq(candidate)]
-        if candidate in ("observed_agreement_slope", "projected_radius_gain", "shared_uncovered_support") and tested.pairs.eq(5).all():
+        if candidate in ("observed_agreement_slope", "projected_radius_gain", *RAW_SUPPORT_ABLATIONS) and tested.pairs.eq(5).all():
             passed = set(tested.loc[tested.result.eq("Screen passed"), "condition"])
             synthetic = [f"{family}{rate}" for family in ("asym","sym") for rate in (20,30,40,50)]
             family_passed = any(all(f"{family}{rate}" in passed for rate in (20,30,40,50)) for family in ("asym","sym"))
             promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
             st.markdown("**The arm meets its promotion rule.**" if promote else "**The arm falls below its promotion rule.**")
     projected_deltas = None
-    if candidate in ("projected_radius_gain", "shared_uncovered_support") and probcover_path.is_file():
+    if candidate in ("projected_radius_gain", *RAW_SUPPORT_ABLATIONS) and probcover_path.is_file():
         ref = pd.read_csv(probcover_path).query("method == 'probcover'")
         cand = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
         if metric == "mlp":
@@ -168,7 +172,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     displayed = []
     for _, row in results[results.candidate.eq(candidate)].iterrows():
         out = {"Condition":condition_name(row.condition), "Pairs":f"{row.pairs} / {row.planned}"}
-        for ref in [*REQUIRED, "js", *(["uncovered_support"] if candidate=="shared_uncovered_support" else [])]:
+        for ref in [*REQUIRED, "js", *(["uncovered_support"] if candidate in RAW_SUPPORT_ABLATIONS else [])]:
             out[names[ref]] = f"{row[ref+'_gain']:+.2f} · {int(row[ref+'_wins'])}W / {int(row[ref+'_ties'])}T" if row.pairs else "Pending"
         if projected_deltas is not None:
             d = projected_deltas.get_group(row.condition) if row.condition in projected_deltas.groups else None
@@ -180,11 +184,21 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     if candidate == "shared_uncovered_support":
         st.caption("For the one-vote weight, each condition also has to clear the same threshold against raw H. This direct comparison isolates the effect of sharing one vote across all neighbors. Plain ProbCover is a published contextual reference.")
+    if candidate == "per_pick_uncovered_support":
+        st.caption("Raw H holds the counts fixed for the whole batch. This arm refreshes the counts after each location is chosen. Its gate requires each condition to clear the same threshold against raw H as well as the three herding references. Both arms request labels only after 100 choices.")
+        archive = directory / "per_pick_support/acquisition.csv"
+        if archive.is_file():
+            with st.expander("How much uncovered demand changes inside a batch"):
+                audit = pd.read_csv(archive)
+                audit["Votes already covered (%)"] = 100*(1-audit.frozen_before_last_votes/audit.frozen_start_votes)
+                st.caption("On the frozen-H comparator’s trajectory, count its initial votes and how many still represent uncovered images before choosing the last image of the batch. The overlap column compares all purchases so far on the frozen and refreshed trajectories.")
+                st.dataframe(audit.rename(columns={"budget":"Budget", "frozen_start_votes":"Initial votes", "frozen_before_last_votes":"Still open before last choice","shared_purchases":"Purchases in common"}).round(2),hide_index=True,width="stretch")
     if candidate in VIEW_ARMS:
         two_view_controls(data, candidate, names, metric, conditions, condition_name)
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "per_pick_uncovered_support":["uncovered_support"],
             "shared_uncovered_support":["uncovered_support"],
             "view_disagreement_support":["view_ambiguity_support","uncovered_support","outer_bootstrap_support"],
             "view_ambiguity_support":["view_disagreement_support","uncovered_support","outer_bootstrap_support"],
