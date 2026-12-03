@@ -94,7 +94,7 @@ def history(cond,method,eligible):
         return rows,h["known"]
 
 
-def fit(i):
+def fit(i, budgets=None):
     use_copied_inputs(worker.evaluate.inputs)
     plan=worker.checked_plan(ROOT)
     task=plan["tasks"][i]
@@ -105,7 +105,10 @@ def fit(i):
     observed=np.empty(0,dtype=np.int64)
     prior=worker.source.read(ROOT/"inputs/prior_fits.json")
     root=ROOT/"trajectories"/task["id"]
-    for budget in plan["budgets"]:
+    requested = plan["budgets"] if budgets is None else list(budgets)
+    if requested != sorted(set(requested)) or not set(requested).issubset(plan["budgets"]):
+        raise ValueError("Evaluation budgets must be ordered checkpoints of this acquisition")
+    for budget in requested:
         observed=np.r_[observed,oracle.query(rows[len(observed):budget])]
         picked,y=rows[:budget],observed
         if task["method"] not in BLIND:
@@ -117,7 +120,8 @@ def fit(i):
         if score["membership_key"]!=key or score["full_test_count"]!=10000:
             raise ValueError("Mismatched classifier fit")
         print(task["id"],budget,score["classifier_accuracy_percent"],flush=True)
-    worker.write(root/"trajectory.json",dict(task,budgets=len(plan["budgets"])))
+    if requested == plan["budgets"]:
+        worker.write(root/"trajectory.json",dict(task,budgets=len(requested)))
 
 
 def collect():
