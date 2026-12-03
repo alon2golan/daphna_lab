@@ -18,7 +18,7 @@ $$
 \omega_j=\pi_g/q_g.
 $$
 
-One arm sets the desired share to the cluster's fraction of the pool, $\pi_g=n_g/45{,}000$. The other sets $\pi_g=1/G$. A cluster with a purchased share of 1% and a population share of 2% receives weight 2 under the population rule and 1 under the equal-share rule. None of the six adaptive weights reads annotation values. For each rule, the purchase sequence can therefore serve all ten annotation conditions. The evaluators receive the appropriate observed labels for that condition.
+One arm sets the desired share to the cluster's fraction of the pool, $\pi_g=n_g/45{,}000$. The other sets $\pi_g=1/G$. A cluster with a purchased share of 1% and a population share of 2% receives weight 2 under the population rule and 1 under the equal-share rule. The fixed inverse-size control assigns $\omega_j=N/(G n_g)$ to each target in $g$. This gives each cluster equal total target mass and stays fixed after the shared first batch. The cluster-share and radius-density weights depend only on geometry and purchased indices. Each of these rules shares one purchase sequence across all ten annotation conditions. Its evaluators receive the observed labels from each condition.
 
 ### Reduce average predictive variance
 
@@ -37,6 +37,17 @@ $$
 $$
 
 Recompute these weights before each batch. The hypothesized benefit is choosing centers that cover many targets whose features would fill gaps in the purchased set. This is classical V-optimal design used as a *target weight* inside MaxHerding. The measured neural classifier and 1NN still train on the original features and all purchased annotations. [Transductive experimental design](https://www.dbs.ifi.lmu.de/~tresp/papers/icml2006_actv.pdf)
+
+### Radius support remaining after purchased labels vote
+
+Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball around target $j$, including $j$. At the start of a batch, let $n_{tc}$ count purchased centers in $B(t)$ with observed label $c$, and $s_t=\sum_c n_{tc}$. Give each target $j$ the total remaining support inside its ball, $\omega_j=\sum_{t\in B(j)}R_t$. Only $R_t$ differs between these two arms:
+
+| Arm | Remaining support at $t$ |
+|---|---|
+| Uncovered targets | $R_t=\mathbf1[s_t=0]$. Each target counts until its first purchased center covers it. |
+| Discount by vote margin | $R_t=q^{m_t}$, where $m_t$ is the largest minus second-largest class vote count at $t$. An empty ball or a tie gives $m_t=0$ and $R_t=1$. |
+
+Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
 
 ### Published and matched references
 

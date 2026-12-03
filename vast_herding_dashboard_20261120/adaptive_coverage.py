@@ -5,15 +5,20 @@ import streamlit as st
 ADAPTIVE_FILES = {
     "density/accuracy.csv": ["radius_degree", "sqrt_radius_degree"],
     "partition/accuracy.csv": ["partition_population", "partition_uniform"],
+    "partition/static_accuracy.csv": ["partition_static"],
     "information/accuracy.csv": ["linear_vopt", "neighbor_vopt"],
+    "support/accuracy.csv": ["uncovered_support", "vote_discount_support"],
 }
 ADAPTIVE_NAMES = {
     "radius_degree":"Radius neighbor count",
     "sqrt_radius_degree":"Square-root radius neighbor count",
     "partition_population":"Match cluster population shares",
     "partition_uniform":"Match equal cluster shares",
+    "partition_static":"Fixed inverse cluster size",
     "linear_vopt":"Variance reduction · image features",
     "neighbor_vopt":"Variance reduction · neighbor-mean features",
+    "uncovered_support":"Radius support · uncovered targets",
+    "vote_discount_support":"Radius support · discounted by vote margin",
 }
 REQUIRED = ("maxherding", "uherding", "bootstrap")
 
@@ -95,7 +100,7 @@ def partition_pilot(directory, names, condition_name):
         data = pd.concat([pd.read_csv(path) for path in files])
         keys = ["pool_seed", "pool_sha256", "condition", "budget"]
         candidate_ids = ["partition_population", "partition_uniform"]
-        display_names = dict(names, partition_static="Fixed inverse cluster size")
+        display_names = names
         static = [directory / f"static_{seed}.csv" for seed in seeds]
         if all(path.is_file() for path in static):
             extra = pd.concat([pd.read_csv(path) for path in static])
