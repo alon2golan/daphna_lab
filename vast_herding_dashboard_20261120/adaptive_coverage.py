@@ -410,6 +410,7 @@ def npc_context(data, candidate, published, native_path, names, metrics, conditi
             controls = pd.read_csv(native_path)
             if not controls.method.isin(npc_ids).all() or not controls.seed.eq(0).all():
                 raise ValueError("Unexpected replayed NPC method or seed")
+            st.caption(f"{len(controls):,} / 400 all-purchased-label neural checkpoints across NPC and Weighted NPC, 20 budgets, and ten conditions.")
         observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
         keys = ["condition", "budget", "annotation_sha256"]
         differences = []
@@ -426,7 +427,9 @@ def npc_context(data, candidate, published, native_path, names, metrics, conditi
             st.info("Waiting for matching candidate and NPC checkpoints.")
             return
         stats = {"Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"}
-        summary = diffs.groupby("Reference").gain.agg(**stats).reset_index()
+        summary = diffs.groupby("Reference").gain.agg(**stats).reindex([names[r] for r in npc_ids])
+        summary[["Wins","Ties","Pairs"]] = summary[["Wins","Ties","Pairs"]].fillna(0).astype(int)
+        summary = summary.rename_axis("Reference").reset_index()
         st.caption(f"{names[candidate]} minus each released selector, pooled over paired 400–2,000-label checkpoints.")
         st.dataframe(summary.round(3), hide_index=True, width="stretch")
         details = diffs.groupby(["condition","Reference"]).gain.agg(**stats).reset_index()

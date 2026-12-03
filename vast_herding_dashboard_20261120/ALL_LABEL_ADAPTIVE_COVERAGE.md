@@ -83,7 +83,21 @@ Let $O_t=\mathbf1[s_t=0]$ mean that target $t$ has no purchased radius neighbor.
 | $\sum_{t\in B(j)}O_t b_t$ | Each uncovered neighbor contributes its own $1+u_t$. |
 | $H_j b_j$ | Count the uncovered neighbors, then multiply by the center target's $1+u_j$. |
 
-For two uncovered neighbors with weights 1.2 and 1.8 and a center weight of 1.1, the hard count is 2. The neighbor-weighted sum is 3.0. Weighting the center gives 2.2. In each arm this single target weight enters the same Gaussian MaxHerding sum.
+**Center weighting, step by step**
+
+1. Start with the same first 100 MaxHerding purchases. Each pool image is a possible target whose representation can improve.
+2. For target $j$, count its neighbors within radius 0.65 that still have no purchased neighbor. This yields $H_j$.
+3. Among the $m$ purchased images, find the nearest to $j$ and read its observed label $y$. Set it aside. Draw $m$ times from the other $m-1$ purchases, allowing repetition. The probability that the nearest drawn label differs from $y$ is $u_j$. Compute it exactly by ranking backups nearest first. Backup $k$ wins with probability $[(m-k)/(m-1)]^m-[(m-k-1)/(m-1)]^m$. Sum over backups whose labels differ from $y$.
+4. Freeze $\omega_j=H_j(1+u_j)$ for the batch. Multiply each target's positive Gaussian coverage improvement by its weight and sum. Buy the available image with the largest sum, then update coverage.
+5. After 100 such choices, obtain their usual training annotations, train on every purchase, and recompute $H$ and $u$ for the next batch.
+
+**Three purchases, two candidates.** For target $j$, the nearest purchase says cat. Its two backups, nearest first, say dog and cat. In three draws from the backups, dog wins whenever it appears: $u_j=1-(1/2)^3=7/8$. If $H_j=2$, then $\omega_j=2(1+7/8)=3.75$. Candidate A improves a different target by 0.30, with $H=1$ and $u=0$. Candidate B improves $j$ by 0.12. All other gains are zero.
+
+| Selection rule | A's score | B's score | Buy |
+|---|---:|---:|---|
+| Plain MaxHerding | 0.30 | 0.12 | A |
+| Hard support $H$ | 0.30 | $2\times0.12=0.24$ | A |
+| Center $H(1+u)$ | 0.30 | $3.75\times0.12=0.45$ | B |
 
 ### Cluster label uncertainty
 

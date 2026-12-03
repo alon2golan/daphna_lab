@@ -8,4 +8,7 @@ export PYTHONPATH="$original:$src:$p/vast_followup_20261024/runtime_deps:$p/vast
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 export MPLCONFIGDIR="$study/mpl_cache"
 cd "$src"
+if [[ $1 == collect ]]; then
+    exec /usr/bin/python3 "$study/export.py"
+fi
 exec "$p/daphna_lab/.venv-vast/bin/python" -u "$study/evaluate_npc.py" "$@"

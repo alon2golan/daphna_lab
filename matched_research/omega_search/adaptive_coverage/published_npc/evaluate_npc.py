@@ -4,7 +4,6 @@ import csv
 from pathlib import Path
 
 import numpy as np
-import collect_heads
 import probcover_head as heads
 from snapshot_io import use_copied_inputs
 
@@ -14,7 +13,6 @@ PROBCOVER = heads.HEADS
 ROOT = heads.PROJECTS / "cifar100_npc_acquisition_heads_20261203"
 METHODS = ("npc", "weighted_npc")
 heads.HEADS, heads.ACQUIRE, heads.METHODS = ROOT, ROOT / "acquisitions", METHODS
-collect_heads.HEADS, collect_heads.ACQUISITIONS = ROOT, heads.ACQUIRE / "runs"
 
 
 def prepare():
@@ -98,12 +96,10 @@ def fit(index):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "collect", "fit"))
+    parser.add_argument("action", choices=("prepare", "fit"))
     parser.add_argument("index", type=int, nargs="?")
     args = parser.parse_args()
     if args.action == "prepare":
         prepare()
-    elif args.action == "collect":
-        collect_heads.collect(ROOT / "accuracy.csv")
     else:
         fit(args.index)
