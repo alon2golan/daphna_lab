@@ -10,6 +10,10 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+if __package__:
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard
+else:
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, adaptive_scorecard
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -32,6 +36,7 @@ NAMES = {
     **{f"broadcast_js_{d:02}": f"Broadcast JS · {d} steps" for d in (5, 7, 10)},
     "margin_bootstrap": "U-Herding × additive instability",
     "backup_consensus": "Backups agree on the alternative", "backup_plurality": "Both backups disagree with the nearest label",
+    **ADAPTIVE_NAMES,
 }
 
 
@@ -770,13 +775,12 @@ def conditional_margin_forks():
         st.download_button("Download all final-batch interventions", path.read_bytes(), "conditional_margin_paired.csv", "text/csv")
 
 
-def backup_ablation_data(references):
+def matched_herding_data(references, study, files):
     native = measured_table("results/accuracy.csv")
     baseline = native[native.method.isin(references)].copy()
     runs = []
-    for filename, arms in (("accuracy.csv", ["backup_consensus","backup_plurality"]),
-                           ("margin_accuracy.csv", ["margin_bootstrap"])):
-        path = DATA / "backup_consensus" / filename
+    for filename, arms in files.items():
+        path = DATA / study / filename
         if path.is_file():
             table = pd.read_csv(path, usecols=baseline.columns.tolist())
             if not table.method.isin(arms).all():
@@ -787,14 +791,14 @@ def backup_ablation_data(references):
     rows = pd.concat(runs, ignore_index=True)
     if (not rows.seed.eq(0).all()
             or rows.isna().any().any() or rows.duplicated(["condition","method","budget"]).any()):
-        raise ValueError("Unexpected method, seed or incomplete backup agreement checkpoint")
+        raise ValueError("Unexpected method, seed or incomplete herding checkpoint")
     pair = ["condition", "budget", "seed", "annotation_sha256"]
     matched = rows.merge(baseline[baseline.method.eq("maxherding")][pair], on=pair, validate="many_to_one")
     if len(matched) != len(rows):
-        raise ValueError("A backup agreement checkpoint has no matching MaxHerding reference")
+        raise ValueError("A herding checkpoint has no matching MaxHerding reference")
     combined = pd.concat([baseline, rows], ignore_index=True)
     if combined[combined.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
-        raise ValueError("Backup agreement and MaxHerding have different first purchases")
+        raise ValueError("Matched herding arms have different first purchases")
     return combined
 
 
@@ -803,11 +807,11 @@ def all_label_page():
     views = ["Accuracy","Accuracy vs. reference","Pseudocode"]
     view = st.segmented_control("View", views, default="Accuracy", key="all_labels_view") or "Accuracy"
     probcover_ready = (DATA / "all_label/probcover_native.csv").is_file() or (DATA / "probcover_all/one_nn.csv").is_file()
-    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation"],
+    family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights"],
                           index=0 if probcover_ready else 1, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
     if view == "Pseudocode":
-        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT"}[family]
+        name = {"Plain ProbCover":"PROBCOVER", "Herding":"HERDING", "Backup agreement ablation":"BACKUP_AGREEMENT", "Adaptive coverage weights":"ADAPTIVE_COVERAGE"}[family]
         st.markdown(Path(__file__).with_name(f"ALL_LABEL_{name}.md").read_text(encoding="utf-8"))
         return
     if family == "Plain ProbCover":
@@ -816,9 +820,17 @@ def all_label_page():
     elif family == "Backup agreement ablation":
         candidates = ["backup_consensus", "backup_plurality", "margin_bootstrap"]
         references = ["maxherding", "bootstrap", "uherding", "js"]
-        data = backup_ablation_data(references)
+        data = matched_herding_data(references, "backup_consensus", {
+            "accuracy.csv": candidates[:2], "margin_accuracy.csv": candidates[2:],
+        })
         if not data.method.isin(candidates).any():
             st.info("Candidate measurements are pending. The charts currently show the four matched references.")
+    elif family == "Adaptive coverage weights":
+        references = ["maxherding", "bootstrap", "uherding", "js"]
+        candidates = list(ADAPTIVE_NAMES)
+        data = matched_herding_data(references, "adaptive_coverage", ADAPTIVE_FILES)
+        if not data.method.isin(candidates).any():
+            st.info("Waiting for the first verified adaptive-weight checkpoints. The charts show the matched references.")
     else:
         candidates, references = ["additive_herding"], ["maxherding","uherding","js"]
         native = measured_table("results/accuracy.csv")
@@ -828,7 +840,7 @@ def all_label_page():
         st.info("Waiting for verified plain ProbCover measurements. The comparison uses the original ProbCover selector, the all-label MLP and cosine 1NN.")
         return
     if view == "Accuracy":
-        if family == "Backup agreement ablation":
+        if family in ("Backup agreement ablation", "Adaptive coverage weights"):
             candidate_rows = data[data.method.isin(candidates)]
             st.caption(f"{len(candidate_rows):,} / {200 * len(candidates)} verified new-weight checkpoints · {len(data) - len(candidate_rows):,} archived reference checkpoints. Each checkpoint includes the neural classifier and cosine 1NN.")
         else:
@@ -837,8 +849,14 @@ def all_label_page():
             st.caption(f"{native_done:,} verified all-label MLP checkpoints · {nn_done:,} verified all-label 1NN checkpoints")
         candidate_progress(data, candidates, list(HERD_METRICS))
     widget_key = "all_labels_" + family
+    def scorecard():
+        if family == "Adaptive coverage weights":
+            adaptive_scorecard(data, NAMES, HERD_METRICS, conditions_in(data), condition_name)
+        else:
+            additive_scorecard(data, candidates, references, widget_key)
+
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
-                    leading_scorecard=lambda: additive_scorecard(data, candidates, references, widget_key),
+                    leading_scorecard=scorecard,
                     extra_scorecard=backup_replication if family == "Backup agreement ablation" else None,
                     baseline_methods=references)
 
