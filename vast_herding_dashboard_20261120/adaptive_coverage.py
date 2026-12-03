@@ -52,7 +52,7 @@ def adaptive_pseudocode(document, focus):
         "root_support":["Radius support remaining after purchased labels vote"],
         "uncertain_uncovered":["Radius support remaining after purchased labels vote", "Give uncertainty to uncovered neighbors"],
     }
-    selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
+    selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
     if selected == "all":
         st.markdown(document)
@@ -121,7 +121,7 @@ def condition_results(frame, metric, candidates, conditions):
 def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory, focus):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
-    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Each fixed condition contributes 17 paired budgets from 400 to 2,000 labels. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
+    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The agreement-slope neural screen uses five. A condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
     summary = []
     for method, rows in results.groupby("candidate", sort=False):
@@ -130,7 +130,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                         "Conditions meeting criterion": ", ".join(met) if met else "—",
                         "Budgets beating all three": f"{rows.joint.sum()} / {rows.pairs.sum()}"})
     st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
-    candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
+    candidate = st.selectbox("Weight for paired results", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES])), format_func=names.get, key="adaptive_scorecard_candidate")
     if metric == "mlp" and candidate in SLOPE_ARMS:
         st.caption("Agreement-slope arms have a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the learned arm is promoted.")
         tested = results[results.candidate.eq(candidate)]
@@ -363,33 +363,39 @@ def direct_probcover_scorecard(data, candidates, names, metrics, conditions, con
     return candidate
 
 
-def support_pool_confirmation(directory, names, condition_name):
-    file = directory / "pool_confirmation/one_nn.csv"
-    if not file.is_file():
+def support_pool_confirmation(directory, names, condition_name, focus):
+    original = directory / "pool_confirmation/one_nn.csv"
+    if not original.is_file():
         return
     with st.expander("Radius support · prospective 40,000-image pool checks · cosine 1NN"):
-        rows = pd.read_csv(file)
-        candidates = ["vote_discount_support", "uncovered_support", "sqrt_vote_discount_support"]
-        references = ["maxherding", "bootstrap"]
-        st.caption("Two subpools share 35,576 training images and the clean test set. Each has its own first 100, radius graph and synthetic noise draw. Human annotation uses the same official fixed vector. The check measures sensitivity to changing the pool and draw together. Only 1NN and the two listed controls are evaluated here.")
-        candidate = st.selectbox("Subpool support weight", candidates, format_func=names.get, key="adaptive_support_subpool")
-        pairs = rows[rows.budget.between(400, 2000)].pivot(index=["pool_seed", "condition", "budget", "annotation_sha256"],
-                                                           columns="method", values="one_nn")
-        difference = pairs[references].rsub(pairs[candidate], axis=0).dropna().round(8)
+        base = ["vote_discount_support", "uncovered_support", "sqrt_vote_discount_support"]
+        placement = ["outer_bootstrap_support", "inner_bootstrap_support"]
+        choices = [*base, *placement]
+        candidate = st.selectbox("Subpool support weight", choices, index=choices.index(focus) if focus in choices else 0,
+                                 format_func=names.get, key="adaptive_support_subpool")
+        file = directory / "uncertain_pool_confirmation/one_nn.csv" if candidate in placement else original
+        required = list(REQUIRED) if candidate in placement else ["maxherding", "bootstrap"]
+        controls = [*required, "uncovered_support", *(m for m in placement if m != candidate)] if candidate in placement else required
+        st.caption("Two subpools share 35,576 training images and the clean test set. Each uses its own initial purchases, radius graph and synthetic draw. CIFAR-100N uses the same fixed human vector. The uncertainty-placement study also compares to lab U-Herding, the hard count and the other placement. Its primary decision requires all three herding references.")
+        rows = pd.read_csv(file if file.is_file() else original)
+        pairs = rows[rows.budget.between(400, 2000)].pivot(index=["pool_seed","condition","budget","annotation_sha256"], columns="method", values="one_nn")
+        pairs = pairs.reindex(columns=[candidate,*controls])
+        diffs = pairs[controls].rsub(pairs[candidate], axis=0).round(8)
         summary = []
-        for (seed, condition), sub in difference.groupby(level=["pool_seed", "condition"]):
-            wins = sub.gt(0).sum()
-            means = sub.mean()
-            complete = len(sub) == 17
-            passes = means.ge(0.5-1e-10).all() and wins.ge(14).all()
-            row = {"Pool":seed, "Condition":condition_name(condition), "Pairs":len(sub)}
-            for ref in references:
-                row[names[ref]] = f"{means[ref]:+.2f} pp · {wins[ref]}W"
-            row["Joint wins"] = int(sub.gt(0).all(axis=1).sum())
-            row["Result"] = ("Meets criterion" if passes else "Below criterion") if complete else "Pending"
+        for (seed, condition), sub in diffs.groupby(level=["pool_seed","condition"]):
+            paired = sub[required].dropna()
+            total = len(paired)
+            passed = paired.mean().ge(.5-1e-10).all() and paired.gt(0).sum().ge(14).all()
+            row = {"Pool":seed, "Condition":condition_name(condition), "Joint pairs":f"{total} / 17"}
+            for ref in controls:
+                delta = sub[ref].dropna()
+                row[names[ref]] = f"{delta.mean():+.2f} pp · {delta.gt(0).sum()}W / {len(delta)}" if len(delta) else "Pending"
+            row["Joint wins"] = int(paired.gt(0).all(axis=1).sum()) if total else None
+            row["Result"] = ("Meets criterion" if passed else "Below criterion") if total==17 else "Pending"
             summary.append(row)
         st.dataframe(pd.DataFrame(summary), hide_index=True, width="stretch")
-        st.download_button("Download 40,000-image support checks", file.read_bytes(), "support_subpool_confirmation.csv", "text/csv")
+        if file.is_file():
+            st.download_button("Download 40,000-image support checks", file.read_bytes(), candidate+"_subpool_confirmation.csv", "text/csv")
 
 
 def npc_context(data, candidate, published, native_path, names, metrics, condition_name):
@@ -490,13 +496,17 @@ def direct_herding_context(data, candidate, controls, names, metrics, condition_
         st.dataframe(by_condition.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")
 
 
-def independent_confirmations(directory, original, names, metrics, condition_name, conditions):
-    with st.expander("Independent draws and head seeds · hard support and cluster population share"):
+def independent_confirmations(directory, original, names, metrics, condition_name, conditions, focus):
+    with st.expander("Independent draws and head seeds · support and cluster population share"):
         c, m = st.columns(2)
-        candidate = c.selectbox("Independently checked weight", ["uncovered_support", "partition_population"], format_func=names.get, key="independent_weight")
+        folders = {"uncovered_support":"support_confirmation", "outer_bootstrap_support":"uncertain_draw_confirmation", "partition_population":"partition/confirmation"}
+        choices = list(folders)
+        candidate = c.selectbox("Independently checked weight", choices, index=choices.index(focus) if focus in choices else 0, format_func=names.get, key="independent_weight")
         metric = m.selectbox("Independent-fold readout", list(metrics), format_func=metrics.get, key="independent_metric")
-        st.caption("The 45,000-image pool, test images and label-independent purchases stay fixed. Each comparison uses its own matching annotations and head seed. A new synthetic draw changes the observed labels; CIFAR-100N always uses the fixed official annotations.")
-        study = directory / ("support_confirmation" if candidate=="uncovered_support" else "partition/confirmation")
+        selection = ("The center 1+u arm recomputes purchases for each fresh synthetic draw using only that draw’s purchased annotations."
+                     if candidate == "outer_bootstrap_support" else "This label-independent arm uses its frozen geometric purchases for each draw.")
+        st.caption(f"The same 45,000-image pool and clean test images are used in every fold. {selection} Each comparison matches its annotations and classifier seed. CIFAR-100N always uses the fixed official annotations.")
+        study = directory / folders[candidate]
         primary = directory.parent / "backup_consensus/asym40_validation/accuracy.csv"
         five = directory / "density/confirmation/accuracy.csv"
         inputs = [primary, five, study / "accuracy.csv", study / "extras.csv"]
@@ -517,7 +527,7 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
             raise ValueError("Independent fold sources give different scores or purchases for the same checkpoint")
         rows = rows.drop_duplicates(keys)
         primary_cases = [("asym40",0,str(draw)) for draw in [20261231,20270101]] + [("cifar100n",0,"fixed-human")]
-        secondary_conditions = conditions if candidate=="uncovered_support" else ["asym20","asym30","asym50","cifar100n"]
+        secondary_conditions = conditions if candidate!="partition_population" else ["asym20","asym30","asym50","cifar100n"]
         secondary_cases = [(condition,seed,None) for seed in (101,202) for condition in secondary_conditions]
         proofs = []
         for cases, planned, heading in [(primary_cases,17,"Seventeen-budget confirmation"),(secondary_cases,5,"Five-budget follow-up")]:
@@ -552,3 +562,21 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
             st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
         if proofs:
             st.download_button("Download matched independent-fold checkpoints", pd.concat(proofs).to_csv(index=False), f"{candidate}_{metric}_independent.csv", "text/csv")
+
+
+def expected_noise_curves(directory, names, condition_name):
+    curves, checkpoints = (directory / "noise_expectation" / name for name in ("curves.csv", "budgets.csv"))
+    if not curves.is_file() or not checkpoints.is_file():
+        return
+    with st.expander("Exact effect of annotation draws · label-independent 1NN only"):
+        st.caption("For fixed purchase histories, each test image always uses the same nearest purchased image. Sum the probability that each such annotation matches its test label to get expected accuracy. The SD measures variation across training annotation draws on the fixed image bank. Human and clean columns use their actual labels. These calculations apply to label-independent selections and the 1NN classifier.")
+        rows = pd.read_csv(curves)
+        a, b = st.columns(2)
+        candidate = a.selectbox("Fixed selection", rows.method.unique(), format_func=lambda m:names.get(m,m), key="exact_noise_method")
+        reference = b.selectbox("Fixed reference", rows.loc[rows.method.eq(candidate),"reference"].unique(), format_func=lambda m:names.get(m,m), key="exact_noise_ref")
+        detail = rows[rows.method.eq(candidate) & rows.reference.eq(reference)].copy()
+        detail["Condition"]=detail.condition.map(condition_name)
+        table = detail[["Condition","original_pp","expected_pp","draw_sd_pp"]].rename(columns={"original_pp":"Observed gain (pp)","expected_pp":"Expected gain (pp)","draw_sd_pp":"Annotation-draw SD (pp)"})
+        st.dataframe(table.round(3), hide_index=True, width="stretch")
+        st.caption("The curve averages 17 deltas before calculating the SD to account for shared annotations across budgets.")
+        st.download_button("Download exact draw results by budget", checkpoints.read_bytes(), "fixed_acquisition_1nn_by_budget.csv", "text/csv")

@@ -11,9 +11,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 if __package__:
-    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations
+    from .adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves
 else:
-    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations
+    from adaptive_coverage import ADAPTIVE_FILES, ADAPTIVE_NAMES, SLOPE_ARMS, adaptive_scorecard, partition_pilot, include_1nn_checkpoints, density_confirmation, density_profile, direct_probcover_scorecard, support_pool_confirmation, npc_context, rival_pilot, direct_herding_context, adaptive_pseudocode, independent_confirmations, expected_noise_curves
 
 DATA = Path(__file__).resolve().parents[1] / "matched_research/omega_search"
 PRIMARY = [400, 800, 1200, 1600, 2000]
@@ -914,15 +914,16 @@ def all_label_page():
         def extra():
             density_confirmation(DATA / "adaptive_coverage", NAMES, HERD_METRICS, condition_name)
             rival_pilot(data, DATA / "adaptive_coverage", NAMES, condition_name)
-            support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name)
+            support_pool_confirmation(DATA / "adaptive_coverage", NAMES, condition_name, focus)
             density_profile(DATA / "adaptive_coverage", HERD_METRICS)
-            independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data))
+            independent_confirmations(DATA / "adaptive_coverage", data, NAMES, HERD_METRICS, condition_name, conditions_in(data), focus)
+            expected_noise_curves(DATA / "adaptive_coverage", NAMES, condition_name)
             partition_pilot(DATA / "adaptive_coverage/partition", NAMES, condition_name)
     elif family == "Backup agreement ablation":
         extra = backup_replication
     show_comparison(data, HERD_METRICS, view, references[0], widget_key,
                     leading_scorecard=scorecard, extra_scorecard=extra,
-                    baseline_methods=references, featured_methods=[focus, "uncovered_support", "vote_discount_support", "sqrt_radius_degree"] if family == "Adaptive coverage weights" else ())
+                    baseline_methods=references, featured_methods=[focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", "sqrt_radius_degree"] if family == "Adaptive coverage weights" else ())
 
 
 def risk_page():
