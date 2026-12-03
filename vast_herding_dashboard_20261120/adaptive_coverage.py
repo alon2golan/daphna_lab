@@ -233,15 +233,36 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 st.caption("These are original-pool results across the seventeen budgets. Independent, fresh-noise confirmation is reported separately when measured.")
                 raw = pd.read_csv(study).query("method == @candidate and metric == @metric").copy()
                 raw["Gain and strict wins"] = [f"{g:+.2f} pp · {w}W / {n}" for g,w,n in zip(raw.mean_pp,raw.wins,raw.n)]
-                table = raw.pivot(index="condition",columns="reference",values="Gain and strict wins").reindex(["all_ten","clean","cifar100n",*conditions[2:]])
-                table = table.reindex(columns=[("uncovered_support" if candidate=="sqrt_uncovered_support" else "vote_discount_support"),*REQUIRED,"released_uherding_byol","probcover"])
-                table.index = ["All ten settings" if c=="all_ten" else condition_name(c) for c in table.index]
-                st.dataframe(table.rename(columns=names).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
-        confirmation = directory / "root_support/confirmation/paired_cells.csv"
-        if candidate=="sqrt_vote_discount_support" and confirmation.is_file():
+                all_refs = raw.pivot(index="condition",columns="reference",values="Gain and strict wins").reindex(["all_ten","clean","cifar100n",*conditions[2:]])
+                all_refs.index = ["All ten settings" if c=="all_ten" else condition_name(c) for c in all_refs.index]
+                direct = "uncovered_support" if candidate=="sqrt_uncovered_support" else "vote_discount_support"
+                main = all_refs.reindex(columns=[direct,*REQUIRED,"released_uherding_byol","probcover"])
+                st.dataframe(main.rename(columns=names).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
+                other = [ref for ref in ["uncovered_support","js","broadcast_js","typiclust","npc","weighted_npc"] if ref!=direct and ref in all_refs]
+                if other:
+                    st.caption("Additional selectors use the same budget, annotations, feature bank and readout. The NPC and Weighted NPC columns score their released purchases with the same all-label classifier. Netta’s filtered final classifier has its own separately labeled comparison.")
+                    labels = {**names,"typiclust":"Published TypiClust","npc":"NPC purchases · shared readout","weighted_npc":"Weighted NPC purchases · shared readout"}
+                    st.dataframe(all_refs[other].rename(columns=labels).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
+        fresh = directory/"root_support/confirmation"
+        confirmation = fresh/"paired_cells.csv"
+        filename = "accuracy.csv" if metric=="mlp" else "one_nn.csv"
+        if candidate=="sqrt_vote_discount_support" and (confirmation.is_file() or (fresh/filename).is_file()):
             with st.expander("Square-root votes · independent high-noise confirmation",expanded=True):
                 st.caption("Two independent head seeds (101 and 202), with separate synthetic draws at symmetric and asymmetric 50%. Clean and CIFAR-100N keep their original annotations. The native criterion requires ≥0.50 pp mean gain and ≥4/5 wins against each of raw votes, Max, fixed-bandwidth U and 1+u, on both folds separately.")
-                cells=pd.read_csv(confirmation)
+                if confirmation.is_file():
+                    cells=pd.read_csv(confirmation)
+                else:
+                    arms=pd.read_csv(fresh/filename)
+                    primary=pd.read_csv(directory/"density/confirmation"/filename)
+                    h=pd.read_csv(directory/"support_confirmation"/filename).query("scope=='five'")
+                    pc=pd.read_csv(directory/"fresh_probcover"/filename).query("scope=='five'")
+                    refs=pd.concat([arms[arms.method.eq("vote_discount_support")],primary[primary.method.isin(REQUIRED)],h,pc])
+                    keys=["replicate","condition","budget","seed","annotation_sha256"]
+                    cells=arms[arms.method.eq(candidate)][keys+["method",metric]].merge(
+                        refs[keys+["method",metric]].rename(columns={"method":"reference",metric:"reference_accuracy"}),on=keys,validate="one_to_many")
+                    cells=cells.rename(columns={metric:"candidate_accuracy"})
+                    cells["delta_pp"]=cells.candidate_accuracy-cells.reference_accuracy
+                    cells["metric"]=metric
                 cells=cells[cells.metric.eq(metric)]
                 if "method" in cells:
                     cells=cells[cells.method.eq(candidate)]
@@ -250,7 +271,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 else:
                     required=["vote_discount_support",*REQUIRED]
                     refs=[*required,"uncovered_support","probcover"]
-                    results=[]
+                    fresh_rows=[]
                     for (fold,c),g in cells.groupby(["replicate","condition"],sort=False):
                         entry={"Fold":fold,"Condition":condition_name(c)}
                         passed={}
@@ -264,8 +285,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                         for criteria,label in [(required,"All four controls"),(["uncovered_support","probcover"],"H and plain ProbCover")]:
                             masks=[passed[r] for r in criteria]
                             entry[label]="Pending" if None in masks else "Meets criterion" if all(masks) else "Below criterion"
-                        results.append(entry)
-                    result=pd.DataFrame(results)
+                        fresh_rows.append(entry)
+                    result=pd.DataFrame(fresh_rows)
                     st.dataframe(result,hide_index=True,width="stretch")
                     if metric=="mlp":
                         for label,benefit,subset in [("All four controls","High-noise settings meeting the criterion on both folds",["sym50","asym50"]),("H and plain ProbCover","Fixed-human comparison on both heads",["cifar100n"])]:
@@ -275,7 +296,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                                 verdict="pending" if len(part)<2 or part.eq("Pending").any() else "passed" if part.eq("Meets criterion").all() else "below criterion"
                                 cases.append(f"{condition_name(c)} {verdict}")
                             st.caption(benefit+": "+", ".join(cases)+".")
-                    st.download_button("Download fresh square-root matched accuracies",confirmation.read_bytes(),"square_root_vote_confirmation_pairs.csv","text/csv")
+                    st.download_button("Download fresh square-root matched accuracies",cells.to_csv(index=False),"square_root_vote_confirmation_pairs.csv","text/csv")
     if candidate in RADIUS_ARMS:
         st.caption("The constant-radius arm uses the same intended average edge count across 19 batches. Qualifying the adaptive radius requires beating this control, original H, MaxHerding, fixed-bandwidth U and 1+u separately. The fixed-radius arm is the component control.")
         scales = directory / "budget_radius/scales.csv"

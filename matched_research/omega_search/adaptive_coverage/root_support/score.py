@@ -9,6 +9,7 @@ BASE = HERE.parent
 RAW = ("uncovered_support", "vote_discount_support")
 NEW = ["sqrt_" + arm for arm in RAW]
 PRIMARY = ["maxherding", "uherding", "bootstrap"]
+CONTEXT = ["js", "broadcast_js", "released_uherding_byol", "probcover", "typiclust", "npc", "weighted_npc"]
 KEY = ["condition", "budget", "seed", "annotation_sha256"]
 HUMAN = "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
 
@@ -19,8 +20,10 @@ def main():
     matched = fits.merge(replay, on=[*KEY, "method", "membership_key"], validate="one_to_one", suffixes=("", "_cpu"))
     if len(matched) != 400 or len(fits) != 400 or len(replay) != 400 or (matched.one_nn-matched.one_nn_cpu).abs().max() > .021:
         raise ValueError("Missing or inconsistent native and 1NN replays")
-    sources = [(BASE/"support/accuracy.csv", RAW), (BASE.parent/"results/accuracy.csv", PRIMARY),
+    sources = [(BASE/"support/accuracy.csv", RAW), (BASE.parent/"results/accuracy.csv", [*PRIMARY, "js", "broadcast_js"]),
                (BASE/"published_uherding/accuracy.csv", ["released_uherding_byol"]),
+               (BASE/"partition/published_typiclust/accuracy.csv", ["typiclust"]),
+               (BASE/"published_npc/accuracy.csv", ["npc", "weighted_npc"]),
                (BASE.parent/"all_label/probcover_native.csv", ["probcover"])]
     frames = [fits]
     for path, arms in sources:
@@ -37,7 +40,7 @@ def main():
             raise ValueError("Expected ten conditions and 17 budgets for all arms")
         for domain, part in {"all_ten": wide, **dict(tuple(wide.groupby(level="condition")))}.items():
             for method, raw in zip(NEW, RAW):
-                refs = [raw, *PRIMARY, "released_uherding_byol", "probcover"]
+                refs = list(dict.fromkeys([raw, "uncovered_support", *PRIMARY, *CONTEXT]))
                 deltas = part[refs].rsub(part[method], axis=0).round(7)
                 joint = deltas[PRIMARY].gt(0).all(axis=1).sum()
                 for ref in refs:

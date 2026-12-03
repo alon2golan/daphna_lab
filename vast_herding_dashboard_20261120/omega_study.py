@@ -953,6 +953,47 @@ def released_weight_page(view):
             st.caption("The five-budget screen is complete. No broad or whole-family criterion qualified for the 17-budget native evaluation.")
         if measured.empty:
             return
+        fresh_dir=folder/"weight_only/confirmation"
+        if any((fresh_dir/name).is_file() for name in ("one_nn.csv","accuracy.csv")):
+            with st.expander("Independent evaluation inside released U-Herding",expanded=True):
+                st.caption("These arms share the published selector, its first 100, BYOL features and adaptive bandwidth. The primary analysis regenerates H and matched-unit purchases on two new asymmetric 40% draws and scores each 17-budget curve. The five-budget study varies the evaluation head for clean, fixed human and asymmetric 40%.")
+                readout=st.selectbox("Fresh released U readout",list(HERD_METRICS),format_func=HERD_METRICS.get,key="released_fresh_metric")
+                suffix="accuracy.csv" if readout=="mlp" else "one_nn.csv"
+                points=fresh_dir/suffix
+                if not points.is_file():
+                    st.info("Waiting for verified fresh checkpoints for this readout.")
+                else:
+                    arms=pd.read_csv(points,dtype={"noise_draw":str})
+                    baseline=pd.read_csv(folder/"confirmation"/suffix,dtype={"noise_draw":str})
+                    for cohort in (arms,baseline):
+                        cohort["noise_draw"]=cohort.noise_draw.fillna("fixed")
+                    keys=["scope","replicate","seed","condition","budget","annotation_sha256","noise_draw"]
+                    check=arms.merge(baseline[keys],on=keys,validate="many_to_one")
+                    if len(check)!=len(arms):
+                        raise ValueError("Fresh released U comparison has an unmatched head or annotation draw")
+                    combined=pd.concat([arms,baseline],ignore_index=True)
+                    cold=combined[combined.budget.eq(100)]
+                    if cold.groupby(["scope","replicate","condition"]).membership_key.nunique().gt(1).any():
+                        raise ValueError("Fresh released U arms acquired different first batches")
+                    wide=combined[combined.budget.ge(400)].pivot(index=keys,columns="method",values=readout).reindex(columns=[support,unit,margin])
+                    results=[]
+                    for (scope,fold,c),g in wide.groupby(level=["scope","replicate","condition"]):
+                        row={"Study":"17 budgets · fresh draw" if scope=="primary" else "5 budgets · head seeds","Fold":fold,"Condition":condition_name(c)}
+                        gate=[]
+                        for arm,ref,label in ((support,margin,"H − paper margin"),(support,unit,"H − matched unit"),(unit,margin,"Unit − margin")):
+                            d=(g[arm]-g[ref]).dropna().round(7)
+                            row[label]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+                            if arm==support:
+                                gate.append(None if len(d)!=(17 if scope=="primary" else 5) else d.mean()>=.5-1e-8 and d.gt(0).sum()>=(14 if scope=="primary" else 4))
+                        row["H vs both controls"]="Pending" if None in gate else "Meets criterion" if all(gate) else "Below criterion"
+                        results.append(row)
+                    table=pd.DataFrame(results)
+                    st.dataframe(table,hide_index=True,width="stretch")
+                    study=st.selectbox("Fresh released U budget series",list(wide.groupby(level=["scope","replicate","condition"]).groups),
+                        format_func=lambda k:f"{'17 budgets' if k[0]=='primary' else '5 budgets'} · Fold {k[1]} · {condition_name(k[2])}",key="released_fresh_series")
+                    selected=wide.xs(study,level=("scope","replicate","condition")).reset_index().sort_values("budget")
+                    st.dataframe(selected[["budget",support,unit,margin]].rename(columns={"budget":"Purchased labels",**NAMES}).round(3),hide_index=True,width="stretch")
+                    st.caption("A native condition confirms when H gains at least 0.50 pp over both controls and wins at least 14/17 or 4/5 against each, on both folds. Repeated clean and human heads each use a single annotation vector.")
         with st.expander("Released U-Herding · secondary cosine 1NN",expanded=True):
             cos=frame[frame.budget.between(400,2000)].pivot(index=["condition","budget"],columns="method",values="one_nn").reindex(columns=[support,unit,margin])
             summaries = []
