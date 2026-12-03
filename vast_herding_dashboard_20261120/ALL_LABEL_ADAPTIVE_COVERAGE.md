@@ -65,7 +65,18 @@ $$
 
 Recompute these weights before each batch. The hypothesized benefit is choosing centers that cover many targets whose features would fill gaps in the purchased set. This is classical V-optimal design used as a *target weight* inside MaxHerding. The measured neural classifier and 1NN still train on the original features and all purchased annotations. [Transductive experimental design](https://www.dbs.ifi.lmu.de/~tresp/papers/icml2006_actv.pdf)
 
-### Radius support remaining after purchased labels vote
+### Count uncovered neighbors
+
+1. **Start with published MaxHerding.** Use unit-length BYOL features, Gaussian similarity $K$, and the same first 100 purchases. Plain MaxHerding uses $\omega_j=1$ for every pool image $j$.
+2. **Change the target weight.** Make $B(j)$ the set of pool images at distance strictly less than 0.65 from $j$, including $j$. A pool image $t$ is uncovered if none of its neighbors is purchased. Give $j$ one vote for each uncovered neighbor, $H_j=\sum_{t\in B(j)}\mathbf1[B(t)\cap L=\varnothing]$, where $L$ is the purchased set. Use $\omega_j=H_j$. If all counts are zero, use unit weights. These counts use image locations alone.
+3. To pick the next purchase $i$, calculate its positive improvement $\max(0,K(j,i)-c_j)$ at every target $j$. Multiply each improvement by its target weight, add them, and choose the image with the highest total. Update $c_j$ immediately after each choice. Keep the weights fixed for all 100 choices in this batch.
+4. Reveal the standard annotations of the 100 selected images. Train the same classifier on every purchase. Recalculate $H$ for the next batch and repeat to 2,000 labels.
+
+**Example.** Candidate A improves one target by 0.25. That target has four uncovered neighbors. Candidate B improves two targets by 0.35 each, and each has one uncovered neighbor. Plain MaxHerding buys B because $0.70>0.25$. Hard support buys A because $4\times0.25=1.00>0.70$.
+
+Swapping the two sums gives $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-c_j)$. An uncovered image therefore gives weight to improvements in its own neighborhood. The weights stay fixed during each batch, so the usual diminishing returns of weighted Gaussian coverage still apply within that batch.
+
+### Discount support by label votes
 
 Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball around target $j$, including $j$. At the start of a batch, let $n_{tc}$ count purchased centers in $B(t)$ with observed label $c$, and $s_t=\sum_c n_{tc}$. Give each target $j$ the total remaining support inside its ball, $\omega_j=\sum_{t\in B(j)}R_t$. Only $R_t$ differs between these two arms:
 
@@ -73,10 +84,6 @@ Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball aroun
 |---|---|
 | Uncovered targets | $R_t=\mathbf1[s_t=0]$. Each target counts until its first purchased center covers it. |
 | Discount by vote margin | $R_t=q^{m_t}$, where $m_t$ is the largest minus second-largest class vote count at $t$. An empty ball or a tie gives $m_t=0$ and $R_t=1$. |
-
-**Hard support example.** Candidate A improves Gaussian coverage of one target by 0.25; that target has four still-uncovered radius neighbors. Candidate B improves two targets by 0.35 each; each has one still-uncovered neighbor. MaxHerding buys B ($0.70>0.25$). Hard support buys A ($4\times0.25=1.00>0.70$). After selecting A, update the Gaussian coverage immediately. Recount uncovered neighbors at the start of the next batch.
-
-Swapping the two sums gives the hard-support gain $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-c_j)$. Every uncovered image $t$ therefore contributes through improvements in its neighborhood. During a batch the weights stay fixed. Covering one target well reduces the possible extra gain from another nearby purchase, the diminishing-returns property of the weighted facility-location objective.
 
 Estimate $q$ from *already purchased* annotations in the current history. Across targets, $T=\sum_t\binom{s_t}{2}$ counts pairs of purchases covering the same target, and $D=T-\sum_{t,c}\binom{n_{tc}}{2}$ counts disagreeing pairs. Set $q=(1+D)/(2+T)$. One pair covering several targets contributes once per target. For example, a label tally of two cats and one dog has $m_t=1$, so $R_t=q$. Three cats gives $R_t=q^3$. Both arms revert to unit weights if the complete weight vector is zero. Of the two radius-support rules, only the discounted arm uses annotation values to choose purchases. The actual noise rate and the clean training labels are unavailable to it during a noisy run.
 

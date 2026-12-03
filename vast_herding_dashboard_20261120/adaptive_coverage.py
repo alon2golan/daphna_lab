@@ -58,10 +58,10 @@ def adaptive_pseudocode(document, focus):
         "partition":["Cluster balance"],
         "partition/posterior":["Cluster balance", "Cluster label uncertainty"],
         "information":["Reduce average predictive variance"],
-        "support":["Radius support remaining after purchased labels vote"],
-        "root_support":["Radius support remaining after purchased labels vote"],
-        "uncertain_uncovered":["Radius support remaining after purchased labels vote", "Give uncertainty to uncovered neighbors"],
-        "view_disagreement":["Radius support remaining after purchased labels vote", "Compare neighbors in two image representations"],
+        "support":["Count uncovered neighbors", "Discount support by label votes"],
+        "root_support":["Count uncovered neighbors", "Discount support by label votes"],
+        "uncertain_uncovered":["Count uncovered neighbors", "Give uncertainty to uncovered neighbors"],
+        "view_disagreement":["Count uncovered neighbors", "Compare neighbors in two image representations"],
         "shared_support":["One vote per uncovered image"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
@@ -70,7 +70,8 @@ def adaptive_pseudocode(document, focus):
         st.markdown(document)
         return
     folder = next(file.rsplit("/", 1)[0] for file, methods in ADAPTIVE_FILES.items() if selected in methods)
-    wanted = [*headings[folder], "Published and matched references", "Run each arm"]
+    method_sections = ["Count uncovered neighbors"] if selected=="uncovered_support" else headings[folder]
+    wanted = [*method_sections, "Published and matched references", "Run each arm"]
     intro, *sections = document.split("\n### ")
     text = intro + "".join("\n### " + section for section in sections if section.partition("\n")[0] in wanted)
     st.markdown(text)

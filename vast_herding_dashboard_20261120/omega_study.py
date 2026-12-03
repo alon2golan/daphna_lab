@@ -830,9 +830,9 @@ def all_label_page():
     family = st.selectbox("Acquisition family", ["Plain ProbCover", "Herding", "Backup agreement ablation", "Adaptive coverage weights", "Discounted repeat ProbCover", "ProbCover tie-break"],
                           index=default_family, key="all_labels_family")
     st.caption("Each classifier uses all purchased annotations, with a shared seed, feature bank and evaluation protocol.")
-    focus = st.query_params.get("weight", "sqrt_radius_degree")
+    focus = st.query_params.get("weight")
     if focus not in ADAPTIVE_NAMES:
-        focus = "sqrt_radius_degree"
+        focus = "uncovered_support"
     if view == "Pseudocode":
         direct = {"Discounted repeat ProbCover":"repeat_probcover", "ProbCover tie-break":"probcover_ties"}
         if family in direct:
