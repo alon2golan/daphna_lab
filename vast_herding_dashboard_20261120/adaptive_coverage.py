@@ -555,18 +555,23 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         study = directory / folders[candidate]
         primary = directory.parent / "backup_consensus/asym40_validation/accuracy.csv"
         five = directory / "density/confirmation/accuracy.csv"
-        inputs = [primary, five, study / "accuracy.csv", study / "extras.csv"]
+        probcover = directory / "fresh_probcover/accuracy.csv"
+        inputs = [primary, five, study / "accuracy.csv", study / "extras.csv", probcover]
         if metric=="one_nn":
-            inputs.extend([five.with_name("one_nn.csv"), study / "one_nn.csv"])
+            inputs.extend([five.with_name("one_nn.csv"), study / "one_nn.csv", probcover.with_name("one_nn.csv")])
         base = original[original.condition.eq("cifar100n") & original.method.isin([candidate,*REQUIRED])]
         combined = [base.assign(noise_draw="fixed-human")]
+        published_human = directory.parent / "all_label/probcover_native.csv"
+        if published_human.is_file():
+            ref = pd.read_csv(published_human).query("condition == 'cifar100n' and method == 'probcover'")
+            combined.append(ref.assign(noise_draw="fixed-human"))
         for file in inputs:
             if file.is_file():
                 rows = pd.read_csv(file, keep_default_na=False)
                 if metric in rows:
                     combined.append(rows)
         rows = pd.concat(combined, ignore_index=True, sort=False)
-        rows = rows[rows.method.isin([candidate,*REQUIRED]) & rows.budget.between(400,2000)].dropna(subset=[metric])
+        rows = rows[rows.method.isin([candidate,*REQUIRED,"probcover"]) & rows.budget.between(400,2000)].dropna(subset=[metric])
         keys = ["condition", "seed", "annotation_sha256", "budget", "method"]
         unique = rows.groupby(keys, sort=False)[metric].agg(["max","min"])
         if (unique["max"]-unique["min"]).gt(.021).any() or rows.groupby(keys).membership_key.nunique().gt(1).any():
@@ -575,6 +580,7 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         primary_cases = [("asym40",0,str(draw)) for draw in [20261231,20270101]] + [("cifar100n",0,"fixed-human")]
         secondary_conditions = conditions if candidate!="partition_population" else ["asym20","asym30","asym50","cifar100n"]
         secondary_cases = [(condition,seed,None) for seed in (101,202) for condition in secondary_conditions]
+        st.caption("The plain ProbCover column uses the published selector’s own purchases with the same head seed, observed labels and budget. Its pair count is shown separately. The promotion criterion uses the three herding references.")
         proofs = []
         for cases, planned, heading in [(primary_cases,17,"Seventeen-budget confirmation"),(secondary_cases,5,"Five-budget follow-up")]:
             st.markdown(f"**{heading}**")
@@ -590,7 +596,8 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                 hashes = subset.annotation_sha256.unique()
                 if len(hashes)>1:
                     raise ValueError("Fold with different annotation vectors across methods")
-                scores = subset.pivot(index="budget", columns="method", values=metric).reindex(columns=[candidate,*REQUIRED]).dropna()
+                measured = subset.pivot(index="budget", columns="method", values=metric)
+                scores = measured.reindex(columns=[candidate,*REQUIRED]).dropna()
                 diffs = scores[list(REQUIRED)].rsub(scores[candidate], axis=0).round(8)
                 wins, means = diffs.gt(0).sum(), diffs.mean()
                 actual = len(diffs)
@@ -599,12 +606,15 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                 row = {"Condition":condition_name(condition), "Head seed":seed, "Annotation draw":draw_name, "Pairs":f"{actual} / {planned}"}
                 for ref in REQUIRED:
                     row[names[ref]] = f"{means[ref]:+.2f} pp · {wins[ref]}W" if actual else "Pending"
+                external = measured.reindex(columns=[candidate,"probcover"]).dropna()
+                delta = (external[candidate] - external.probcover).round(8)
+                row["Published plain ProbCover"] = f"{delta.mean():+.2f} pp · {delta.gt(0).sum()}W / {len(delta)}" if len(delta) else "Pending"
                 row["Joint wins"] = int(diffs.gt(0).all(axis=1).sum())
                 passed = wins.ge(14 if planned==17 else 4).all() and means.ge(.5-1e-10).all()
                 row["Result"] = ("Reused human control" if draw=="fixed-human" else "Meets criterion" if passed else "Below criterion") if actual==planned else "Pending"
                 output.append(row)
                 if actual:
-                    proofs.append(scores.reset_index().assign(condition=condition, seed=seed, annotation_sha256=hashes[0], assessment=heading))
+                    proofs.append(scores.join(external.probcover, how="left").reset_index().assign(condition=condition, seed=seed, annotation_sha256=hashes[0], assessment=heading))
             st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
         intervals_file = directory / "uncertain_draw_confirmation/paired_intervals.csv"
         if intervals_file.is_file() and candidate in ("outer_bootstrap_support","uncovered_support"):
