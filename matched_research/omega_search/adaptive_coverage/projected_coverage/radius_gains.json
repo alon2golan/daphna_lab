@@ -1,0 +1,116 @@
+[
+  {
+    "budget": 200,
+    "open_targets": 38104,
+    "actual_new": 127,
+    "best_new": 129
+  },
+  {
+    "budget": 300,
+    "open_targets": 33737,
+    "actual_new": 46,
+    "best_new": 46
+  },
+  {
+    "budget": 400,
+    "open_targets": 31293,
+    "actual_new": 23,
+    "best_new": 25
+  },
+  {
+    "budget": 500,
+    "open_targets": 29821,
+    "actual_new": 17,
+    "best_new": 19
+  },
+  {
+    "budget": 600,
+    "open_targets": 28752,
+    "actual_new": 16,
+    "best_new": 17
+  },
+  {
+    "budget": 700,
+    "open_targets": 27883,
+    "actual_new": 11,
+    "best_new": 16
+  },
+  {
+    "budget": 800,
+    "open_targets": 27089,
+    "actual_new": 8,
+    "best_new": 13
+  },
+  {
+    "budget": 900,
+    "open_targets": 26439,
+    "actual_new": 2,
+    "best_new": 13
+  },
+  {
+    "budget": 1000,
+    "open_targets": 25873,
+    "actual_new": 6,
+    "best_new": 13
+  },
+  {
+    "budget": 1100,
+    "open_targets": 25378,
+    "actual_new": 4,
+    "best_new": 12
+  },
+  {
+    "budget": 1200,
+    "open_targets": 24922,
+    "actual_new": 3,
+    "best_new": 11
+  },
+  {
+    "budget": 1300,
+    "open_targets": 24515,
+    "actual_new": 5,
+    "best_new": 11
+  },
+  {
+    "budget": 1400,
+    "open_targets": 24135,
+    "actual_new": 3,
+    "best_new": 11
+  },
+  {
+    "budget": 1500,
+    "open_targets": 23777,
+    "actual_new": 4,
+    "best_new": 11
+  },
+  {
+    "budget": 1600,
+    "open_targets": 23439,
+    "actual_new": 3,
+    "best_new": 11
+  },
+  {
+    "budget": 1700,
+    "open_targets": 23121,
+    "actual_new": 4,
+    "best_new": 11
+  },
+  {
+    "budget": 1800,
+    "open_targets": 22817,
+    "actual_new": 3,
+    "best_new": 9
+  },
+  {
+    "budget": 1900,
+    "open_targets": 22531,
+    "actual_new": 2,
+    "best_new": 9
+  },
+  {
+    "budget": 2000,
+    "open_targets": 22262,
+    "actual_new": 2,
+    "best_new": 8
+  }
+]
