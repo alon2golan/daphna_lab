@@ -169,3 +169,34 @@ def partition_pilot(directory, names, condition_name):
             st.dataframe(table.rename(columns={"seed":"Pool", "method":"Weight", "reference":"Reference", "mean_pp":"Mean gain (pp)",
                                                 "wins":"Wins", "ties":"Ties", "budgets":"Pairs"}).round(3), hide_index=True, width="stretch")
             st.download_button("Download posterior pilot comparisons", posterior.read_bytes(), "posterior_pilot_summary.csv", "text/csv")
+
+
+def density_confirmation(directory, names, metrics, condition_name):
+    path = directory / "density/confirmation/accuracy.csv"
+    if not path.exists():
+        return
+    with st.expander("Square-root radius count · two classifier and noise replications"):
+        st.caption("Each arm uses the same pool, annotations and neural head seed within a replication. Evaluate at 400, 800, 1,200, 1,600 and 2,000 purchases. The clean and fixed human annotations are reused. For synthetic settings, both the annotation draw and head seed change between replications.")
+        metric = st.selectbox("Density replication readout", list(metrics), format_func=metrics.get, key="adaptive_density_repl_metric")
+        reference = st.selectbox("Density replication reference", list(REQUIRED), format_func=names.get, key="adaptive_density_repl_ref")
+        measured = pd.read_csv(path)
+        keys = ["replicate", "seed", "condition", "budget", "annotation_sha256"]
+        query = measured[measured.method.eq("sqrt_radius_degree")]
+        comparison = measured[measured.method.eq(reference)]
+        paired = query.merge(comparison[keys+[metric, "membership_key"]], on=keys, validate="one_to_one", suffixes=("", "_ref"))
+        if paired.empty:
+            st.info("Waiting for matching candidate and reference checkpoints.")
+            return
+        paired["Gain (pp)"] = (paired[metric]-paired[metric+"_ref"]).round(8)
+        unique = paired
+        if metric == "one_nn":
+            unique = paired.drop_duplicates(["condition", "budget", "annotation_sha256", "membership_key", "membership_key_ref"])
+            st.caption("The overall 1NN summary counts identical candidate and reference histories once. The two neural seeds do not change 1NN for a fixed labeled set.")
+        gain = unique["Gain (pp)"]
+        st.markdown(f"**Across matched checkpoints** · {gain.mean():+.3f} pp · {gain.gt(0).sum()} strict wins · {gain.eq(0).sum()} ties · {len(gain)} pairs")
+        per_setting = paired.groupby(["seed", "condition"], sort=False)["Gain (pp)"].agg(**{
+            "Mean gain (pp)":"mean", "Wins":lambda v:v.gt(0).sum(), "Ties":lambda v:v.eq(0).sum(), "Pairs":"count"
+        }).reset_index()
+        per_setting["condition"] = per_setting.condition.map(condition_name)
+        st.dataframe(per_setting.rename(columns={"seed":"Head seed", "condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
+        st.download_button("Download density replication checkpoints", path.read_bytes(), "density_replication_accuracy.csv", "text/csv")
