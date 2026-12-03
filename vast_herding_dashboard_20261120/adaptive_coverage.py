@@ -397,6 +397,13 @@ def density_profile(directory, metrics):
         return
     with st.expander("Square-root radius count · gains by test-image density"):
         st.caption("After acquisition, test images were grouped by how many training images lay inside radius 0.65. Each table cell is the accuracy difference in percentage points between square-root density and MaxHerding, averaged across ten conditions and the budgets in that window.")
+        confirmed = file.parent / "confirmation/error_profile.csv"
+        if confirmed.is_file():
+            cohorts = {"Original seed-zero grid":file, "Two independent draws and head seeds":confirmed}
+            cohort = st.selectbox("Density profile cohort", list(cohorts), key="adaptive_profile_cohort")
+            file = cohorts[cohort]
+            if file == confirmed:
+                st.caption("Both folds contribute five neural budgets. The early window contains 400 and 800 labels. The late window contains 1,200, 1,600 and 2,000. Clean and human annotations are fixed across folds.")
         metric = st.selectbox("Test density readout", list(metrics), format_func=metrics.get, key="adaptive_test_density")
         rows = pd.read_csv(file).query("metric == @metric").copy()
         rows["gain"] = 100 * (rows.sqrt_correct - rows.max_correct) / rows.n
