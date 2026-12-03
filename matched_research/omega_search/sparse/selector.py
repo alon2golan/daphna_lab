@@ -60,7 +60,8 @@ class Continuation:
         self.coverage[cols] = np.maximum(self.coverage[cols], values)
         self.acquired[index] = True
 
-    def query(self, weights, batch=100):
+    def query(self, weights, batch=100, decreasing_weights_after_pick=None):
+        """Select greedily. Decreasing target weights preserve every cached upper bound."""
         weights = np.asarray(weights, dtype=np.float64)
         if weights.shape != self.coverage.shape or not np.isfinite(weights).all() or np.min(weights) < 0:
             raise ValueError('Invalid target weights')
@@ -92,4 +93,10 @@ class Continuation:
             self.add(i)
             indices.append(i)
             gains.append(-bound)
+            if decreasing_weights_after_pick is not None:
+                updated = np.asarray(decreasing_weights_after_pick(i), dtype=np.float64)
+                if (updated.shape != weights.shape or not np.isfinite(updated).all()
+                        or np.any(updated < 0) or np.any(updated > weights)):
+                    raise ValueError("Target weights must stay nonnegative and decrease after each pick")
+                weights = updated
         return np.asarray(indices), np.asarray(gains)
