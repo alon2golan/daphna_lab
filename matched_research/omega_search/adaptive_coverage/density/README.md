@@ -24,3 +24,18 @@ The identity behind raw degree weighting is Σ_j d_j gain_j = Σ_{(j,k) in radiu
 On the original radius graph, the median eligible image had degree 4, one quarter had degree 1 and the largest degree was 219. Of the 45,000 images, 15,281 had no other image within the radius. The mean degree of the images *selected* at 2,000 purchases was 78.89 with raw degree, 50.25 with square root, 27.12 with plain MaxHerding and 26.43 with plain ProbCover. Of the original 2,000 MaxHerding purchases, 585 appeared in the raw degree arm and 1,013 in the square-root arm.
 
 The two new histories also have a fast cosine 1NN replay. Run bash run.sh nearest INDEX for indices 0 and 1 on a CPU node. Each computes the nearest row on all 10,000 test images at every budget and pairs it with each original annotation vector. The verified memberships allow comparison with each native GPU 1NN checkpoint. Slurm job 32754123 executed this replay. The GPU fit indices 4–18 from 32754097 exited on the initial hosts before opening their logs, and only those indices were resubmitted in 32754178.
+
+### Original-grid results
+
+Paired mean gain in percentage points across every 100-label checkpoint from 400 to 2,000 and ten settings, with strict wins out of 170:
+
+| Candidate | Reference | Native MLP | Cosine 1NN |
+|---|---|---:|---:|
+| Degree | MaxHerding | −2.007 (27) | +0.154 (98) |
+| Square root | MaxHerding | +0.431 (96) | +0.548 (123) |
+| Square root | U-Herding, fixed bandwidth | −0.002 (82) | +0.549 (116) |
+| Square root | Original 1+u | +0.052 (77) | +0.085 (91) |
+| Square root | Base JS | +0.417 (104) | +0.627 (137) |
+| Square root | Plain ProbCover (context) | −1.176 (27) | −3.460 (0) |
+
+Against MaxHerding, square root’s neural mean over the ten settings decayed from +2.95 points at 400 to +1.18 at 800, +0.01 at 1,200, −0.45 at 1,600 and −0.87 at 2,000. At the 17 checkpoints it averaged +1.77 neural points under symmetric 40% and +1.92 under symmetric 50%, versus +0.19 with human labels. Raw degree emphasized dense neighborhoods too strongly for the full native readout. Square root improved over raw degree by 2.438 neural points (167/170 wins).
