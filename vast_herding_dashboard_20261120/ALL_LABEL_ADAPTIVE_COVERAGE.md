@@ -152,7 +152,9 @@ This is the sum of the posterior variances of the 100 class proportions. For two
 | Original additive weight | $1+u_j$. For the $m$ purchased images sorted nearest to target $j$, put aside the closest. Draw $m$ times with replacement from the other $m-1$. $u_j$ is the probability that the nearest drawn image and the original closest image have different observed labels. |
 | Base neighbor JS | $1+$ the graph-weighted mean Jensen–Shannon divergence between a target's one-step class belief and its neighbors’ beliefs, divided by $\ln 2$. |
 
-The scorecard also compares against full published selectors in separate tables when matched results are available. ProbCover uses its radius-cover rule. TypiClust chooses typical images from underrepresented clusters. Published U-Herding uses the authors’ own cold start, native margins, adaptive Gaussian bandwidth and candidate cap. Each external selector makes its own first 100 purchases on the same feature pool. The fixed-bandwidth U-Herding row above isolates the effect of the target weight.
+The direct reference is published MaxHerding. The fixed-bandwidth lab U-Herding comparison uses the same Gaussian selector to isolate the weight. [MaxHerding paper](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/11051.pdf)
+
+The scorecard also compares full published selectors, each with its own first 100 purchases. ProbCover uses its radius-cover rule. TypiClust chooses typical images from underrepresented clusters. Released U-Herding uses the authors’ native margins, adaptive Gaussian bandwidth and candidate cap. The NPC and Weighted NPC tables replay Netta’s purchases and train the same classifier on every purchased annotation. The app’s Published controls page shows the separate paper pipeline with label filtering. [ProbCover paper](https://openreview.net/pdf?id=u6MpfQPx9ck) · [TypiClust paper](https://proceedings.mlr.press/v162/hacohen22a.html) · [U-Herding paper](https://arxiv.org/abs/2412.20644) · [Netta’s NPC paper](https://arxiv.org/abs/2504.04506)
 
 ### Run each arm
 
