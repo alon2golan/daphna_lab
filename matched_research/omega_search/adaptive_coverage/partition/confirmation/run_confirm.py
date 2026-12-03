@@ -43,6 +43,17 @@ def prepare():
         NATIVE.write(dest/'plan.json',original)
 
 
+def purchased_rows(eligible):
+    with np.load(POP) as h:
+        rows=h['global_rows']
+        np.testing.assert_array_equal(eligible[h['local_indices']],rows)
+        if rows.shape!=(2000,) or len(np.unique(rows))!=2000:
+            raise ValueError('Population-share acquisition order changed')
+    with np.load(ORIGINAL/'acquisitions/runs/cifar100n'/METHOD/'history.npz') as h:
+        np.testing.assert_array_equal(rows,h['global_rows'])
+    return rows
+
+
 def fit(i, only_nn=False):
     kind,seed,c=TASKS[i]
     source,root=roots(kind,seed)
@@ -52,13 +63,7 @@ def fit(i, only_nn=False):
     if cfg.RNG_SEED!=head or plan['epochs']!=300 or plan['validation_count']!=5000:
         raise ValueError('Head seed, validation split, or training epochs differ')
     use_copied_inputs(NATIVE.evaluate.inputs)
-    with np.load(POP) as h:
-        rows=h['global_rows']
-        np.testing.assert_array_equal(eligible[h['local_indices']],rows)
-        if rows.shape!=(2000,) or len(np.unique(rows))!=2000:
-            raise ValueError('Population-share acquisition order changed')
-    with np.load(ORIGINAL/'acquisitions/runs/cifar100n'/METHOD/'history.npz') as h:
-        np.testing.assert_array_equal(rows,h['global_rows'])
+    rows=purchased_rows(eligible)
     noise=plan['noises'][c]
     if c=='cifar100n' and noise['observed_sha256']!='fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319':
         raise ValueError('Wrong official human observations')
