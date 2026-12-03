@@ -107,6 +107,8 @@ Let $O_t=\mathbf1[s_t=0]$ mean that target $t$ has no purchased radius neighbor.
 | Hard support $H$ | 0.30 | $2\times0.12=0.24$ | A |
 | Center $H(1+u)$ | 0.30 | $3.75\times0.12=0.45$ | B |
 
+Earlier work multiplied a candidate’s informativeness by its average similarity to the pool. Here the neighbor count changes as purchases cover the pool, and it weights each target inside the sum used to score a candidate. Comparing $H(1+u)$ against $H$ isolates how much the uncertainty factor adds. [Settles and Craven, §3.4](https://aclanthology.org/D08-1112.pdf)
+
 ### Cluster label uncertainty
 
 Use the same frozen 100-way feature partition. For a target in cluster $g$, let $n$ be its number of purchased labels and $n_c$ the observed count of class $c$. The posterior class proportions under a symmetric Dirichlet prior with total concentration one have mean $p_c=(n_c+1/100)/(n+1)$. Set
