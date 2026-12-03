@@ -190,6 +190,13 @@ def evaluate(index, run_all=False):
     c,m = task["condition"],task["method"]
     rows,y = observed_history(task,plan,eligible)
     prior = worker.source.read(ROOT/"inputs/prior_fits.json")
+    if run_all:
+        cold = release.ROOT/"trajectories"/f"{c}_{release.METHOD}"/"budget_0100/metrics.json"
+        archived = worker.source.read(cold)
+        key = worker.study.membership_key(rows[:100],y[:100])
+        if (archived["membership_key"],archived["annotation_budget"],archived["full_test_count"]) != (key,100,10000):
+            raise ValueError("Published cold checkpoint differs from the promoted path")
+        prior[key] = archived["classifier_result"]
     directory = ROOT/"trajectories"/task["id"]
     descriptor = worker.source.read(ROOT/"inputs/provenance.json")
     truth = np.load(descriptor["files"]["test.labels"])

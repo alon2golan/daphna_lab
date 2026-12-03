@@ -85,6 +85,15 @@ Swapping the sums gives $\sum_{t\text{ uncovered}}\sum_{j\in B(t)}\max(0,K(j,i)-
 
 For example, with 1,000 images and 20 purchases, the adaptive rule seeks 50 neighbors per target. With 100 purchases, it seeks 10. Under uniformly chosen purchases the expected number of purchased neighbors is $(m/N)(N/m)=1$. Active purchases can cover neighborhoods unevenly. The outer Gaussian kernel stays the same in both arms.
 
+### Give every image the same number of representatives
+
+1. Start with the same original 100 MaxHerding purchases and Gaussian kernel. Its original radius graph averages $870{,}672/45{,}000=19.35$ representatives per image. Round to $k=19$.
+2. **Change only the neighbor lists.** In the local arm, $N(t)$ contains target $t$ and its 18 nearest other images. In the global control, keep every self-link and the most similar unordered pairs pool-wide until there are exactly $19N$ directed links. Both graphs therefore have the same total number of links.
+3. Mark target $t$ open when $N(t)$ contains no purchase. Each open target gives one vote to every representative in $N(t)$. Count the votes received by image $j$, $H_j=\sum_{t\ {\rm open}}\mathbf1[j\in N(t)]$. With $m$ uniformly drawn purchases, every target in the local arm would have the same probability $\binom{N-k}{m}/\binom Nm$ of staying open.
+4. Freeze $H$ for 100 choices. Each time, maximize $\sum_j H_j\max(0,K(i,j)-c_j)$, then update the best similarities $c_j$. If all votes are zero use uniform weights. Acquire ordinary annotations and evaluate every purchase with the common classifier and cosine 1NN.
+
+**Example.** At $k=2$, let A list A,B; B list B,A; C list C,B; and D list D,C. After purchasing A, only C and D are open. C votes for C and B. D votes for D and C. Gaussian coverage thus uses weights $(0,1,2,1)$ for A–D. B receives C’s vote even though C does not appear on B’s list.
+
 ### Discount support by label votes
 
 Use the same radius-0.65 balls as the density arms. Let $B(j)$ be the ball around target $j$, including $j$. At the start of a batch, let $n_{tc}$ count purchased centers in $B(t)$ with observed label $c$, and $s_t=\sum_c n_{tc}$. Give each target $j$ the total remaining support inside its ball, $\omega_j=\sum_{t\in B(j)}R_t$. Only $R_t$ differs between these two arms:

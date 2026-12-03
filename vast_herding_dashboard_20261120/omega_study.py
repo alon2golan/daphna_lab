@@ -941,6 +941,16 @@ def released_weight_page(view):
                 qualifying.add(condition)
             rows.append(row)
         st.dataframe(pd.DataFrame(rows),width="stretch",hide_index=True)
+        totals=[]
+        for ref in (margin,unit):
+            gains=(neural[support]-neural[ref]).dropna().round(7)
+            groups=gains.groupby(level="condition")
+            complete=groups.size().eq(5)
+            if len(gains):
+                passed=groups.mean().ge(.5-1e-10)&gains.gt(0).groupby(level="condition").sum().ge(4)&complete
+                totals.append(f"{NAMES[ref]} {gains.mean():+.2f} pp ({gains.gt(0).sum()}/{len(gains)} budget wins; {int(passed.sum())}/{int(complete.sum())} complete conditions meet the criterion)")
+        if totals:
+            st.caption("Native H gain over "+ " · ".join(totals)+".")
         sym = {f"sym{k}" for k in (20,30,40,50)}
         asym = {f"asym{k}" for k in (20,30,40,50)}
         promoted = [name for name, ok in [("all symmetric rates",sym<=qualifying),("all asymmetric rates",asym<=qualifying),
@@ -1006,11 +1016,58 @@ def released_weight_page(view):
                 summaries.append(row)
             st.dataframe(pd.DataFrame(summaries),hide_index=True,width="stretch")
             st.caption("Each cell compares H with one released-selector control. Cosine 1NN evaluates the same purchases at 400–2,000 labels. The native classifier decides whether the experiment advances.")
-        with st.expander("Context with full-pool H and plain ProbCover"):
-            st.caption("Full-pool H and published plain ProbCover use their own first batches. Within a condition they use the same budget, BYOL bank, annotation vector, native classifier and test images.")
+            file=folder/"weight_only/noise_draws/draw_probabilities.csv"
+            if file.is_file() and st.checkbox("Show annotation-draw sensitivity for H vs matched unit",key="released_u_noise_draws"):
+                draws=pd.read_csv(file)
+                if not draws.method.eq(support).all() or not draws.reference.eq(unit).all() or draws.condition.duplicated().any():
+                    raise ValueError("Unexpected release H vs matched unit noise-draw analysis")
+                synthetic=draws[draws.condition.str.startswith(("sym","asym"))].copy()
+                if not synthetic.draws.eq(4096).all():
+                    raise ValueError("Wrong number of synthetic annotation draws")
+                synthetic["Chance of passing (%)"]=100*synthetic.prob_pass
+                synthetic["condition"]=synthetic.condition.map(condition_name)
+                labels={"condition":"Synthetic noise","original_pp":"Original-draw gain (pp)","exact_mean_pp":"Expected gain (pp)","low_05":"5th percentile (pp)","high_95":"95th percentile (pp)","Chance of passing (%)":"Chance of passing (%)"}
+                st.dataframe(synthetic[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
+                fixed=draws[draws.condition.isin(["clean","cifar100n"])]
+                if not fixed.empty:
+                    st.caption("Fixed-label gains: "+", ".join(f"{condition_name(r.condition)} {r.original_pp:+.2f} pp" for r in fixed.itertuples())+".")
+                st.caption("Both arms have geometry-only purchase orders. At each synthetic rate, evaluate the same 4,096 training-label draws on both orders. Passing requires a mean gain of ≥0.50 pp and ≥14 of 17 wins. This probability is conditional on these purchases, this test set and the specified noise model.")
+                observed=file.with_name("draw_observed.csv")
+                if observed.is_file():
+                    st.download_button("Download 170 original-draw budget differences",observed.read_bytes(),"released_u_original_draws.csv","text/csv")
+        with st.expander("Context with MaxHerding, lab U, 1+u, NPC and ProbCover"):
+            st.caption("These selectors buy their own first batches. Each pair uses the same budget, BYOL bank, head seed, annotation vector and test images. The NPC columns use the original acquisitions with the common all-purchased-label evaluator.")
             left,right = st.columns(2)
             c = left.selectbox("Context condition",conditions_in(reference),format_func=condition_name,key="released_u_context_c")
             metric = right.selectbox("Context evaluation",list(HERD_METRICS),format_func=HERD_METRICS.get,key="released_u_context_m")
+            orig_context=folder/"weight_only/context_summary.csv"
+            fresh_context=folder/"weight_only/confirmation/context_summary.csv"
+            sources={label:path for label,path in [("Original discovery grid",orig_context),("Independent draws and heads",fresh_context)] if path.is_file()}
+            if sources:
+                panel=st.selectbox("Context evaluation cohort",list(sources),key="released_context_source")
+                allrows=pd.read_csv(sources[panel]).query("metric == @metric")
+                groups=list(allrows[["scope","window","replicate"]].drop_duplicates().itertuples(index=False,name=None))
+                if groups:
+                    scopes={"original":"Original grid","five":"Independent head seeds","primary":"New asymmetric 40% draw"}
+                    scope,window,rep=st.selectbox("Paired context budget window",groups,
+                        format_func=lambda x:f"{scopes.get(x[0],x[0])} · {5 if x[1]=='five' else 17} budgets"+(f" · fold {x[2]}" if x[2] else ""),key="released_context_scope")
+                    audited=allrows.query("scope==@scope and window==@window and replicate==@rep").copy()
+                    n=audited.groupby("condition").first()
+                    asy=n[n.index.str.startswith("asym")]
+                    if not asy.empty:
+                        st.markdown(f"**{int(asy.joint_lab_wins.sum())}/{int(asy.budgets.sum())} asymmetric checkpoints beat MaxHerding, fixed-bandwidth lab U and 1+u simultaneously** in this window.")
+                    sums=audited.assign(mass=audited.gain_pp*audited.budgets).groupby("reference").agg(mass=("mass","sum"),wins=("wins","sum"),budgets=("budgets","sum"))
+                    overall=pd.DataFrame({"reference":sums.index,"condition":"all_ten","gain_pp":(sums.mass/sums.budgets).to_numpy(),"wins":sums.wins.to_numpy(),"budgets":sums.budgets.to_numpy()})
+                    audited=pd.concat([audited,overall],ignore_index=True)
+                    audited["Gain and strict wins"]=[f"{a:+.2f} pp · {w}W / {i}" for a,w,i in zip(audited.gain_pp,audited.wins,audited.budgets)]
+                    table=audited.pivot(index="condition",columns="reference",values="Gain and strict wins").drop(columns=margin,errors="ignore")
+                    order=["all_ten",*conditions_in(reference)]
+                    table=table.reindex([name for name in order if name in table.index])
+                    table.index=["All available settings" if v=="all_ten" else condition_name(v) for v in table.index]
+                    labels={**NAMES,"npc":"NPC purchases · shared readout","weighted_npc":"Weighted NPC purchases · shared readout"}
+                    st.dataframe(table.rename(columns=labels).rename_axis("Condition").reset_index(),hide_index=True,width="stretch")
+                if panel=="Independent draws and heads":
+                    return
             base = measured[measured.method.eq(support)&measured.condition.eq(c)].dropna(subset=[metric])
             details = base[["budget",metric]].set_index("budget").rename(columns={metric:"Released U with H (%)"})
             for source,m,label in [(folder.parent/"support/accuracy.csv","uncovered_support","Full-pool H"),(DATA/"all_label/probcover_native.csv","probcover","Plain ProbCover")]:

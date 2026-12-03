@@ -6,9 +6,11 @@ SLOPE_ARMS = ("observed_agreement_slope", "rising_coverage_slope")
 VIEW_ARMS = ("view_disagreement_support", "view_ambiguity_support")
 RAW_SUPPORT_ABLATIONS = ("shared_uncovered_support","per_pick_uncovered_support","integrated_uncovered_support")
 RADIUS_ARMS = ("budget_radius_support","fixed_mean_radius_support")
-FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS)
+MASS_ARMS = ("equal_mass_support","global_equal_edges_support")
+FIVE_BUDGET_ARMS = (*SLOPE_ARMS, *VIEW_ARMS, "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS, *MASS_ARMS)
 SCREEN = (400, 800, 1200, 1600, 2000)
 ADAPTIVE_FILES = {
+    "equal_mass/accuracy.csv": MASS_ARMS,
     "budget_radius/accuracy.csv": RADIUS_ARMS,
     "integrated_support/accuracy.csv": ["integrated_uncovered_support"],
     "per_pick_support/accuracy.csv": ["per_pick_uncovered_support"],
@@ -27,6 +29,8 @@ ADAPTIVE_FILES = {
     "partition/posterior/native_accuracy.csv": ["posterior_variance", "count_variance"],
 }
 ADAPTIVE_NAMES = {
+    "equal_mass_support":"Uncovered support · 19 representatives per image",
+    "global_equal_edges_support":"Uncovered support · matched total links",
     "budget_radius_support":"Uncovered support · budget-dependent radius",
     "fixed_mean_radius_support":"Uncovered support · matched constant radius",
     "integrated_uncovered_support":"Uncovered support across all Gaussian cutoffs",
@@ -75,6 +79,7 @@ def adaptive_pseudocode(document, focus):
         "per_pick_support":["Refresh support after every choice"],
         "integrated_support":["Average support over all Gaussian cutoffs"],
         "budget_radius":["Choose a radius from the label budget"],
+        "equal_mass":["Give every image the same number of representatives"],
     }
     selected = st.selectbox("Weight to explain", list(dict.fromkeys([focus, "outer_bootstrap_support", "uncovered_support", "vote_discount_support", *ADAPTIVE_NAMES, "all"])),
                            format_func=lambda m: ADAPTIVE_NAMES.get(m, "All weights"), key="adaptive_pseudocode_weight")
@@ -122,7 +127,9 @@ def include_1nn_checkpoints(data, directory):
 def support_controls(candidate):
     if candidate == "budget_radius_support":
         return ["uncovered_support","fixed_mean_radius_support"]
-    return ["uncovered_support"] if candidate in (*RAW_SUPPORT_ABLATIONS,*RADIUS_ARMS) else []
+    if candidate == "equal_mass_support":
+        return ["uncovered_support","global_equal_edges_support"]
+    return ["uncovered_support"] if candidate in (*RAW_SUPPORT_ABLATIONS,*RADIUS_ARMS,*MASS_ARMS) else []
 
 
 def condition_results(frame, metric, candidates, conditions):
@@ -182,11 +189,11 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     if metric == "mlp" and candidate in FIVE_BUDGET_ARMS:
         st.caption("This arm has a five-budget neural screen at 400, 800, 1,200, 1,600 and 2,000. A condition passes at ≥0.50 pp mean gain and ≥4/5 wins against each required reference. The full seventeen-budget threshold applies only if the arm is promoted.")
         tested = results[results.candidate.eq(candidate)]
-        if candidate in ("observed_agreement_slope", "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, "budget_radius_support") and tested.pairs.eq(5).all():
+        if candidate in ("observed_agreement_slope", "projected_radius_gain", *RAW_SUPPORT_ABLATIONS, "budget_radius_support","equal_mass_support") and tested.pairs.eq(5).all():
             passed = set(tested.loc[tested.result.eq("Screen passed"), "condition"])
             synthetic = [f"{family}{rate}" for family in ("asym","sym") for rate in (20,30,40,50)]
             family_passed = any(all(f"{family}{rate}" in passed for rate in (20,30,40,50)) for family in ("asym","sym"))
-            if candidate == "budget_radius_support":
+            if candidate in ("budget_radius_support","equal_mass_support"):
                 scopes = [name for name, ok in [("clean","clean" in passed),("symmetric",all(f"sym{k}" in passed for k in (20,30,40,50))),
                           ("asymmetric",all(f"asym{k}" in passed for k in (20,30,40,50))),
                           ("full grid","clean" in passed and len(passed & set(synthetic))>=6)] if ok]
@@ -195,7 +202,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 promote = ("clean" in passed and len(set(synthetic) & passed)>=6) or family_passed
                 st.markdown("**The arm meets its promotion rule.**" if promote else "**The arm falls below its promotion rule.**")
     projected_deltas = None
-    if candidate in ("projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS) and probcover_path.is_file():
+    if candidate in ("projected_radius_gain", *RAW_SUPPORT_ABLATIONS, *RADIUS_ARMS, *MASS_ARMS) and probcover_path.is_file():
         ref = pd.read_csv(probcover_path).query("method == 'probcover'")
         cand = data[data.method.eq(candidate) & data.budget.between(400, 2000)]
         if metric == "mlp":
@@ -212,7 +219,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             d = projected_deltas.get_group(row.condition) if row.condition in projected_deltas.groups else None
             out["Published plain ProbCover"] = f"{d.mean():+.2f} · {d.gt(0).sum()}W / {len(d)}" if d is not None else "Pending"
         out["Joint wins · lab U"] = f"{row.joint} / {row.pairs}"
-        if candidate == "budget_radius_support":
+        if candidate in ("budget_radius_support","equal_mass_support"):
             out["Joint wins · all five controls"] = f"{int(row.required_joint)} / {row.pairs}"
         key = (candidate,row.condition)
         if key in verified.index:
@@ -306,6 +313,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 geometry["method"] = geometry.method.map(names)
                 columns = {"method":"Rule","purchased":"Already purchased","mean_neighbors":"Mean neighbors","open_images":"Images still open","cutoff":"Similarity cutoff"}
                 st.dataframe(geometry[list(columns)].rename(columns=columns).round(4),hide_index=True,width="stretch")
+    if candidate in MASS_ARMS:
+        st.caption("The local rule gives every image 19 possible representatives. The global control uses exactly the same total of 855,000 directed links. Each open target votes once for every representative on its list. The native criterion compares against matched total links, original H, Max, lab U and 1+u.")
     if candidate == "shared_uncovered_support":
         st.caption("For the one-vote weight, each condition also has to clear the same threshold against raw H. This direct comparison isolates the effect of sharing one vote across all neighbors. Plain ProbCover is a published contextual reference.")
     if candidate == "integrated_uncovered_support":
@@ -324,6 +333,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
     with st.expander("Operating ranges and direct component comparisons"):
         scores = data[data.budget.between(400, 2000)].pivot(index=["condition", "budget"], columns="method", values=metric)
         matched_controls = {
+            "equal_mass_support":["global_equal_edges_support","uncovered_support"],
+            "global_equal_edges_support":["equal_mass_support","uncovered_support"],
             "budget_radius_support":["fixed_mean_radius_support","uncovered_support"],
             "fixed_mean_radius_support":["budget_radius_support","uncovered_support"],
             "integrated_uncovered_support":["uncovered_support"],
