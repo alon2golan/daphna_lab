@@ -1,0 +1,14 @@
+{
+  "condition": "asym20",
+  "budget": 100,
+  "source_method": "partition_static",
+  "methods": [
+    "partition_population",
+    "partition_uniform"
+  ],
+  "membership_key": "8daebdea3fd0148483fa153b111fe78b9c487664ddd403ec77171ce331c0fc6e",
+  "training_key": "ae47879be6b865f159ace18ce5ba8be2e8da43f69c972675c61baeb03ca86d46",
+  "checkpoint_sha256": "12a778eeb2c317c3ab6d4d95333610cb6a46fa271f0945def338377714d50903",
+  "test_predictions_sha256": "8e82fd4cd16a387ba5386e4147634fa9970a1a956cdc58be4a8eca7b4b4e671b",
+  "reason": "Initial fit stopped at its first logged epoch. Original log preserved; original fitter verifies cached model and predictions again."
+}
