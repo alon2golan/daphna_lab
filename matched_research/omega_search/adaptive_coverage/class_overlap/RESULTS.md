@@ -1,0 +1,3 @@
+# Class-probability overlap did not improve the final batch
+
+Each of the 30 comparisons forked from exactly the same U-Herding state and changed only the last 100 purchases. Class-aware overlap lost 0.097 pp to the original U score (10/30 wins), lost 0.016 to raw H (14/30), and lost 0.084 to the control that sorted the probabilities before comparing them (12/30). Against U the symmetric-family mean was −0.161 and the asymmetric-family mean was +0.023. The full-screen and both family criteria failed. There are 60 new native fits across three budgets and ten conditions. [Fork-by-fork native and 1NN measurements](pairs.csv) · [Matched results](summary.csv) · [Rule and worked example](PROTOCOL.md)
