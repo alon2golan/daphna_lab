@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 last_history=${1:?Pass the final zero-based history index for this pair}
-case "$last_history" in 1|10) ;; *) echo "Expected 1 or 10" >&2; exit 2;; esac
+case "$last_history" in 1|10|19) ;; *) echo "Expected 1, 10 or 19" >&2; exit 2;; esac
 bash job.sh prepare
 common=(--parsable -p short --exclude='creek-01,dumfries-[004-010]')
 selected=$(sbatch "${common[@]}" --array="0-$last_history%6" --mem=24G -c 3 --time=02:00:00 -J weight-select -o 'selection-%A_%a.log' --wrap='bash job.sh acquire "$SLURM_ARRAY_TASK_ID"')

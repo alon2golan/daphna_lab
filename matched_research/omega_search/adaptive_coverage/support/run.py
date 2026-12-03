@@ -17,6 +17,7 @@ SPARSE=P/"cifar100_broadcast_margin_20261129/sparse"
 HARD="uncovered_support"
 SOFT="vote_discount_support"
 CASES=native.CONDITIONS
+BLIND={HARD}
 ACQUISITIONS=[("geometry",HARD), *((c,SOFT) for c in CASES)]
 
 
@@ -35,7 +36,7 @@ def prepare():
 
 
 def history_file(condition,method):
-    tag="geometry" if method==HARD else condition
+    tag="geometry" if method in BLIND else condition
     return ROOT/f"{tag}_{method}.npz"
 
 
@@ -49,7 +50,7 @@ def acquire(index):
     with np.load(PC/"edges.npz") as edges:
         graph=radius_graph(edges["edges"],len(eligible))
     selected=first.copy()
-    if method==HARD:
+    if method in BLIND:
         # The hard rule only counts purchased centers.
         known=np.zeros(len(selected),dtype=int)
         oracle=None
@@ -59,8 +60,13 @@ def acquire(index):
         known=oracle.query(eligible[selected])
     state=Continuation(SPARSE/"cache")
     logs=[]
+    boosted=method in ("inner_bootstrap_support","outer_bootstrap_support")
+    if boosted:
+        from weights import target_weights as original_bootstrap
+        similarities=worker.similarity(plan)
     for budget in plan["budgets"][1:]:
-        weights,meta=target_weights(graph,selected,known,method)
+        multiplier=original_bootstrap(similarities,selected,known,"bootstrap") if boosted else None
+        weights,meta=target_weights(graph,selected,known,method,bootstrap=multiplier)
         chosen,gains=state.query(weights)
         if budget==200:
             dense,expected=worker.study.query(worker.similarity(plan),first,weights)
@@ -74,7 +80,7 @@ def acquire(index):
         logs.append(dict(budget=budget,mean=float(weights.mean()),**meta))
         print(cond,method,logs[-1],flush=True)
     path=history_file(cond,method)
-    worker.study.save_npz(path,local=selected,rows=eligible[selected],known=known if method!=HARD else np.array([],dtype=int))
+    worker.study.save_npz(path,local=selected,rows=eligible[selected],known=known if method not in BLIND else np.array([],dtype=int))
     worker.write(path.with_suffix(".json"),logs)
 
 
@@ -102,7 +108,7 @@ def fit(i):
     for budget in plan["budgets"]:
         observed=np.r_[observed,oracle.query(rows[len(observed):budget])]
         picked,y=rows[:budget],observed
-        if task["method"]==SOFT:
+        if task["method"] not in BLIND:
             np.testing.assert_array_equal(known[:budget],y)
         key=worker.study.membership_key(picked,y)
         with worker.lock(ROOT/"fit_locks"/f"{key}.lock"):
@@ -127,7 +133,7 @@ def collect():
         rows,known=history(c,m,eligible)
         noise=plan["noises"][c]
         y=worker.AcquiredOracle(noise["observed_path"],eligible,noise["observed_sha256"]).query(rows)
-        if m==SOFT:
+        if m not in BLIND:
             np.testing.assert_array_equal(known,y)
         for path in scores:
             b=int(path.parent.name.split("_")[-1])
@@ -151,13 +157,29 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode",choices=("prepare","acquire","fit","collect"))
     parser.add_argument("index",type=int,nargs="?")
-    parser.add_argument("--square-root", action="store_true",
-                        help="Compress target weights after residual support is summed.")
+    variant=parser.add_mutually_exclusive_group()
+    variant.add_argument("--square-root", action="store_true",
+                         help="Compress target weights after residual support is summed.")
+    variant.add_argument("--mixture", action="store_true",
+                         help="Compare the observed rival concentration to an even mixture.")
+    variant.add_argument("--bootstrap", action="store_true",
+                         help="Insert the original 1+u weight before or after the radius sum.")
     args=parser.parse_args()
     if args.square_root:
         ROOT=P/"cifar100_root_support_20261203"
         HARD,SOFT="sqrt_uncovered_support","sqrt_vote_discount_support"
+        BLIND={HARD}
         ACQUISITIONS=[("geometry",HARD), *((c,SOFT) for c in CASES)]
+    if args.mixture:
+        ROOT=P/"cifar100_rival_mix_20261203"
+        HARD,SOFT="half_mix_support","rival_mix_support"
+        BLIND=set()
+        ACQUISITIONS=[(c,m) for c in CASES for m in (HARD,SOFT)]
+    if args.bootstrap:
+        ROOT=P/"cifar100_uncertain_uncovered_20261203"
+        HARD,SOFT="outer_bootstrap_support","inner_bootstrap_support"
+        BLIND=set()
+        ACQUISITIONS=[(c,m) for c in CASES for m in (HARD,SOFT)]
     native.ROOT=ROOT
     native.METHODS=(HARD,SOFT)
     if args.mode=="prepare":

@@ -11,18 +11,25 @@ def radius_graph(edges, size):
     return graph
 
 
-def target_weights(graph, purchased, observations, method, classes=100):
+def target_weights(graph, purchased, observations, method, classes=100, bootstrap=None):
     rule = method.removeprefix("sqrt_")
-    if rule not in ("uncovered_support", "vote_discount_support"):
+    mixtures = ("rival_mix_support", "half_mix_support")
+    boosted = ("inner_bootstrap_support", "outer_bootstrap_support")
+    if rule not in ("uncovered_support", "vote_discount_support", *mixtures, *boosted):
         raise ValueError(method)
     if len(purchased)!=len(observations):
         raise ValueError("Each purchased center needs one observed annotation")
     covered = graph[purchased].tocoo()
     n = graph.shape[0]
     counts = np.bincount(covered.col, minlength=n)
-    if rule == "uncovered_support":
+    if rule == "uncovered_support" or rule in boosted:
         residual = (counts==0).astype(float)
         meta = {}
+        if rule in boosted:
+            if bootstrap is None or bootstrap.shape!=(n,) or np.any((bootstrap<1)|(bootstrap>2+1e-12)) or not np.all(np.isfinite(bootstrap)):
+                raise ValueError("Expected the original 1+u weight for each eligible image")
+            if rule == "inner_bootstrap_support":
+                residual *= bootstrap
     else:
         values = np.asarray(observations, dtype=np.int64)
         votes = np.bincount(covered.col.astype(np.int64)*classes + values[covered.row],
@@ -35,7 +42,18 @@ def target_weights(graph, purchased, observations, method, classes=100):
         discount = (1+conflicts)/(2+pairs)
         residual = discount ** margin
         meta = dict(discount=discount,pairs=pairs,conflicts=conflicts)
+        if rule in mixtures:
+            mix = 0.5
+            if rule == "rival_mix_support":
+                from rivals import count_pairs, overlapping_pairs, repeat_probability
+                left, right = overlapping_pairs(graph, purchased)
+                table, _ = count_pairs(left, right, values, classes)
+                mix = repeat_probability(table)
+            residual[counts>0] *= 1-mix
+            meta["hard_share"] = mix
     omega = np.asarray(graph @ residual, dtype=float)
+    if rule == "outer_bootstrap_support":
+        omega *= bootstrap
     if method.startswith("sqrt_"):
         omega = np.sqrt(omega)
     return (omega if np.any(omega>0) else np.ones(n)), meta
