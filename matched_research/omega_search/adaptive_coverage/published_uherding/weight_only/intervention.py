@@ -1,6 +1,8 @@
 """Apply one effective-weight change to an in-memory, checksum-verified release."""
 import hashlib
 import inspect
+import json
+from pathlib import Path
 import textwrap
 
 import numpy as np
@@ -73,7 +75,15 @@ def selector(base, graph, method, trace, anchor=None):
     def replay(self):
         np.testing.assert_array_equal(self.lSet, anchor["previous"])
         np.testing.assert_array_equal(self.uSet, anchor["candidate"])
-        np.testing.assert_allclose(self.delta, anchor["bandwidth"], rtol=2e-6, atol=1e-7)
+        measured, canonical = float(self.delta), float(anchor["bandwidth"])
+        if measured != canonical:
+            pairs = torch.pdist(self.lSet_features.to(device=self.device,dtype=torch.float64))
+            exact = float(pairs[pairs>0].min().item())
+            diagnostics = dict(device=torch.cuda.get_device_name(),measured_float32=measured,
+                               reference_a5000_float32=canonical,direct_float64=exact)
+            with (Path(self.cfg.EXP_DIR)/"bandwidth_mismatch.json").open("w") as handle:
+                json.dump(diagnostics,handle)
+            raise ValueError(f"Release certificate requires exact A5000 bandwidth: {diagnostics}")
         self.effective_weight(ordinary(self))
         if trace["weight_sha"] != str(anchor["weight_sha"]):
             raise ValueError("Replay weight differs from released greedy acquisition")

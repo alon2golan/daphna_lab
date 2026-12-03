@@ -84,7 +84,11 @@ def acquire(method, condition, passthrough=False):
     rng = np.random.RandomState(0)
     oracle = get_oracle(plan, condition, eligible)
     full = (method, condition) in ANCHORS or passthrough
-    folder = ROOT/"parity" if passthrough else order_dir(method, condition)
+    if not full and "a5000" not in torch.cuda.get_device_name().lower():
+        raise ValueError("Replay geometric certificates on an A5000, the original selection device")
+    folder = ROOT/"parity" if passthrough else order_dir(method,condition)
+    if not full:
+        folder = ROOT/"certified"/folder.name
     for b in ([100,200] if passthrough else plan["budgets"]):
         query = folder/f"query_{b:04d}"
         query.mkdir(parents=True, exist_ok=True)
@@ -126,7 +130,8 @@ def acquire(method, condition, passthrough=False):
         remaining = np.setdiff1d(remaining,picked)
         torch.cuda.empty_cache()
         print(condition,method,b,"full" if full else "geometry-verified replay",flush=True)
-    worker.write(folder/"complete.json", dict(method=method,condition=condition,rows=len(local),actual_release_greedy=full))
+    worker.write(folder/"complete.json", dict(method=method,condition=condition,rows=len(local),actual_release_greedy=full,
+                                           device=torch.cuda.get_device_name()))
 
 
 def check_same(a,b):
@@ -144,6 +149,10 @@ def check_anchors():
 
 def observed_history(task,plan,eligible):
     directory = order_dir(task["method"],task["condition"])
+    if (task["method"],task["condition"]) not in ANCHORS:
+        directory = ROOT/"certified"/directory.name
+        if "a5000" not in worker.source.read(directory/"complete.json")["device"].lower():
+            raise ValueError("Missing same-device geometric certificate")
     canonical = order_dir(task["method"],"clean")
     complete = worker.source.read(directory/"complete.json")
     if complete["rows"] != 2000 or not (ROOT/"anchor_check.json").exists():
@@ -179,8 +188,6 @@ def evaluate(index, run_all=False):
     plan, arrays, eligible, _ = load()
     task = plan["tasks"][index]
     c,m = task["condition"],task["method"]
-    if (m,c) not in ANCHORS:
-        acquire(m,c)
     rows,y = observed_history(task,plan,eligible)
     prior = worker.source.read(ROOT/"inputs/prior_fits.json")
     directory = ROOT/"trajectories"/task["id"]
@@ -257,12 +264,16 @@ def collect():
 if __name__ == "__main__":
     use_copied_inputs(worker.evaluate.inputs)
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("mode", choices=["prepare","parity","anchors","check","evaluate","extended","collect"])
+    args.add_argument("mode", choices=["prepare","parity","anchors","check","certify","evaluate","extended","collect"])
     args.add_argument("index",type=int,nargs="?",default=0)
     arg = args.parse_args()
     if arg.mode=="prepare": prepare()
     elif arg.mode=="parity": acquire("margin","clean",True)
     elif arg.mode=="anchors": acquire(*ANCHORS[arg.index])
     elif arg.mode=="check": check_anchors()
+    elif arg.mode=="certify":
+        task=worker.checked_plan(ROOT)["tasks"][arg.index]
+        if (task["method"],task["condition"]) not in ANCHORS:
+            acquire(task["method"],task["condition"])
     elif arg.mode=="collect": collect()
     else: evaluate(arg.index,run_all=arg.mode=="extended")
