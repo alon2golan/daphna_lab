@@ -233,6 +233,19 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                     stats["condition"] = stats.condition.map(condition_name)
                     st.dataframe(stats.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
 
+    interval_file = next(directory / name.replace("accuracy.csv", "paired_intervals.csv")
+                         for name, methods in ADAPTIVE_FILES.items() if candidate in methods)
+    if interval_file.is_file():
+        with st.expander("Original screen · paired test-image intervals"):
+            intervals = pd.read_csv(interval_file)
+            use = intervals[intervals.method.eq(candidate) & intervals.metric.eq(metric)].copy()
+            if len(use):
+                use["Condition"] = use.condition.map(condition_name)
+                use["Reference"] = use.reference.map(lambda m:names.get(m,m))
+                interval_table(use, ["Condition","Reference"])
+            else:
+                st.info("Waiting for this readout’s paired test-image export.")
+
     return candidate
 
 
@@ -424,7 +437,7 @@ def npc_context(data, candidate, published, native_path, names, metrics, conditi
     with st.expander("Released NPC and Weighted NPC · same classifier on all purchases"):
         st.caption("Netta’s released selectors buy their own batches using AUM. For this comparison, each classifier receives every annotation bought by its selector. Each pair shares the 45,000-image BYOL pool, seed zero, budget, observed label vector and clean 10,000-image test set. Netta’s own filtered Framework 2 classifier is a separate evaluation in Published controls.")
         npc_ids = ["npc", "weighted_npc"]
-        available = ["one_nn", "mlp"] if native_path.is_file() else ["one_nn"]
+        available = ["mlp", "one_nn"] if native_path.is_file() else ["one_nn"]
         metric = st.selectbox("Matched NPC evaluation", available, format_func=metrics.get, key="adaptive_npc_readout")
         if metric == "one_nn":
             controls = published[published.method.isin(npc_ids)].rename(columns={"one_nn_all":"one_nn"})
@@ -521,6 +534,14 @@ def direct_herding_context(data, candidate, controls, names, metrics, condition_
         st.dataframe(by_condition.rename(columns={"condition":"Condition"}).round(3), hide_index=True, width="stretch")
 
 
+
+def interval_table(rows, identifying):
+    st.caption("For each of the 10,000 clean test images, average the difference in correctness across the 17 budgets. The 95% interval uses a class-stratified normal approximation. It describes test-image variation for these training histories and annotation draws.")
+    labels = {"mean_pp": "Mean gain (pp)", "lower_95_pp": "95% lower (pp)", "upper_95_pp": "95% upper (pp)"}
+    columns = [*identifying, *labels]
+    st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
+
+
 def independent_confirmations(directory, original, names, metrics, condition_name, conditions, focus):
     with st.expander("Independent draws and head seeds · support and cluster population share"):
         c, m = st.columns(2)
@@ -585,6 +606,17 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
                 if actual:
                     proofs.append(scores.reset_index().assign(condition=condition, seed=seed, annotation_sha256=hashes[0], assessment=heading))
             st.dataframe(pd.DataFrame(output), hide_index=True, width="stretch")
+        intervals_file = directory / "uncertain_draw_confirmation/paired_intervals.csv"
+        if intervals_file.is_file() and candidate in ("outer_bootstrap_support","uncovered_support"):
+            intervals = pd.read_csv(intervals_file,dtype={"noise_draw":str})
+            panel = intervals[intervals.method.eq(candidate) & intervals.metric.eq(metric)].copy()
+            if not panel.empty:
+                st.markdown("**Asymmetric 40% · paired 95% test-image intervals**")
+                panel["Annotation draw"] = panel.noise_draw.replace({"two_fixed_draws":"Mean over these two fixed draws"})
+                panel["Reference"] = panel.reference.map(lambda m:names.get(m,m))
+                interval_table(panel, ["Annotation draw","Reference"])
+                st.caption("The pooled interval averages the same two fixed draws per test image. Check the outcome of each draw in the 17-budget table above before interpreting the pooled mean.")
+                st.download_button("Download paired fresh-draw intervals",intervals_file.read_bytes(),"fresh_asymmetric_40_intervals.csv","text/csv")
         if proofs:
             st.download_button("Download matched independent-fold checkpoints", pd.concat(proofs).to_csv(index=False), f"{candidate}_{metric}_independent.csv", "text/csv")
 
