@@ -605,6 +605,27 @@ def expected_noise_curves(directory, names, condition_name):
         st.dataframe(table.round(3), hide_index=True, width="stretch")
         st.caption("The curve averages 17 deltas before calculating the SD to account for shared annotations across budgets.")
         st.download_button("Download exact draw results by budget", checkpoints.read_bytes(), "fixed_acquisition_1nn_by_budget.csv", "text/csv")
+        simulations = directory / "noise_expectation/draw_probabilities.csv"
+        if simulations.is_file():
+            st.markdown("**Chance of meeting the 17-budget threshold**")
+            st.caption("Conditional on these fixed purchases and test images, 4,096 matched annotation draws per synthetic setting estimate how often the candidate gains ≥0.50 pp on average and wins ≥14/17 budgets versus the chosen reference. Each draw is shared across budgets and methods. Clean and human label vectors are scored once.")
+            sim = pd.read_csv(simulations)
+            c, r = st.columns(2)
+            choices = list(sim.method.unique())
+            cand = c.selectbox("Selection for draw simulation", choices, index=choices.index("uncovered_support"), format_func=lambda m:names.get(m,m), key="sim_noise_cand")
+            refs = list(sim.loc[sim.method.eq(cand),"reference"].unique())
+            ref = r.selectbox("Draw-simulation reference", refs, index=refs.index("maxherding") if "maxherding" in refs else 0, format_func=lambda m:names.get(m,m), key="sim_noise_ref")
+            selected = sim[sim.method.eq(cand) & sim.reference.eq(ref)]
+            out = []
+            for row in selected.itertuples():
+                fixed = row.condition in ("clean","cifar100n")
+                result = ("Met on fixed labels" if row.prob_pass else "Missed on fixed labels") if fixed else f"{100*row.prob_pass:.1f}%"
+                out.append({"Condition":condition_name(row.condition), "Draws":row.draws, "Original gain (pp)":row.original_pp,
+                            "Exact mean gain (pp)":row.exact_mean_pp, "Mean wins (of 17)":row.average_wins,
+                            "Probability of meeting threshold":result})
+            st.dataframe(pd.DataFrame(out).round(3), hide_index=True, width="stretch")
+            st.download_button("Download conditional noise-draw probabilities", simulations.read_bytes(), "fixed_1nn_pass_probabilities.csv", "text/csv")
+
 
 
 def transfer_and_forks(directory, names, metrics, condition_name, conditions):
@@ -718,3 +739,49 @@ def cold_start_factorial(directory, original, names, metrics, conditions, condit
             rows_out.append(record)
         st.dataframe(pd.DataFrame(rows_out), hide_index=True, width="stretch")
         st.download_button("Download all cold-start arms and controls", rows.to_csv(index=False), f"cold_start_{metric}.csv","text/csv")
+
+def metric_neighborhoods(directory, original, names, metrics, conditions, condition_name, probcover_file):
+    paths = {m:directory / "metric_neighbors" / f for m,f in (("mlp","accuracy.csv"),("one_nn","one_nn.csv"))}
+    if not any(file.is_file() for file in paths.values()):
+        return
+    with st.expander("Change neighbor identities · raw-feature classifiers"):
+        st.markdown(r"""Keep each image's neighborhood size $k_i$ equal to its original radius-ball size. Rebuild the neighbors using unit-normalized transformed features $(z_i-\bar z)C^{-1/4}$. The global control uses the covariance of all eligible unit features. The local version uses the covariance of each feature minus the mean of its 13 nearest other features. Both selectors keep their original first 100, and both evaluators use the original raw BYOL feature inputs.""")
+        a,b = st.columns(2)
+        metric = a.selectbox("Neighbor ablation readout",list(metrics),format_func=metrics.get,key="neighbors_metric")
+        methods = {"local_metric_support":"Local covariance · H", "global_metric_support":"Global covariance · H",
+                   "local_metric_probcover":"Local covariance · ProbCover","global_metric_probcover":"Global covariance · ProbCover"}
+        candidate = b.selectbox("Modified neighborhood selector",list(methods),format_func=methods.get,key="neighbors_method")
+        file = paths[metric]
+        if not file.is_file():
+            st.info("Waiting for the selected readout.")
+            return
+        measured = pd.read_csv(file)
+        same_selector = "uncovered_support" if candidate.endswith("support") else "probcover"
+        raw = original[original.method.isin([*REQUIRED,"uncovered_support"])]
+        pc = pd.read_csv(probcover_file).query("method=='probcover'")
+        scores = pd.concat([raw,pc,measured]).pivot(index=["condition","budget","seed","annotation_sha256"],columns="method",values=metric)
+        local = candidate.startswith("local")
+        global_control = candidate.replace("local","global",1)
+        required = [same_selector,*REQUIRED] if same_selector=="uncovered_support" else [same_selector]
+        refs = [*required, *([global_control] if local else [])]
+        labels = {**names,**methods}
+        n = 5 if metric=="mlp" else 17
+        window = SCREEN if n==5 else range(400,2001,100)
+        output=[]
+        for c in conditions:
+            mask = (scores.index.get_level_values("condition")==c)&scores.index.get_level_values("budget").isin(window)
+            sub = scores[mask].reindex(columns=[candidate,*refs])
+            difference = sub[refs].rsub(sub[candidate],axis=0).round(8)
+            record={"Condition":condition_name(c)}
+            for ref in refs:
+                d=difference[ref].dropna()
+                record[labels[ref]]=f"{d.mean():+.2f} pp · {d.gt(0).sum()}W / {len(d)}" if len(d) else "Pending"
+            joint=difference.dropna()
+            record["Matched budgets"]=f"{len(joint)} / {n}"
+            if local and metric=="mlp":
+                passed = joint[required].mean().ge(.5-1e-10).all() and joint[required].gt(0).sum().ge(4).all() and joint[global_control].mean()>0
+                record["Five-budget screen"]=("Met" if passed else "Below criterion") if len(joint)==5 else "Pending"
+            output.append(record)
+        st.dataframe(pd.DataFrame(output),hide_index=True,width="stretch")
+        st.caption("H weights change only the neighborhood used to count uncovered targets. ProbCover changes only which targets each candidate covers. The neural screen requires ≥0.50 pp and ≥4/5 wins against the direct rule (and the three herding controls for H), together with a positive mean change over global covariance.")
+        st.download_button("Download changed-neighborhood checkpoints",file.read_bytes(),"neighborhood_"+metric+".csv","text/csv")
