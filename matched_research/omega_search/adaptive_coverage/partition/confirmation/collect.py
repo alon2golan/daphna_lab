@@ -65,7 +65,7 @@ def primary(directory):
     save(pd.concat(parts,ignore_index=True),'accuracy.csv',3,methods,list(range(100,2001,100)))
 
 
-def five(directory):
+def five(directory,partial=False):
     archive=pd.read_csv(OMEGA/'adaptive_coverage/density/confirmation/accuracy.csv')
     reference=archive[archive.method.isin(REFS)&archive.condition.isin(EXTRA)].copy().assign(reused=True,scope='five')
     parts=[reference]
@@ -75,12 +75,21 @@ def five(directory):
             if not own.seed.eq(head).all() or (c!='cifar100n' and not own.noise_draw.eq(draw).all()):
                 raise ValueError('Wrong additional draw or head')
             parts.append(own)
-    save(pd.concat(parts,ignore_index=True),'extras.csv',8,(*REFS,METHOD),[400,800,1200,1600,2000])
+    data=pd.concat(parts,ignore_index=True)
+    if partial:
+        # Publish only complete five-budget, four-arm comparisons; count missing pairs explicitly upstream.
+        data=data.groupby(['seed','condition'],group_keys=False).filter(lambda x:len(x)==20)
+    count=data.groupby(['seed','condition']).ngroups if partial else 8
+    if count:
+        save(data,'extras.csv',count,(*REFS,METHOD),[400,800,1200,1600,2000])
+    if partial:
+        print(f'Verified {count}/8 additional pool-condition comparisons')
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('scope',choices=['primary','five'])
     p.add_argument('directory',type=Path)
+    p.add_argument('--partial',action='store_true')
     a=p.parse_args()
-    (primary if a.scope=='primary' else five)(a.directory)
+    primary(a.directory) if a.scope=='primary' else five(a.directory,a.partial)
