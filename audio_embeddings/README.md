@@ -252,6 +252,12 @@ python -m audio_embeddings summarize --base-dir /shared/outputs/esc50-ssast --me
 - If two run directories have the same setting, their seeds and folds are pooled. A duplicate (fold, seed, budget) row across them is an error that names both directories.
 - `segment_er` is drawn with an inverted y-axis.
 
+**Top-k lines (`--top-k K`):** a sweep can put dozens of lines on one figure. With `--top-k K`, each figure keeps only the K best lines for its own metric, plus every `random` line as the baseline. Lines are ranked by the mean of the metric over all their budgets (the area under the learning curve, one weight per budget), and lower is better for `segment_er`. The figure is saved as `summary_<dataset>_<backbone>_<metric>_top<K>.png`, so it can sit next to the full figure in the same output directory. `report.md` lists the kept lines with their rank and score. The CSVs always hold every line.
+
+```bash
+python -m audio_embeddings summarize --base-dir /cs/labs/daphna/yael.bs444/outputs/esc50-beats --top-k 5
+```
+
 **Metrics:**
 - Single-label runs: mAP, accuracy, macro_f1, balanced_accuracy.
 - Multi-label runs: mAP, micro_f1, macro_f1, plus `segment_er` and `segment_f_score` when present.

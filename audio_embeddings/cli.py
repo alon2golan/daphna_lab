@@ -132,8 +132,11 @@ def main() -> None:
     summary.add_argument("--recursive", action="store_true", help="find run dirs at any depth below --base-dir")
     summary.add_argument("--include-incomplete", action="store_true",
                          help="also graph runs without run.json (still running or crashed)")
+    summary.add_argument("--top-k", type=int, metavar="K",
+                         help="per figure, draw only the K best lines for its metric (mean over budgets) "
+                              "plus every random line as the baseline")
 
-    hps = commands.add_parser("select-hps", help="choose each method's setting on validation scores only")
+    hps =commands.add_parser("select-hps", help="choose each method's setting on validation scores only")
     hps.add_argument("--base-dir", type=Path, required=True, help="directory holding <dataset>-<backbone>-<hash> run dirs")
     hps.add_argument("--metric", help="validation metric to select on (default: the dataset's first graphed metric, mAP)")
     hps.add_argument("--output", type=Path, help="output directory (default: BASE_DIR, so summarize draws the selection)")
@@ -186,7 +189,8 @@ def main() -> None:
     elif args.command == "summarize":
         from .evaluation.summarize import summarize
         print(summarize(args.base_dir, args.output, label_setting=args.label_setting, metrics=args.metric,
-                        recursive=args.recursive, include_incomplete=args.include_incomplete))
+                        recursive=args.recursive, include_incomplete=args.include_incomplete,
+                        top_k=args.top_k))
     elif args.command == "finetune-source":
         from .training.finetune_source import finetune_source
         config = _load_yaml(args.config)

@@ -238,6 +238,29 @@ def test_hp_selection_filters_lines(tmp_path):
     assert {row["hp"] for row in collection.rows} == {json.dumps({"acquisition.initial_random_count": 5})}
 
 
+def test_top_k_keeps_best_lines_and_random(tmp_path):
+    base = tmp_path / "out"
+    base.mkdir()
+    _run(base, "esc50-ssast-111111111111", _rows("esc50", "ssast", "random", "linearprob", offset=-0.10),
+         methods=["random"], adaptation="linearprob")
+    for index, (method, offset) in enumerate((("margin", 0.05), ("typiclust", 0.01), ("probcover", 0.08),
+                                              ("core_set", -0.20))):
+        _run(base, f"esc50-ssast-{index + 2:012d}", _rows("esc50", "ssast", method, "linearprob", offset=offset),
+             methods=[method], adaptation="linearprob")
+    output = summarize(base, tmp_path / "s", metrics=["accuracy"], top_k=2)
+    assert (output / "summary_esc50_ssast_accuracy_top2.png").is_file()
+    assert not (output / "summary_esc50_ssast_accuracy.png").exists()
+    report = (output / "report.md").read_text(encoding="utf-8")
+    top = report.split("## Top-k lines")[1].split("## Warnings")[0]
+    assert "3 of 5 lines" in top
+    assert "baseline: random" in top and "#1: probcover" in top and "#2: margin" in top
+    assert "typiclust" not in top and "core_set" not in top
+    summary = _read_csv(output / "combined_summary.csv")
+    assert {row["method"] for row in summary} == {"random", "margin", "typiclust", "probcover", "core_set"}
+    with pytest.raises(ValueError, match="top_k"):
+        summarize(base, tmp_path / "s2", top_k=0)
+
+
 def test_output_inside_repository_is_refused(base):
     repo_root = Path(__file__).resolve().parents[2]
     with pytest.raises(ValueError, match="outside the repository"):

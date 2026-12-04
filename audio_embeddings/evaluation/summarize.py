@@ -33,6 +33,8 @@ LINE_KEY = ("dataset", "backbone", "finetune", "adaptation", "method", "delta_la
 SUMMARY_IDENTITY = LINE_KEY + ("budget_unit", "nominal_budget")
 DUPLICATE_KEY = LINE_KEY + ("fold", "seed", "budget_unit", "nominal_budget")
 LABEL_SETTINGS = ("single", "multi")
+# Lines of this method are always drawn with --top-k, as the baseline the others are read against.
+BASELINE_METHOD = "random"
 
 
 @dataclass
@@ -310,8 +312,36 @@ def _safe(value: Any) -> str:
     return re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(value))
 
 
+def line_score(points: list[dict], metric: str) -> float:
+    """Mean of a line's per-budget means: its area under the learning curve, one weight per budget."""
+    values = [float(item[f"{metric}_mean"]) for item in points
+              if isinstance(item.get(f"{metric}_mean"), (int, float)) and math.isfinite(float(item[f"{metric}_mean"]))]
+    return float(np.mean(values)) if values else math.nan
+
+
+def select_top_k(lines: dict[tuple, list[dict]], metric: str, top_k: int | None) -> tuple[dict[tuple, list[dict]], list[str]]:
+    """Keep every ``random`` line plus the ``top_k`` best other lines by :func:`line_score`.
+
+    Lines without a finite score rank last. Ties break on the line key, so the choice is deterministic.
+    Returns the kept lines and one report entry per kept line.
+    """
+    if top_k is None:
+        return lines, []
+    method_index = LINE_KEY.index("method")
+    is_baseline = {key: json.loads(key[method_index]) == BASELINE_METHOD for key in lines}
+    scores = {key: line_score(points, metric) for key, points in lines.items()}
+    sign = 1.0 if metric in LOWER_IS_BETTER else -1.0
+    ranked = sorted((key for key in lines if not is_baseline[key]),
+                    key=lambda key: (math.isnan(scores[key]), sign * scores[key] if not math.isnan(scores[key]) else 0.0, key))
+    kept = [key for key in lines if is_baseline[key]] + ranked[:top_k]
+    notes = [f"{'baseline' if is_baseline[key] else f'#{ranked.index(key) + 1}'}: "
+             f"{_legend(lines[key][0], False)} (mean {metric} = {scores[key]:.4f})" for key in kept]
+    return {key: lines[key] for key in kept}, notes
+
+
 def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[dict],
-          rows: list[dict], references: list[dict]) -> Path | None:
+          rows: list[dict], references: list[dict], top_k: int | None = None,
+          notes: list[str] | None = None) -> Path | None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -321,6 +351,11 @@ def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[
         if item.get(f"{metric}_mean") is None:
             continue
         lines.setdefault(tuple(json.dumps(item.get(name), sort_keys=True, default=str) for name in LINE_KEY), []).append(item)
+    total = len(lines)
+    lines, kept_notes = select_top_k(lines, metric, top_k)
+    if notes is not None and kept_notes:
+        notes.append(f"{dataset} / {backbone} / {metric}: {len(lines)} of {total} lines")
+        notes.extend(f"  - {note}" for note in kept_notes)
     if not lines:
         return None
     incomplete_lines = {tuple(json.dumps(row.get(name), sort_keys=True, default=str) for name in LINE_KEY)
@@ -346,17 +381,20 @@ def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[
         ylabel += " (lower is better)"
     axis.set_xlabel("Actual queried examples (mean over seeds and folds)")
     axis.set_ylabel(ylabel)
-    axis.set_title(f"{dataset} / {backbone} / {metric}  (mean +/- 1 std)")
+    selection = f", top {top_k} + {BASELINE_METHOD}" if top_k is not None else ""
+    axis.set_title(f"{dataset} / {backbone} / {metric}  (mean +/- 1 std{selection})")
     axis.grid(alpha=0.25)
     axis.legend(fontsize="x-small", loc="best")
     figure.tight_layout()
-    path = output / f"summary_{_safe(dataset)}_{_safe(backbone)}_{_safe(metric)}.png"
+    suffix = f"_top{top_k}" if top_k is not None else ""
+    path = output / f"summary_{_safe(dataset)}_{_safe(backbone)}_{_safe(metric)}{suffix}.png"
     figure.savefig(path, dpi=160)
     plt.close(figure)
     return path
 
 
-def _report(collection: Collection, figures: list[Path], metric_plan: dict, output: Path) -> str:
+def _report(collection: Collection, figures: list[Path], metric_plan: dict, output: Path,
+            top_k_notes: list[str] | None = None) -> str:
     lines = ["# Cross-run summary", "", f"Output: `{output}`", "",
              f"## Runs included ({len(collection.runs)})", "",
              "| Run | Methods | Adaptation | hp | Label setting | Status | Rows |", "|---|---|---|---|---|---|---:|"]
@@ -369,6 +407,9 @@ def _report(collection: Collection, figures: list[Path], metric_plan: dict, outp
     lines += [f"- {dataset} / {backbone}: {', '.join(metrics)}" for (dataset, backbone), metrics in sorted(metric_plan.items())] or ["- none"]
     lines += ["", f"## Figures ({len(figures)})", ""]
     lines += [f"- `{path.name}`" for path in figures] or ["- none"]
+    if top_k_notes:
+        lines += ["", f"## Top-k lines (ranked by mean over budgets; `{BASELINE_METHOD}` always kept)", ""]
+        lines += [f"- {note}" if not note.startswith("  ") else note for note in top_k_notes]
     lines += ["", f"## Warnings ({len(collection.warnings)})", ""]
     lines += [f"- {warning}" for warning in collection.warnings] or ["- none"]
     return "\n".join(lines) + "\n"
@@ -376,8 +417,14 @@ def _report(collection: Collection, figures: list[Path], metric_plan: dict, outp
 
 def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str | None = None,
               metrics: list[str] | None = None, recursive: bool = False,
-              include_incomplete: bool = False, plots: bool = True) -> Path:
-    """Write cross-run CSVs, figures and ``report.md``; return the output directory."""
+              include_incomplete: bool = False, plots: bool = True, top_k: int | None = None) -> Path:
+    """Write cross-run CSVs, figures and ``report.md``; return the output directory.
+
+    With ``top_k``, each figure draws only the ``top_k`` best lines for its metric (mean over budgets)
+    plus every ``random`` line, and is saved as ``summary_..._top<k>.png``. CSVs keep every line.
+    """
+    if top_k is not None and top_k < 1:
+        raise ValueError("top_k must be a positive integer")
     base_dir = Path(base_dir).expanduser().resolve()
     output = ensure_outside_repo(Path(output) if output else base_dir / "summary")
     collection = collect(base_dir, recursive=recursive, include_incomplete=include_incomplete,
@@ -391,6 +438,7 @@ def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str 
     if summary or reference_summary:
         _write_csv(output / "combined_summary.csv", summary + reference_summary)
     figures: list[Path] = []
+    top_k_notes: list[str] = []
     metric_plan: dict[tuple, list[str]] = {}
     groups = sorted({(str(row.get("dataset")), str(row.get("backbone"))) for row in collection.rows})
     for dataset, backbone in groups:
@@ -410,10 +458,11 @@ def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str 
                 collection.warnings.append(f"{dataset}/{backbone}: metric {metric!r} missing in {len(missing)} run(s), "
                                            f"which get no line: {', '.join(Path(path).name for path in missing)}")
             if plots:
-                path = _plot(output, dataset, backbone, metric, group_summary, group_rows, group_references)
+                path = _plot(output, dataset, backbone, metric, group_summary, group_rows, group_references,
+                             top_k=top_k, notes=top_k_notes)
                 if path is not None:
                     figures.append(path)
     if not collection.rows:
         collection.warnings.append("no score rows were collected; nothing to plot")
-    _atomic_write(output / "report.md", _report(collection, figures, metric_plan, output))
+    _atomic_write(output / "report.md", _report(collection, figures, metric_plan, output, top_k_notes))
     return output
