@@ -1,0 +1,9 @@
+metric,condition,root_vs_raw_both,root_vs_raw_H_PC_both,root_vs_raw_all_herding_both
+mlp,clean,False,False,False
+mlp,cifar100n,False,False,False
+mlp,sym50,True,False,True
+mlp,asym50,False,False,False
+one_nn,clean,False,False,False
+one_nn,cifar100n,False,False,False
+one_nn,sym50,False,False,False
+one_nn,asym50,False,False,False

@@ -1,4 +1,13 @@
 metric,condition,tests,passes_both_refs_both_folds
+mlp,asym20,4,False
+mlp,asym30,4,False
+mlp,asym40,4,False
+mlp,asym50,4,False
+mlp,cifar100n,4,True
+mlp,clean,4,False
+one_nn,asym20,4,True
+one_nn,asym30,4,False
 one_nn,asym40,4,True
+one_nn,asym50,4,True
 one_nn,cifar100n,4,True
 one_nn,clean,4,True

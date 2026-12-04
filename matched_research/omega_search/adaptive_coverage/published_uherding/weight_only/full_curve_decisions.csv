@@ -1,0 +1,7 @@
+metric,scope,passing_conditions,asymmetric,symmetric,clean_plus_six,human
+mlp,all17,"asym20,asym30,asym40,asym50,cifar100n,clean,sym40,sym50",True,False,True,True
+mlp,new12,"asym20,asym30,asym40,asym50,cifar100n,clean,sym30,sym40,sym50",True,False,True,True
+mlp,original5,"asym20,asym30,asym40,asym50,cifar100n,clean,sym40,sym50",True,False,True,True
+one_nn,all17,"asym20,asym30,asym40,asym50,cifar100n,clean,sym30,sym40,sym50",True,False,True,True
+one_nn,new12,"asym20,asym30,asym40,asym50,cifar100n,clean,sym30,sym40,sym50",True,False,True,True
+one_nn,original5,"asym20,asym30,asym40,asym50,cifar100n,clean,sym20,sym30,sym40,sym50",True,True,True,True
