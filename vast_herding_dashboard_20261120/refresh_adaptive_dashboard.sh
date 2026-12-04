@@ -12,11 +12,16 @@ if [[ ! -f "$live_root/$app/app.py" ]]; then
 fi
 cd "$source_root"
 changed=false
-for module in adaptive_coverage.py omega_study.py; do
+for module in adaptive_coverage.py omega_study.py covherding.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
-rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,ALL_LABEL_ADAPTIVE_COVERAGE.md,ALL_LABEL_RELEASED_U.md,ALL_LABEL_PC_GAUSSIAN.md} "$live_root/"
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,COVHERDING.md,ALL_LABEL_ADAPTIVE_COVERAGE.md,ALL_LABEL_RELEASED_U.md,ALL_LABEL_PC_GAUSSIAN.md} "$live_root/"
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
+
+if ! rg -q 'url_path="covherding"' "$live_root/$app/app.py"; then
+    patch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"
+    changed=true
+fi
 
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
