@@ -1,0 +1,21 @@
+# UrbanSound8K with SSAST, using the ESC-50 non-CLS hyperparameter sweep matrix
+# and its SLURM settings. Dataset, paths, folds and budgets come from base_ssast.yaml.
+base_config: ../esc50/ssast_al_hps_sweep.yaml
+
+dataset:
+  name: urbansound8k
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/urbansound8k.jsonl
+output: /cs/labs/daphna/yael.bs444/outputs/urbansound8k-ssast-al-hps
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/urbansound8k-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/audio_index.json
+folds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+budget:
+  unit: count
+  values: [100, 200, 400, 600, 800, 1000]
+training:
+  predict_batch_size: 65536
+extraction:
+  num_workers: 4
+acquisition:
+  block_size: 4096
+  kernel_memory_gb: 8

@@ -96,16 +96,58 @@ class PannsModel(AudioModel):
         return np.asarray(embedding, dtype=np.float32)
 
 
+SSAST_FRAME_SHIFT_SECONDS = 0.01
+SSAST_DEFAULT_WINDOW_SECONDS = 10.24
+SSAST_AUDIOSET_NORM = (-4.2677393, 4.5689974)
+
+
+def ssast_frontend(preprocessing: dict | None = None) -> dict:
+    """Resolve SSAST frontend settings from ``preprocessing``.
+
+    The defaults are the original fixed setup (10.24 s, 1024 frames, time
+    stride 2, AudioSet normalization, no DC removal). Dataset recipes from the
+    SSAST paper override them, e.g. Speech Commands: 1 s windows, 128 frames,
+    time stride 1 and the Speech Commands normalization statistics.
+    """
+    preprocessing = preprocessing or {}
+    window_seconds = float(preprocessing.get("window_seconds", SSAST_DEFAULT_WINDOW_SECONDS))
+    input_frames = int(preprocessing.get("input_frames", round(window_seconds / SSAST_FRAME_SHIFT_SECONDS)))
+    tstride = int(preprocessing.get("patch_tstride", 2))
+    norm_mean = float(preprocessing.get("norm_mean", SSAST_AUDIOSET_NORM[0]))
+    norm_std = float(preprocessing.get("norm_std", SSAST_AUDIOSET_NORM[1]))
+    remove_dc = bool(preprocessing.get("remove_dc", False))
+    if window_seconds <= 0:
+        raise ValueError("SSAST window_seconds must be positive")
+    if tstride not in (1, 2):
+        raise ValueError("SSAST patch_tstride must be 1 or 2 (frame patches are 2 frames wide)")
+    if input_frames < 2:
+        raise ValueError("SSAST input_frames must be at least 2")
+    if norm_std <= 0:
+        raise ValueError("SSAST norm_std must be positive")
+    return {"window_seconds": window_seconds, "input_frames": input_frames, "patch_tstride": tstride,
+            "norm_mean": norm_mean, "norm_std": norm_std, "remove_dc": remove_dc}
+
+
 class SsastModel(AudioModel):
     """Frozen official SSAST encoder using the repository's ASTModel."""
     name, sample_rate = "ssast", 16000
-    window_seconds = 10.24
+    window_seconds = SSAST_DEFAULT_WINDOW_SECONDS
     pooling = "official 128-bin Kaldi fbank; 1024 frames; average CLS and distillation tokens"
-    norm_mean, norm_std = -4.2677393, 4.5689974
+    norm_mean, norm_std = SSAST_AUDIOSET_NORM
 
-    def __init__(self, checkpoint: Path, device: str, source: Path | None = None):
+    def __init__(self, checkpoint: Path, device: str, source: Path | None = None,
+                 preprocessing: dict | None = None):
         source = source or Path(__file__).resolve().parent.parent / "models_src" / "SSAST" / "src"
         super().__init__(checkpoint, device, source)
+        frontend = ssast_frontend(preprocessing)
+        self.frontend = frontend
+        self.window_seconds = frontend["window_seconds"]
+        self.input_frames = frontend["input_frames"]
+        self.norm_mean, self.norm_std = frontend["norm_mean"], frontend["norm_std"]
+        self.remove_dc = frontend["remove_dc"]
+        if (self.input_frames, frontend["patch_tstride"]) != (1024, 2):
+            self.pooling = (f"official 128-bin Kaldi fbank; {self.input_frames} frames; time stride "
+                            f"{frontend['patch_tstride']}; average CLS and distillation tokens")
         model_dir = self.source / "models" if (self.source / "models").is_dir() else self.source
         sys.path.insert(0, str(model_dir.parent))
         try:
@@ -122,8 +164,11 @@ class SsastModel(AudioModel):
         #                       model_size="base", pretrain_stage=False,
         #                       load_pretrained_mdl_path=str(self.checkpoint))
         # Official frame-based base model
+        # ASTModel cuts or interpolates the pretrained positional embedding to
+        # input_tdim, as in the paper's per-dataset fine-tuning recipes.
         self.model = ASTModel(label_dim=527, fshape=128, tshape=2, fstride=128,
-                              tstride=2, input_fdim=128, input_tdim=1024,
+                              tstride=frontend["patch_tstride"], input_fdim=128,
+                              input_tdim=self.input_frames,
                               model_size="base", pretrain_stage=False,
                               load_pretrained_mdl_path=str(self.checkpoint))
         checkpoint_state = self.torch.load(str(self.checkpoint), map_location="cpu", weights_only=False)
@@ -153,14 +198,17 @@ class SsastModel(AudioModel):
         features = []
         for waveform in batch:
             audio = torch.as_tensor(waveform, dtype=torch.float32).detach().cpu()
+            if self.remove_dc:
+                audio = audio - audio.mean()
             fbank = self.torchaudio.compliance.kaldi.fbank(
                 audio.unsqueeze(0), htk_compat=True, sample_frequency=self.sample_rate,
                 use_energy=False, window_type="hanning", num_mel_bins=128,
                 dither=0.0, frame_shift=10)
-            if fbank.shape[0] < 1024:
-                fbank = torch.nn.functional.pad(fbank, (0, 0, 0, 1024 - fbank.shape[0]))
+            frames = self.input_frames
+            if fbank.shape[0] < frames:
+                fbank = torch.nn.functional.pad(fbank, (0, 0, 0, frames - fbank.shape[0]))
             else:
-                fbank = fbank[:1024]
+                fbank = fbank[:frames]
             features.append((fbank - self.norm_mean) / (self.norm_std * 2))
         return torch.stack(features).to(self.device)
 
@@ -199,8 +247,12 @@ MODELS = {"beats": BeatsModel, "clap": ClapModel, "panns": PannsModel,
           "ssast": SsastModel}
 
 
-def create_model(name: str, checkpoint: Path, device: str, source: Path | None = None) -> AudioModel:
+def create_model(name: str, checkpoint: Path, device: str, source: Path | None = None,
+                 preprocessing: dict | None = None) -> AudioModel:
+    """``preprocessing`` configures the SSAST frontend (see ``ssast_frontend``)."""
     if name not in MODELS:
         raise ValueError(f"unsupported model: {name}")
     resolved = resolve_device(device)
+    if name == "ssast":
+        return MODELS[name](checkpoint, str(resolved), source, preprocessing)
     return MODELS[name](checkpoint, str(resolved), source)

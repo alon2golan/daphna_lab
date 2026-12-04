@@ -1,0 +1,32 @@
+# Supervised fine-tuning of SSAST on FSD50K (train + val; evaluation is refused),
+# with every ESC-50 and UrbanSound8K recording removed from the training rows.
+#   python -m audio_embeddings finetune-source --config audio_embeddings/configs/finetune/ssast_fsd50k_source.yaml --device cuda:0
+# Then point an ESC-50 / UrbanSound8K run at <output>/ssast-ft-fsd50k-<hash>/ssast_finetuned.pth and
+# its provenance.json (model.checkpoint / model.checkpoint_metadata); run-al re-checks the overlap.
+model:
+  name: ssast
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/SSAST-Base-Frame-400.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/ssast_pretrained.provenance.json
+sources:
+  - dataset: fsd50k
+    manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/fsd50k.jsonl
+    splits: [train, val]
+    audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/audio_index.json
+exclude_targets:
+  - {dataset: esc50, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/ESC-50/ecs50.jsonl}
+  - {dataset: urbansound8k, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/urbansound8k.jsonl}
+overlap_policy: exclude
+# SSAST is saved in its pretraining layout, so keep the default 10.24 s / 1024-frame frontend.
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 10.24
+training:
+  epochs: 10
+  batch_size: 16
+  learning_rate: 1.0e-5
+  weight_decay: 0.0001
+seed: 42
+device: cuda
+temporary_audio_root: /tmp/yael.bs444/finetune-source
+output: /cs/labs/daphna/yael.bs444/checkpoints/ssast-finetune-source

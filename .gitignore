@@ -38,3 +38,17 @@ results/
 /scan/datasets/
 /audio_embeddings/checkpoints/
 
+# audio_embeddings/data is code; only downloaded datasets stay out of Git
+!/audio_embeddings/data/
+/audio_embeddings/data/datasets/*/*
+!/audio_embeddings/data/datasets/*/prepare*.py
+!/audio_embeddings/data/datasets/*/README.md
+/audio_embeddings/data/datasets/ESC-50/README.md
+/audio_embeddings/models_src/BEATs/ckpts/
+
+# Agent instructions and working notes stay local
+AGENTS.md
+CLAUDE.md
+.claude/
+/audio_embeddings/docs/PLAN.md
+

@@ -1,0 +1,63 @@
+# Speech Commands v2 (35 keywords) with SSAST: official train / validation / test
+# lists (train is the AL pool, validation is the development split, test is held out).
+# The ~85k-row pool uses blocked acquisition: see acquisition.block_size and
+# kernel_memory_gb in README.md (MaxHerding recomputes its kernel in blocks above
+# the memory cap; raise kernel_memory_gb to ~30 on nodes with that much free RAM).
+dataset:
+  name: speech_commands_v2
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/speech_commands_v2/speech_commands_v2.jsonl
+model:
+  name: ssast
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/SSAST-Base-Frame-400.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/ssast_pretrained.provenance.json
+adaptation: linearprob
+objective:
+  name: cross_entropy
+  task: multiclass
+  target: class_index
+device: cuda
+output: /cs/labs/daphna/yael.bs444/outputs/speech_commands_v2-ssast
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/speech_commands_v2-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/speech_commands_v2/audio_index.json
+temporary_audio_root: /tmp/yael.bs444/audio-al
+report_full_label_reference: true
+seeds: [42, 43, 44, 45, 46]
+folds: null
+budget:
+  unit: count
+  values: [100, 200, 400, 800, 1600]
+training:
+  epochs: 25
+  batch_size: 64
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  hidden_sizes: [512]
+  dropout: 0.2
+  cls_alpha_long: 0.9999
+  cls_alpha_short: 0.85
+  predict_batch_size: 65536
+extraction:
+  batch_size: 32
+  num_workers: 4
+# SSAST paper recipe for Speech Commands (src/finetune/speechcommands_v2_35/run_sc.sh):
+# 1-second clips, 128 fbank frames (input_tdim=128, zero-padded after the fbank),
+# frame patches with time stride 1, Speech Commands normalization statistics and
+# per-clip DC removal. Its training-time augmentations (mixup, SpecAugment, noise)
+# do not apply to cached frozen features.
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 1.0
+  input_frames: 128
+  patch_tstride: 1
+  norm_mean: -6.845978
+  norm_std: 5.5654526
+  remove_dc: true
+acquisition:
+  initial_random_count: 1
+  feature_transform: l2
+  delta: 0.25
+  sigma: 0.25
+  mc_passes: 20
+  block_size: 4096
+  kernel_memory_gb: 8

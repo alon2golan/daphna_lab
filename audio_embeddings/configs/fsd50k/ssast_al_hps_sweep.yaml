@@ -1,0 +1,26 @@
+# FSD50K with SSAST, using the ESC-50 non-CLS hyperparameter sweep matrix and its
+# SLURM settings. Multilabel objective and official splits replace the ESC-50 ones.
+base_config: ../esc50/ssast_al_hps_sweep.yaml
+
+dataset:
+  name: fsd50k
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/fsd50k.jsonl
+objective:
+  name: bce_with_logits
+  task: multilabel
+  target: multi_hot
+  threshold: 0.5
+output: /cs/labs/daphna/yael.bs444/outputs/fsd50k-ssast-al-hps
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/fsd50k-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/audio_index.json
+folds: null
+budget:
+  unit: count
+  values: [200, 400, 800, 1600, 3200]
+training:
+  predict_batch_size: 65536
+extraction:
+  num_workers: 4
+acquisition:
+  block_size: 4096
+  kernel_memory_gb: 8

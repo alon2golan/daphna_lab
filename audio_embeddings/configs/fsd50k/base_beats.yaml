@@ -1,0 +1,10 @@
+# FSD50K with BEATs; everything else as in base_ssast.yaml.
+base_config: base_ssast.yaml
+model:
+  name: beats
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/ckpts/BEATs_iter3_plus_AS2M.pt
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/ckpts/beats_pretrained.provenance.json
+output: /cs/labs/daphna/yael.bs444/outputs/fsd50k-beats
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/fsd50k-beats/feature_cache
+preprocessing:
+  window_seconds: 10

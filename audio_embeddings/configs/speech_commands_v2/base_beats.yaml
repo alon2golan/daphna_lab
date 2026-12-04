@@ -1,0 +1,12 @@
+# Speech Commands v2 with BEATs; everything else as in base_ssast.yaml.
+base_config: base_ssast.yaml
+model:
+  name: beats
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/ckpts/BEATs_iter3_plus_AS2M.pt
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/ckpts/beats_pretrained.provenance.json
+output: /cs/labs/daphna/yael.bs444/outputs/speech_commands_v2-beats
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/speech_commands_v2-beats/feature_cache
+# 1-second windows: zero-padding 1 s clips to 10 s would make most of each window silence.
+# The SSAST-only frontend keys inherited from base_ssast.yaml are ignored by BEATs.
+preprocessing:
+  window_seconds: 1.0

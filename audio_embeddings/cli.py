@@ -40,11 +40,21 @@ def _load_yaml(path: Path) -> dict:
     return merge(base, value)
 
 
+def _preprocessing_from_config(path: Path | None) -> dict | None:
+    """The ``preprocessing:`` block of a run-al YAML, so extraction matches the run."""
+    if path is None:
+        return None
+    value = _load_yaml(path).get("preprocessing") or {}
+    if not isinstance(value, dict):
+        raise ValueError("preprocessing must be a mapping")
+    return value
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="audio-embeddings")
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("manifest", help="build a dataset JSONL manifest")
-    build.add_argument("--dataset", required=True, choices=["fsd50k", "urbansound8k", "esc50", "as20k", "dcase", "dcase2016", "dcase-2016", "dcase2016_1", "dcase20161", "dcase-2016-1", "dcase2016_4", "dcase20164", "dcase-2016-4", "ks1", "ks2", "er", "iemocap"])
+    build.add_argument("--dataset", required=True, choices=["fsd50k", "urbansound8k", "esc50", "as20k", "dcase", "dcase2016", "dcase-2016", "dcase2016_1", "dcase2016-1", "dcase20161", "dcase-2016-1", "dcase2016_4", "dcase2016-4", "dcase20164", "dcase-2016-4", "ks1", "ks2", "speech_commands_v1", "speech_commands_v2", "er", "iemocap"])
     build.add_argument("--root", type=Path, required=True, help="dataset files root")
     build.add_argument("--output", type=Path, required=True)
     build.add_argument("--metadata", type=Path, help="metadata directory/file (ER requires a CSV)")
@@ -65,6 +75,8 @@ def main() -> None:
     run.add_argument("--audio-index", type=Path, help="checksummed compact-audio index for one-shard extraction")
     run.add_argument("--archive-id", help="archive ID to extract when --audio-index is provided")
     run.add_argument("--temporary-root", type=Path, help="scratch directory for expanded audio")
+    run.add_argument("--preprocessing-config", type=Path,
+                     help="run-al YAML whose preprocessing: block configures extraction (window, SSAST frontend)")
 
     pack = commands.add_parser("pack-audio", help="package manifest audio into compressed batches")
     pack.add_argument("--manifest", type=Path, required=True)
@@ -89,6 +101,8 @@ def main() -> None:
     extract_array.add_argument("--batch-size", type=int, default=16)
     extract_array.add_argument("--device", default="cpu")
     extract_array.add_argument("--temporary-root", type=Path)
+    extract_array.add_argument("--preprocessing-config", type=Path,
+                               help="run-al YAML whose preprocessing: block each task passes to extract")
     extract_array.add_argument("--activate", type=Path)
     extract_array.add_argument("--working-directory", type=Path)
     extract_array.add_argument("--time", default="24:00:00")
@@ -109,6 +123,29 @@ def main() -> None:
     sweep.add_argument("--submit", action="store_true")
     sweep.add_argument("--dependency", help="SLURM dependency, for example afterok:12345")
 
+    summary = commands.add_parser("summarize", help="cross-run learning-curve graphs for every run under a base directory")
+    summary.add_argument("--base-dir", type=Path, required=True, help="directory holding <dataset>-<backbone>-<hash> run dirs")
+    summary.add_argument("--label-setting", choices=["single", "multi"],
+                         help="graph this label setting only (required when runs mix settings)")
+    summary.add_argument("--metric", nargs="+", help="graph exactly these metrics (default: per label setting)")
+    summary.add_argument("--output", type=Path, help="output directory (default: BASE_DIR/summary)")
+    summary.add_argument("--recursive", action="store_true", help="find run dirs at any depth below --base-dir")
+    summary.add_argument("--include-incomplete", action="store_true",
+                         help="also graph runs without run.json (still running or crashed)")
+
+    hps = commands.add_parser("select-hps", help="choose each method's setting on validation scores only")
+    hps.add_argument("--base-dir", type=Path, required=True, help="directory holding <dataset>-<backbone>-<hash> run dirs")
+    hps.add_argument("--metric", help="validation metric to select on (default: the dataset's first graphed metric, mAP)")
+    hps.add_argument("--output", type=Path, help="output directory (default: BASE_DIR, so summarize draws the selection)")
+    hps.add_argument("--label-setting", choices=["single", "multi"], help="use runs of this label setting only")
+    hps.add_argument("--recursive", action="store_true", help="find run dirs at any depth below --base-dir")
+    hps.add_argument("--include-incomplete", action="store_true", help="also use runs without run.json")
+
+    source_ft = commands.add_parser("finetune-source",
+                                    help="supervised fine-tuning on source datasets, excluding target audio")
+    source_ft.add_argument("--config", type=Path, required=True)
+    source_ft.add_argument("--device", help="override config device (cpu, cuda, or cuda:<index>)")
+
     args = parser.parse_args()
     if args.command == "manifest":
         count = build_manifest(args.dataset, args.root, args.output, version=args.version,
@@ -118,7 +155,8 @@ def main() -> None:
         print(extract(args.manifest, args.model, args.checkpoint, args.output, batch_size=args.batch_size,
                       device=args.device, model_source=args.model_source,
                       checkpoint_metadata=args.checkpoint_metadata, audio_index=args.audio_index,
-                      archive_id=args.archive_id, temporary_root=args.temporary_root))
+                      archive_id=args.archive_id, temporary_root=args.temporary_root,
+                      preprocessing=_preprocessing_from_config(args.preprocessing_config)))
     elif args.command == "pack-audio":
         print(pack_audio_batches(args.manifest, args.output, batch_size=args.batch_size,
                                  max_uncompressed_bytes=args.max_uncompressed_bytes))
@@ -133,7 +171,7 @@ def main() -> None:
             model_source=args.model_source, temporary_root=args.temporary_root, dependency=args.dependency,
             activate=args.activate, working_directory=args.working_directory,
             time_limit=args.time, memory=args.mem, cpus=args.cpus_per_task,
-            partition=args.partition, gres=args.gres)
+            partition=args.partition, gres=args.gres, preprocessing_config=args.preprocessing_config)
         script_path = args.job_dir.expanduser().resolve() / "audio-extract-array.sh"
         script_path.write_text(script, encoding="utf-8", newline="\n")
         print(f"Prepared {len(archive_ids)} extraction tasks; script: {script_path}")
@@ -145,6 +183,20 @@ def main() -> None:
         if args.device is not None:
             config["device"] = args.device
         print(run_experiment(config))
+    elif args.command == "summarize":
+        from .evaluation.summarize import summarize
+        print(summarize(args.base_dir, args.output, label_setting=args.label_setting, metrics=args.metric,
+                        recursive=args.recursive, include_incomplete=args.include_incomplete))
+    elif args.command == "finetune-source":
+        from .training.finetune_source import finetune_source
+        config = _load_yaml(args.config)
+        if args.device is not None:
+            config["device"] = args.device
+        print(finetune_source(config))
+    elif args.command == "select-hps":
+        from .evaluation.select_hps import select_hps
+        print(select_hps(args.base_dir, args.output, metric=args.metric, recursive=args.recursive,
+                         include_incomplete=args.include_incomplete, label_setting=args.label_setting))
     else:
         from .sweep import build_sweep
         paths, script = build_sweep(args.config, args.job_dir, args.dependency)

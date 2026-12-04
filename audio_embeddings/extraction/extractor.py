@@ -21,6 +21,7 @@ from ..models.adapters import create_model
 from ..data.audio_io import load_audio, slice_audio, window_audio
 from ..data.device import resolve_device
 from ..data.compact_utils import cleanup_expanded_batch, extract_audio_batch
+from ..data.overlap import check_target
 
 
 def _checksum(path: Path) -> str:
@@ -97,11 +98,9 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         expansion_root = temp_parent / f"audio-{archive_id}-{uuid.uuid4().hex}"
     elif archive_id is not None:
         raise ValueError("audio_index is required with archive_id")
-    model = create_model(model_name, checkpoint, device, model_source)
     preprocessing = dict(preprocessing or {})
+    model = create_model(model_name, checkpoint, device, model_source, preprocessing=preprocessing)
     window_seconds = float(preprocessing.get("window_seconds", model.window_seconds))
-    if model_name == "ssast" and window_seconds != model.window_seconds:
-        raise ValueError("SSAST requires its fixed 10.24-second frontend window")
     channel_mode = preprocessing.get("channel_mode", "mean")
     pad_mode = preprocessing.get("pad_mode", "constant")
     if channel_mode not in {"mean", "first"}:
@@ -117,8 +116,12 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         required = {"source", "pretraining_data", "license", "evaluation_audio_excluded", "supervised_finetuning"}
         if provenance is None or not required.issubset(provenance):
             raise ValueError(f"SSAST requires --checkpoint-metadata JSON with fields: {', '.join(sorted(required))}")
-        if provenance["evaluation_audio_excluded"] is not True or provenance["supervised_finetuning"] is not False:
-            raise ValueError("SSAST checkpoint must exclude held-out evaluation audio and must not be supervised-finetuned")
+        if provenance["evaluation_audio_excluded"] is not True:
+            raise ValueError("SSAST checkpoint must exclude held-out evaluation audio")
+    if provenance is not None:
+        # A finetune-source checkpoint must not have seen this manifest's audio (dataset per row
+        # from its ``dataset`` field; run-al repeats the check with the configured dataset).
+        check_target(provenance, checkpoint_metadata, manifest, read_manifest(manifest), None)
     if audio_index is not None:
         expanded = extract_audio_batch(audio_index, archive_id, expansion_root)
         expanded_paths = [item["audio_path"] for item in expanded]
@@ -142,16 +145,22 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         config.update({"audio_index_sha256": index_sha256, "archive_id": archive_id})
     if model_name == "ssast":
         config["checkpoint_provenance"] = provenance
+        frontend = model.frontend
+        default_frontend = (frontend["input_frames"], frontend["patch_tstride"], frontend["remove_dc"]) == (1024, 2, False)
         config["preprocessing"] = {**config["preprocessing"],
                                    "frontend": "torchaudio.compliance.kaldi.fbank",
                                    "num_mel_bins": 128, "frame_shift_ms": 10,
-                                   "window_type": "hanning", "input_frames": 1024,
-                                   "normalization_mean": -4.2677393,
-                                   "normalization_std": 4.5689974,
+                                   "window_type": "hanning", "input_frames": frontend["input_frames"],
+                                   "normalization_mean": frontend["norm_mean"],
+                                   "normalization_std": frontend["norm_std"],
                                    "normalization_divisor": 2,
                                    "feature_pooling": "mean CLS and distillation tokens before task head",
-                                   "crop_policy": "fixed 10.24-second window; truncate excess frames",
+                                   "crop_policy": "fixed 10.24-second window; truncate excess frames" if default_frontend else
+                                   f"{window_seconds:g}-second windows; fbank zero-padded or truncated to {frontend['input_frames']} frames",
                                    "padding": pad_mode, "channel_handling": channel_mode}
+        if not default_frontend:
+            config["preprocessing"].update({"patch_tstride": frontend["patch_tstride"],
+                                            "remove_dc": frontend["remove_dc"]})
     if model_name == "beats":
         config["checkpoint_encoder_config"] = getattr(model, "checkpoint_config", None)
         config["preprocessing"] = {**config["preprocessing"],

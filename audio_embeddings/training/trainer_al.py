@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import csv
 import json
 import logging
 import math
@@ -32,11 +31,15 @@ from .objectives import encode_targets, labels_from_record, resolve_objective
 from ..fine_tune import fit_finetune, predict_records, encode_records
 from ..evaluation.dcase_metrics import evaluate_segment_metrics
 from ..task import Task
-from ..data.dcase import dcase_task_number
+from ..data.registry import DatasetSpec, class_vocabulary, resolve_dataset
+from ..paths import ensure_outside_repo
+from .validation import apply_validation, resolve_validation
+from ..data.overlap import check_target, validate_finetune_provenance
 
-
-def _dcase_task(dataset: str) -> int | None:
-    return dcase_task_number(dataset)
+DEFAULT_PREDICT_BATCH_SIZE = 65536
+DEFAULT_BLOCK_SIZE = 4096
+DEFAULT_KERNEL_MEMORY_GB = 8.0
+DEFAULT_AUDIO_WORKERS = 2
 
 
 def _take_rows(values, indices, device):
@@ -111,10 +114,10 @@ def _budget_targets(budget: dict[str, Any], pool_size: int) -> list[int]:
     return targets
 
 
-def _make_folds(records: list[dict], dataset: str, dataset_cfg: dict, requested: Any) -> list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
+def _make_folds(records: list[dict], spec: DatasetSpec, dataset_cfg: dict, requested: Any) -> list[tuple[str, np.ndarray, np.ndarray, np.ndarray]]:
+    """Return ``(name, pool, development, test)`` record indices per outer fold."""
     split_names = np.asarray([str(row["split"]).lower() for row in records])
-    data = dataset.lower()
-    if data == "esc50":
+    if spec.protocol == "leave_one_fold_out":
         folds = requested or sorted({int(row["fold"]) for row in records})
         result = []
         for fold in folds:
@@ -132,18 +135,18 @@ def _make_folds(records: list[dict], dataset: str, dataset_cfg: dict, requested:
             pool_mask = np.asarray([str(row.get("fold", "")) != str(fold) and
                                     split_names[i] not in {"evaluation", "eval", "test"}
                                     for i, row in enumerate(records)])
-            if _dcase_task(data) is not None:
+            if not spec.pool_development_from_splits:
                 dev = np.empty(0, dtype=int)
             else:
-                dev_mask = np.isin(split_names, ["development", "validation", "dev"])
+                dev_mask = np.isin(split_names, list(spec.development_splits))
                 pool_mask &= ~dev_mask
                 dev = np.flatnonzero(dev_mask)
             pool = np.flatnonzero(pool_mask)
             if len(test) and len(pool): result.append((f"fold{fold}", pool, dev, test))
         if result: return result
-    pool_splits = {str(v).lower() for v in dataset_cfg.get("pool_splits", ["train"])}
-    val_splits = {str(v).lower() for v in dataset_cfg.get("development_splits", ["development", "validation", "dev"])}
-    test_splits = {str(v).lower() for v in dataset_cfg.get("evaluation_splits", ["evaluation", "eval", "test"])}
+    pool_splits = {str(v).lower() for v in dataset_cfg.get("pool_splits", spec.pool_splits)}
+    val_splits = {str(v).lower() for v in dataset_cfg.get("development_splits", spec.development_splits)}
+    test_splits = {str(v).lower() for v in dataset_cfg.get("evaluation_splits", spec.evaluation_splits)}
     pool = np.flatnonzero(np.isin(split_names, list(pool_splits)))
     development = np.flatnonzero(np.isin(split_names, list(val_splits)))
     test = np.flatnonzero(np.isin(split_names, list(test_splits)))
@@ -165,8 +168,11 @@ def _validate_provenance(model_cfg: dict) -> dict:
     missing = required - metadata.keys()
     if missing:
         raise ValueError(f"checkpoint metadata missing fields: {sorted(missing)}")
-    if metadata["evaluation_audio_excluded"] is not True or metadata["supervised_finetuning"] is not False:
-        raise ValueError("checkpoint must be self-supervised and exclude evaluation audio")
+    if metadata["evaluation_audio_excluded"] is not True:
+        raise ValueError("checkpoint must exclude evaluation audio")
+    # supervised_finetuning: true is accepted only for finetune-source checkpoints; the target
+    # overlap check runs once the manifest is loaded (overlap.check_target).
+    validate_finetune_provenance(metadata)
     return metadata
 
 
@@ -242,28 +248,15 @@ def _objective_dict(objective) -> dict:
     return asdict(objective)
 
 
-def _class_vocabulary(dataset_cfg: dict, dataset_name: str, task: str, pool_labels) -> list[str]:
-    configured = dataset_cfg.get("classes")
-    if configured is not None:
-        values = [str(value) for value in configured]
-    elif dataset_cfg.get("class_names_file"):
-        with Path(dataset_cfg["class_names_file"]).open(encoding="utf-8-sig", newline="") as stream:
-            rows = list(csv.DictReader(stream))
-        if not rows:
-            raise ValueError("dataset.class_names_file has no rows")
-        preferred = "mid" if "mid" in rows[0] else "event_class" if "event_class" in rows[0] else "class_name" if "class_name" in rows[0] else "target"
-        if preferred not in rows[0]:
-            raise ValueError("class vocabulary CSV must have a mid, event_class, class_name, or target column")
-        values = [str(row[preferred]) for row in rows]
-    elif Task(task) == Task.multiclass:
-        values = sorted({str(label) for label in pool_labels})
-    else:
-        values = sorted({str(label) for labels in pool_labels for label in labels})
-    if len(values) != len(set(values)):
-        raise ValueError("class vocabulary contains duplicate identifiers")
-    if dataset_name == "as20k" and len(values) != 527:
-        raise ValueError("AudioSet-20K requires its complete 527-class vocabulary; set dataset.class_names_file to class_labels_indices.csv")
-    return values
+def _predict_batched(model, features, objective: dict, device: str, batch_size: int | None,
+                     mc_passes: int = 1):
+    """``predict`` over row batches; one call when the rows fit in a batch."""
+    import torch
+    if not batch_size or len(features) <= batch_size:
+        return predict(model, features, objective, device, mc_passes=mc_passes)
+    parts = [predict(model, features[start:start + batch_size], objective, device, mc_passes=mc_passes)
+             for start in range(0, len(features), batch_size)]
+    return torch.cat(parts, dim=1 if mc_passes > 1 else 0)
 
 
 def _score_state_path(run_dir: Path, fold_name: str, seed: int, setting_name: str) -> Path:
@@ -285,8 +278,13 @@ def run_experiment(config: dict[str, Any]) -> Path:
     budget_cfg = config.get("budget", {})
     train_cfg = config.get("training", {})
     dataset_name = str(dataset_cfg.get("name", "")).lower()
-    if dataset_name not in {"esc50", "as20k"} and _dcase_task(dataset_name) is None:
-        raise ValueError("dataset.name must be esc50, as20k, or a supported DCASE 2016 task alias")
+    spec = resolve_dataset(dataset_name)
+    predict_batch_size = int(train_cfg.get("predict_batch_size", DEFAULT_PREDICT_BATCH_SIZE))
+    block_size = int(al_cfg.get("block_size", DEFAULT_BLOCK_SIZE))
+    kernel_memory_gb = float(al_cfg.get("kernel_memory_gb", DEFAULT_KERNEL_MEMORY_GB))
+    audio_workers = int(config.get("extraction", {}).get("num_workers", DEFAULT_AUDIO_WORKERS))
+    if predict_batch_size < 1 or block_size < 1 or kernel_memory_gb < 0:
+        raise ValueError("training.predict_batch_size and acquisition.block_size must be positive; kernel_memory_gb must be >= 0")
     mode = str(config.get("adaptation", "frozen_representation")).lower().replace("-", "_")
     if mode not in {"frozen_representation", "linearprob", "fine_tune"}:
         raise ValueError("adaptation must be frozen_representation, linearprob, or fine_tune")
@@ -295,24 +293,28 @@ def run_experiment(config: dict[str, Any]) -> Path:
         raise ValueError("model.name must be ssast or beats")
     checkpoint = Path(model_cfg["checkpoint"]).expanduser().resolve()
     manifest = Path(dataset_cfg["manifest"]).expanduser().resolve()
-    output = Path(config["output"]).expanduser().resolve()
-    repo_root = Path(__file__).resolve().parents[2]
-    if output == repo_root or repo_root in output.parents:
-        raise ValueError("experiment outputs must be outside the repository")
+    output = ensure_outside_repo(Path(config["output"]))
     if not manifest.is_file() or not checkpoint.is_file():
         raise FileNotFoundError("manifest or checkpoint does not exist")
     provenance = _validate_provenance(model_cfg)
     records = read_manifest(manifest)
+    finetune_guard = check_target(provenance, Path(model_cfg["checkpoint_metadata"]), manifest, records, spec)
+    finetune_datasets = [str(item.get("dataset")) for item in (finetune_guard or {}).get("finetune_datasets", [])]
+    finetune_columns = {"finetune_datasets": finetune_datasets} if finetune_datasets else {}
     expanded_audio_batches: list[tuple[Path, list[str]]] = []
     expanded_audio_root = None
     objective = _objective_dict(resolve_objective(config.get("objective", {}), dataset_name))
     seeds = [int(s) for s in config.get("seeds", [42, 43, 44, 45, 46])]
-    folds = _make_folds(records, dataset_name, dataset_cfg, config.get("folds"))
+    validation = resolve_validation(config)
+    folds = apply_validation(_make_folds(records, spec, dataset_cfg, config.get("folds")), records, spec,
+                             lambda record: labels_from_record(record, dataset_name, None),
+                             objective["task"], validation)
+    hp_json = json.dumps((config.get("sweep_job") or {}).get("parameters") or {}, sort_keys=True, default=str)
     all_methods = [str(v).lower().replace("-", "_") for v in (al_cfg.get("methods") or [al_cfg.get("method", "random")])]
     known = {"random", "uncertainty", "least_confidence", "core_set", "kcenter", "k_center", "core-set", "min_margin", "min-margin", "margin", "max_entropy", "max-entropy", "entropy", "bald", "typiclust", "max_herding", "max-herding", "maxherding", "probcover", "cls_al", "cls-al"}
     if set(all_methods) - known:
         raise ValueError(f"unsupported methods: {sorted(set(all_methods) - known)}")
-    for fold_name, pool_orig, _, _ in folds:
+    for fold_name, pool_orig, _, _, _ in folds:
         _budget_targets(budget_cfg, len(pool_orig))
     if "cls_al" in all_methods and mode != "fine_tune":
         raise ValueError("CLS-AL is a full fine-tuning method; set adaptation: fine_tune")
@@ -399,14 +401,23 @@ def run_experiment(config: dict[str, Any]) -> Path:
         raw_scores = [json.loads(line) for line in scores_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     budget_values = budget_cfg.get("values", [])
     if not budget_values: raise ValueError("budget.values is required")
-    for fold_name, pool_orig, dev_orig, test_orig in folds:
+    def validation_metrics(targets, probabilities, thresholds, indices) -> dict:
+        """``val_<metric>`` from the same model on the fold's validation rows."""
+        if probabilities is None or not len(indices):
+            return {}
+        values = evaluate(targets, probabilities, objective, thresholds)
+        if spec.segment_metrics:
+            values.update(evaluate_segment_metrics(mapped_records, indices, probabilities, class_names, thresholds))
+        return {f"val_{key}": value for key, value in values.items()}
+
+    for fold_name, pool_orig, dev_orig, test_orig, validation_source in folds:
         pool = np.asarray([index_map[i] for i in pool_orig if i in index_map], dtype=np.int64)
         dev = np.asarray([index_map[i] for i in dev_orig if i in index_map], dtype=np.int64)
         test = np.asarray([index_map[i] for i in test_orig if i in index_map], dtype=np.int64)
         if not len(pool) or not len(test):
             logging.warning("skip %s: pool=%d test=%d embeddings", fold_name, len(pool), len(test)); continue
         targets_for_vocab = [labels_from_record(mapped_records[i], dataset_name, None) for i in pool]
-        class_names = _class_vocabulary(dataset_cfg, dataset_name, objective["task"], targets_for_vocab)
+        class_names = class_vocabulary(spec, dataset_cfg, objective["task"], targets_for_vocab, mapped_records)
         if not class_names: raise ValueError("no classes found among eligible training-pool annotations")
         pool_targets = encode_targets(targets_for_vocab, class_names, type("O", (), objective)())
         dev_targets = encode_targets([labels_from_record(mapped_records[i], dataset_name, None) for i in dev], class_names, type("O", (), objective)()) if len(dev) else None
@@ -425,15 +436,19 @@ def run_experiment(config: dict[str, Any]) -> Path:
             reference_seed = seeds[0] if seeds else 42
             reference_model, _, _ = fit_head(_take_rows(X, pool, device), pool_targets, len(class_names), objective,
                                               reference_cfg, str(device), reference_seed)
-            reference_dev = predict(reference_model, _take_rows(X, dev, device), objective, str(device)) if len(dev) else None
-            reference_test = predict(reference_model, _take_rows(X, test, device), objective, str(device))
+            reference_dev = _predict_batched(reference_model, _take_rows(X, dev, device), objective, str(device),
+                                             predict_batch_size) if len(dev) else None
+            reference_test = _predict_batched(reference_model, _take_rows(X, test, device), objective, str(device),
+                                              predict_batch_size)
             reference_thresholds = (choose_thresholds(dev_targets, _to_numpy(reference_dev))
                                     if objective["task"] == Task.multilabel and reference_dev is not None
                                     else np.full(len(class_names), float(objective.get("threshold", 0.5) or 0.5)))
             reference_metrics = evaluate(test_targets, _to_numpy(reference_test), objective, reference_thresholds)
-            if _dcase_task(dataset_name) == 4:
+            if spec.segment_metrics:
                 reference_metrics.update(evaluate_segment_metrics(mapped_records, test, _to_numpy(reference_test),
                                                                    class_names, reference_thresholds))
+            reference_metrics.update(validation_metrics(
+                dev_targets, None if reference_dev is None else _to_numpy(reference_dev), reference_thresholds, dev))
             all_pool_targets = pool_targets
             full_positive_counts = (all_pool_targets.sum(axis=0).astype(int).tolist()
                                     if objective["task"] == Task.multilabel else
@@ -452,7 +467,8 @@ def run_experiment(config: dict[str, Any]) -> Path:
                              "class_coverage": float(np.mean(np.asarray(full_positive_counts) > 0)),
                              "runtime_seconds": time.perf_counter() - reference_started,
                              "thresholds": reference_thresholds.tolist(), "classes": class_names,
-                             **reference_metrics}
+                             "hp": hp_json, "validation_source": validation_source,
+                             "validation_samples_scored": len(dev), **finetune_columns, **reference_metrics}
             raw_scores = [row for row in raw_scores if not all(
                 row.get(key) == reference_row.get(key) for key in
                 ("dataset", "backbone", "adaptation", "method", "fold", "seed", "nominal_budget"))]
@@ -483,7 +499,8 @@ def run_experiment(config: dict[str, Any]) -> Path:
                         raise ValueError(f"resume state is incompatible with this manifest/checkpoint/task/config/seed: {state_path}")
                     selected = [int(i) for i in state.get("selected", [])]
                     finetune_adapter = create_model(model_name, checkpoint, str(device),
-                                                    Path(model_cfg["source"]).expanduser() if model_cfg.get("source") else None) if mode == "fine_tune" else None
+                                                    Path(model_cfg["source"]).expanduser() if model_cfg.get("source") else None,
+                                                    preprocessing=config.get("preprocessing", {})) if mode == "fine_tune" else None
                     if finetune_adapter is not None:
                         for parameter in finetune_adapter.model.parameters():
                             parameter.requires_grad_(True)
@@ -496,8 +513,8 @@ def run_experiment(config: dict[str, Any]) -> Path:
                     saved_checkpoint = state.get("model_checkpoint")
                     if mode == "fine_tune" and saved_checkpoint and Path(saved_checkpoint).is_file():
                         import torch
-                        from .classifier import build_head
-                        from .fine_tune import _clone_shadow
+                        from ..classifier import build_head
+                        from ..fine_tune import _clone_shadow
                         saved = torch.load(saved_checkpoint, map_location=device, weights_only=False)
                         resume_checkpoint = saved
                         finetune_adapter.model.load_state_dict(saved["backbone"])
@@ -545,14 +562,16 @@ def run_experiment(config: dict[str, Any]) -> Path:
                             return {}
                         if additional < 0: raise ValueError("selected query count exceeds configured cumulative target")
                         if additional:
-                            candidates = np.asarray([int(i) for i in pool if int(i) not in set(selected)], dtype=np.int64)
+                            selected_set = set(selected)
+                            candidates = np.asarray([int(i) for i in pool if int(i) not in selected_set], dtype=np.int64)
                             # Cold-start uncertainty methods with seeded random reveals, counted in the global budget.
                             uncertainty_methods = {"uncertainty", "least_confidence", "min_margin", "margin", "max_entropy", "entropy", "bald", "cls_al"}
                             warm = int(al_cfg.get("initial_random_count", 1)) if method in uncertainty_methods else 0
                             if not selected and warm:
                                 n_warm = min(additional, warm)
                                 selected.extend(np.random.default_rng(seed).permutation(candidates)[:n_warm].tolist())
-                                candidates = np.asarray([i for i in candidates if int(i) not in set(selected)], dtype=np.int64)
+                                selected_set = set(selected)
+                                candidates = np.asarray([i for i in candidates if int(i) not in selected_set], dtype=np.int64)
                                 additional -= n_warm
                             if additional:
                                 train_model = long_model = short_model = None
@@ -573,26 +592,28 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                             checkpoint_callback=checkpoint_callback("acquisition", budget_index, selected),
                                             **resume_args("acquisition", selected))
                                         dynamic = encode_records(finetune_adapter, mapped_records, pool,
-                                            config.get("preprocessing", {}), batch_size=int(config.get("extraction", {}).get("batch_size", 16)))
-                                        pool_probs = predict(finetune_head, dynamic, objective, str(device))
+                                            config.get("preprocessing", {}), batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers)
+                                        pool_probs = _predict_batched(finetune_head, dynamic, objective, str(device), predict_batch_size)
                                         # Instead of zeros((len(X), len(class_names)), ...)
                                         probabilities = torch.full((len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                         pool_index = torch.as_tensor(pool, dtype=torch.long, device=device)
                                         probabilities[pool_index] = pool_probs
                                         if method == "cls_al":
                                             probabilities = None
-                                            long_probs = predict(finetune_shadows[1], encode_records(finetune_adapter, mapped_records, pool,
+                                            long_probs = _predict_batched(finetune_shadows[1], encode_records(finetune_adapter, mapped_records, pool,
                                                 config.get("preprocessing", {}), encoder=finetune_shadows[0].model,
-                                                batch_size=int(config.get("extraction", {}).get("batch_size", 16))), objective, str(device))
-                                            short_probs = predict(finetune_shadows[3], encode_records(finetune_adapter, mapped_records, pool,
+                                                batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers), objective, str(device),
+                                                predict_batch_size)
+                                            short_probs = _predict_batched(finetune_shadows[3], encode_records(finetune_adapter, mapped_records, pool,
                                                 config.get("preprocessing", {}), encoder=finetune_shadows[2].model,
-                                                batch_size=int(config.get("extraction", {}).get("batch_size", 16))), objective, str(device))
+                                                batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers), objective, str(device),
+                                                predict_batch_size)
                                             mc_probabilities = torch.full((2, len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                             mc_probabilities[0, pool_index], mc_probabilities[1, pool_index] = long_probs, short_probs
                                         elif method == "bald":
                                             if float(finetune_cfg.get("dropout", 0)) <= 0:
                                                 raise ValueError("BALD requires training.dropout > 0")
-                                            mc_pool = predict(finetune_head, dynamic, objective, str(device),
+                                            mc_pool = _predict_batched(finetune_head, dynamic, objective, str(device), predict_batch_size,
                                                               mc_passes=int(al_cfg.get("mc_passes", 20)))
                                             mc_probabilities = torch.full((len(mc_pool), len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                             mc_probabilities[:, pool_index] = mc_pool
@@ -605,16 +626,16 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                             probabilities = None
                                             mc_probabilities = torch.full((2, len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                             pool_index = torch.as_tensor(pool, dtype=torch.long, device=device)
-                                            mc_probabilities[0, pool_index] = predict(long_model, _take_rows(X, pool, device), objective, str(device))
-                                            mc_probabilities[1, pool_index] = predict(short_model, _take_rows(X, pool, device), objective, str(device))
+                                            mc_probabilities[0, pool_index] = _predict_batched(long_model, _take_rows(X, pool, device), objective, str(device), predict_batch_size)
+                                            mc_probabilities[1, pool_index] = _predict_batched(short_model, _take_rows(X, pool, device), objective, str(device), predict_batch_size)
                                         else:
                                             probabilities = torch.full((len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                             pool_index = torch.as_tensor(pool, dtype=torch.long, device=device)
-                                            probabilities[pool_index] = predict(train_model, _take_rows(X, pool, device), objective, str(device))
+                                            probabilities[pool_index] = _predict_batched(train_model, _take_rows(X, pool, device), objective, str(device), predict_batch_size)
                                         if method == "bald":
                                             if float(model_train_cfg.get("dropout", 0)) <= 0:
                                                 raise ValueError("BALD requires training.dropout > 0")
-                                            mc_pool = predict(train_model, _take_rows(X, pool, device), objective, str(device),
+                                            mc_pool = _predict_batched(train_model, _take_rows(X, pool, device), objective, str(device), predict_batch_size,
                                                               mc_passes=int(al_cfg.get("mc_passes", 20)))
                                             mc_probabilities = torch.full((len(mc_pool), len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                             mc_probabilities[:, pool_index] = mc_pool
@@ -636,6 +657,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                            float(delta) if method == "probcover" else
                                            float(delta) if method == "max_herding" and "sigma" not in al_cfg else None),
                                     sigma=float(delta) if method == "max_herding" else None,
+                                    block_size=block_size, kernel_memory_gb=kernel_memory_gb,
                                 )
                                 chosen = query_result.selected_ids
                                 query_metadata = query_result.metadata
@@ -656,25 +678,29 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                 **resume_args("evaluation", selected))
                             dev_probs = predict_records(finetune_adapter, finetune_head, mapped_records, dev,
                                 config.get("preprocessing", {}), objective,
-                                batch_size=int(config.get("extraction", {}).get("batch_size", 16))) if len(dev) else None
+                                batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers) if len(dev) else None
                             test_probs = predict_records(finetune_adapter, finetune_head, mapped_records, test,
                                 config.get("preprocessing", {}), objective,
-                                batch_size=int(config.get("extraction", {}).get("batch_size", 16)))
+                                batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers)
                         else:
                             fitted, _, _ = fit_head(_take_rows(X, selected, device), target_rows(selected),
                                                     len(class_names), objective, fit_cfg,
                                 str(device), seed + budget_index)
-                            dev_probs = predict(fitted, _take_rows(X, dev, device), objective, str(device)) if len(dev) else None
-                            test_probs = predict(fitted, _take_rows(X, test, device), objective, str(device))
+                            dev_probs = _predict_batched(fitted, _take_rows(X, dev, device), objective, str(device),
+                                                         predict_batch_size) if len(dev) else None
+                            test_probs = _predict_batched(fitted, _take_rows(X, test, device), objective, str(device),
+                                                          predict_batch_size)
                         if objective["task"] == Task.multilabel and dev_probs is not None:
                             thresholds = choose_thresholds(dev_targets, _to_numpy(dev_probs))
                         else:
                             thresholds = np.full(len(class_names), float(objective.get("threshold", 0.5) or 0.5))
                         test_probs_np = _to_numpy(test_probs)
                         metric_row = evaluate(test_targets, test_probs_np, objective, thresholds)
-                        if _dcase_task(dataset_name) == 4:
+                        if spec.segment_metrics:
                             metric_row.update(evaluate_segment_metrics(mapped_records, test, test_probs_np,
                                                                         class_names, thresholds))
+                        metric_row.update(validation_metrics(
+                            dev_targets, None if dev_probs is None else _to_numpy(dev_probs), thresholds, dev))
                         selected_targets = target_rows(selected)
                         positive_counts = selected_targets.sum(axis=0).astype(int).tolist() if objective["task"] == Task.multilabel else np.bincount(selected_targets, minlength=len(class_names)).astype(int).tolist()
                         query_row = {"dataset": dataset_name, "backbone": model_name, "adaptation": mode,
@@ -692,7 +718,9 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                      "positive_counts": dict(zip(class_names, positive_counts)),
                                      "class_coverage": float(np.mean(np.asarray(positive_counts) > 0)),
                                      "runtime_seconds": time.perf_counter() - round_started,
-                                     "thresholds": thresholds.tolist(), "classes": class_names, **metric_row}
+                                     "thresholds": thresholds.tolist(), "classes": class_names,
+                                     "hp": hp_json, "validation_source": validation_source,
+                                     "validation_samples_scored": len(dev), **finetune_columns, **metric_row}
                         raw_scores = [r for r in raw_scores if not all(r.get(k) == query_row.get(k) for k in ("dataset", "backbone", "adaptation", "method", "delta", "fold", "seed", "budget_unit", "nominal_budget"))]
                         raw_scores.append(query_row)
                         _atomic_write_text(scores_path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in raw_scores))
@@ -724,8 +752,18 @@ def run_experiment(config: dict[str, Any]) -> Path:
                 "absent_class_ap_policy": "Exclude classes with zero positives from macro AP; retain null per-class AP and zero support.",
                 "metric_versions": {name: importlib.metadata.version(name)
                                     for name in ("scikit-learn", "numpy", "sed_eval")},
-                "resolved_budget_targets_by_fold": {name: _budget_targets(budget_cfg, len(pool_orig)) for name, pool_orig, _, _ in folds},
+                "resolved_budget_targets_by_fold": {name: _budget_targets(budget_cfg, len(pool_orig)) for name, pool_orig, _, _, _ in folds},
                 "feature_cache": str(extraction_dir)}
+    if finetune_guard is not None:
+        metadata["finetune_guard"] = finetune_guard
+    if validation is not None:
+        # The validation rows per fold, so a holdout can be audited or reused (absent without a block,
+        # which keeps old run.json files compatible on resume).
+        metadata["validation"] = {**validation, "folds": {
+            name: {"source": source, "samples": len(dev_orig),
+                   "sample_ids_sha256": hashlib.sha256(json.dumps(
+                       sorted(str(records[i]["sample_id"]) for i in dev_orig)).encode()).hexdigest()}
+            for name, _, dev_orig, _, source in folds}}
     metadata["acquisition_protocol"] = {
         "methods": all_methods,
         "feature_geometry": feature_transform,

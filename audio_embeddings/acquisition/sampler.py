@@ -9,6 +9,27 @@ from .base import AcquisitionContext, QueryResult
 from .numeric import rbf_kernel, squared_euclidean
 from ..task import Task
 
+DEFAULT_BLOCK_SIZE = 4096
+DEFAULT_KERNEL_MEMORY_GB = 8.0
+
+
+def _blocks(rows: int, block_size: int) -> list[tuple[int, int]]:
+    """``(start, end)`` row ranges covering ``rows`` rows.
+
+    A trailing one-row block is merged into the previous block: a single-row
+    distance product takes a different BLAS path (gemv) whose rounding can
+    differ from the multi-row path, so avoiding it keeps blocked results
+    bit-identical to the dense computation.
+    """
+    ranges = [(start, min(start + block_size, rows)) for start in range(0, rows, block_size)]
+    if len(ranges) > 1 and ranges[-1][1] - ranges[-1][0] == 1 and block_size > 1:
+        ranges[-2:] = [(ranges[-2][0], rows)]
+    return ranges
+
+
+def _block_containing(position: int, rows: int, block_size: int) -> tuple[int, int]:
+    return next((start, end) for start, end in _blocks(rows, block_size) if start <= position < end)
+
 
 class Sampler:
     """Select unique global IDs from the unlabeled candidates.
@@ -35,8 +56,19 @@ class Sampler:
         return budget
 
 
-    def select(self, method: str, context: AcquisitionContext, 
-               budget: int, delta: float | None = None, sigma: float | None = None) -> QueryResult:
+    def select(self, method: str, context: AcquisitionContext,
+               budget: int, delta: float | None = None, sigma: float | None = None,
+               block_size: int = DEFAULT_BLOCK_SIZE,
+               kernel_memory_gb: float = DEFAULT_KERNEL_MEMORY_GB) -> QueryResult:
+        """Dispatch to one strategy.
+
+        ``block_size`` bounds the rows of every N x N distance computation;
+        ``kernel_memory_gb`` caps the dense float32 MaxHerding kernel. Pools of
+        at most ``block_size`` rows are computed in a single block.
+        """
+        if int(block_size) < 1:
+            raise ValueError("block_size must be a positive integer")
+        block_size = int(block_size)
         refined_key = method.lower().replace("-", "_")
         matched_method = self._ALIASES.get(refined_key)
         if matched_method is None:
@@ -54,12 +86,13 @@ class Sampler:
         if matched_method == "cls_al":
             return self.cls_al(context, budget)
         if matched_method == "core_set":
-            return self.core_set(context, budget)
+            return self.core_set(context, budget, block_size=block_size)
         if matched_method == "probcover":
-            return self.probcover(context, budget, delta)
+            return self.probcover(context, budget, delta, block_size=block_size)
         if matched_method == "max_herding":
-            return self.max_herding(context, budget, sigma=sigma)
-        return self.typiclust(context, budget)
+            return self.max_herding(context, budget, sigma=sigma, block_size=block_size,
+                                    kernel_memory_gb=kernel_memory_gb)
+        return self.typiclust(context, budget, block_size=block_size)
 
     def random(self, context: AcquisitionContext, budget: int) -> QueryResult:
         """Sample a uniform size-B subset; O(N) for permutation (Settles, 2009)."""
@@ -170,18 +203,22 @@ class Sampler:
         scores = (draws[0, rows] - draws[1, rows]).abs().amax(dim=1)
         return self._rank(context, scores, budget, descending=True, name="cls_al")
 
-    def core_set(self, context: AcquisitionContext, budget: int) -> QueryResult:
+    def core_set(self, context: AcquisitionContext, budget: int,
+                 block_size: int = DEFAULT_BLOCK_SIZE) -> QueryResult:
         """Farthest-first k-center (Sener & Savarese, 2018), O((N+L)D+BND).
 
         At each step choose argmax_x min_{z in L union S} ||x-z||^2.
         Ties follow candidate order; a cold start uses the context seed.
+        The initial candidate x labeled minimum is computed in row blocks.
         """
         budget = self._validate_budget(context, budget)
         candidate_rows = context.rows(context.candidate_ids)
         labeled_rows = context.rows(context.labeled_ids)
         candidates = context.features[candidate_rows]
         if len(labeled_rows):
-            nearest = squared_euclidean(candidates, context.features[labeled_rows]).min(dim=1).values
+            labeled = context.features[labeled_rows]
+            nearest = torch.cat([squared_euclidean(candidates[start:end], labeled).min(dim=1).values
+                                 for start, end in _blocks(len(candidates), block_size)])
         else:
             generator = torch.Generator(device=context.candidate_ids.device)
             generator.manual_seed(int(context.seed))
@@ -204,54 +241,99 @@ class Sampler:
         return QueryResult(torch.tensor(selected, device=context.candidate_ids.device),
                            torch.tensor(scores, device=candidates.device), {"metric": "squared_euclidean"})
 
-    def probcover(self, context: AcquisitionContext, budget: int, delta: float | None) -> QueryResult:
+    def probcover(self, context: AcquisitionContext, budget: int, delta: float | None,
+                  block_size: int = DEFAULT_BLOCK_SIZE) -> QueryResult:
         """Choose argmax_x |{u: d(x,u)<=delta and u not covered}|.
 
-        Cost O(N^2*D+B*N^2). Yehuda et al. (2022), *Active Learning
-        Through a Covering Lens*.
+        Yehuda et al. (2022), *Active Learning Through a Covering Lens*.
+        The delta-graph is a sparse edge list built from row-blocked distances
+        (as in ``deep_al/pycls/al/prob_cover.py``); greedy gains are updated
+        from in-edges of newly covered points. Exact, memory O(edges + block*N),
+        time O(N^2*D + edges + B*N). ``delta=None`` selects the radius from
+        pool rows only (labeled plus candidates), never other feature rows.
         """
         budget = self._validate_budget(context, budget)
         delta_metadata = {"delta_mode": "configured"}
+        candidate_rows = context.rows(context.candidate_ids)
+        labeled_rows = context.rows(context.labeled_ids)
         if delta is None:
             num_classes = context.metadata.get("num_classes")
             if not isinstance(num_classes, int) or num_classes < 2:
                 raise ValueError("automatic ProbCover delta requires metadata.num_classes >= 2")
             from deep_al.pycls.datasets.utils.select_delta import select_delta
             started = time.perf_counter()
-            delta = float(select_delta(context.features.detach().cpu().numpy(), num_classes,
+            pool_rows = context.rows(torch.cat([context.labeled_ids, context.candidate_ids]))
+            delta = float(select_delta(context.features[pool_rows].detach().cpu().numpy(), num_classes,
                                        classifier_on_raw_images=False,
                                        prefer_cuda=context.features.device.type == "cuda"))
             delta_metadata = {"delta_mode": "automatic", "delta_heuristic": "deep_al.select_delta representation-space inflection",
                               "delta_selection_seconds": time.perf_counter() - started,
-                              "delta_num_classes": num_classes}
+                              "delta_num_classes": num_classes,
+                              "delta_selection_rows": "pool (labeled + candidates)",
+                              "delta_selection_row_count": int(len(pool_rows))}
         if not math.isfinite(float(delta)) or delta <= 0:
             raise ValueError("delta must be a finite positive radius; delta=0 is not allowed as it does not allow selection to progress")
-        candidate_rows = context.rows(context.candidate_ids)
-        labeled_rows = context.rows(context.labeled_ids)
+        radius = delta ** 2
         candidates = context.features[candidate_rows]
-        covered = torch.zeros(len(candidates), dtype=torch.bool, device=candidates.device)
+        n = len(candidates)
+        device = candidates.device
+        covered = torch.zeros(n, dtype=torch.bool, device=device)
         if len(labeled_rows):
-            covered = (squared_euclidean(candidates, context.features[labeled_rows]) <= delta ** 2).any(dim=1)
-        distances = squared_euclidean(candidates, candidates)
+            labeled = context.features[labeled_rows]
+            covered = torch.cat([(squared_euclidean(candidates[start:end], labeled) <= radius).any(dim=1)
+                                 for start, end in _blocks(n, block_size)])
+        # Edge x -> y iff d(x, y) <= delta. nonzero() is row-major, so the
+        # sources come out sorted and CSR row pointers follow from counts.
+        sources, targets = [], []
+        for start, end in _blocks(n, block_size):
+            x, y = (squared_euclidean(candidates[start:end], candidates) <= radius).nonzero(as_tuple=True)
+            sources.append(x + start)
+            targets.append(y)
+        sources, targets = torch.cat(sources), torch.cat(targets)
+        row_ptr = torch.zeros(n + 1, dtype=torch.long, device=device)
+        row_ptr[1:] = torch.cumsum(torch.bincount(sources, minlength=n), dim=0)
+        by_target = torch.argsort(targets, stable=True)
+        in_sources = sources[by_target]
+        col_ptr = torch.zeros(n + 1, dtype=torch.long, device=device)
+        col_ptr[1:] = torch.cumsum(torch.bincount(targets, minlength=n), dim=0)
+        # gains[x] = number of uncovered points within delta of x.
+        gains = torch.bincount(sources[~covered[targets]], minlength=n)
+        del sources, by_target
         selected, scores = [], []
-        chosen = torch.zeros(len(candidates), dtype=torch.bool, device=candidates.device)
+        chosen = torch.zeros(n, dtype=torch.bool, device=device)
         for _ in range(budget):
-            gains = ((distances <= delta ** 2) & ~covered.unsqueeze(0)).sum(dim=1)
-            gains[chosen] = -1
-            pos = int(torch.argmax(gains))
+            masked = gains.clone()
+            masked[chosen] = -1
+            pos = int(torch.argmax(masked))
             selected.append(int(context.candidate_ids[pos]))
-            scores.append(float(gains[pos]))
-            covered |= distances[pos] <= delta ** 2
+            scores.append(float(masked[pos]))
+            neighbours = targets[row_ptr[pos]:row_ptr[pos + 1]]
+            newly = neighbours[~covered[neighbours]]
+            if len(newly):
+                covered[newly] = True
+                starts = col_ptr[newly]
+                lengths = col_ptr[newly + 1] - starts
+                offsets = torch.arange(int(lengths.sum()), device=device) - torch.repeat_interleave(
+                    torch.cumsum(lengths, dim=0) - lengths, lengths)
+                losers = in_sources[torch.repeat_interleave(starts, lengths) + offsets]
+                gains -= torch.bincount(losers, minlength=n)
             chosen[pos] = True
         return QueryResult(torch.tensor(selected, device=context.candidate_ids.device),
-                           torch.tensor(scores, device=candidates.device),
-                           {"delta": delta, "metric": "euclidean", **delta_metadata})
+                           torch.tensor(scores, device=device),
+                           {"delta": delta, "metric": "euclidean", "graph_edges": int(len(targets)),
+                            **delta_metadata})
 
-    def max_herding(self, context: AcquisitionContext, budget: int, sigma: float = 1.0) -> QueryResult:
+    def max_herding(self, context: AcquisitionContext, budget: int, sigma: float = 1.0,
+                    block_size: int = DEFAULT_BLOCK_SIZE,
+                    kernel_memory_gb: float = DEFAULT_KERNEL_MEMORY_GB) -> QueryResult:
         """Choose argmax_x mean_u max(0,K(x,u)-covered(u)); O(N^2*D+B*N^2).
 
         Sutherland, Noh, and Bae (2024), *Generalized Coverage for More
         Robust Low-Budget Active Learning*.
+        The float32 N x N kernel is kept when it fits in ``kernel_memory_gb``;
+        otherwise kernel rows are recomputed in blocks at every greedy step
+        (exact, O(B*N^2*D) time, O(block*N) memory). Gains are always
+        reduced in row blocks so no second N x N temporary is created.
         """
         budget = self._validate_budget(context, budget)
         if not math.isfinite(sigma) or sigma <= 0:
@@ -259,29 +341,43 @@ class Sampler:
         candidate_rows = context.rows(context.candidate_ids)
         labeled_rows = context.rows(context.labeled_ids)
         candidates = context.features[candidate_rows]
-        kernel = rbf_kernel(candidates, candidates, sigma)
+        n = len(candidates)
+        dense = n * n * 4 <= float(kernel_memory_gb) * 1024 ** 3
+        kernel = rbf_kernel(candidates, candidates, sigma) if dense else None
+
+        def kernel_rows(start: int, end: int) -> torch.Tensor:
+            return kernel[start:end] if dense else rbf_kernel(candidates[start:end], candidates, sigma)
+
         if len(labeled_rows):
-            covered = rbf_kernel(context.features[labeled_rows], candidates, sigma).max(dim=0).values
+            labeled = context.features[labeled_rows]
+            covered = torch.stack([rbf_kernel(labeled[start:end], candidates, sigma).max(dim=0).values
+                                   for start, end in _blocks(len(labeled), block_size)]).max(dim=0).values
         else:
-            covered = torch.zeros(len(candidates), device=candidates.device)
-        chosen = torch.zeros(len(candidates), dtype=torch.bool, device=candidates.device)
+            covered = torch.zeros(n, device=candidates.device)
+        chosen = torch.zeros(n, dtype=torch.bool, device=candidates.device)
         selected, scores = [], []
         for _ in range(budget):
-            gains = (kernel - covered.unsqueeze(0)).clamp_min(0).mean(dim=1)
+            gains = torch.cat([(kernel_rows(start, end) - covered.unsqueeze(0)).clamp_min(0).mean(dim=1)
+                               for start, end in _blocks(n, block_size)])
             gains[chosen] = -1
             pos = int(torch.argmax(gains))
             selected.append(int(context.candidate_ids[pos]))
             scores.append(float(gains[pos]))
-            covered = torch.maximum(covered, kernel[pos])
+            block_start, block_end = _block_containing(pos, n, block_size)
+            row = kernel_rows(block_start, block_end)[pos - block_start]
+            covered = torch.maximum(covered, row)
             chosen[pos] = True
         return QueryResult(torch.tensor(selected, device=context.candidate_ids.device),
-                           torch.tensor(scores, device=candidates.device), {"sigma": sigma, "kernel": "rbf"})
+                           torch.tensor(scores, device=candidates.device),
+                           {"sigma": sigma, "kernel": "rbf", "dense_kernel": dense})
 
-    def typiclust(self, context: AcquisitionContext, budget: int) -> QueryResult:
+    def typiclust(self, context: AcquisitionContext, budget: int,
+                  block_size: int = DEFAULT_BLOCK_SIZE) -> QueryResult:
         """Cluster candidates and pick locally dense exemplars; O(K-means + N^2*D).
 
         Uses k-means initialization from TypiClust (Hacohen et al., 2022);
-        local density is mean distance to up to 20 nearest cluster neighbors.
+        local density is mean distance to up to 20 nearest cluster neighbors,
+        found with a row-blocked top-k so large clusters never need m x m memory.
         """
         budget = self._validate_budget(context, budget)
         from sklearn.cluster import KMeans
@@ -298,10 +394,14 @@ class Sampler:
             if len(positions) == 1:
                 local, density = 0, float("inf")
             else:
-                distances = squared_euclidean(members, members).sqrt()
-                distances.fill_diagonal_(float("inf"))
                 k = min(20, len(members) - 1)
-                mean_distance = distances.topk(k, largest=False).values.mean(dim=1)
+                parts = []
+                for start, end in _blocks(len(members), block_size):
+                    distances = squared_euclidean(members[start:end], members).sqrt()
+                    own = torch.arange(end - start, device=distances.device)
+                    distances[own, own + start] = float("inf")
+                    parts.append(distances.topk(k, largest=False).values.mean(dim=1))
+                mean_distance = torch.cat(parts)
                 local = int(torch.argmin(mean_distance))
                 density = float(-mean_distance[local])
             selected.append(int(context.candidate_ids[positions[local]]))

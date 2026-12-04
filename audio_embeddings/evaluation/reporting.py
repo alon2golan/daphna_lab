@@ -10,12 +10,12 @@ import re
 import tempfile
 
 import numpy as np
-from ..data.dcase import dcase_task_number
+from ..data.registry import metrics_for
 
 
 IDENTITY = ("dataset", "backbone", "adaptation", "method", "delta", "budget_unit", "nominal_budget")
 NON_METRICS = {"seed", "fold", "nominal_budget", "nominal_query_target", "actual_queries",
-               "budget_shortfall_unavailable_audio"}
+               "budget_shortfall_unavailable_audio", "validation_samples_scored"}
 
 
 def _csv_value(value):
@@ -53,17 +53,18 @@ def _atomic_write(path: Path, value: str) -> None:
             os.unlink(temp_name)
 
 
-def _aggregate(rows: list[dict]) -> list[dict]:
+def _aggregate(rows: list[dict], identity: tuple[str, ...] = IDENTITY) -> list[dict]:
+    """Mean/std of every numeric metric per ``identity`` group (over seeds and folds)."""
     metric_fields = sorted({key for row in rows for key, value in row.items()
-                            if isinstance(value, (int, float)) and key not in NON_METRICS
-                            and key not in IDENTITY})
+                            if isinstance(value, (int, float)) and not isinstance(value, bool)
+                            and key not in NON_METRICS and key not in identity})
     groups: dict[tuple, list[dict]] = {}
     for row in rows:
-        key = tuple(json.dumps(row.get(field), sort_keys=True) for field in IDENTITY)
+        key = tuple(json.dumps(row.get(field), sort_keys=True) for field in identity)
         groups.setdefault(key, []).append(row)
     summary = []
     for values in groups.values():
-        item = {key: values[0].get(key) for key in IDENTITY}
+        item = {key: values[0].get(key) for key in identity}
         item["runs"] = len(values)
         item["mean_actual_queries"] = float(np.mean([r["actual_queries"] for r in values if "actual_queries" in r]))
         for metric in metric_fields:
@@ -97,21 +98,10 @@ def _plot_summaries(run_dir: Path, summary: list[dict]) -> None:
         import matplotlib.pyplot as plt
     except ImportError:
         return
-    wanted = {"esc50": ("mAP", "accuracy", "macro_f1"),
-              "as20k": ("mAP", "micro_f1", "macro_f1"),
-              "dcase": ("mAP", "macro_f1", "segment_er", "segment_f_score")}
-    task_metric = {"dcase2016": ("accuracy", "macro_f1"),
-                   "dcase": ("accuracy", "macro_f1"),
-                   "dcase2016_1": ("accuracy", "macro_f1"),
-                   "dcase20161": ("accuracy", "macro_f1"),
-                   "dcase2016_4": wanted["dcase"],
-                   "dcase20164": wanted["dcase"]}
-    combinations = sorted({(row.get("dataset"), row.get("backbone"), row.get("adaptation")) for row in summary})
+    combinations = sorted({(row.get("dataset"), row.get("backbone"), row.get("adaptation")) for row in summary},
+                          key=lambda item: tuple(str(value) for value in item))
     for dataset, backbone, mode in combinations:
-        dcase_task = dcase_task_number(str(dataset))
-        metrics = (("accuracy", "macro_f1") if dcase_task == 1 else
-                   wanted["dcase"] if dcase_task == 4 else
-                   wanted.get(str(dataset).lower(), ("mAP",)))
+        metrics = metrics_for(str(dataset))
         subset = [row for row in summary if (row.get("dataset"), row.get("backbone"), row.get("adaptation")) == (dataset, backbone, mode)]
         methods = sorted({(row.get("method"), row.get("delta")) for row in subset})
         for metric in metrics:

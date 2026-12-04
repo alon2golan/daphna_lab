@@ -1,0 +1,10 @@
+# Short check before full GPU runs: 1 seed, 2 budgets, linear probe, random + ProbCover.
+base_config: base_ssast.yaml
+adaptation: linearprob
+seeds: [42]
+budget:
+  unit: count
+  values: [100, 200]
+acquisition:
+  methods: [random, probcover]
+  deltas: [0.25]

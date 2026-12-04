@@ -13,7 +13,8 @@ def build_extraction_array(manifest: Path, audio_index: Path, model: str, checkp
                            dependency: str | None = None, activate: Path | None = None,
                            working_directory: Path | None = None, time_limit: str = "24:00:00",
                            memory: str = "32G", cpus: int = 4, partition: str | None = None,
-                           gres: str | None = None) -> tuple[list[str], str]:
+                           gres: str | None = None,
+                           preprocessing_config: Path | None = None) -> tuple[list[str], str]:
     audio_index = Path(audio_index).expanduser().resolve()
     index = json.loads(audio_index.read_text(encoding="utf-8"))
     archive_ids = [item["archive_id"] for item in index.get("archives", [])]
@@ -46,7 +47,8 @@ def build_extraction_array(manifest: Path, audio_index: Path, model: str, checkp
                "--checkpoint", str(Path(checkpoint).expanduser().resolve()), "--output", str(Path(output).expanduser().resolve()),
                "--batch-size", str(int(batch_size)), "--device", device]
     for flag, value in (("--checkpoint-metadata", checkpoint_metadata), ("--model-source", model_source),
-                        ("--temporary-root", temporary_root)):
+                        ("--temporary-root", temporary_root),
+                        ("--preprocessing-config", preprocessing_config)):
         if value is not None:
             command.extend([flag, str(Path(value).expanduser().resolve())])
     shell_command = " ".join(shlex.quote(item) if item != '"$ARCHIVE_ID"' else item for item in command)

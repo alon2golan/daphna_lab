@@ -1,0 +1,31 @@
+# Speech Commands v2 with SSAST, using the ESC-50 non-CLS hyperparameter sweep matrix
+# and its SLURM settings. Official splits, so the inherited ESC-50 folds are cleared.
+base_config: ../esc50/ssast_al_hps_sweep.yaml
+
+dataset:
+  name: speech_commands_v2
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/speech_commands_v2/speech_commands_v2.jsonl
+output: /cs/labs/daphna/yael.bs444/outputs/speech_commands_v2-ssast-al-hps
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/speech_commands_v2-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/speech_commands_v2/audio_index.json
+folds: null
+budget:
+  unit: count
+  values: [100, 200, 400, 800, 1600]
+training:
+  predict_batch_size: 65536
+extraction:
+  num_workers: 4
+# SSAST paper Speech Commands frontend; must match base_ssast.yaml so the feature cache is shared.
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 1.0
+  input_frames: 128
+  patch_tstride: 1
+  norm_mean: -6.845978
+  norm_std: 5.5654526
+  remove_dc: true
+acquisition:
+  block_size: 4096
+  kernel_memory_gb: 8

@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 from ..task import Task
-from ..data.dcase import dcase_task_number
+from ..data.registry import generic_labels, get_spec
 
 
 @dataclass
@@ -18,7 +18,8 @@ class Objective:
 
 
 def resolve_objective(config: dict, dataset: str) -> Objective:
-    multi_default = dataset.lower() in {"as20k", "audioset"} or dcase_task_number(dataset) == 4
+    spec = get_spec(dataset)
+    multi_default = spec is not None and spec.task == Task.multilabel
     default = {"name": "bce_with_logits", "task": Task.multilabel, "output": "sigmoid", "target": "multi_hot", "reduction": "mean", "threshold": 0.5} if multi_default else {
         "name": "cross_entropy", "task": Task.multiclass, "output": "softmax", "target": "class_index", "reduction": "mean", "threshold": None}
     merged = {**default, **(config or {})}
@@ -54,19 +55,9 @@ def encode_targets(labels: list, class_names: list[str], objective: Objective) -
     return out
 
 
-def labels_from_record(record: dict, dataset: str, objective: Objective) -> list[str] | str:
-    labels = record["labels"]
-    task_number = dcase_task_number(dataset)
-    if task_number == 1:
-        return str(labels)
-    if task_number == 4:
-        return [str(value) for value in labels]
-    if dataset.lower() == "esc50":
-        return str(labels["target"])
-    if dataset.lower() in {"as20k", "audioset"}:
-        return [str(value["mid"] if isinstance(value, dict) else value) for value in labels]
-    if isinstance(labels, dict) and "target" in labels:
-        return str(labels["target"])
-    if isinstance(labels, list):
-        return [str(value) for value in labels]
-    return str(labels)
+def labels_from_record(record: dict, dataset: str, objective: Objective | None = None) -> list[str] | str:
+    """Label(s) of one manifest row, read with the dataset's registry rule."""
+    spec = get_spec(dataset)
+    if spec is not None:
+        return spec.labels(record)
+    return generic_labels(record["labels"])

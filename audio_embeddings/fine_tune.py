@@ -16,24 +16,64 @@ def _windows(adapter, record: dict, preprocessing: dict):
                                float(record["end_seconds"]))
     seconds = float(preprocessing.get("window_seconds", adapter.window_seconds))
     if adapter.name == "ssast" and seconds != adapter.window_seconds:
-        raise ValueError("SSAST fine-tuning requires fixed 10.24-second input windows")
+        raise ValueError(f"SSAST adapter was built for {adapter.window_seconds:g}-second windows, "
+                         f"but preprocessing.window_seconds is {seconds:g}")
     return window_audio(waveform, adapter.sample_rate, seconds,
                         pad_mode=preprocessing.get("pad_mode", "constant"))
 
 
+class _AudioSpec:
+    """Picklable subset of an adapter that ``_windows`` needs (no model weights)."""
+
+    def __init__(self, adapter):
+        self.name = adapter.name
+        self.sample_rate = adapter.sample_rate
+        self.window_seconds = adapter.window_seconds
+
+
+class _WindowDataset:
+    """Map-style dataset: position -> windows of one manifest record."""
+
+    def __init__(self, spec: _AudioSpec, records: list[dict], indices, preprocessing: dict):
+        self.spec, self.records, self.preprocessing = spec, records, preprocessing
+        self.indices = [int(index) for index in indices]
+
+    def __len__(self):
+        return len(self.indices)
+
+    def __getitem__(self, position: int):
+        return _windows(self.spec, self.records[self.indices[position]], self.preprocessing)
+
+
+def _window_batches(adapter, records, indices, preprocessing, batch_size: int, num_workers: int):
+    """Yield per-batch lists of window lists, loading audio in DataLoader workers."""
+    dataset = _WindowDataset(_AudioSpec(adapter), records, indices, preprocessing)
+    if num_workers <= 0:
+        for start in range(0, len(dataset), batch_size):
+            yield [dataset[position] for position in range(start, min(start + batch_size, len(dataset)))]
+        return
+    from torch.utils.data import DataLoader
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers,
+                        collate_fn=list, persistent_workers=False)
+    yield from loader
+
+
 def encode_records(adapter, records: list[dict], indices: np.ndarray, preprocessing: dict,
-                   encoder=None, batch_size: int = 16) -> np.ndarray:
-    """Compute one mean-pooled representation per indexed manifest record."""
+                   encoder=None, batch_size: int = 16, num_workers: int = 0) -> np.ndarray:
+    """Compute one mean-pooled representation per indexed manifest record.
+
+    With ``num_workers > 0`` audio decoding and resampling run in DataLoader
+    workers so I/O overlaps GPU encoding; results are identical either way.
+    """
     import torch
     model = encoder if encoder is not None else adapter.model
     model.eval()
     output = []
     with torch.inference_mode():
-        for start in range(0, len(indices), batch_size):
-            batch_indices = indices[start:start + batch_size]
+        for batch in _window_batches(adapter, records, indices, preprocessing, batch_size, num_workers):
+            batch_indices = batch
             windows, owners = [], []
-            for owner, index in enumerate(batch_indices):
-                chunks = _windows(adapter, records[int(index)], preprocessing)
+            for owner, chunks in enumerate(batch):
                 windows.extend(chunks); owners.extend([owner] * len(chunks))
             waves = torch.stack(windows).to(adapter.device, dtype=torch.float32)
             features = adapter.encode_tensor(waves, encoder=model)
@@ -103,13 +143,16 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
             torch.cuda.set_rng_state_all(rng_state["cuda"])
     batch_size = int(config.get("batch_size", 8))
     total_epochs = int(config.get("epochs", 1))
+    position: dict[int, int] = {}
+    for offset, index in enumerate(selected):
+        position.setdefault(int(index), offset)  # first occurrence, as list.index did
     for epoch in range(start_epoch, total_epochs):
         adapter.model.train(); head.train()
         order = np.random.default_rng(seed).permutation(selected)
         for start in range(0, len(order), batch_size):
             batch_ids = order[start:start + batch_size].tolist()
             features = _encode_training_batch(adapter, records, batch_ids, preprocessing)
-            y = train_targets[torch.as_tensor([selected.index(i) for i in batch_ids], device=adapter.device)]
+            y = train_targets[torch.as_tensor([position[int(i)] for i in batch_ids], device=adapter.device)]
             optimizer.zero_grad(set_to_none=True)
             loss = _loss(head(features), y, objective)
             loss.backward(); optimizer.step()
@@ -137,8 +180,9 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
 
 
 def predict_records(adapter, head, records: list[dict], indices: np.ndarray, preprocessing: dict,
-                    objective: dict, batch_size: int = 8, encoder=None, head_override=None):
-    import torch
+                    objective: dict, batch_size: int = 8, encoder=None, head_override=None,
+                    num_workers: int = 0):
     from .classifier import predict
-    features = encode_records(adapter, records, indices, preprocessing, encoder=encoder, batch_size=batch_size)
+    features = encode_records(adapter, records, indices, preprocessing, encoder=encoder,
+                              batch_size=batch_size, num_workers=num_workers)
     return predict(head_override if head_override is not None else head, features, objective, adapter.device)

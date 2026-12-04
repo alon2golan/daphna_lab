@@ -1,0 +1,53 @@
+# FSD50K with SSAST: official train (AL pool) / val (development: multilabel thresholds
+# are tuned here) / eval (held out). 200 classes in vocabulary.csv order; the file is
+# found next to the audio (FSD50K.ground_truth/vocabulary.csv) unless
+# dataset.vocabulary_file is set. Clips up to 30 s are mean-pooled over windows.
+dataset:
+  name: fsd50k
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/fsd50k.jsonl
+model:
+  name: ssast
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/SSAST-Base-Frame-400.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/ssast_pretrained.provenance.json
+adaptation: linearprob
+objective:
+  name: bce_with_logits
+  task: multilabel
+  target: multi_hot
+  threshold: 0.5
+device: cuda
+output: /cs/labs/daphna/yael.bs444/outputs/fsd50k-ssast
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/fsd50k-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/audio_index.json
+temporary_audio_root: /tmp/yael.bs444/audio-al
+report_full_label_reference: true
+seeds: [42, 43, 44, 45, 46]
+folds: null
+budget:
+  unit: count
+  values: [200, 400, 800, 1600, 3200]
+training:
+  epochs: 25
+  batch_size: 64
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  hidden_sizes: [512]
+  dropout: 0.2
+  cls_alpha_long: 0.9999
+  cls_alpha_short: 0.85
+  predict_batch_size: 65536
+extraction:
+  batch_size: 32
+  num_workers: 4
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 10.24
+acquisition:
+  initial_random_count: 1
+  feature_transform: l2
+  delta: 0.25
+  sigma: 0.25
+  mc_passes: 20
+  block_size: 4096
+  kernel_memory_gb: 8

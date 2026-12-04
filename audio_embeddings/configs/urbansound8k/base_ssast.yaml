@@ -1,0 +1,50 @@
+# UrbanSound8K with SSAST: official 10-fold leave-one-fold-out (the authors require
+# their folds; slices of one fsID recording share a fold). 10 fixed classes.
+dataset:
+  name: urbansound8k
+  manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/urbansound8k.jsonl
+model:
+  name: ssast
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/SSAST-Base-Frame-400.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/ssast_pretrained.provenance.json
+adaptation: linearprob
+objective:
+  name: cross_entropy
+  task: multiclass
+  target: class_index
+device: cuda
+output: /cs/labs/daphna/yael.bs444/outputs/urbansound8k-ssast
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/urbansound8k-ssast/feature_cache
+audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/audio_index.json
+temporary_audio_root: /tmp/yael.bs444/audio-al
+report_full_label_reference: true
+seeds: [42, 43, 44, 45, 46]
+folds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+budget:
+  unit: count
+  values: [100, 200, 400, 600, 800, 1000]
+training:
+  epochs: 25
+  batch_size: 64
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  hidden_sizes: [512]
+  dropout: 0.2
+  cls_alpha_long: 0.9999
+  cls_alpha_short: 0.85
+  predict_batch_size: 65536
+extraction:
+  batch_size: 32
+  num_workers: 4
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 10.24
+acquisition:
+  initial_random_count: 1
+  feature_transform: l2
+  delta: 0.25
+  sigma: 0.25
+  mc_passes: 20
+  block_size: 4096
+  kernel_memory_gb: 8

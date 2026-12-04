@@ -1,0 +1,12 @@
+# Short check before full GPU runs: 1 fold, 1 seed, 2 budgets, linear probe,
+# random + ProbCover. Writes to its own config-hash run directory.
+base_config: base_ssast.yaml
+adaptation: linearprob
+seeds: [42]
+folds: [1]
+budget:
+  unit: count
+  values: [50, 100]
+acquisition:
+  methods: [random, probcover]
+  deltas: [0.25]
