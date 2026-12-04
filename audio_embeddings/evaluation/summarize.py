@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,10 @@ DUPLICATE_KEY = LINE_KEY + ("fold", "seed", "budget_unit", "nominal_budget")
 LABEL_SETTINGS = ("single", "multi")
 # Lines of this method are always drawn with --top-k, as the baseline the others are read against.
 BASELINE_METHOD = "random"
+# --select copies the winning run dirs into <output>/<method>_<metric>_best/; discovery never enters these.
+BEST_SUFFIX = "_best"
+METHOD_ALIASES = {"margin": "min_margin", "entropy": "max_entropy", "least_confidence": "uncertainty",
+                  "kcenter": "core_set", "k_center": "core_set", "maxherding": "max_herding"}
 
 
 @dataclass
@@ -56,6 +61,7 @@ class Collection:
     reference_rows: list[dict]
     skipped: list[tuple[str, str]]
     warnings: list[str]
+    best_selection: list[str] = field(default_factory=list)  # report lines written by --select
 
 
 def normalize_method(name: Any) -> str:
@@ -105,7 +111,7 @@ def discover_runs(base_dir: Path, recursive: bool = False) -> list[Path]:
     for current, directories, _ in os.walk(base_dir):
         keep = []
         for name in sorted(directories):
-            if name in NEVER_DESCEND:
+            if name in NEVER_DESCEND or name.endswith(BEST_SUFFIX):
                 continue
             if RUN_DIR_PATTERN.match(name):
                 found.append(Path(current) / name)  # a run dir never holds other runs
@@ -339,6 +345,65 @@ def select_top_k(lines: dict[tuple, list[dict]], metric: str, top_k: int | None)
     return {key: lines[key] for key in kept}, notes
 
 
+def _line_key(item: dict) -> tuple:
+    return tuple(json.dumps(item.get(name), sort_keys=True, default=str) for name in LINE_KEY)
+
+
+def select_best(collection: Collection, summary: list[dict], method: str, metric: str, output: Path) -> Path:
+    """Copy the run dir(s) of ``method``'s best configuration for ``metric`` to ``<output>/<method>_<metric>_best``.
+
+    A configuration is one plotted line (adaptation, delta/sigma, swept hp, backbone, finetune source).
+    Lines are ranked by :func:`line_score`. Fails when every configuration has the same learning curve.
+    The run directories are copied unchanged; ``best_selection.json`` next to them records the ranking.
+    """
+    method = METHOD_ALIASES.get(normalize_method(method), normalize_method(method))
+    lines: dict[tuple, list[dict]] = {}
+    for item in summary:
+        if item.get("method") == method and isinstance(item.get(f"{metric}_mean"), (int, float)):
+            lines.setdefault(_line_key(item), []).append(item)
+    if not lines:
+        found = sorted({str(item.get("method")) for item in summary})
+        raise ValueError(f"no {method!r} configurations with metric {metric!r}; methods found: {', '.join(found) or 'none'}")
+    datasets = {item.get("dataset") for points in lines.values() for item in points}
+    if len(datasets) > 1:
+        raise ValueError(f"{method} runs span datasets {sorted(map(str, datasets))}; point --base-dir at one dataset")
+    curves = {key: tuple(sorted((float(item["mean_actual_queries"]), float(item[f"{metric}_mean"])) for item in points))
+              for key, points in lines.items()}
+    if len(lines) > 1 and len(set(curves.values())) == 1:
+        raise ValueError(f"all {len(lines)} {method} configs returned the same {metric} stats; there is no best one")
+    scores = {key: line_score(points, metric) for key, points in lines.items()}
+    sign = 1.0 if metric in LOWER_IS_BETTER else -1.0
+    ranked = sorted(lines, key=lambda key: (math.isnan(scores[key]), sign * scores[key] if not math.isnan(scores[key]) else 0.0, key))
+    best = ranked[0]
+    if math.isnan(scores[best]):
+        raise ValueError(f"no {method} configuration has a finite {metric}")
+    tied = [key for key in ranked[1:] if scores[key] == scores[best]]
+    run_dirs = sorted({row["run_dir"] for row in collection.rows if _line_key(row) == best})
+    target = output / f"{_safe(method)}_{_safe(metric)}{BEST_SUFFIX}"
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    for run_dir in run_dirs:
+        shutil.copytree(run_dir, target / Path(run_dir).name)
+    ranking = [{"rank": index + 1, "config": _legend(lines[key][0], False), "score": scores[key],
+                "hp": json.loads(lines[key][0].get("hp") or "{}"), "delta": lines[key][0].get("delta_label"),
+                "adaptation": lines[key][0].get("adaptation"), "backbone": lines[key][0].get("backbone"),
+                "run_dirs": sorted({row["run_dir"] for row in collection.rows if _line_key(row) == key})}
+               for index, key in enumerate(ranked)]
+    (target / "best_selection.json").write_text(json.dumps(
+        {"method": method, "metric": metric, "score": f"mean of {metric}_mean over budgets",
+         "lower_is_better": metric in LOWER_IS_BETTER, "best": ranking[0], "ranking": ranking}, indent=2, default=str),
+        encoding="utf-8")
+    collection.best_selection += [f"{method} by {metric}: best of {len(lines)} configs is "
+                                  f"`{ranking[0]['config']}` (mean {metric} = {scores[best]:.4f})",
+                                  f"copied {', '.join(f'`{Path(path).name}`' for path in run_dirs)} to `{target}`"]
+    if tied:
+        message = (f"{method} by {metric}: {len(tied)} other config(s) tie the best score; "
+                   f"kept the first by line key: {', '.join(_legend(lines[key][0], False) for key in tied)}")
+        collection.warnings.append(message)
+    return target
+
+
 def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[dict],
           rows: list[dict], references: list[dict], top_k: int | None = None,
           notes: list[str] | None = None) -> Path | None:
@@ -410,6 +475,9 @@ def _report(collection: Collection, figures: list[Path], metric_plan: dict, outp
     if top_k_notes:
         lines += ["", f"## Top-k lines (ranked by mean over budgets; `{BASELINE_METHOD}` always kept)", ""]
         lines += [f"- {note}" if not note.startswith("  ") else note for note in top_k_notes]
+    if collection.best_selection:
+        lines += ["", "## Best configuration (`--select`)", ""]
+        lines += [f"- {note}" for note in collection.best_selection]
     lines += ["", f"## Warnings ({len(collection.warnings)})", ""]
     lines += [f"- {warning}" for warning in collection.warnings] or ["- none"]
     return "\n".join(lines) + "\n"
@@ -417,14 +485,19 @@ def _report(collection: Collection, figures: list[Path], metric_plan: dict, outp
 
 def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str | None = None,
               metrics: list[str] | None = None, recursive: bool = False,
-              include_incomplete: bool = False, plots: bool = True, top_k: int | None = None) -> Path:
+              include_incomplete: bool = False, plots: bool = True, top_k: int | None = None,
+              select_method: str | None = None, select_metric: str | None = None) -> Path:
     """Write cross-run CSVs, figures and ``report.md``; return the output directory.
 
     With ``top_k``, each figure draws only the ``top_k`` best lines for its metric (mean over budgets)
     plus every ``random`` line, and is saved as ``summary_..._top<k>.png``. CSVs keep every line.
+    With ``select_method`` and ``select_metric``, the best configuration of that method is copied to
+    ``<output>/<method>_<metric>_best`` (see :func:`select_best`).
     """
     if top_k is not None and top_k < 1:
         raise ValueError("top_k must be a positive integer")
+    if (select_method is None) != (select_metric is None):
+        raise ValueError("--select and --by must be given together")
     base_dir = Path(base_dir).expanduser().resolve()
     output = ensure_outside_repo(Path(output) if output else base_dir / "summary")
     collection = collect(base_dir, recursive=recursive, include_incomplete=include_incomplete,
@@ -464,5 +537,7 @@ def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str 
                     figures.append(path)
     if not collection.rows:
         collection.warnings.append("no score rows were collected; nothing to plot")
+    if select_method is not None:
+        select_best(collection, summary, select_method, select_metric, output)
     _atomic_write(output / "report.md", _report(collection, figures, metric_plan, output, top_k_notes))
     return output

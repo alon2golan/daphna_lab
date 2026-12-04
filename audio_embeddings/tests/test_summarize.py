@@ -261,6 +261,53 @@ def test_top_k_keeps_best_lines_and_random(tmp_path):
         summarize(base, tmp_path / "s2", top_k=0)
 
 
+def _herding_runs(base: Path, offsets: dict[float, float]) -> dict[float, Path]:
+    paths = {}
+    for index, (sigma, offset) in enumerate(offsets.items()):
+        rows = _rows("esc50", "ssast", "max_herding", "linearprob", offset=offset, delta=sigma)
+        paths[sigma] = _run(base, f"esc50-ssast-{index + 1:012d}", rows, methods=["max_herding"], adaptation="linearprob",
+                            hp={"acquisition.method": "max_herding", "acquisition.sigma": sigma})
+        (paths[sigma] / "checkpoints").mkdir()
+        (paths[sigma] / "checkpoints" / "state.json").write_text("{}", encoding="utf-8")
+    return paths
+
+
+def test_select_copies_best_config(tmp_path):
+    base = tmp_path / "out"
+    base.mkdir()
+    paths = _herding_runs(base, {0.1: 0.00, 0.25: 0.03, 0.5: 0.06})
+    _run(base, "esc50-ssast-999999999999", _rows("esc50", "ssast", "random", "linearprob", offset=0.5),
+         methods=["random"], adaptation="linearprob")
+    output = summarize(base, base / "summary", metrics=["accuracy"], plots=False,
+                       select_method="maxherding", select_metric="accuracy")
+    target = output / "max_herding_accuracy_best"
+    copied = sorted(path.name for path in target.iterdir())
+    assert copied == ["best_selection.json", paths[0.5].name]
+    original = sorted(str(path.relative_to(paths[0.5])) for path in paths[0.5].rglob("*"))
+    assert sorted(str(path.relative_to(target / paths[0.5].name)) for path in (target / paths[0.5].name).rglob("*")) == original
+    selection = json.loads((target / "best_selection.json").read_text(encoding="utf-8"))
+    assert selection["best"]["hp"] == {"acquisition.sigma": 0.5}
+    assert [item["hp"]["acquisition.sigma"] for item in selection["ranking"]] == [0.5, 0.25, 0.1]
+    assert "max_herding by accuracy: best of 3 configs" in (output / "report.md").read_text(encoding="utf-8")
+    # the copy is never discovered again, so a recursive summary sees no duplicate rows
+    assert len(collect(base, recursive=True).runs) == 4
+    # rerunning replaces the folder instead of failing
+    summarize(base, base / "summary", metrics=["accuracy"], plots=False, select_method="max_herding", select_metric="accuracy")
+
+
+def test_select_fails_when_all_configs_tie(tmp_path):
+    base = tmp_path / "out"
+    base.mkdir()
+    _herding_runs(base, {0.1: 0.0, 0.25: 0.0, 0.5: 0.0})
+    with pytest.raises(ValueError, match="all 3 max_herding configs returned the same accuracy stats"):
+        summarize(base, tmp_path / "s", metrics=["accuracy"], plots=False,
+                  select_method="max_herding", select_metric="accuracy")
+    with pytest.raises(ValueError, match="no 'bald' configurations"):
+        summarize(base, tmp_path / "s", plots=False, select_method="bald", select_metric="accuracy")
+    with pytest.raises(ValueError, match="--select and --by"):
+        summarize(base, tmp_path / "s", select_method="max_herding")
+
+
 def test_output_inside_repository_is_refused(base):
     repo_root = Path(__file__).resolve().parents[2]
     with pytest.raises(ValueError, match="outside the repository"):

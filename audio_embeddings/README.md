@@ -258,6 +258,19 @@ python -m audio_embeddings summarize --base-dir /shared/outputs/esc50-ssast --me
 python -m audio_embeddings summarize --base-dir /cs/labs/daphna/yael.bs444/outputs/esc50-beats --top-k 5
 ```
 
+**Best configuration of one method (`--select METHOD --by METRIC`):** this ranks every configuration of METHOD, meaning every line of that method (adaptation, delta/sigma, swept hp, backbone, fine-tune source). It uses the same score as `--top-k`: the mean of METRIC over budgets. The winner's run directory is copied unchanged to `<output>/<METHOD>_<METRIC>_best/<run-dir name>/`. If the configuration's seeds are spread over several run directories, all of them are copied.
+- `best_selection.json` in that folder holds the full ranking, with each configuration's score, hp and source run directories. `report.md` names the winner.
+- If every configuration has exactly the same learning curve, the command fails with "all configs returned the same stats".
+- If only some configurations tie for the best score, the first by line key is kept, with a warning.
+- Method aliases work (`margin` means `min_margin`). The runs must come from one dataset.
+- `--recursive` never enters `*_best` folders, so the copies are not counted twice. Pass the folder as `--base-dir` to plot the winner on its own.
+
+```bash
+python -m audio_embeddings summarize --base-dir /cs/labs/daphna/yael.bs444/outputs/esc50-beats \
+  --select max_herding --by accuracy
+# -> outputs/esc50-beats/summary/max_herding_accuracy_best/esc50-beats-<hash>/ (for example sigma=0.5)
+```
+
 **Metrics:**
 - Single-label runs: mAP, accuracy, macro_f1, balanced_accuracy.
 - Multi-label runs: mAP, micro_f1, macro_f1, plus `segment_er` and `segment_f_score` when present.

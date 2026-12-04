@@ -135,6 +135,9 @@ def main() -> None:
     summary.add_argument("--top-k", type=int, metavar="K",
                          help="per figure, draw only the K best lines for its metric (mean over budgets) "
                               "plus every random line as the baseline")
+    summary.add_argument("--select", metavar="METHOD",
+                         help="copy the run dir(s) of METHOD's best configuration to <output>/<METHOD>_<METRIC>_best")
+    summary.add_argument("--by", metavar="METRIC", help="metric that --select ranks configurations by (mean over budgets)")
 
     hps =commands.add_parser("select-hps", help="choose each method's setting on validation scores only")
     hps.add_argument("--base-dir", type=Path, required=True, help="directory holding <dataset>-<backbone>-<hash> run dirs")
@@ -190,7 +193,7 @@ def main() -> None:
         from .evaluation.summarize import summarize
         print(summarize(args.base_dir, args.output, label_setting=args.label_setting, metrics=args.metric,
                         recursive=args.recursive, include_incomplete=args.include_incomplete,
-                        top_k=args.top_k))
+                        top_k=args.top_k, select_method=args.select, select_metric=args.by))
     elif args.command == "finetune-source":
         from .training.finetune_source import finetune_source
         config = _load_yaml(args.config)
