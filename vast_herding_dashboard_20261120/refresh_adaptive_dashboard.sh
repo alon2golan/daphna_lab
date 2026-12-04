@@ -18,8 +18,8 @@ done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,COVHERDING.md,ALL_LABEL_ADAPTIVE_COVERAGE.md,ALL_LABEL_RELEASED_U.md,ALL_LABEL_PC_GAUSSIAN.md} "$live_root/"
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 
-if ! rg -q 'url_path="covherding"' "$live_root/$app/app.py"; then
-    patch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"
+if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
+    patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"
     changed=true
 fi
 
