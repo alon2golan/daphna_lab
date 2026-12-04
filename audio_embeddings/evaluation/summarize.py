@@ -23,7 +23,8 @@ import numpy as np
 from ..data.registry import (LOWER_IS_BETTER, MULTI_LABEL_METRICS, SEGMENT_METRICS,
                              SINGLE_LABEL_METRICS, get_spec)
 from ..paths import ensure_outside_repo
-from .reporting import _aggregate, _atomic_write, _write_csv
+from ..io_utils import atomic_write_text
+from .reporting import _aggregate, _write_csv
 
 RUN_DIR_PATTERN = re.compile(r"^[a-z0-9_-]+-(ssast|beats)-[0-9a-f]{12}$")
 REFERENCE_METHOD = "full_label_supervised_reference"
@@ -539,5 +540,5 @@ def summarize(base_dir: Path, output: Path | None = None, *, label_setting: str 
         collection.warnings.append("no score rows were collected; nothing to plot")
     if select_method is not None:
         select_best(collection, summary, select_method, select_metric, output)
-    _atomic_write(output / "report.md", _report(collection, figures, metric_plan, output, top_k_notes))
+    atomic_write_text(output / "report.md", _report(collection, figures, metric_plan, output, top_k_notes))
     return output

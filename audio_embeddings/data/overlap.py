@@ -19,23 +19,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from ..io_utils import atomic_write_text, sha256_file
 from .manifest import manifest_digest, read_manifest
 from .registry import DatasetSpec, get_spec
 
 FINETUNE_IDS_FILE = "finetune_ids.json"
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def values_digest(values) -> str:
@@ -90,15 +81,12 @@ def audio_hashes(manifest: Path, records: list[dict] | None = None, *, cache: bo
         if not audio or not Path(audio).is_file():
             continue
         if audio not in by_path:
-            by_path[audio] = _sha256_file(Path(audio))
+            by_path[audio] = sha256_file(Path(audio))
         result[sample_id] = by_path[audio]
         changed = True
     if cache and changed:
         try:
-            fd, temporary = tempfile.mkstemp(prefix=f".{cache_path.name}.", dir=cache_path.parent)
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump({"manifest_sha256": digest, "hashes": result}, stream)
-            os.replace(temporary, cache_path)
+            atomic_write_text(cache_path, json.dumps({"manifest_sha256": digest, "hashes": result}))
         except OSError:
             pass  # read-only dataset directory: hashes are recomputed next time
     return result

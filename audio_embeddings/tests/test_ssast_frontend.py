@@ -76,3 +76,27 @@ def test_extract_array_forwards_preprocessing_config(tmp_path):
     _, script = build_extraction_array(tmp_path / "m.jsonl", index, "ssast", tmp_path / "c.pth",
                                        tmp_path / "out", tmp_path / "jobs", preprocessing_config=config)
     assert f"--preprocessing-config {Path(config).resolve()}" in script.replace("'", "")
+
+
+def test_patch_layout_frontend():
+    from audio_embeddings.models.adapters import ssast_frontend as frontend_of
+    patch = frontend_of(None, layout="patch")
+    assert (patch["patch_layout"], patch["patch_fstride"], patch["patch_tstride"]) == ("patch", 10, 10)
+    assert frontend_of({"patch_layout": "patch", "patch_tstride": 16})["patch_tstride"] == 16
+    # An explicit layout in the config wins over the detected one; frame settings stay unchanged.
+    assert "patch_layout" not in frontend_of({"patch_layout": "frame"}, layout="patch")
+    for bad in ({"patch_layout": "patch", "patch_tstride": 17}, {"patch_layout": "voxel"}, {"patch_fstride": 10}):
+        with pytest.raises(ValueError):
+            frontend_of(bad)
+
+
+def test_checkpoint_layout_detection(tmp_path):
+    from audio_embeddings.models.adapters import _load_ssast_checkpoint
+    for shape, layout in (((768, 1, 128, 2), "frame"), ((768, 1, 16, 16), "patch")):
+        path = tmp_path / f"{layout}.pth"
+        torch.save({"module.v.patch_embed.proj.weight": torch.zeros(shape)}, path)
+        assert _load_ssast_checkpoint(path, torch)[1] == layout
+    html = tmp_path / "download.pth"
+    html.write_bytes(b"<!DOCTYPE html><html>Dropbox</html>")
+    with pytest.raises(ValueError, match="download failed"):
+        _load_ssast_checkpoint(html, torch)

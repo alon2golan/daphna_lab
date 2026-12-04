@@ -1,0 +1,38 @@
+# ESC-50 / BEATs with the whole encoder fine-tuned at every AL round (adaptation: fine_tune).
+# One job per method with the default acquisition settings; folds, seeds and budgets match
+# the linear-probe runs of beats_al_hps_sweep.yaml, so the two are directly comparable.
+# fine_tune re-encodes the pool from audio every round, so it expands the archives in
+# audio_index under temporary_audio_root and needs much more GPU time than a linear probe.
+base_config: beats_al_hps_sweep.yaml
+output: /cs/labs/daphna/yael.bs444/outputs/esc50-beats-finetune
+training:
+  learning_rate: 1.0e-5   # whole-encoder rate; the 1e-3 head rate of the base would wreck BEATs
+  batch_size: 16
+  hidden_sizes: []        # linear head on top of the fine-tuned encoder (as in the linear probe)
+  dropout: 0.0
+sweep:
+  jobs:
+    - acquisition.method: random
+      adaptation: fine_tune
+    - acquisition.method: uncertainty
+      adaptation: fine_tune
+    - acquisition.method: min_margin
+      adaptation: fine_tune
+    - acquisition.method: max_entropy
+      adaptation: fine_tune
+    - acquisition.method: bald           # MC dropout needs a dropout head
+      adaptation: fine_tune
+      training.hidden_sizes: [512]
+      training.dropout: 0.2
+    - acquisition.method: core_set
+      adaptation: fine_tune
+    - acquisition.method: typiclust
+      adaptation: fine_tune
+    - acquisition.method: probcover
+      adaptation: fine_tune
+    - acquisition.method: max_herding
+      adaptation: fine_tune
+    - acquisition.method: cls_al
+      adaptation: fine_tune
+  slurm:
+    time: "72:00:00"

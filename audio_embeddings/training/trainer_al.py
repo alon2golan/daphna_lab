@@ -7,7 +7,6 @@ import logging
 import math
 import os
 import platform
-import random
 import tempfile
 import time
 import importlib.metadata
@@ -33,6 +32,8 @@ from ..evaluation.dcase_metrics import evaluate_segment_metrics
 from ..task import Task
 from ..data.registry import DatasetSpec, class_vocabulary, resolve_dataset
 from ..paths import ensure_outside_repo
+from ..io_utils import atomic_write_text, sha256_file
+from ..models.sources import adapter_sha256, official_source_sha256
 from .validation import apply_validation, resolve_validation
 from ..data.overlap import check_target, validate_finetune_provenance
 
@@ -53,28 +54,6 @@ def _to_numpy(values):
     if torch.is_tensor(values):
         return values.detach().cpu().numpy()
     return np.asarray(values)
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _atomic_write_text(path: Path, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(value)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp_name, path)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
 
 
 def _atomic_torch_save(value: Any, path: Path) -> None:
@@ -155,10 +134,6 @@ def _make_folds(records: list[dict], spec: DatasetSpec, dataset_cfg: dict, reque
     return [("official", pool, development, test)]
 
 
-def _budget_display(budget: dict, value: float | int) -> str:
-    return f"{value:g}{'%' if budget.get('unit') == 'percent' else ' samples'}"
-
-
 def _validate_provenance(model_cfg: dict) -> dict:
     metadata_path = model_cfg.get("checkpoint_metadata")
     if not metadata_path:
@@ -187,31 +162,17 @@ def _validate_feature_cache(cache_dir: Path, manifest: Path, checkpoint: Path,
     if metadata.get("feature_cache_complete") is not True:
         raise ValueError("feature cache is not finalized")
     expected = {"manifest_sha256": manifest_digest(manifest),
-                "checkpoint_sha256": _sha256(checkpoint), "model": model_name}
+                "checkpoint_sha256": sha256_file(checkpoint), "model": model_name}
     for key, value in expected.items():
         if metadata.get(key) != value:
             raise ValueError(f"feature cache conflicts with current run at {key}")
-    adapter_path = Path(__file__).resolve().parents[1] / "models" / "adapters.py"
-    if metadata.get("adapter_sha256") != _sha256(adapter_path):
+    if metadata.get("adapter_sha256") != adapter_sha256():
         raise ValueError("feature cache was produced with a different model adapter implementation")
     if metadata.get("checkpoint_provenance") != provenance:
         raise ValueError("feature cache checkpoint provenance does not match the current config")
-    if model_name == "ssast":
-        source = model_source or Path(__file__).resolve().parents[1] / "models_src" / "SSAST" / "src"
-        source_file = source / "models" / "ast_models.py"
-        if not source_file.is_file() or metadata.get("official_source_sha256") != _sha256(source_file):
-            raise ValueError("feature cache was produced with a different SSAST source implementation")
-    elif model_name == "beats":
-        source = model_source or Path(__file__).resolve().parents[1] / "models_src" / "BEATs"
-        digest = hashlib.sha256()
-        for name in ("BEATs.py", "modules.py", "backbone.py"):
-            source_file = source / name
-            if not source_file.is_file():
-                raise FileNotFoundError(f"missing BEATs source file: {source_file}")
-            digest.update(name.encode())
-            digest.update(bytes.fromhex(_sha256(source_file)))
-        if metadata.get("official_source_sha256") != digest.hexdigest():
-            raise ValueError("feature cache was produced with a different BEATs source implementation")
+    source_digest = official_source_sha256(model_name, model_source)
+    if source_digest is not None and metadata.get("official_source_sha256") != source_digest:
+        raise ValueError(f"feature cache was produced with a different {model_name} source implementation")
     effective_preprocessing = {**preprocessing,
                                "window_seconds": float(preprocessing.get("window_seconds", 10.24 if model_name == "ssast" else 10.0)),
                                "channel_mode": preprocessing.get("channel_mode", "mean"),
@@ -222,7 +183,7 @@ def _validate_feature_cache(cache_dir: Path, manifest: Path, checkpoint: Path,
     for name in ("embeddings.npz", "samples.jsonl", "failures.json"):
         if not (cache_dir / name).is_file():
             raise FileNotFoundError(f"feature cache is missing {name}")
-        if _sha256(cache_dir / name) != metadata.get("artifact_sha256", {}).get(name):
+        if sha256_file(cache_dir / name) != metadata.get("artifact_sha256", {}).get(name):
             raise ValueError(f"feature cache checksum mismatch: {name}")
     expected_ids = {str(row["sample_id"]) for row in read_manifest(manifest)}
     with np.load(cache_dir / "embeddings.npz", allow_pickle=False) as archive:
@@ -473,7 +434,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                 row.get(key) == reference_row.get(key) for key in
                 ("dataset", "backbone", "adaptation", "method", "fold", "seed", "nominal_budget"))]
             raw_scores.append(reference_row)
-            _atomic_write_text(scores_path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in raw_scores))
+            atomic_write_text(scores_path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in raw_scores))
             write_scores(run_dir, raw_scores)
         for seed in seeds:
             for method in all_methods:
@@ -488,7 +449,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                     state_path = _score_state_path(run_dir, fold_name, seed, setting)
                     state_path.parent.mkdir(parents=True, exist_ok=True)
                     resume_payload = {"manifest_sha256": manifest_digest(manifest),
-                                      "checkpoint_sha256": _sha256(checkpoint),
+                                      "checkpoint_sha256": sha256_file(checkpoint),
                                       "objective": objective, "config": config,
                                       "seed": seed, "fold": fold_name, "setting": setting}
                     resume_fingerprint = hashlib.sha256(json.dumps(
@@ -548,7 +509,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                 state["finetune_progress"] = {"phase": phase,
                                     "budget_index": progress_budget, "selected_ids": progress_ids,
                                     "epoch": payload["epoch"]}
-                                _atomic_write_text(state_path, json.dumps(state, indent=2))
+                                atomic_write_text(state_path, json.dumps(state, indent=2))
                             return persist
 
                         def resume_args(phase: str, progress_ids: list[int]) -> dict:
@@ -664,7 +625,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                 selected.extend(chosen.detach().cpu().tolist())
                                 state["selected"] = selected
                                 state["query_metadata"] = query_metadata
-                                _atomic_write_text(state_path, json.dumps(state, indent=2))
+                                atomic_write_text(state_path, json.dumps(state, indent=2))
                         if not selected:
                             raise RuntimeError("no samples selected for requested budget")
                         fit_cfg = dict(train_cfg)
@@ -723,7 +684,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                      "validation_samples_scored": len(dev), **finetune_columns, **metric_row}
                         raw_scores = [r for r in raw_scores if not all(r.get(k) == query_row.get(k) for k in ("dataset", "backbone", "adaptation", "method", "delta", "fold", "seed", "budget_unit", "nominal_budget"))]
                         raw_scores.append(query_row)
-                        _atomic_write_text(scores_path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in raw_scores))
+                        atomic_write_text(scores_path, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in raw_scores))
                         state["completed"] = sorted(set(state.get("completed", []) + [budget_index]))
                         state["selected"] = selected
                         if mode == "fine_tune":
@@ -737,12 +698,12 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                                 "resume_fingerprint": resume_fingerprint})
                             _atomic_torch_save(saved_state, checkpoint_path)
                             state["model_checkpoint"] = str(checkpoint_path)
-                        _atomic_write_text(state_path, json.dumps(state, indent=2))
+                        atomic_write_text(state_path, json.dumps(state, indent=2))
                         write_scores(run_dir, raw_scores)
                         logging.info("completed %s seed=%d %s budget=%s queries=%d", fold_name, seed, setting, user_budget, len(selected))
     metadata = {"created_utc": datetime.now(timezone.utc).isoformat(), "config": config,
                 "manifest": str(manifest), "manifest_sha256": manifest_digest(manifest),
-                "checkpoint": str(checkpoint), "checkpoint_sha256": _sha256(checkpoint),
+                "checkpoint": str(checkpoint), "checkpoint_sha256": sha256_file(checkpoint),
                 "checkpoint_provenance": provenance, "objective": objective, "python": platform.python_version(),
                 "preprocessing_id": extraction_metadata.get("preprocessing_id"),
                 "missing_audio_count": missing_audio_count,
@@ -787,9 +748,9 @@ def run_experiment(config: dict[str, Any]) -> Path:
                 raise ValueError(f"Existing experiment metadata conflicts at {key}; refusing to mix runs")
         for key in legacy_additions:
             existing.setdefault(key, metadata[key])
-        _atomic_write_text(run_metadata_path, json.dumps(existing, indent=2, default=str))
+        atomic_write_text(run_metadata_path, json.dumps(existing, indent=2, default=str))
     else:
-        _atomic_write_text(run_metadata_path, json.dumps(metadata, indent=2, default=str))
+        atomic_write_text(run_metadata_path, json.dumps(metadata, indent=2, default=str))
     write_scores(run_dir, raw_scores)
     for batch_root, paths in expanded_audio_batches:
         cleanup_expanded_batch(batch_root, paths)

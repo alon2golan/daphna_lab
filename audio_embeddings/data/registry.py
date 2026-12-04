@@ -7,12 +7,23 @@ from here instead of checking dataset names. Every alias maps to one spec.
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from ..task import Task
-from .dcase import dcase_task_number
+
+
+def dcase_task_number(name: str) -> int | None:
+    """DCASE 2016 task (1: scenes, 4: events) for a DCASE alias, else ``None``."""
+    normalized = re.sub(r"[^a-z0-9]", "", name.lower())
+    if normalized in {"dcase", "dcase2016", "dcase20161"}:
+        return 1
+    if normalized == "dcase20164":
+        return 4
+    return None
+
 
 SINGLE_LABEL_METRICS = ("mAP", "accuracy", "macro_f1", "balanced_accuracy")
 MULTI_LABEL_METRICS = ("mAP", "micro_f1", "macro_f1")

@@ -19,7 +19,8 @@ import numpy as np
 
 from ..data.registry import LOWER_IS_BETTER, get_spec
 from ..paths import ensure_outside_repo
-from .reporting import _aggregate, _atomic_write, _write_csv
+from ..io_utils import atomic_write_text
+from .reporting import _aggregate, _write_csv
 from .summarize import SUMMARY_IDENTITY, collect
 
 GROUP_KEY = ("dataset", "backbone", "finetune", "adaptation", "method", "fold")
@@ -140,5 +141,5 @@ def select_hps(base_dir: Path, output: Path | None = None, *, metric: str | None
                      f"{item['settings_compared']} |")
     lines += ["", f"## Warnings ({len(warnings) + len(collection.warnings)})", ""]
     lines += [f"- {warning}" for warning in warnings + collection.warnings] or ["- none"]
-    _atomic_write(output / "hp_selection.md", "\n".join(lines) + "\n")
+    atomic_write_text(output / "hp_selection.md", "\n".join(lines) + "\n")
     return output

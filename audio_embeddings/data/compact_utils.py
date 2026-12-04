@@ -8,22 +8,14 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import tarfile
-import tempfile
 from typing import Any, Iterable
 
+from ..io_utils import atomic_write_text, sha256_file
 from .manifest import manifest_digest, read_manifest
 
 
 INDEX_SCHEMA_VERSION = 1
 DEFAULT_ARCHIVE_BATCH_SIZE = 500
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _safe_member(member: str) -> str:
@@ -42,18 +34,7 @@ def _zstandard():
 
 
 def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(value, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp_name, path)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
+    atomic_write_text(path, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
 def _archive_stream(path: Path, entries: list[dict[str, Any]]) -> None:
@@ -118,7 +99,7 @@ def pack_audio_batches(manifest_path: Path, output_dir: Path, batch_size: int = 
         archives.append({"archive_id": archive_id, "path": archive_path.name,
                          "sample_ids": [entry["sample_id"] for entry in current],
                          "sample_count": len(current), "uncompressed_bytes": current_bytes,
-                         "sha256": _sha256_file(archive_path),
+                         "sha256": sha256_file(archive_path),
                          "members": [{key: entry[key] for key in ("sample_id", "member", "sha256", "size_bytes")}
                                      for entry in current]})
         current = []
@@ -143,7 +124,7 @@ def pack_audio_batches(manifest_path: Path, output_dir: Path, batch_size: int = 
         token = hashlib.sha256(sample_id.encode("utf-8")).hexdigest()
         current.append({"sample_id": sample_id, "source_path": source_path,
                         "member_token": token, "suffix": source_path.suffix.lower(),
-                        "sha256": _sha256_file(source_path), "size_bytes": size})
+                        "sha256": sha256_file(source_path), "size_bytes": size})
         current_bytes += size
         if len(current) >= batch_size or (max_uncompressed_bytes is not None and current_bytes >= max_uncompressed_bytes):
             flush()
@@ -181,7 +162,7 @@ def extract_audio_batch(index_path: Path, archive_id: str, destination: Path) ->
         raise ValueError("audio archive path escapes index directory")
     if not archive_path.is_file():
         raise FileNotFoundError(f"audio archive is missing: {archive_path}")
-    if _sha256_file(archive_path) != archive_entry["sha256"]:
+    if sha256_file(archive_path) != archive_entry["sha256"]:
         raise ValueError(f"audio archive checksum mismatch: {archive_id}")
     destination = Path(destination).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=False)

@@ -146,7 +146,7 @@ def test_fsd50k_vocabulary_must_have_200_classes(tmp_path):
 
 def _legacy_labels(record, dataset):
     labels = record["labels"]
-    from audio_embeddings.data.dcase import dcase_task_number
+    from audio_embeddings.data.registry import dcase_task_number
     task_number = dcase_task_number(dataset)
     if task_number == 1:
         return str(labels)
@@ -160,7 +160,7 @@ def _legacy_labels(record, dataset):
 
 
 def _legacy_make_folds(records, dataset, dataset_cfg, requested):
-    from audio_embeddings.data.dcase import dcase_task_number
+    from audio_embeddings.data.registry import dcase_task_number
     split_names = np.asarray([str(row["split"]).lower() for row in records])
     data = dataset.lower()
     if data == "esc50":

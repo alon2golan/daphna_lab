@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 import numpy as np
 from ..data.device import resolve_device
-from ..data.audio_io import window_audio
 
 
 class AudioModel:
@@ -101,31 +100,80 @@ SSAST_DEFAULT_WINDOW_SECONDS = 10.24
 SSAST_AUDIOSET_NORM = (-4.2677393, 4.5689974)
 
 
-def ssast_frontend(preprocessing: dict | None = None) -> dict:
+# Official SSAST patch layouts: (fshape, tshape) and the official fine-tuning strides.
+# Frame checkpoints (e.g. SSAST-Base-Frame-400) use 128x2 patches, patch checkpoints
+# (e.g. SSAST-Base-Patch-400) 16x16 patches with stride 10 in both axes.
+SSAST_LAYOUTS = {"frame": {"shape": (128, 2), "fstride": 128, "tstride": 2},
+                 "patch": {"shape": (16, 16), "fstride": 10, "tstride": 10}}
+
+
+def ssast_frontend(preprocessing: dict | None = None, layout: str | None = None) -> dict:
     """Resolve SSAST frontend settings from ``preprocessing``.
 
     The defaults are the original fixed setup (10.24 s, 1024 frames, time
     stride 2, AudioSet normalization, no DC removal). Dataset recipes from the
     SSAST paper override them, e.g. Speech Commands: 1 s windows, 128 frames,
     time stride 1 and the Speech Commands normalization statistics.
+
+    ``patch_layout`` (``frame`` or ``patch``) comes from ``preprocessing``, else from
+    ``layout`` (detected from the checkpoint), else ``frame``. Only the patch layout adds
+    ``patch_layout`` and ``patch_fstride`` to the result, so frame settings are unchanged.
     """
     preprocessing = preprocessing or {}
+    patch_layout = str(preprocessing.get("patch_layout", layout or "frame"))
+    if patch_layout not in SSAST_LAYOUTS:
+        raise ValueError(f"SSAST patch_layout must be one of {', '.join(SSAST_LAYOUTS)}")
+    defaults = SSAST_LAYOUTS[patch_layout]
     window_seconds = float(preprocessing.get("window_seconds", SSAST_DEFAULT_WINDOW_SECONDS))
     input_frames = int(preprocessing.get("input_frames", round(window_seconds / SSAST_FRAME_SHIFT_SECONDS)))
-    tstride = int(preprocessing.get("patch_tstride", 2))
+    tstride = int(preprocessing.get("patch_tstride", defaults["tstride"]))
+    fstride = int(preprocessing.get("patch_fstride", defaults["fstride"]))
     norm_mean = float(preprocessing.get("norm_mean", SSAST_AUDIOSET_NORM[0]))
     norm_std = float(preprocessing.get("norm_std", SSAST_AUDIOSET_NORM[1]))
     remove_dc = bool(preprocessing.get("remove_dc", False))
+    fshape, tshape = defaults["shape"]
     if window_seconds <= 0:
         raise ValueError("SSAST window_seconds must be positive")
-    if tstride not in (1, 2):
+    if patch_layout == "frame" and tstride not in (1, 2):
         raise ValueError("SSAST patch_tstride must be 1 or 2 (frame patches are 2 frames wide)")
-    if input_frames < 2:
-        raise ValueError("SSAST input_frames must be at least 2")
+    if patch_layout == "frame" and fstride != 128:
+        raise ValueError("SSAST frame patches span all 128 mel bins; patch_fstride must be 128")
+    if patch_layout == "patch" and not (1 <= tstride <= tshape and 1 <= fstride <= fshape):
+        raise ValueError(f"SSAST patch strides must be between 1 and {fshape} (patches are {fshape}x{tshape})")
+    if input_frames < tshape:
+        raise ValueError(f"SSAST input_frames must be at least {tshape}")
     if norm_std <= 0:
         raise ValueError("SSAST norm_std must be positive")
-    return {"window_seconds": window_seconds, "input_frames": input_frames, "patch_tstride": tstride,
-            "norm_mean": norm_mean, "norm_std": norm_std, "remove_dc": remove_dc}
+    frontend = {"window_seconds": window_seconds, "input_frames": input_frames, "patch_tstride": tstride,
+                "norm_mean": norm_mean, "norm_std": norm_std, "remove_dc": remove_dc}
+    if patch_layout != "frame":
+        frontend.update({"patch_layout": patch_layout, "patch_fstride": fstride})
+    return frontend
+
+
+def _load_ssast_checkpoint(path: Path, torch) -> tuple[dict, str]:
+    """Load an official SSAST checkpoint and return it with its patch layout (``frame``/``patch``).
+
+    Fails with a clear message when the file is not a checkpoint at all, e.g. an HTML page
+    saved by a failed Dropbox/OneDrive download (``torch.load`` reports "Unsupported operand 60").
+    """
+    with open(path, "rb") as handle:
+        head = handle.read(64)
+    if head.lstrip()[:1] == b"<":
+        raise ValueError(f"{path} is an HTML/XML page, not a PyTorch checkpoint: the download failed. "
+                         "Download it again with the direct ?dl=1 link and check its size (base models are ~350 MB)")
+    state = torch.load(str(path), map_location="cpu", weights_only=True)
+    if not isinstance(state, dict):
+        raise ValueError("SSAST checkpoint must contain a state-dict mapping")
+    weight = state.get("module.v.patch_embed.proj.weight")
+    if weight is None:
+        raise ValueError(f"{path} has no module.v.patch_embed.proj.weight; it is not an official SSAST checkpoint")
+    shape = tuple(int(size) for size in weight.shape[2:])
+    for name, layout in SSAST_LAYOUTS.items():
+        if shape == layout["shape"]:
+            return state, name
+    raise ValueError(f"unsupported SSAST patch shape {shape}; expected one of "
+                     ", ".join(f"{name} {layout['shape']}" for name, layout in SSAST_LAYOUTS.items()))
 
 
 class SsastModel(AudioModel):
@@ -139,41 +187,44 @@ class SsastModel(AudioModel):
                  preprocessing: dict | None = None):
         source = source or Path(__file__).resolve().parent.parent / "models_src" / "SSAST" / "src"
         super().__init__(checkpoint, device, source)
-        frontend = ssast_frontend(preprocessing)
+        import torch
+        checkpoint_state, detected_layout = _load_ssast_checkpoint(self.checkpoint, torch)
+        frontend = ssast_frontend(preprocessing, layout=detected_layout)
+        layout = frontend.get("patch_layout", "frame")
+        if layout != detected_layout:
+            raise ValueError(f"preprocessing.patch_layout is {layout!r} but {self.checkpoint.name} "
+                             f"is a {detected_layout}-based SSAST checkpoint")
         self.frontend = frontend
         self.window_seconds = frontend["window_seconds"]
         self.input_frames = frontend["input_frames"]
         self.norm_mean, self.norm_std = frontend["norm_mean"], frontend["norm_std"]
         self.remove_dc = frontend["remove_dc"]
-        if (self.input_frames, frontend["patch_tstride"]) != (1024, 2):
+        if layout == "patch":
+            self.pooling = (f"official 128-bin Kaldi fbank; {self.input_frames} frames; 16x16 patches, "
+                            f"stride {frontend['patch_fstride']}x{frontend['patch_tstride']}; "
+                            "average CLS and distillation tokens")
+        elif (self.input_frames, frontend["patch_tstride"]) != (1024, 2):
             self.pooling = (f"official 128-bin Kaldi fbank; {self.input_frames} frames; time stride "
                             f"{frontend['patch_tstride']}; average CLS and distillation tokens")
         model_dir = self.source / "models" if (self.source / "models").is_dir() else self.source
         sys.path.insert(0, str(model_dir.parent))
         try:
-            import torch
             from models.ast_models import ASTModel
             import torchaudio
         except ImportError as exc:
             raise RuntimeError("SSAST requires its vendored official source, torch, torchaudio, and timm==0.4.5") from exc
         self.torch, self.torchaudio = torch, torchaudio
-        # Official patch-based base model architecture. Loading is intentionally
-        # delegated to ASTModel so official checkpoint key handling is retained.
-        # self.model = ASTModel(label_dim=527, fshape=16, tshape=16, fstride=10,
-        #                       tstride=10, input_fdim=128, input_tdim=1024,
-        #                       model_size="base", pretrain_stage=False,
-        #                       load_pretrained_mdl_path=str(self.checkpoint))
-        # Official frame-based base model
-        # ASTModel cuts or interpolates the pretrained positional embedding to
-        # input_tdim, as in the paper's per-dataset fine-tuning recipes.
-        self.model = ASTModel(label_dim=527, fshape=128, tshape=2, fstride=128,
+        # Official base model in the checkpoint's patch layout (frame 128x2 or patch 16x16).
+        # Loading is delegated to ASTModel so official checkpoint key handling is retained;
+        # it cuts or interpolates the pretrained positional embedding to input_tdim, as in
+        # the paper's per-dataset fine-tuning recipes.
+        fshape, tshape = SSAST_LAYOUTS[layout]["shape"]
+        fstride = frontend.get("patch_fstride", SSAST_LAYOUTS[layout]["fstride"])
+        self.model = ASTModel(label_dim=527, fshape=fshape, tshape=tshape, fstride=fstride,
                               tstride=frontend["patch_tstride"], input_fdim=128,
                               input_tdim=self.input_frames,
                               model_size="base", pretrain_stage=False,
                               load_pretrained_mdl_path=str(self.checkpoint))
-        checkpoint_state = self.torch.load(str(self.checkpoint), map_location="cpu", weights_only=False)
-        if not isinstance(checkpoint_state, dict):
-            raise ValueError("SSAST checkpoint must contain a state-dict mapping")
         visual_state = self.model.v.state_dict()
         missing = []
         shape_mismatches = []

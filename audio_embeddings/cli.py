@@ -54,14 +54,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="audio-embeddings")
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("manifest", help="build a dataset JSONL manifest")
-    build.add_argument("--dataset", required=True, choices=["fsd50k", "urbansound8k", "esc50", "as20k", "dcase", "dcase2016", "dcase-2016", "dcase2016_1", "dcase2016-1", "dcase20161", "dcase-2016-1", "dcase2016_4", "dcase2016-4", "dcase20164", "dcase-2016-4", "ks1", "ks2", "speech_commands_v1", "speech_commands_v2", "er", "iemocap"])
+    build.add_argument("--dataset", required=True, choices=["fsd50k", "urbansound8k", "esc50", "as20k", "dcase", "dcase2016", "dcase-2016", "dcase2016_1", "dcase2016-1", "dcase20161", "dcase-2016-1", "dcase2016_4", "dcase2016-4", "dcase20164", "dcase-2016-4", "ks2", "speech_commands_v2"])
     build.add_argument("--root", type=Path, required=True, help="dataset files root")
     build.add_argument("--output", type=Path, required=True)
-    build.add_argument("--metadata", type=Path, help="metadata directory/file (ER requires a CSV)")
+    build.add_argument("--metadata", type=Path, help="metadata directory/file (DCASE Task 1 requires a CSV)")
     build.add_argument("--version")
-    build.add_argument("--corpus", help="ER corpus name, such as IEMOCAP")
-    build.add_argument("--seed", type=int, default=42)
-    build.add_argument("--folds", type=int, default=5)
 
     run = commands.add_parser("extract", help="extract frozen embeddings")
     run.add_argument("--manifest", type=Path, required=True)
@@ -155,7 +152,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "manifest":
         count = build_manifest(args.dataset, args.root, args.output, version=args.version,
-                               metadata=args.metadata, corpus=args.corpus, seed=args.seed, folds=args.folds)
+                               metadata=args.metadata)
         print(f"Wrote {count} samples to {args.output}")
     elif args.command == "extract":
         print(extract(args.manifest, args.model, args.checkpoint, args.output, batch_size=args.batch_size,

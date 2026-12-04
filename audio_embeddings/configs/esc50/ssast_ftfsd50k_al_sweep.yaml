@@ -1,0 +1,10 @@
+# ESC-50 / SSAST fine-tuned on FSD50K (no ESC-50 overlap), then the same AL sweep as
+# ssast_al_hps_sweep.yaml: linear probes (BALD: frozen MLP head) on cached features.
+# The checkpoint comes from configs/finetune/ssast_fsd50k_source.yaml; ssast-ft-fsd50k is a
+# symlink to its hashed output directory. run-al re-checks the ESC-50 overlap before training.
+base_config: ssast_al_hps_sweep.yaml
+model:
+  checkpoint: /cs/labs/daphna/yael.bs444/checkpoints/ssast-finetune-source/ssast-ft-fsd50k/ssast_finetuned.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/checkpoints/ssast-finetune-source/ssast-ft-fsd50k/provenance.json
+output: /cs/labs/daphna/yael.bs444/outputs/esc50-ssast-ftfsd50k
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/esc50-ssast-ftfsd50k/feature_cache

@@ -22,14 +22,8 @@ from ..data.audio_io import load_audio, slice_audio, window_audio
 from ..data.device import resolve_device
 from ..data.compact_utils import cleanup_expanded_batch, extract_audio_batch
 from ..data.overlap import check_target
-
-
-def _checksum(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+from ..io_utils import atomic_write_text, sha256_file
+from ..models.sources import adapter_sha256, official_source_sha256
 
 
 def _save(run_dir: Path, vectors: dict[str, np.ndarray], rows: dict[str, dict[str, Any]], failures: list[dict[str, str]]) -> None:
@@ -46,21 +40,8 @@ def _save(run_dir: Path, vectors: dict[str, np.ndarray], rows: dict[str, dict[st
         if os.path.exists(temp_name):
             os.unlink(temp_name)
     sample_text = "".join(json.dumps(rows[key], ensure_ascii=False) + "\n" for key in ids)
-    _atomic_text(run_dir / "samples.jsonl", sample_text)
-    _atomic_text(run_dir / "failures.json", json.dumps(failures, indent=2))
-
-
-def _atomic_text(path: Path, value: str) -> None:
-    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(value)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp_name, path)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
+    atomic_write_text(run_dir / "samples.jsonl", sample_text)
+    atomic_write_text(run_dir / "failures.json", json.dumps(failures, indent=2))
 
 
 def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, batch_size: int = 16,
@@ -80,7 +61,7 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         if not archive_id:
             raise ValueError("archive_id is required with audio_index")
         audio_index = Path(audio_index).expanduser().resolve()
-        index_sha256 = _checksum(audio_index)
+        index_sha256 = sha256_file(audio_index)
         index_metadata = json.loads(audio_index.read_text(encoding="utf-8"))
         if index_metadata.get("manifest_sha256") != manifest_digest(manifest):
             raise ValueError("audio index was created for a different manifest")
@@ -129,7 +110,7 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         for row in records:
             row["_original_audio_path"] = row.get("audio_path")
             row["audio_path"] = path_by_id[str(row["sample_id"])]
-    config = {"model": model_name, "checkpoint": str(checkpoint.resolve()), "checkpoint_sha256": _checksum(checkpoint),
+    config = {"model": model_name, "checkpoint": str(checkpoint.resolve()), "checkpoint_sha256": sha256_file(checkpoint),
               "manifest_sha256": manifest_digest(manifest), "batch_size": batch_size, "device": device,
               "sample_rate": model.sample_rate, "channels": channel_mode,
               "windowing": model.pooling, "preprocessing_id": hashlib.sha256(json.dumps({**preprocessing, "window_seconds": window_seconds,
@@ -138,7 +119,7 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
                                   "channel_mode": channel_mode, "pad_mode": pad_mode},
               "embedding_pooling": "arithmetic mean over windows",
               "python": platform.python_version(), "numpy": np.__version__,
-              "adapter_sha256": _checksum(Path(__file__).parents[1] / "models" / "adapters.py")}
+              "adapter_sha256": adapter_sha256()}
     if provenance is not None:
         config["checkpoint_provenance"] = provenance
     if audio_index is not None:
@@ -146,7 +127,8 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
     if model_name == "ssast":
         config["checkpoint_provenance"] = provenance
         frontend = model.frontend
-        default_frontend = (frontend["input_frames"], frontend["patch_tstride"], frontend["remove_dc"]) == (1024, 2, False)
+        default_frontend = ((frontend["input_frames"], frontend["patch_tstride"], frontend["remove_dc"]) == (1024, 2, False)
+                            and "patch_layout" not in frontend)
         config["preprocessing"] = {**config["preprocessing"],
                                    "frontend": "torchaudio.compliance.kaldi.fbank",
                                    "num_mel_bins": 128, "frame_shift_ms": 10,
@@ -161,6 +143,9 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         if not default_frontend:
             config["preprocessing"].update({"patch_tstride": frontend["patch_tstride"],
                                             "remove_dc": frontend["remove_dc"]})
+            if "patch_layout" in frontend:
+                config["preprocessing"].update({"patch_layout": frontend["patch_layout"],
+                                                "patch_fstride": frontend["patch_fstride"]})
     if model_name == "beats":
         config["checkpoint_encoder_config"] = getattr(model, "checkpoint_config", None)
         config["preprocessing"] = {**config["preprocessing"],
@@ -171,20 +156,8 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
                                    "padding_mask": "all-false for fixed-length padded input windows",
                                    "feature_pooling": "mean over official encoder frame/token dimension",
                                    "channel_handling": channel_mode}
-    if model_name == "beats" and model.source:
-        source_files = [model.source / name for name in ("BEATs.py", "modules.py", "backbone.py")]
-        source_digest = hashlib.sha256()
-        for source_file in source_files:
-            if not source_file.is_file():
-                raise FileNotFoundError(f"Missing official BEATs source file: {source_file}")
-            source_digest.update(source_file.name.encode())
-            source_digest.update(bytes.fromhex(_checksum(source_file)))
-        config["official_source_sha256"] = source_digest.hexdigest()
-    if model_name == "ssast" and model.source:
-        source_file = model.source / "models" / "ast_models.py"
-        if not source_file.is_file():
-            raise FileNotFoundError(f"Missing official SSAST source file: {source_file}")
-        config["official_source_sha256"] = _checksum(source_file)
+    if model.source and (source_digest := official_source_sha256(model_name, model.source)) is not None:
+        config["official_source_sha256"] = source_digest
     try:
         import torch
         config["torch"] = torch.__version__
@@ -207,7 +180,7 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
                 raise ValueError(f"Existing run metadata conflicts at {key}; refusing to mix runs")
         config = old
     else:
-        _atomic_text(config_path, json.dumps(config, indent=2))
+        atomic_write_text(config_path, json.dumps(config, indent=2))
 
     vectors: dict[str, np.ndarray] = {}
     rows_by_id: dict[str, dict[str, Any]] = {}
@@ -306,14 +279,14 @@ def extract(manifest: Path, model_name: str, checkpoint: Path, output: Path, bat
         failed_ids = [str(row["sample_id"]) for row in failures]
         if len(failed_ids) != len(set(failed_ids)) or set(vectors) & set(failed_ids) or set(vectors) | set(failed_ids) != expected_ids:
             raise ValueError(f"archive {archive_id} extraction did not account for every sample exactly once")
-        artifacts = {name: _checksum(run_dir / name) for name in ("embeddings.npz", "samples.jsonl", "failures.json")}
+        artifacts = {name: sha256_file(run_dir / name) for name in ("embeddings.npz", "samples.jsonl", "failures.json")}
         completion = {"archive_id": archive_id, "audio_index_sha256": index_sha256,
                       "expected_sample_ids": sorted(expected_ids), "embedded_count": len(vectors),
                       "failed_count": len(failures), "artifact_sha256": artifacts}
-        _atomic_text(run_dir / "archive_complete.json", json.dumps(completion, indent=2))
+        atomic_write_text(run_dir / "archive_complete.json", json.dumps(completion, indent=2))
     if vectors:
         config["embedding_dimension"] = int(next(iter(vectors.values())).shape[-1])
-        _atomic_text(config_path, json.dumps(config, indent=2))
+        atomic_write_text(config_path, json.dumps(config, indent=2))
     return run_dir
 
 
@@ -324,7 +297,7 @@ def finalize_compact_extraction(manifest: Path, audio_index: Path, output: Path)
     output = Path(output).expanduser().resolve()
     records = read_manifest(manifest)
     index_value = json.loads(audio_index.read_text(encoding="utf-8"))
-    index_sha = _checksum(audio_index)
+    index_sha = sha256_file(audio_index)
     if index_value.get("manifest_sha256") != manifest_digest(manifest):
         raise ValueError("audio index was created for a different manifest")
     expected = {str(row["sample_id"]) for row in records}
@@ -364,7 +337,7 @@ def finalize_compact_extraction(manifest: Path, audio_index: Path, output: Path)
         if completion.get("audio_index_sha256") != index_sha or completion.get("archive_id") != archive_id:
             raise ValueError(f"archive completion record conflicts for {archive_id}")
         artifact_paths = {"embeddings.npz": embedding_path, "samples.jsonl": samples_path, "failures.json": failure_path}
-        if any(_checksum(path) != completion.get("artifact_sha256", {}).get(name)
+        if any(sha256_file(path) != completion.get("artifact_sha256", {}).get(name)
                for name, path in artifact_paths.items()):
             raise ValueError(f"archive output checksum mismatch for {archive_id}")
         with np.load(embedding_path, allow_pickle=False) as stored:
@@ -430,14 +403,14 @@ def finalize_compact_extraction(manifest: Path, audio_index: Path, output: Path)
             os.unlink(temporary)
     row_by_id = {str(row["sample_id"]): row for row in records}
     sample_text = "".join(json.dumps(row_by_id[sample_id], ensure_ascii=False) + "\n" for sample_id in ordered_ids)
-    _atomic_text(cache_dir / "samples.jsonl", sample_text)
-    _atomic_text(cache_dir / "failures.json", json.dumps(list(failures.values()), indent=2))
+    atomic_write_text(cache_dir / "samples.jsonl", sample_text)
+    atomic_write_text(cache_dir / "failures.json", json.dumps(list(failures.values()), indent=2))
     final_metadata = {key: value for key, value in common_config.items() if key != "archive_id"}
     final_metadata.update({"audio_index": str(audio_index), "feature_cache_identity": identity,
                       "feature_cache_complete": True,
                       "expected_samples": len(expected), "embedded_samples": len(vectors),
                       "failed_samples": len(failures), "embedding_dimension": int(matrix.shape[1]) if matrix.ndim == 2 and matrix.shape[1] else 0})
-    final_metadata["artifact_sha256"] = {name: _checksum(cache_dir / name)
+    final_metadata["artifact_sha256"] = {name: sha256_file(cache_dir / name)
                                          for name in ("embeddings.npz", "samples.jsonl", "failures.json")}
-    _atomic_text(cache_dir / "run.json", json.dumps(final_metadata, indent=2))
+    atomic_write_text(cache_dir / "run.json", json.dumps(final_metadata, indent=2))
     return cache_dir

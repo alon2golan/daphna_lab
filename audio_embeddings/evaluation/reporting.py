@@ -4,13 +4,12 @@ from __future__ import annotations
 import csv
 import io
 import json
-import os
 from pathlib import Path
 import re
-import tempfile
 
 import numpy as np
 from ..data.registry import metrics_for
+from ..io_utils import atomic_write_text
 
 
 IDENTITY = ("dataset", "backbone", "adaptation", "method", "delta", "budget_unit", "nominal_budget")
@@ -36,21 +35,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
     writer = csv.DictWriter(buffer, fieldnames=fields)
     writer.writeheader()
     writer.writerows({key: _csv_value(value) for key, value in row.items()} for row in rows)
-    _atomic_write(path, buffer.getvalue())
-
-
-def _atomic_write(path: Path, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
-            stream.write(value)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp_name, path)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
+    atomic_write_text(path, buffer.getvalue())
 
 
 def _aggregate(rows: list[dict], identity: tuple[str, ...] = IDENTITY) -> list[dict]:
@@ -146,5 +131,5 @@ def write_scores(run_dir: Path, rows: list[dict]) -> None:
     _write_csv(run_dir / "scores.csv", rows)
     summary = _aggregate(rows)
     _write_csv(run_dir / "score_summary.csv", summary)
-    _atomic_write(run_dir / "score_summary.md", _summary_markdown(summary))
+    atomic_write_text(run_dir / "score_summary.md", _summary_markdown(summary))
     _plot_summaries(run_dir, summary)

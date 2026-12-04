@@ -28,6 +28,7 @@ from ..data.manifest import manifest_digest, read_manifest
 from ..data.overlap import (FINETUNE_IDS_FILE, audio_hashes, record_spec, source_keys, target_fingerprint,
                             validate_finetune_provenance, values_digest)
 from ..data.registry import DatasetSpec, class_vocabulary, resolve_dataset
+from ..io_utils import atomic_write_text, sha256_file
 from ..models.adapters import create_model, ssast_frontend
 from ..paths import ensure_outside_repo
 from ..task import Task
@@ -37,19 +38,8 @@ OVERLAP_POLICIES = ("exclude", "fail")
 PROVENANCE_REQUIRED = ("source", "pretraining_data", "license", "evaluation_audio_excluded", "supervised_finetuning")
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _atomic_json(path: Path, value: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(json.dumps(value, indent=2, default=str), encoding="utf-8")
-    temporary.replace(path)
+    atomic_write_text(path, json.dumps(value, indent=2, default=str))
 
 
 def _base_provenance(model_cfg: dict) -> dict:
@@ -243,7 +233,7 @@ def finetune_source(config: dict[str, Any]) -> Path:
     targets_array = encode_targets(names, class_names, objective)
     objective_dict = asdict(objective)
 
-    identity = {"model": model_name, "checkpoint_sha256": _sha256(checkpoint), "preprocessing": preprocessing,
+    identity = {"model": model_name, "checkpoint_sha256": sha256_file(checkpoint), "preprocessing": preprocessing,
                 "sources": [{k: v for k, v in item.items() if k not in {"manifest"}} for item in datasets_report],
                 "excluded_targets": sorted(target_ids), "overlap_policy": policy, "training": training,
                 "seed": seed, "classes": class_names}
@@ -268,6 +258,9 @@ def finetune_source(config: dict[str, Any]) -> Path:
         adapter = create_model(model_name, checkpoint, device,
                                Path(model_cfg["source"]).expanduser() if model_cfg.get("source") else None,
                                preprocessing=preprocessing)
+        if getattr(adapter, "frontend", {}).get("patch_layout", "frame") != "frame":
+            raise ValueError("finetune-source supports frame-based SSAST checkpoints only; "
+                             f"{checkpoint.name} is {adapter.frontend['patch_layout']}-based")
         for parameter in adapter.model.parameters():
             parameter.requires_grad_(True)
         from ..fine_tune import encode_records, fit_finetune
@@ -300,7 +293,7 @@ def finetune_source(config: dict[str, Any]) -> Path:
         "base_checkpoint": str(checkpoint),
         "base_checkpoint_sha256": identity["checkpoint_sha256"],
         "base_provenance": base_provenance,
-        "finetuned_checkpoint_sha256": _sha256(checkpoint_path),
+        "finetuned_checkpoint_sha256": sha256_file(checkpoint_path),
         "finetune_objective": objective_dict["name"],
         "finetune_classes": len(class_names),
         "finetune_training": {k: v for k, v in training.items() if k != "embedding_dim"},

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
-import random
 import re
 from pathlib import Path
 from typing import Any, Iterable
-from .dcase import dcase_task_number
+from ..io_utils import sha256_file
+from .registry import dcase_task_number
 from ..task import Task
 
 
@@ -48,16 +47,8 @@ def _path(root: Path, candidate: str | Path) -> str:
     return str(candidate if candidate.is_absolute() else root / candidate)
 
 
-def _dcase_task(name: str) -> int:
-    task = dcase_task_number(name)
-    if task is not None:
-        return task
-    raise ValueError(f"unsupported DCASE dataset alias: {name}")
-
-
 def build_manifest(dataset: str, root: Path, output: Path, *, version: str | None = None,
-                   metadata: Path | None = None, corpus: str | None = None,
-                   seed: int = 42, folds: int = 5) -> int:
+                   metadata: Path | None = None) -> int:
     """Build JSONL manifests without downloading or moving source data."""
     name = dataset.lower()
     root, metadata = root.resolve(), metadata.resolve() if metadata else None
@@ -113,7 +104,7 @@ def build_manifest(dataset: str, root: Path, output: Path, *, version: str | Non
                         missing_audio=not Path(audio).is_file()))
 
     elif dcase_task_number(name) is not None:
-        task_number = _dcase_task(name)
+        task_number = dcase_task_number(name)
         if task_number == 1:
             if metadata is None:
                 raise ValueError("DCASE 2016 Task 1 requires --metadata CSV with recording_id,audio_path,scene,fold columns")
@@ -204,9 +195,8 @@ def build_manifest(dataset: str, root: Path, output: Path, *, version: str | Non
                 record["target_classes"] = dcase_classes
                 record["multi_hot"] = [int(label in record["labels"]) for label in dcase_classes]
 
-    elif name in {"ks1", "ks2", "speech_commands_v1", "speech_commands_v2"}:
-        is_v2 = name in {"ks2", "speech_commands_v2"}
-        version = version or ("v2" if is_v2 else "v1")
+    elif name in {"ks2", "speech_commands_v2"}:
+        version = version or "v2"
         validation = set((root / "validation_list.txt").read_text(encoding="utf-8").splitlines())
         testing = set((root / "testing_list.txt").read_text(encoding="utf-8").splitlines())
         ignored = {"README.md", "LICENSE", "validation_list.txt", "testing_list.txt"}
@@ -221,28 +211,8 @@ def build_manifest(dataset: str, root: Path, output: Path, *, version: str | Non
             split = "validation" if rel in validation else "test" if rel in testing else "train"
             records.append(_record(rel, str(wav), "SpeechCommands", version, label, split,
                                    speaker_id=speaker.group(1) if speaker else None,
-                                   task="35-class" if is_v2 else "keyword-unknown-silence"))
-        # Silence is a task-level class; no synthetic silence samples are silently added.
+                                   task="35-class"))
 
-    elif name in {"er", "iemocap"}:
-        if metadata is None:
-            raise ValueError("ER requires --metadata CSV with sample_id,audio_path,speaker_id,label columns")
-        if not corpus:
-            raise ValueError("ER requires --corpus (for example IEMOCAP)")
-        source = _rows(metadata)
-        required = {"sample_id", "audio_path", "speaker_id", "label"}
-        if not source or not required.issubset(source[0]):
-            raise ValueError(f"ER metadata must contain columns: {', '.join(sorted(required))}")
-        speakers = sorted({row["speaker_id"] for row in source})
-        random.Random(seed).shuffle(speakers)
-        if folds < 2 or folds > len(speakers):
-            raise ValueError("folds must be between 2 and the number of speakers")
-        assignment = {speaker: index % folds for index, speaker in enumerate(speakers)}
-        for row in source:
-            fold = assignment[row["speaker_id"]]
-            records.append(_record(row["sample_id"], _path(root, row["audio_path"]), corpus,
-                version or "user-specified", row["label"], f"fold{fold + 1}", speaker_id=row["speaker_id"],
-                fold=fold + 1, split_protocol=f"speaker_group_kfold:{folds}", split_seed=seed))
     else:
         raise ValueError(f"Unknown dataset: {dataset}")
     return _write(records, output)
@@ -262,4 +232,4 @@ def read_manifest(path: Path) -> list[dict[str, Any]]:
 
 
 def manifest_digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return sha256_file(path)

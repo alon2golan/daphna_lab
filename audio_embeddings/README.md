@@ -28,7 +28,7 @@ Compact audio batches use `.tar.zst` archives and require `zstandard` (included 
 Manifests are UTF-8 JSON Lines, one sample per row. Required fields are `sample_id`, `audio_path` (nullable for unavailable source audio), `dataset`, `dataset_version`, `labels` (native scalar/object/list), and `split`. Dataset-specific metadata such as `fold`, `speaker_id`, `source_video_id`, and clip timestamps is retained on each row. IDs must be unique. Paths may be absolute or relative to the current working directory.
 
 Build manifests with `python -m audio_embeddings manifest --dataset NAME --root DATA_ROOT --output PATH`. 
-Supported dataset names include `fsd50k`, `urbansound8k`, `esc50`, `as20k`, DCASE 2016 Task 1 and Task 4 aliases, Speech Commands v1/v2 (`ks1`/`ks2`, also `speech_commands_v1`/`speech_commands_v2`), and emotion-recognition aliases `er`/`iemocap`. The CLI accepts the exact aliases listed by `python -m audio_embeddings manifest --help`.
+Supported dataset names include `fsd50k`, `urbansound8k`, `esc50`, `as20k`, DCASE 2016 Task 1 and Task 4 aliases, and Speech Commands v2 (`ks2`, also `speech_commands_v2`). The CLI accepts the exact aliases listed by `python -m audio_embeddings manifest --help`.
 
 Examples:
 
@@ -48,7 +48,7 @@ DCASE aliases `dcase`, `dcase2016`, and Task 1 spellings (`dcase2016_1`, `dcase2
 
 For the local DCASE 2016 Task 1 release layout, metadata generation, audio preparation, extraction, and AL sweep commands, see [the DCASE 2016 Task 1 workflow](docs/dcase2016_1.md).
 
-Speech Commands expects the extracted version root with `validation_list.txt` and `testing_list.txt`. Those official lists define validation and test; remaining WAV files are train. The v1 manifest retains native labels and speaker IDs and labels the task as keyword/unknown/silence; silence examples are task-generated and are not fabricated in the source manifest. v2 retains its 35 native keyword classes. Use the dataset release documentation to select the version.
+Speech Commands expects the extracted version root with `validation_list.txt` and `testing_list.txt`. Those official lists define validation and test; remaining WAV files are train. The manifest keeps the 35 native keyword classes and speaker IDs.
 
 ## Extract
 
@@ -109,7 +109,7 @@ Frozen-representation and linear-probe AL jobs consume that cache and do not exp
 `run-al` reads `device` from YAML (`cpu`, `cuda`, or `cuda:<index>`). Override it for one invocation with `--device`, for example:
 
 ```powershell
-python -m audio_embeddings run-al --config audio_embeddings\configs\esc50\ssast_core_set.yaml --device cuda:0
+python -m audio_embeddings run-al --config audio_embeddings\configs\urbansound8k\ssast_smoke.yaml --device cuda:0
 ```
 
 ### Datasets supported by `run-al`
@@ -154,11 +154,15 @@ By default SSAST reads one 10.24-second window as 1024 fbank frames, with time s
 |---|---|---|
 | `preprocessing.window_seconds` | `10.24` | Waveform window length. Longer clips are split into windows; the embedding is the window mean. |
 | `preprocessing.input_frames` | `window_seconds × 100` | Fbank frames given to the model (`input_tdim`). The fbank is zero-padded or cropped to this length *after* it is computed, as in the official dataloader. The pretrained positional embedding is cut or interpolated to match. |
-| `preprocessing.patch_tstride` | `2` | Time stride of the 128×2 frame patches. `1` gives overlapping patches, as in the paper's fine-tuning recipes. |
+| `preprocessing.patch_layout` | from checkpoint | `frame` (128×2 patches, e.g. `SSAST-Base-Frame-400.pth`) or `patch` (16×16 patches, e.g. `SSAST-Base-Patch-400.pth`). Read from the checkpoint's patch-embedding shape; set it only to assert the layout, a mismatch is an error. |
+| `preprocessing.patch_tstride` | `2` (frame), `10` (patch) | Time stride of the patches. For frame patches `1` gives overlapping patches, as in the paper's fine-tuning recipes; patch strides go from 1 to 16. |
+| `preprocessing.patch_fstride` | `128` (frame), `10` (patch) | Frequency stride; frame patches always span all 128 mel bins. The patch default 10×10 is the official SSAST fine-tuning setting. |
 | `preprocessing.norm_mean`, `norm_std` | `-4.2677393`, `4.5689974` | Fbank normalization: `(fbank - mean) / (2 × std)`. |
 | `preprocessing.remove_dc` | `false` | Subtract each clip's waveform mean before the fbank, as the official dataloader does. |
 
 Speech Commands configs use the paper recipe from `models_src/SSAST/src/finetune/speechcommands_v2_35/run_sc.sh`: `window_seconds: 1.0`, `input_frames: 128`, `patch_tstride: 1`, `norm_mean: -6.845978`, `norm_std: 5.5654526`, `remove_dc: true`. That recipe's training-time augmentations (mixup, SpecAugment, noise) don't apply to cached frozen features. BEATs Speech Commands configs use `window_seconds: 1.0` and ignore the SSAST-only keys.
+
+A patch checkpoint needs no config change: the adapter builds the 16×16 model and records `patch_layout` and `patch_fstride` in the cache's `run.json`. `finetune-source` supports frame checkpoints only. A checkpoint file that is an HTML page (a failed Dropbox/OneDrive download; `torch.load` reports "Unsupported operand 60") is rejected with a message to download it again.
 
 All other datasets keep the defaults, so their preprocessing IDs and score rows are unchanged. Changing `models/adapters.py` changes `adapter_sha256`, though, so feature caches built before this change must be rebuilt (`run-al` refuses them with "different model adapter implementation").
 
@@ -169,7 +173,7 @@ python -m audio_embeddings extract-array --preprocessing-config audio_embeddings
   --manifest ... --audio-index ... --model ssast --checkpoint ... --checkpoint-metadata ... --output ... --job-dir ...
 ```
 
-Ready ESC-50 configs are in `audio_embeddings/configs/esc50/`: one file for each supported method (`random`, `uncertainty`, `min_margin`, `max_entropy`, `bald`, `core_set`, `probcover`, `max_herding`, `typiclust`, `cls_al`) crossed with SSAST and BEATs. Each method file inherits a model-specific base file. Edit the manifest, checkpoint/provenance, and output paths for your machine. `min_margin` aliases `margin`, and `max_entropy` aliases `entropy`. CLS-AL selects `fine_tune`; the other acquisition configs use frozen representations. Percent budgets are cumulative global pool query counts.
+Ready ESC-50 configs are sweeps in `audio_embeddings/configs/esc50/`: `ssast_al_hps_sweep.yaml` / `beats_al_hps_sweep.yaml` (linear probe, every method and its acquisition settings), `*_finetune_sweep.yaml` (whole encoder fine-tuned every round, including `cls_al`) and `*_ftfsd50k_al_sweep.yaml` (linear probe on an FSD50K `finetune-source` checkpoint). Expand them with `sweep`; `models_src/{SSAST,BEATs}/RUN_COMMAND_EXAMPLE.md` give the full cluster commands. Edit the manifest, checkpoint/provenance, and output paths for your machine. `min_margin` aliases `margin`, and `max_entropy` aliases `entropy`. CLS-AL requires `fine_tune`; in the linear-probe sweeps BALD uses `frozen_representation` (it needs a dropout head) and the other methods use `linearprob`. Percent budgets are cumulative global pool query counts.
 
 ### Acquisition geometry
 
@@ -422,8 +426,8 @@ ssast_pretrained.provenance.json is a small JSON sidecar that records where the 
   "supervised_finetuning": false
 }
 
-The last two values are checked before SSAST extraction and in `run-al`: held-out evaluation audio must be excluded. A supervised fine-tuned checkpoint (`supervised_finetuning: true`) is accepted only if `finetune-source` created it: its provenance must list `finetune_datasets`, and the target manifest must share no source ID or audio hash with `finetune_ids.json` (see "Fine-tuning on a source dataset"). Only set evaluation_audio_excluded to true when the checkpoint documentation supports that claim. The JSON is supplied with --checkpoint-metadata and copied into run.json for experiment records. See README.md (/C:/Users/User/Documents/thesis/codebase/daphna_lab/audio_embeddings/README.md:22) and the validation in extractor.py (/C:/Users/User/Documents/thesis/codebase/daphna_lab/audio_embeddings/extraction/extractor.py:111).
+The last two values are checked before SSAST extraction and in `run-al`: held-out evaluation audio must be excluded. A supervised fine-tuned checkpoint (`supervised_finetuning: true`) is accepted only if `finetune-source` created it: its provenance must list `finetune_datasets`, and the target manifest must share no source ID or audio hash with `finetune_ids.json` (see "Fine-tuning on a source dataset"). Only set evaluation_audio_excluded to true when the checkpoint documentation supports that claim. The JSON is supplied with --checkpoint-metadata and copied into run.json for experiment records. The validation is in `training/trainer_al.py` (`_validate_provenance`) and `data/overlap.py`.
 
-For BEATs, the repository’s config also points to a provenance JSON (for example, beats_pretrained.provenance.json). Use the same five fields and provide the path through model.checkpoint_metadata in your config. The checkpoint itself comes from the official BEATs model links in the vendored BEATs README (/C:/Users/User/Documents/thesis/codebase/daphna_lab/audio_embeddings/models_src/BEATs/beats_README.md:8). Choose the pre-trained model link that matches the checkpoint you intend to use, such as BEATs_iter3_plus_AS2M.pt; the documentation distinguishes these from AudioSet fine-tuned checkpoints. Record the actual checkpoint variant and source link in source, its documented pretraining data in pretraining_data, and the applicable license in license.
+For BEATs, the repository’s config also points to a provenance JSON (for example, beats_pretrained.provenance.json). Use the same five fields and provide the path through model.checkpoint_metadata in your config. The checkpoint itself comes from the official BEATs model links in the vendored BEATs README ([models_src/BEATs/README.md](models_src/BEATs/README.md)). Choose the pre-trained model link that matches the checkpoint you intend to use, such as BEATs_iter3_plus_AS2M.pt; the documentation distinguishes these from AudioSet fine-tuned checkpoints. Record the actual checkpoint variant and source link in source, its documented pretraining data in pretraining_data, and the applicable license in license.
 
 One distinction: the current extraction code requires and validates this metadata only for SSAST. BEATs metadata is optional during direct extraction, but the experiment configs and README expect it for BEATs runs too. Don’t claim evaluation audio was excluded or that supervised fine-tuning was absent unless the checkpoint’s documentation establishes it. If either is uncertain, check the source/model card or ask the checkpoint provider before using those claims.

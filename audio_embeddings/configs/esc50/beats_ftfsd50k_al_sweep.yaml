@@ -1,0 +1,10 @@
+# ESC-50 / BEATs fine-tuned on FSD50K (no ESC-50 overlap), then the same AL sweep as
+# beats_al_hps_sweep.yaml: linear probes (BALD: frozen MLP head) on cached features.
+# The checkpoint comes from configs/finetune/beats_fsd50k_source.yaml; beats-ft-fsd50k is a
+# symlink to its hashed output directory. run-al re-checks the ESC-50 overlap before training.
+base_config: beats_al_hps_sweep.yaml
+model:
+  checkpoint: /cs/labs/daphna/yael.bs444/checkpoints/beats-finetune-source/beats-ft-fsd50k/beats_finetuned.pt
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/checkpoints/beats-finetune-source/beats-ft-fsd50k/provenance.json
+output: /cs/labs/daphna/yael.bs444/outputs/esc50-beats-ftfsd50k
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/esc50-beats-ftfsd50k/feature_cache

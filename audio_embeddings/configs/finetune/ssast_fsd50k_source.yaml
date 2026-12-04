@@ -13,7 +13,7 @@ sources:
     splits: [train, val]
     audio_index: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/audio_index.json
 exclude_targets:
-  - {dataset: esc50, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/ESC-50/ecs50.jsonl}
+  - {dataset: esc50, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/ESC-50/esc50.jsonl}
   - {dataset: urbansound8k, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/urbansound8k.jsonl}
 overlap_policy: exclude
 # SSAST is saved in its pretraining layout, so keep the default 10.24 s / 1024-frame frontend.

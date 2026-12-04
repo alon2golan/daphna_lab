@@ -52,3 +52,6 @@ CLAUDE.md
 .claude/
 /audio_embeddings/docs/PLAN.md
 
+
+# Local copies of run outputs (outputs stay out of Git)
+audio_embeddings/out/

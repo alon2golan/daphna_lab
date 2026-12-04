@@ -1,0 +1,31 @@
+# Supervised fine-tuning of BEATs on FSD50K (train + val; evaluation is refused),
+# with every ESC-50 recording removed from the training rows (by Freesound ID and audio hash).
+#   python -m audio_embeddings finetune-source --config audio_embeddings/configs/finetune/beats_fsd50k_source.yaml --device cuda
+# Output: <output>/beats-ft-fsd50k-<hash>/{beats_finetuned.pt, provenance.json, finetune_ids.json}.
+# configs/esc50/beats_ftfsd50k_al_sweep.yaml reads it through the stable symlink
+# <output>/beats-ft-fsd50k (see models_src/BEATs/RUN_COMMAND_EXAMPLE.md).
+model:
+  name: beats
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/ckpts/BEATs_iter3_plus_AS2M.pt
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/BEATs/beats_pretrained.provenance.json
+sources:
+  - dataset: fsd50k
+    manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/FSD50K/fsd50k.jsonl
+    splits: [train, val]
+exclude_targets:
+  - {dataset: esc50, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/ESC-50/esc50.jsonl}
+  # Add UrbanSound8K too if you will also run AL on it with this checkpoint:
+  # - {dataset: urbansound8k, manifest: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/data/datasets/UrbanSound8K/urbansound8k.jsonl}
+overlap_policy: exclude
+preprocessing:
+  channel_mode: mean
+  pad_mode: constant
+  window_seconds: 10
+training:
+  epochs: 10
+  batch_size: 16
+  learning_rate: 1.0e-5
+  weight_decay: 0.0001
+seed: 42
+device: cuda
+output: /cs/labs/daphna/yael.bs444/checkpoints/beats-finetune-source
