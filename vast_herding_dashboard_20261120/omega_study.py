@@ -291,7 +291,7 @@ def full_herding_data():
     return nearest.merge(neural, how="outer", on=keys, validate="one_to_one")
 
 
-def comparison_chart(rows, metrics, methods, budgets, reference=None):
+def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget_axis=False):
     # Use the JS comparison's subplot layout, method styles, legend and hover interaction.
     figure = make_subplots(rows=1, cols=len(metrics), shared_yaxes=True,
                            subplot_titles=list(metrics.values()) if reference is None else None)
@@ -333,6 +333,9 @@ def comparison_chart(rows, metrics, methods, budgets, reference=None):
         figure.update_yaxes(title_text=f"Accuracy difference vs. {NAMES.get(reference,reference)} (pp)", zeroline=False)
         figure.update_layout(height=545 if len(methods)>10 else 445, margin=dict(l=40,r=12,t=12,b=85),
                              hovermode="closest", legend=dict(orientation="h",x=0,y=-0.23))
+    if fit_budget_axis:
+        ticks = [b for b in budgets if b <= 400 or b % 400 == 0]
+        figure.update_xaxes(range=[min(budgets)-15, max(budgets)+15], tickmode="array", tickvals=ticks)
     return figure
 
 
@@ -351,7 +354,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -378,7 +381,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
             return
         reference = ref.selectbox("Reference",options,index=options.index(default_reference) if default_reference in options else 0,
                                   format_func=names,key=key+"_reference")
-        st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference),
+        st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference,fit_budget_axis),
                         width="stretch",config={"displaylogo":False},key=key+"_relative_plot")
         scores = data.pivot(index="budget",columns="method",values=metric)
         gains = scores.sub(scores[reference],axis=0).rename(columns=names)
@@ -423,7 +426,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         curve_metrics = metrics
         if "released_linear" in metrics:
             curve_metrics = {m:metrics[m] for m in ("released_linear", "one_nn_all")}
-        st.plotly_chart(comparison_chart(data,curve_metrics,methods,budgets),width="stretch",config={"displaylogo":False},key=key+"_accuracy_plot")
+        st.plotly_chart(comparison_chart(data,curve_metrics,methods,budgets,fit_budget_axis=fit_budget_axis),width="stretch",config={"displaylogo":False},key=key+"_accuracy_plot")
         points = data[data.budget.eq(budget)].set_index("method").reindex(methods)[list(metrics)].rename(columns=metrics)
         points.index = points.index.map(names)
         points.index.name = "Method"

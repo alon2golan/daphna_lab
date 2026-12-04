@@ -25,5 +25,8 @@
 | Released U-Herding | Released | $1-(p_1-p_2)$ | Published adaptive selector and margin baseline |
 | Released U-Herding · matched unit | Released | $1$ | Replace the margin with 1 inside the released selector |
 | Uncovered-neighbor U-Herding | Released | $H_j$ | Replace the margin with the uncovered-neighbor count on the sampled map |
+| Released additive (1+u) | Released | $b_j$ | Replace the margin with the target’s bootstrap weight |
+| Released uncertainty-weighted neighbors | Released | $\sum_{t\in N_j}O_t b_t$ | Each uncovered neighbor in the sampled map supplies its own bootstrap weight |
+| Released uncertainty-weighted center | Released | $H_j b_j$ | Multiply the sampled uncovered-neighbor count by the center’s bootstrap weight |
 
 For example, two uncovered neighbors with $b_t=1.1$ and $1.8$ give $H_j=2$. Neighbor weighting gives $1.1+1.8=2.9$. If the center has $b_j=1.3$, center weighting gives $2\times1.3=2.6$.

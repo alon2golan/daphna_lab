@@ -17,6 +17,11 @@ ARMS = {
     "released_uherding_unit": "Released U-Herding · matched unit",
     "bootstrap": "Additive MaxHerding (1+u)",
 }
+NEW_ARMS = {
+    "released_additive": "Released additive (1+u)",
+    "released_inner": "Released uncertainty-weighted neighbors",
+    "released_outer": "Released uncertainty-weighted center",
+}
 FILES = {
     "results/accuracy.csv": ["maxherding", "bootstrap"],
     "adaptive_coverage/support/accuracy.csv": ["uncovered_support"],
@@ -30,14 +35,24 @@ def measurements():
     parts = []
     for path, methods in FILES.items():
         df = pd.read_csv(ui.DATA / path)
-        parts.append(df[df.method.isin(methods) & df.budget.between(400, 2000)])
+        parts.append(df[df.method.isin(methods) & df.budget.between(100, 2000)])
     data = pd.concat(parts, ignore_index=True)
     keys = ["condition", "budget", "seed"]
     groups = data.groupby(keys)
-    if (len(groups) != 170 or not groups.method.nunique().eq(len(ARMS)).all()
+    if (len(groups) != 200 or not groups.method.nunique().eq(len(ARMS)).all()
             or not groups.annotation_sha256.nunique().eq(1).all()
             or data.duplicated(keys + ["method"]).any() or data[["mlp", "one_nn"]].isna().any().any()):
         raise ValueError("Incomplete or mismatched CovHerding comparisons")
+    paired = data[data.method.eq("released_uherding_byol")][keys + ["annotation_sha256"]]
+    for method in NEW_ARMS:
+        path = ui.DATA / "adaptive_coverage/released_uncertainty" / method / "accuracy.csv"
+        if path.is_file():
+            new = pd.read_csv(path)
+            if (not new.method.eq(method).all() or new.duplicated(keys).any()
+                    or new[["mlp", "one_nn"]].isna().any().any()
+                    or len(new.merge(paired, validate="one_to_one")) != len(new)):
+                raise ValueError(f"Unpaired released checkpoints for {method}")
+            data = pd.concat([data, new], ignore_index=True)
     return data
 
 
@@ -50,11 +65,18 @@ def page():
         return
     data = measurements()
     controls = ["maxherding", "released_uherding_byol", "released_uherding_unit", "bootstrap"]
-    for index, name in enumerate(ARMS.values()):
+    names = {**ARMS, **NEW_ARMS}
+    pending = [name for method, name in NEW_ARMS.items() if method not in set(data.method)]
+    if pending:
+        st.caption("Awaiting verified results · " + " · ".join(pending))
+    for index, name in enumerate(names.values()):
         ui.METHOD_STYLES.setdefault(name, (ui.COLORS[index % len(ui.COLORS)], ("solid", "dash")[index % 2],
                                             ("circle", "diamond", "square")[index % 3]))
-    data["method"] = data.method.map(ARMS)
-    st.caption("Original BYOL pool · 400–2,000 purchased labels · 17 budgets per condition. Compare within the same selector to isolate the weight.")
+    data["method"] = data.method.map(names)
+    st.caption("Original BYOL pool · 100–2,000 purchased labels · 20 budgets per condition. Compare within the same selector to isolate the weight.")
+    window = st.radio("Budget range", ["100–2,000", "100–400"], horizontal=True, key="cov_window")
+    if window == "100–400":
+        data = data[data.budget.le(400)]
     ui.show_comparison(data, {"mlp": "Neural classifier", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
-                       reference_choices=list(ARMS.values()))
+                       reference_choices=list(names.values()), fit_budget_axis=True)
