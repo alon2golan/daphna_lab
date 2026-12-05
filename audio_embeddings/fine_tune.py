@@ -142,6 +142,13 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
         if torch.cuda.is_available() and rng_state.get("cuda") is not None:
             torch.cuda.set_rng_state_all(rng_state["cuda"])
     batch_size = int(config.get("batch_size", 8))
+    # Gradient accumulation: an optimizer step still covers ``batch_size`` clips, but the
+    # encoder only ever holds ``micro_batch_size`` of them in memory at once.
+    micro_batch_size = int(config.get("micro_batch_size") or batch_size)
+    if batch_size < 1 or micro_batch_size < 1:
+        raise ValueError("training.batch_size and training.micro_batch_size must be positive")
+    micro_batch_size = min(micro_batch_size, batch_size)
+    mean_loss = objective.get("reduction", "mean") == "mean"
     total_epochs = int(config.get("epochs", 1))
     position: dict[int, int] = {}
     for offset, index in enumerate(selected):
@@ -151,11 +158,17 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
         order = np.random.default_rng(seed).permutation(selected)
         for start in range(0, len(order), batch_size):
             batch_ids = order[start:start + batch_size].tolist()
-            features = _encode_training_batch(adapter, records, batch_ids, preprocessing)
-            y = train_targets[torch.as_tensor([position[int(i)] for i in batch_ids], device=adapter.device)]
             optimizer.zero_grad(set_to_none=True)
-            loss = _loss(head(features), y, objective)
-            loss.backward(); optimizer.step()
+            for micro_start in range(0, len(batch_ids), micro_batch_size):
+                micro_ids = batch_ids[micro_start:micro_start + micro_batch_size]
+                features = _encode_training_batch(adapter, records, micro_ids, preprocessing)
+                y = train_targets[torch.as_tensor([position[int(i)] for i in micro_ids], device=adapter.device)]
+                loss = _loss(head(features), y, objective)
+                if mean_loss and len(micro_ids) != len(batch_ids):
+                    loss = loss * (len(micro_ids) / len(batch_ids))  # sum of parts = full-batch mean
+                loss.backward()
+                del features, loss
+            optimizer.step()
         if shadows is not None:
             _ema(shadows[0], shadows[1], adapter, head, float(config.get("cls_alpha_long", 0.9999)))
             _ema(shadows[2], shadows[3], adapter, head, float(config.get("cls_alpha_short", 0.85)))

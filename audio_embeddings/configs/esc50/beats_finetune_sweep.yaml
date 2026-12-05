@@ -8,6 +8,7 @@ output: /cs/labs/daphna/yael.bs444/outputs/esc50-beats-finetune
 training:
   learning_rate: 1.0e-5   # whole-encoder rate; the 1e-3 head rate of the base would wreck BEATs
   batch_size: 16
+  micro_batch_size: 4     # gradient accumulation: 4 clips per forward/backward, one optimizer step per 16 (fits ~11 GB GPUs)
   hidden_sizes: []        # linear head on top of the fine-tuned encoder (as in the linear probe)
   dropout: 0.0
 sweep:

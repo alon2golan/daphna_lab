@@ -194,6 +194,7 @@ Speech Commands (about 85k pool rows) and FSD50K (about 37k) are too large for d
 | `acquisition.block_size` | `4096` | Rows per block for every distance computation. ProbCover builds a sparse edge list (`d(x,y) <= delta`) from blocks; Core-set computes its labeled-distance minimum in blocks; TypiClust uses a blocked top-k inside large clusters. Pools of at most `block_size` rows use a single block. |
 | `acquisition.kernel_memory_gb` | `8` | MaxHerding keeps the float32 N×N kernel in memory when N²×4 bytes fits (about N ≤ 46k at 8 GB). Above that it recomputes kernel rows block by block at each greedy step: exact, but about B times more compute. On nodes with enough RAM, raise it (about 30 for Speech Commands) to keep the kernel dense. |
 | `training.predict_batch_size` | `65536` | Rows per `predict` call on cached features (pool, dev and test). |
+| `training.micro_batch_size` | `training.batch_size` | `fine_tune` mode only: clips per forward/backward pass. Gradients are accumulated so one optimizer step still covers `training.batch_size` clips (the loss is the same full-batch mean). Lower it (e.g. 4) when fine-tuning runs out of GPU memory. |
 | `extraction.batch_size` | `16` | Clips per model batch when extracting features and when re-encoding the pool in `fine_tune` mode. |
 | `extraction.num_workers` | `2` | DataLoader workers that load and resample audio while the GPU encodes (`fine_tune` mode). `0` loads audio in the main process. The results are identical either way. |
 
