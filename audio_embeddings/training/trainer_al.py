@@ -179,7 +179,11 @@ def _validate_feature_cache(cache_dir: Path, manifest: Path, checkpoint: Path,
                                "pad_mode": preprocessing.get("pad_mode", "constant")}
     preprocessing_id = hashlib.sha256(json.dumps(effective_preprocessing, sort_keys=True).encode()).hexdigest()[:12]
     if metadata.get("preprocessing_id") != preprocessing_id:
-        raise ValueError("feature cache conflicts with current run at preprocessing_id")
+        raise ValueError(
+            f"feature cache conflicts with current run at preprocessing_id: {cache_dir} was extracted "
+            f"with preprocessing_id {metadata.get('preprocessing_id')}, this run needs {preprocessing_id} "
+            f"({json.dumps(effective_preprocessing, sort_keys=True)}); point feature_cache at a new "
+            "directory and extract it with --preprocessing-config <this run's yaml>")
     for name in ("embeddings.npz", "samples.jsonl", "failures.json"):
         if not (cache_dir / name).is_file():
             raise FileNotFoundError(f"feature cache is missing {name}")

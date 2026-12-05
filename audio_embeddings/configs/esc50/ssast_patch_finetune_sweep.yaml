@@ -1,0 +1,19 @@
+# ESC-50 / SSAST-Base-Patch-400 fine-tuned at every AL round: the patch-checkpoint
+# counterpart of ssast_finetune_sweep.yaml, following the official patch recipe
+# (models_src/SSAST/src/finetune/esc50/run_esc_patch.sh): 512 frames, 16x16 patches with
+# stride 10x10, ESC-50 statistics, ft_avgtok. Training, budgets and methods are inherited.
+# The feature cache must be extracted with this file's preprocessing (a separate cache from
+# the linear-probe one, which is 10.24 s with AudioSet statistics):
+#   python -m audio_embeddings extract --manifest <esc50.jsonl> --model ssast
+#     --checkpoint <SSAST-Base-Patch-400.pth> --checkpoint-metadata <ssast_pretrained_patch.provenance.json>
+#     --preprocessing-config <this file> --output <feature_cache below>
+base_config: ssast_finetune_sweep.yaml
+model:
+  name: ssast
+  checkpoint: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/SSAST-Base-Patch-400.pth
+  checkpoint_metadata: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/models_src/SSAST/pretrained_model/ssast_pretrained_patch.provenance.json
+output: /cs/labs/daphna/yael.bs444/outputs/esc50-ssast-patch-finetune
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/esc50-ssast-patch-esc512/feature_cache
+preprocessing:              # official patch recipe: tstride = fstride = 10 (stride 1 is the frame recipe)
+  patch_tstride: 10
+  patch_fstride: 10
