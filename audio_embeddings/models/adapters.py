@@ -240,6 +240,9 @@ class SsastModel(AudioModel):
                 "SSAST checkpoint does not cover the expected official encoder weights: "
                 f"missing={missing[:8]}, shape_mismatches={shape_mismatches[:8]}"
             )
+        # The official 527-way AudioSet head is randomly initialised here; our task head
+        # replaces it, so the official forward returns the pooled clip representation.
+        self.model.mlp_head = torch.nn.Identity()
         self.model.to(device).eval()
         for parameter in self.model.parameters():
             parameter.requires_grad_(False)
@@ -270,24 +273,11 @@ class SsastModel(AudioModel):
             x = self.featurize(batch.detach().cpu())
         else:
             x = self.featurize(batch)
-        # Official ASTModel's visual transformer returns the token sequence;
-        # use the pretrained CLS/distillation token representation before its
-        # downstream classification head.
+        # The official fine-tuning forward (task ft_avgtok): the mean of the patch-token
+        # outputs, excluding the CLS token(s). SSAST pretraining never trains the CLS
+        # tokens, so the official recipes pool patch tokens; mlp_head is Identity here.
         model = encoder if encoder is not None else self.model
-        v = model.v
-        patches = v.patch_embed(x.transpose(1, 2).unsqueeze(1))
-        batch_size = patches.shape[0]
-        if model.cls_token_num == 2:
-            cls = v.cls_token.expand(batch_size, -1, -1)
-            dist = v.dist_token.expand(batch_size, -1, -1)
-            tokens = self.torch.cat((cls, dist, patches), dim=1)
-        else:
-            tokens = self.torch.cat((v.cls_token.expand(batch_size, -1, -1), patches), dim=1)
-        tokens = v.pos_drop(tokens + v.pos_embed)
-        for block in v.blocks:
-            tokens = block(tokens)
-        tokens = v.norm(tokens)
-        return tokens[:, :model.cls_token_num].mean(dim=1).float()
+        return model.finetuningavgtok(x.transpose(1, 2).unsqueeze(1)).float()
 
     def encode(self, batch: np.ndarray) -> np.ndarray:
         with self.torch.inference_mode():

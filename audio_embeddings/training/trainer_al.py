@@ -468,18 +468,27 @@ def run_experiment(config: dict[str, Any]) -> Path:
                     finetune_head = None
                     finetune_shadows = None
                     resume_checkpoint = None
+                    # training.reset_each_round: every round fine-tunes again from the pretrained
+                    # checkpoint; uncertainty methods score the pool with the model of the round
+                    # before (trained on exactly the current labels) instead of training twice.
+                    reset_each_round = mode == "fine_tune" and bool(train_cfg.get("reset_each_round", False))
+                    initial_backbone = ({key: value.detach().cpu().clone()
+                                         for key, value in finetune_adapter.model.state_dict().items()}
+                                        if reset_each_round else None)
+                    trained_on = None  # labeled IDs the current fine-tuned model was trained on
                     finetune_cfg = dict(train_cfg)
                     finetune_cfg.setdefault("learning_rate", 1e-5)
                     finetune_cfg["embedding_dim"] = int(X.shape[1])
                     saved_checkpoint = state.get("model_checkpoint")
                     if mode == "fine_tune" and saved_checkpoint and Path(saved_checkpoint).is_file():
                         import torch
-                        from ..classifier import build_head
-                        from ..fine_tune import _clone_shadow
+                        from ..fine_tune import _clone_shadow, build_finetune_head
                         saved = torch.load(saved_checkpoint, map_location=device, weights_only=False)
                         resume_checkpoint = saved
                         finetune_adapter.model.load_state_dict(saved["backbone"])
-                        finetune_head = build_head(X.shape[1], len(class_names), finetune_cfg, str(device))
+                        if saved.get("phase") == "completed":
+                            trained_on = [int(value) for value in saved.get("selected_ids", [])]
+                        finetune_head = build_finetune_head(X.shape[1], len(class_names), finetune_cfg, str(device))
                         finetune_head.load_state_dict(saved["head"])
                         if saved.get("shadows"):
                             long_pair = _clone_shadow(finetune_adapter, finetune_head)
@@ -545,13 +554,20 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                         model_train_cfg["hidden_sizes"] = []
                                         model_train_cfg["dropout"] = 0.0
                                     if mode == "fine_tune":
-                                        finetune_head, finetune_shadows = fit_finetune(
-                                            finetune_adapter, mapped_records, selected, target_rows(selected),
-                                            len(class_names), objective, finetune_cfg,
-                                            config.get("preprocessing", {}), seed,
-                                            head=finetune_head, shadows=finetune_shadows,
-                                            checkpoint_callback=checkpoint_callback("acquisition", budget_index, selected),
-                                            **resume_args("acquisition", selected))
+                                        acquisition_resume = resume_args("acquisition", selected)
+                                        if not (reset_each_round and not acquisition_resume
+                                                and trained_on == [int(value) for value in selected]):
+                                            if reset_each_round and not acquisition_resume:
+                                                finetune_adapter.model.load_state_dict(initial_backbone)
+                                                finetune_head = None
+                                            finetune_head, finetune_shadows = fit_finetune(
+                                                finetune_adapter, mapped_records, selected, target_rows(selected),
+                                                len(class_names), objective, finetune_cfg,
+                                                config.get("preprocessing", {}), seed,
+                                                head=finetune_head, shadows=finetune_shadows, make_shadows=(method == "cls_al"),
+                                                checkpoint_callback=checkpoint_callback("acquisition", budget_index, selected),
+                                                **acquisition_resume)
+                                            trained_on = [int(value) for value in selected]
                                         dynamic = encode_records(finetune_adapter, mapped_records, pool,
                                             config.get("preprocessing", {}), batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers)
                                         pool_probs = _predict_batched(finetune_head, dynamic, objective, str(device), predict_batch_size)
@@ -631,12 +647,17 @@ def run_experiment(config: dict[str, Any]) -> Path:
                         fit_cfg = dict(train_cfg)
                         if mode == "linearprob": fit_cfg.update(hidden_sizes=[], dropout=0.0)
                         if mode == "fine_tune":
+                            evaluation_resume = resume_args("evaluation", selected)
+                            if reset_each_round and not evaluation_resume:
+                                finetune_adapter.model.load_state_dict(initial_backbone)
+                                finetune_head = None
                             finetune_head, finetune_shadows = fit_finetune(
                                 finetune_adapter, mapped_records, selected, target_rows(selected),
                                 len(class_names), objective, finetune_cfg, config.get("preprocessing", {}),
-                                seed + budget_index, head=finetune_head, shadows=finetune_shadows,
+                                seed + budget_index, head=finetune_head, shadows=finetune_shadows, make_shadows=(method == "cls_al"),
                                 checkpoint_callback=checkpoint_callback("evaluation", budget_index, selected),
-                                **resume_args("evaluation", selected))
+                                **evaluation_resume)
+                            trained_on = [int(value) for value in selected]
                             dev_probs = predict_records(finetune_adapter, finetune_head, mapped_records, dev,
                                 config.get("preprocessing", {}), objective,
                                 batch_size=int(config.get("extraction", {}).get("batch_size", 16)), num_workers=audio_workers) if len(dev) else None

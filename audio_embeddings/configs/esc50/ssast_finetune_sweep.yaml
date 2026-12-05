@@ -1,16 +1,43 @@
-# ESC-50 / SSAST with the whole encoder fine-tuned at every AL round (adaptation: fine_tune).
-# One job per method with the default acquisition settings; folds, seeds and budgets match
-# the linear-probe runs of ssast_al_hps_sweep.yaml, so the two are directly comparable.
+# ESC-50 / SSAST with the whole encoder fine-tuned at every AL round (adaptation: fine_tune),
+# following the official SSAST ESC-50 recipe (models_src/SSAST/src/finetune/esc50/run_esc_frame.sh)
+# with the AL paper's learning rate, epochs and batch size.
 # fine_tune re-encodes the pool from audio every round, so it expands the archives in
-# audio_index under temporary_audio_root and needs much more GPU time than a linear probe.
+# audio_index under temporary_audio_root. The geometric methods select on the feature
+# cache, which must be extracted with this file's preprocessing:
+#   python -m audio_embeddings extract --manifest <esc50.jsonl> --model ssast --checkpoint <SSAST-Base-Frame-400.pth>
+#     --checkpoint-metadata <provenance.json> --preprocessing-config <this file> --output <feature_cache below>
 base_config: ssast_al_hps_sweep.yaml
 output: /cs/labs/daphna/yael.bs444/outputs/esc50-ssast-finetune
+feature_cache: /cs/labs/daphna/yael.bs444/projects/daphna_lab/audio_embeddings/features/esc50-ssast-esc512/feature_cache
+preprocessing:              # official ESC-50 frontend: 5.12 s, 512 frames, time stride 1, ESC-50 statistics
+  window_seconds: 5.12
+  input_frames: 512
+  patch_tstride: 1
+  norm_mean: -6.6268077
+  norm_std: 5.358466
+seeds: [42]               # one seed first; add 43-46 once the numbers look right
+budget:
+  unit: count
+  values: [100, 200, 300, 400, 500, 600, 700, 800]
+acquisition:
+  initial_random_count: 100 # uncertainty methods start from a random first 5% cycle
 training:
-  learning_rate: 1.0e-5   # whole-encoder rate; the 1e-3 head rate of the base would wreck SSAST
+  # Paper setting for ESC-50: lr 1e-4, 30 epochs, batch 16, +5% of the 2000 clips per AL
+  # cycle up to 40%. Each cycle fine-tunes again from the pretrained checkpoint.
+  epochs: 30
+  learning_rate: 1.0e-4
   batch_size: 16
-  micro_batch_size: 4     # gradient accumulation: 4 clips per forward/backward, one optimizer step per 16 (fits ~11 GB GPUs)
-  hidden_sizes: []        # linear head on top of the fine-tuned encoder (as in the linear probe)
+  micro_batch_size: 4       # gradient accumulation: 4 clips per forward/backward (fits ~11 GB GPUs)
+  reset_each_round: true
+  # Official SSAST optimizer and schedule (src/traintest.py, run_esc_frame.sh).
+  optimizer: adam
+  betas: [0.95, 0.999]
+  weight_decay: 5.0e-7
+  lr_scheduler: {start: 6, step: 1, decay: 0.85}
+  head_layernorm: true      # SSAST mlp_head: LayerNorm + Linear
+  hidden_sizes: []
   dropout: 0.0
+  spec_augment: {freqm: 24, timem: 96, noise: true}   # official SSAST training augmentation
 sweep:
   jobs:
     - acquisition.method: random

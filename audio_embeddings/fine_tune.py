@@ -85,14 +85,43 @@ def encode_records(adapter, records: list[dict], indices: np.ndarray, preprocess
     return torch.cat(output, dim=0) if output else torch.empty((0, 0), device=adapter.device)
 
 
-def _encode_training_batch(adapter, records, selected, preprocessing):
+def _spec_augment(adapter, waves, augment: dict):
+    """SSAST's training-time augmentation (``src/dataloader.py``), applied per clip.
+
+    The official loader masks the raw fbank with zeros, normalizes, then adds uniform
+    noise and rolls in time. Here the adapter already returns a normalized fbank, so the
+    masks fill with the normalized image of zero, ``-mean / (2 * std)``: the result is the
+    same as the official order.
+    """
+    import torch
+    import torchaudio
+    if adapter.name != "ssast":
+        raise ValueError("training.spec_augment is implemented for SSAST only (BEATs computes its "
+                         "fbank inside the model)")
+    fbank = adapter.featurize(waves.detach().cpu()).cpu()
+    freqm, timem = int(augment.get("freqm", 0)), int(augment.get("timem", 0))
+    fill = -adapter.norm_mean / (2 * adapter.norm_std)
+    out = []
+    for item in fbank:  # (frames, mel)
+        spec = item.transpose(0, 1).unsqueeze(0)  # (1, mel, frames)
+        if freqm: spec = torchaudio.transforms.FrequencyMasking(freqm)(spec, mask_value=fill)
+        if timem: spec = torchaudio.transforms.TimeMasking(timem)(spec, mask_value=fill)
+        item = spec.squeeze(0).transpose(0, 1)
+        if augment.get("noise"):
+            item = item + torch.rand(item.shape[0], item.shape[1]) * np.random.rand() / 10
+            item = torch.roll(item, np.random.randint(-10, 10), 0)
+        out.append(item)
+    return torch.stack(out).to(adapter.device)
+
+
+def _encode_training_batch(adapter, records, selected, preprocessing, augment: dict | None = None):
     import torch
     windows, owners = [], []
     for owner, index in enumerate(selected):
         chunks = _windows(adapter, records[int(index)], preprocessing)
         windows.extend(chunks); owners.extend([owner] * len(chunks))
     waves = torch.stack(windows).to(adapter.device, dtype=torch.float32)
-    features = adapter.encode_tensor(waves)
+    features = adapter.encode_tensor(_spec_augment(adapter, waves, augment) if augment else waves)
     owner_tensor = torch.as_tensor(owners, dtype=torch.long, device=features.device)
     pooled = torch.zeros((len(selected), features.shape[-1]), dtype=features.dtype, device=features.device)
     pooled = pooled.index_add(0, owner_tensor, features)
@@ -100,9 +129,64 @@ def _encode_training_batch(adapter, records, selected, preprocessing):
     return pooled / counts
 
 
+def build_finetune_head(input_dim: int, output_dim: int, config: dict, device: str):
+    """Task head for ``fine_tune``; ``head_layernorm: true`` gives SSAST's ``mlp_head``
+    (LayerNorm then the usual head, a single Linear when ``hidden_sizes`` is empty)."""
+    import torch
+    head = build_head(input_dim, output_dim, config, device)
+    if config.get("head_layernorm"):
+        head = torch.nn.Sequential(torch.nn.LayerNorm(input_dim), *head).to(device)
+    return head
+
+
+def _epoch_lr(config: dict, epoch: int) -> float:
+    """Learning rate for 0-based ``epoch``.
+
+    ``lr_scheduler: {start, step, decay}`` is SSAST's MultiStepLR with milestones
+    ``range(start, 1000, step)`` stepped once per epoch: the rate is multiplied by
+    ``decay`` after every milestone already passed.
+    """
+    lr = float(config.get("learning_rate", 1e-5))
+    schedule = config.get("lr_scheduler")
+    if not schedule:
+        return lr
+    start, step = int(schedule.get("start", 0)), int(schedule.get("step", 1))
+    passed = 0 if epoch < start else (epoch - start) // step + 1
+    return lr * float(schedule.get("decay", 1.0)) ** passed
+
+
+def _make_optimizer(params, config: dict):
+    import torch
+    name = str(config.get("optimizer", "adamw")).lower()
+    lr = float(config.get("learning_rate", 1e-5))
+    weight_decay = float(config.get("weight_decay", 1e-4))
+    betas = tuple(float(value) for value in config.get("betas", (0.9, 0.999)))
+    if name == "adamw":
+        return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, betas=betas)
+    if name == "adam":
+        return torch.optim.Adam(params, lr=lr, weight_decay=weight_decay, betas=betas)
+    raise ValueError("training.optimizer must be adamw or adam")
+
+
+def _deepcopy_module(model):
+    """``copy.deepcopy`` that also works for modules using legacy ``nn.utils.weight_norm``.
+
+    Legacy weight norm caches the recomputed ``weight`` as a non-leaf tensor after each
+    forward pass, and torch refuses to deepcopy non-leaf tensors (BEATs' ``pos_conv``).
+    The hook recomputes that attribute before every forward pass, so detaching the cached
+    copy first changes nothing but makes the module copyable.
+    """
+    from torch.nn.utils.weight_norm import WeightNorm
+    for module in model.modules():
+        for hook in module._forward_pre_hooks.values():
+            if isinstance(hook, WeightNorm) and hook.name in module.__dict__:
+                setattr(module, hook.name, getattr(module, hook.name).detach())
+    return copy.deepcopy(model)
+
+
 def _clone_shadow(adapter, head):
     clone = copy.copy(adapter)
-    clone.model = copy.deepcopy(adapter.model).eval()
+    clone.model = _deepcopy_module(adapter.model).eval()
     clone_head = copy.deepcopy(head).eval()
     for param in clone.model.parameters(): param.requires_grad_(False)
     return clone, clone_head
@@ -120,18 +204,22 @@ def _ema(shadow_encoder, shadow_head, adapter, head, alpha: float):
 def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.ndarray,
                  output_dim: int, objective: dict, config: dict, preprocessing: dict,
                  seed: int, head=None, shadows=None, optimizer_state=None,
-                 start_epoch: int = 0, checkpoint_callback=None, rng_state=None):
-    """Fine-tune the selected pretrained encoder and task head on revealed labels."""
+                 start_epoch: int = 0, checkpoint_callback=None, rng_state=None,
+                 make_shadows: bool = False):
+    """Fine-tune the selected pretrained encoder and task head on revealed labels.
+
+    EMA shadow copies of the encoder and head are kept only for CLS-AL
+    (``make_shadows=True`` or ``shadows`` given); other methods never pay for them.
+    """
     import torch
     seed_everything(seed)
     adapter.model.train()
     if head is None:
-        head = build_head(int(config["embedding_dim"]), output_dim, config, adapter.device)
+        head = build_finetune_head(int(config["embedding_dim"]), output_dim, config, adapter.device)
     head.train()
     train_targets = torch.as_tensor(targets, device=adapter.device)
-    lr = float(config.get("learning_rate", 1e-5))
-    optimizer = torch.optim.AdamW(list(adapter.model.parameters()) + list(head.parameters()), lr=lr,
-                                  weight_decay=float(config.get("weight_decay", 1e-4)))
+    optimizer = _make_optimizer(list(adapter.model.parameters()) + list(head.parameters()), config)
+    augment = config.get("spec_augment") or None
     if optimizer_state is not None:
         optimizer.load_state_dict(optimizer_state)
     if rng_state is not None:
@@ -155,13 +243,17 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
         position.setdefault(int(index), offset)  # first occurrence, as list.index did
     for epoch in range(start_epoch, total_epochs):
         adapter.model.train(); head.train()
-        order = np.random.default_rng(seed).permutation(selected)
+        for group in optimizer.param_groups:
+            group["lr"] = _epoch_lr(config, epoch)
+        # A fresh order every epoch (the official loaders shuffle each epoch); seeded by
+        # (seed, epoch), so a resumed run sees the same orders.
+        order = np.random.default_rng([seed, epoch]).permutation(selected)
         for start in range(0, len(order), batch_size):
             batch_ids = order[start:start + batch_size].tolist()
             optimizer.zero_grad(set_to_none=True)
             for micro_start in range(0, len(batch_ids), micro_batch_size):
                 micro_ids = batch_ids[micro_start:micro_start + micro_batch_size]
-                features = _encode_training_batch(adapter, records, micro_ids, preprocessing)
+                features = _encode_training_batch(adapter, records, micro_ids, preprocessing, augment)
                 y = train_targets[torch.as_tensor([position[int(i)] for i in micro_ids], device=adapter.device)]
                 loss = _loss(head(features), y, objective)
                 if mean_loss and len(micro_ids) != len(batch_ids):
@@ -187,7 +279,7 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
                                                "torch": torch.get_rng_state(),
                                                "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}})
     adapter.model.eval(); head.eval()
-    if shadows is None:
+    if shadows is None and make_shadows:
         shadows = (*_clone_shadow(adapter, head), *_clone_shadow(adapter, head))
     return head, shadows
 
