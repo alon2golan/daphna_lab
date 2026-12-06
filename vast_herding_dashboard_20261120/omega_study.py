@@ -354,7 +354,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -367,9 +367,12 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
     names = lambda m: NAMES.get(m,m)
     if view.startswith("Accuracy vs."):
         st.caption("The selected reference is the zero line. Each point compares the same label budget, annotation condition and evaluation.")
-        noise, evaluation, ref = st.columns(3)
+        if stacked:
+            noise, ref = st.columns(2)
+        else:
+            noise, evaluation, ref = st.columns(3)
         condition = noise.selectbox("Noise condition",conditions,index=human_index,format_func=condition_name,key=key+"_rel_condition")
-        metric = evaluation.selectbox("Evaluation",list(metrics),format_func=metrics.get,key=key+"_metric")
+        metric = next(iter(metrics)) if stacked else evaluation.selectbox("Evaluation",list(metrics),format_func=metrics.get,key=key+"_metric")
         data = frame[frame.condition.eq(condition)]
         available = list(data.loc[data[metric].notna(),"method"].unique())
         if not available:
@@ -381,22 +384,28 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
             return
         reference = ref.selectbox("Reference",options,index=options.index(default_reference) if default_reference in options else 0,
                                   format_func=names,key=key+"_reference")
-        st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference,fit_budget_axis),
-                        width="stretch",config={"displaylogo":False},key=key+"_relative_plot")
-        scores = data.pivot(index="budget",columns="method",values=metric)
-        gains = scores.sub(scores[reference],axis=0).rename(columns=names)
-        st.dataframe(gains.round(2),width="stretch")
-        with st.expander("Primary budget comparisons across noise conditions"):
-            all_scores = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"],columns="method",values=metric)
-            if reference in all_scores:
-                paired = all_scores.sub(all_scores[reference],axis=0).drop(columns=reference)
-                primary = paired.stack().rename("Gain").reset_index()
-                counts = primary.groupby(["condition","method"]).Gain.agg(
-                    **{"Mean gain (pp)":"mean","Budgets won":lambda x: x.round(8).gt(0).sum(),"Paired budgets":"count"}).reset_index()
-                counts["condition"] = counts.condition.map(condition_name)
-                counts["method"] = counts.method.map(names)
-                st.caption("Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Each mean uses available pairs.")
-                st.dataframe(counts.round(2),width="stretch",hide_index=True)
+        for metric in (metrics if stacked else [metric]):
+            if stacked:
+                st.subheader(metrics[metric])
+            st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference,fit_budget_axis),
+                            width="stretch",config={"displaylogo":False},key=key+"_relative_plot_"+metric)
+        for metric in (metrics if stacked else [metric]):
+            if stacked:
+                st.caption(metrics[metric] + " · paired gains")
+            scores = data.pivot(index="budget",columns="method",values=metric)
+            gains = scores.sub(scores[reference],axis=0).rename(columns=names)
+            st.dataframe(gains.round(2),width="stretch")
+            with st.expander("Primary budget comparisons across noise conditions" + (" · " + metrics[metric] if stacked else "")):
+                all_scores = frame[frame.budget.isin(PRIMARY)].pivot(index=["condition","budget"],columns="method",values=metric)
+                if reference in all_scores:
+                    paired = all_scores.sub(all_scores[reference],axis=0).drop(columns=reference)
+                    primary = paired.stack().rename("Gain").reset_index()
+                    counts = primary.groupby(["condition","method"]).Gain.agg(
+                        **{"Mean gain (pp)":"mean","Budgets won":lambda x: x.round(8).gt(0).sum(),"Paired budgets":"count"}).reset_index()
+                    counts["condition"] = counts.condition.map(condition_name)
+                    counts["method"] = counts.method.map(names)
+                    st.caption("Primary budgets are 400, 800, 1,200, 1,600 and 2,000. Each mean uses available pairs.")
+                    st.dataframe(counts.round(2),width="stretch",hide_index=True)
         return
     curves, scorecard = st.tabs(["Learning curves", "Scorecard"])
     with scorecard:
@@ -426,7 +435,10 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         curve_metrics = metrics
         if "released_linear" in metrics:
             curve_metrics = {m:metrics[m] for m in ("released_linear", "one_nn_all")}
-        st.plotly_chart(comparison_chart(data,curve_metrics,methods,budgets,fit_budget_axis=fit_budget_axis),width="stretch",config={"displaylogo":False},key=key+"_accuracy_plot")
+        panels = [{m: title} for m, title in curve_metrics.items()] if stacked else [curve_metrics]
+        for panel in panels:
+            st.plotly_chart(comparison_chart(data,panel,methods,budgets,fit_budget_axis=fit_budget_axis),
+                            width="stretch",config={"displaylogo":False},key=key+"_accuracy_plot_"+next(iter(panel)))
         points = data[data.budget.eq(budget)].set_index("method").reindex(methods)[list(metrics)].rename(columns=metrics)
         points.index = points.index.map(names)
         points.index.name = "Method"
