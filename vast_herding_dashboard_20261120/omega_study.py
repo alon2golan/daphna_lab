@@ -252,6 +252,7 @@ PAGES = ["All-label acquisition","Risk-only herding","Broadcast uncertainty","Pu
          "Single-batch purchases","5,000-image pilots","Error ranking"]
 TITLES = {"Published controls":"NPC acquisition weights"}
 METHOD_STYLES = {
+    "MaxHerding": ("#808080", "dash", "square"),
     "maxherding":("#2563EB", "solid", "circle-open"), "uherding":("#AD5814", "dash", "circle-open"),
     "js":("#15836C", "dot", "circle"), "broadcast_js":("#15677A", "longdashdot", "star"),
     "npc":("#2563EB","solid","circle-open"), "weighted_npc":("#AD5814","dash","circle-open"),
@@ -311,7 +312,7 @@ def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget
             zero = method == reference
             if zero:
                 label += " (zero)"
-                color, dash = "#C98F00", "dash"
+                color, dash = (color if method == "MaxHerding" else "#C98F00"), "dash"
             show_legend = not any(trace.legendgroup == method for trace in figure.data)
             figure.add_trace(go.Scatter(
                 x=budgets, y=values, name=label, legendgroup=method, showlegend=show_legend,
