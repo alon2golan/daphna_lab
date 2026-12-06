@@ -3,6 +3,7 @@ tqdm>=4.65
 PyYAML>=6.0
 torch>=2.0
 torchaudio>=2.0
+soundfile>=0.12   # primary WAV/FLAC decoder; torchaudio>=2.9 (TorchCodec) fails on some UrbanSound8K WAVs
 scikit-learn>=1.2
 matplotlib>=3.7
 sed_eval>=0.2.1

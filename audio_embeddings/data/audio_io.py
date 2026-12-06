@@ -8,8 +8,29 @@ import torch.nn.functional as F
 import torchaudio
 
 
+def _read_waveform(path: str) -> tuple[torch.Tensor, int]:
+    """Decode to a (channels, samples) float tensor and its sample rate.
+
+    torchaudio is the decoder, so every file it can read decodes exactly as before.
+    soundfile (libsndfile) is only a fallback for files torchaudio fails to decode:
+    torchaudio >= 2.9 goes through TorchCodec/FFmpeg, which raises "Invalid data found
+    when processing input" on some valid WAVs, e.g. UrbanSound8K's 24-bit
+    WAVE_FORMAT_EXTENSIBLE files. If soundfile cannot read the file either, the original
+    torchaudio error is raised.
+    """
+    try:
+        return torchaudio.load(path)
+    except RuntimeError as torchaudio_error:
+        try:
+            import soundfile
+            data, source_rate = soundfile.read(path, dtype="float32", always_2d=True)
+        except Exception:
+            raise torchaudio_error
+    return torch.from_numpy(data.T.copy()), int(source_rate)
+
+
 def load_audio(path: str | Path, sample_rate: int = 16000, channel_mode: str = "mean") -> torch.Tensor:
-    waveform, source_rate = torchaudio.load(str(path))
+    waveform, source_rate = _read_waveform(str(path))
     waveform = waveform.to(dtype=torch.float32)
     if channel_mode == "mean":
         waveform = waveform.mean(dim=0, keepdim=True)
