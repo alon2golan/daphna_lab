@@ -334,7 +334,7 @@ def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget
         figure.update_layout(height=545 if len(methods)>10 else 445, margin=dict(l=40,r=12,t=12,b=85),
                              hovermode="closest", legend=dict(orientation="h",x=0,y=-0.23))
     if fit_budget_axis:
-        ticks = [b for b in budgets if b <= 400 or b % 400 == 0]
+        ticks = [b for b in budgets if b % 200 == 0]
         figure.update_xaxes(range=[min(budgets)-15, max(budgets)+15], tickmode="array", tickvals=ticks)
     return figure
 

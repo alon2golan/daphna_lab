@@ -74,9 +74,6 @@ def page():
                                             ("circle", "diamond", "square")[index % 3]))
     data["method"] = data.method.map(names)
     st.caption("Original BYOL pool · 100–2,000 purchased labels · 20 budgets per condition. Compare within the same selector to isolate the weight.")
-    window = st.radio("Budget range", ["100–2,000", "100–400"], horizontal=True, key="cov_window")
-    if window == "100–400":
-        data = data[data.budget.le(400)]
     ui.show_comparison(data, {"mlp": "Neural classifier", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
                        reference_choices=list(names.values()), fit_budget_axis=True)
