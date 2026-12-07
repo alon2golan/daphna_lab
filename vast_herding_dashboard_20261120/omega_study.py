@@ -292,7 +292,7 @@ def full_herding_data():
     return nearest.merge(neural, how="outer", on=keys, validate="one_to_one")
 
 
-def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget_axis=False):
+def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget_axis=False, solid_lines=False):
     # Use the JS comparison's subplot layout, method styles, legend and hover interaction.
     figure = make_subplots(rows=1, cols=len(metrics), shared_yaxes=True,
                            subplot_titles=list(metrics.values()) if reference is None else None)
@@ -317,7 +317,7 @@ def comparison_chart(rows, metrics, methods, budgets, reference=None, fit_budget
             figure.add_trace(go.Scatter(
                 x=budgets, y=values, name=label, legendgroup=method, showlegend=show_legend,
                 mode="lines" if zero else "lines+markers", connectgaps=False,
-                line=dict(color=color, dash=dash, width=3 if zero else (2 if reference else 2.5)),
+                line=dict(color=color, dash="solid" if solid_lines else dash, width=3 if zero else (2 if reference else 2.5)),
                 marker=dict(symbol=marker, size=6), customdata=absolute,
                 hovertemplate=("%{x:,} acquired · %{y:.2f}%" if reference is None else
                                "%{x:,} labels · %{y:+.2f} pp<br>Accuracy %{customdata:.2f}%")
@@ -355,7 +355,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False, solid_lines=False):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -388,7 +388,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         for metric in (metrics if stacked else [metric]):
             if stacked:
                 st.subheader(metrics[metric])
-            st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference,fit_budget_axis),
+            st.plotly_chart(comparison_chart(data,{metric:metrics[metric]},available,budgets,reference,fit_budget_axis,solid_lines),
                             width="stretch",config={"displaylogo":False},key=key+"_relative_plot_"+metric)
         for metric in (metrics if stacked else [metric]):
             if stacked:
@@ -438,7 +438,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
             curve_metrics = {m:metrics[m] for m in ("released_linear", "one_nn_all")}
         panels = [{m: title} for m, title in curve_metrics.items()] if stacked else [curve_metrics]
         for panel in panels:
-            st.plotly_chart(comparison_chart(data,panel,methods,budgets,fit_budget_axis=fit_budget_axis),
+            st.plotly_chart(comparison_chart(data,panel,methods,budgets,fit_budget_axis=fit_budget_axis,solid_lines=solid_lines),
                             width="stretch",config={"displaylogo":False},key=key+"_accuracy_plot_"+next(iter(panel)))
         points = data[data.budget.eq(budget)].set_index("method").reindex(methods)[list(metrics)].rename(columns=metrics)
         points.index = points.index.map(names)
