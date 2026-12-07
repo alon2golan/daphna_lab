@@ -15,6 +15,14 @@ ARMS = {
     "maxherding": "MaxHerding",
     "bootstrap": "Additive MaxHerding (1+u)",
 }
+STYLES = {
+    ARMS["uncovered_support"]: ("#0072B2", "solid", "circle"),
+    ARMS["inner_bootstrap_support"]: ("#E69F00", "solid", "diamond"),
+    ARMS["outer_bootstrap_support"]: ("#A33FA1", "solid", "triangle-up"),
+    ARMS["uherding"]: ("#009E73", "solid", "cross"),
+    ARMS["maxherding"]: ("#808080", "solid", "square"),
+    ARMS["bootstrap"]: ("#CB402D", "solid", "triangle-down"),
+}
 FILES = {
     "results/accuracy.csv": ["maxherding", "uherding", "bootstrap"],
     "adaptive_coverage/support/accuracy.csv": ["uncovered_support"],
@@ -46,11 +54,8 @@ def page():
         return
     data = measurements()
     controls = ["maxherding", "uherding", "bootstrap"]
-    for index, name in enumerate(ARMS.values()):
-        ui.METHOD_STYLES.setdefault(name, (ui.COLORS[index % len(ui.COLORS)], ("solid", "dash")[index % 2],
-                                            ("circle", "diamond", "square")[index % 3]))
     data["method"] = data.method.map(ARMS)
     st.caption("Original BYOL pool · 100–2,000 purchased labels · 20 budgets per condition. Full pool · fixed Gaussian bandwidth h=1.")
     ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
-                       reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True)
+                       reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES)
