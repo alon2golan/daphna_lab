@@ -1,32 +1,32 @@
-### One selection rule
+### How a batch of 100 is chosen
 
-1. Represent each of the 45,000 training images by a unit-length BYOL vector. Start with no purchases. Buy the first 100 using unit weights and the pool rule below. Each family shares its own first 100 across its variants.
-2. Let $L$ be the purchased images and $S$ the eligible images considered this round. **Full pool** uses every remaining image and fixes $h=1$. **Released** uses a seeded sample of up to 35,000 remaining images for candidates and targets. It starts at $h=1$, then sets $h$ to the smallest positive distance between two purchases. Previously purchased images provide coverage in both families.
-3. Compute a weight $\omega_j$ for each target $j$ in $S$ using the table below. Freeze these weights for the next 100 choices. A purchased target contributes zero gain.
-4. For each pair of images, compute $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2/h^2)$. Initialize $c_j$ to the highest similarity between target $j$ and a purchased image, or zero before the first purchase.
-5. Pick the available image $i$ with the largest $\sum_{j\in S}\omega_j\max(0,K_{ij}-c_j)$. Set $c_j\leftarrow\max(c_j,K_{ij})$, remove $i$ from the available choices, and repeat until 100 images are chosen. Exact ties follow pool order in the full selector and sampled order in the released selector.
-6. Buy one annotation per chosen image, add the batch to $L$, and return to step 2. At each evaluation budget, train the same neural classifier on all purchased annotations. Cosine 1NN predicts from the nearest purchased image. Both use clean test labels.
+1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unpurchased image as a possible next purchase. All six methods start with the same 100 images, selected by steps 3–4 with unit weights.
+2. For subsequent batches, let $L$ be all images whose labels have been bought. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
+3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any purchase, or zero if there are none.
+4. Score each available candidate $i$ by $G(i)=\sum_j\omega_j\max(0,K_{ij}-c_j)$. Pick the largest score, breaking ties by pool order. For every target update $c_j\leftarrow\max(c_j,K_{ij})$. Repeat until 100 distinct candidates are chosen.
+5. Obtain one annotation per selected image and add them to $L$. Repeat at the next budget. Evaluate with an MLP trained on all purchases and with cosine 1NN, which copies the closest purchased label. Both use clean test labels.
 
-### Computing the weights
+### Quantities used in the table
 
-- **Coverage.** On this round’s map $L\cup S$, $N_j$ contains images within BYOL distance $<0.65$ of $j$, including $j$. Let $O_t=1$ if image $t$ has no purchase within that distance, otherwise 0. Then $H_j=\sum_{t\in N_j} O_t$ counts uncovered neighbors. The radius 0.65 belongs to the count; $h$ belongs to the Gaussian score. If all coverage weights vanish, use unit weights.
-- **Classifier uncertainty.** Fit and calibrate the released acquisition classifier on purchased observations. Let $p_1,p_2$ be its two largest class probabilities for $j$. Its margin weight is $1-(p_1-p_2)$. The released unit and coverage arms override this weight after calibration.
-- **Neighbor-label uncertainty.** Sort the $m$ purchases nearest-first for image $t$. Record the closest label, set that purchase aside, and draw $m$ times with replacement from the other $m-1$ purchases. $u_t$ is the probability that the nearest drawn purchase has a different label. The implementation sums the draw probabilities exactly. Write $b_t=1+u_t$.
+- $N_j$ contains all pool images within distance **strictly less than 0.65** of $j$, including itself. $O_t=1$ if $t$ has no purchased image within that radius, otherwise zero. $H_j=\sum_{t\in N_j}O_t$ counts uncovered neighbors. If all coverage weights vanish, use unit weights.
+- $p_1,p_2$ are the largest two class probabilities from the acquisition classifier, calibrated using a held-out portion of purchased labels.
+- $u_t$ measures how much the nearest-label prediction depends on one purchase. Sort the $m$ purchases by similarity to $t$. Set the closest aside and draw $m$ times with replacement from the other $m-1$. Then $u_t$ is the probability that the nearest drawn purchase carries a different label from the original closest one. The code sums the draw probabilities exactly. Write $b_t=1+u_t$.
 
-### Differences only
+### What changes between methods
 
-| Method | Selector | Target weight | Change from its control |
+Each example computes one target's weight. If candidate $i$ improves that target’s similarity by 0.2, its contribution to the candidate score is 0.2 times the weight shown.
+
+| Method | Target weight | Example | Motivation |
 |---|---|---|---|
-| MaxHerding | Full pool | $1$ | Full-pool baseline |
-| Uncovered-neighbor MaxHerding | Full pool | $H_j$ | Replace unit weight with the count of uncovered neighbors |
-| Additive MaxHerding (1+u) | Full pool | $b_j$ | Add the target’s neighbor-label uncertainty to unit weight |
-| Uncertainty-weighted neighbors | Full pool | $\sum_{t\in N_j} O_t b_t$ | Each uncovered neighbor contributes its own weight instead of 1 |
-| Uncertainty-weighted center | Full pool | $H_j b_j$ | Every uncovered neighbor contributes the target’s weight instead of its own |
-| Released U-Herding | Released | $1-(p_1-p_2)$ | Published adaptive selector and margin baseline |
-| Released U-Herding · matched unit | Released | $1$ | Replace the margin with 1 inside the released selector |
-| Uncovered-neighbor U-Herding | Released | $H_j$ | Replace the margin with the uncovered-neighbor count on the sampled map |
-| Released additive (1+u) | Released | $b_j$ | Replace the margin with the target’s bootstrap weight |
-| Released uncertainty-weighted neighbors | Released | $\sum_{t\in N_j}O_t b_t$ | Each uncovered neighbor in the sampled map supplies its own bootstrap weight |
-| Released uncertainty-weighted center | Released | $H_j b_j$ | Multiply the sampled uncovered-neighbor count by the center’s bootstrap weight |
+| MaxHerding | $1$ | A similarity gain of 0.2 contributes 0.2. | Give every image equal importance when improving its representation. |
+| U-Herding (full pool) | $1-(p_1-p_2)$ | Probabilities 0.50 and 0.35 give weight 0.85. | Favor targets where the classifier has difficulty choosing between classes. |
+| Additive MaxHerding (1+u) | $b_j$ | If replacing the nearest purchase changes the predicted class with probability 0.3, the weight is 1.3. | Give extra weight to fragile predictions while retaining basic coverage everywhere. |
+| Uncovered-neighbor MaxHerding | $H_j$ | Of five neighbors, two still lack a purchase nearby. Weight = 2. | Favor targets that could represent several still-uncovered images. |
+| Uncertainty-weighted neighbors | $\sum_{t\in N_j}O_t b_t$ | Two uncovered neighbors with weights 1.1 and 1.8 give 2.9. | Give extra influence to the individual uncovered neighbors with fragile predictions. |
+| Uncertainty-weighted center | $H_j b_j$ | With two uncovered neighbors and center weight 1.3, the weight is 2.6. | Prioritize a target when it represents uncovered images and its own prediction is fragile. |
 
-For example, two uncovered neighbors with $b_t=1.1$ and $1.8$ give $H_j=2$. Neighbor weighting gives $1.1+1.8=2.9$. If the center has $b_j=1.3$, center weighting gives $2\times1.3=2.6$.
+### Why CovHerding and ProbCover can pick different images
+
+ProbCover picks the candidate whose radius ball contains the most currently uncovered images. After each pick it marks that ball covered. CovHerding uses the same kind of count as a **target weight** at the start of the batch. Each pick then maximizes weighted **Gaussian similarity improvement** across the pool.
+
+For example, consider a target 0.70 away from a candidate. ProbCover gives the candidate zero credit for that target because 0.70 exceeds 0.65. In CovHerding their similarity is $e^{-0.70^2}\approx0.613$. If the target’s current best similarity is 0.50 and its uncovered-neighbor count is 3, it contributes $3(0.613-0.50)\approx0.34$ to the candidate’s score.
