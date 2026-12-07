@@ -13,7 +13,6 @@ ARMS = {
     "outer_bootstrap_support": "Uncertainty-weighted center",
     "uherding": "U-Herding (full pool)",
     "maxherding": "MaxHerding",
-    "bootstrap": "Additive MaxHerding (1+u)",
 }
 STYLES = {
     ARMS["uncovered_support"]: ("#0072B2", "solid", "circle"),
@@ -21,10 +20,9 @@ STYLES = {
     ARMS["outer_bootstrap_support"]: ("#A33FA1", "solid", "triangle-up"),
     ARMS["uherding"]: ("#009E73", "solid", "cross"),
     ARMS["maxherding"]: ("#808080", "solid", "square"),
-    ARMS["bootstrap"]: ("#CB402D", "solid", "triangle-down"),
 }
 FILES = {
-    "results/accuracy.csv": ["maxherding", "uherding", "bootstrap"],
+    "results/accuracy.csv": ["maxherding", "uherding"],
     "adaptive_coverage/support/accuracy.csv": ["uncovered_support"],
     "adaptive_coverage/uncertain_uncovered/accuracy.csv": ["inner_bootstrap_support", "outer_bootstrap_support"],
 }
@@ -53,7 +51,7 @@ def page():
         st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
         return
     data = measurements()
-    controls = ["maxherding", "uherding", "bootstrap"]
+    controls = ["maxherding", "uherding"]
     data["method"] = data.method.map(ARMS)
     st.caption("Original BYOL pool · 100–2,000 purchased labels · 20 budgets per condition. Full pool · fixed Gaussian bandwidth h=1.")
     ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
