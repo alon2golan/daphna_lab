@@ -355,7 +355,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False, solid_lines=False, styles=None):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False, solid_lines=False, styles=None, default_condition="cifar100n"):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -364,7 +364,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
     frame = frame[["condition","budget","method",*metrics]].drop_duplicates()
     budgets = sorted(frame.budget.unique().tolist())
     conditions = conditions_in(frame)
-    human_index = conditions.index("cifar100n") if "cifar100n" in conditions else 0
+    condition_index = conditions.index(default_condition) if default_condition in conditions else 0
     names = lambda m: NAMES.get(m,m)
     if view.startswith("Accuracy vs."):
         st.caption("The selected reference is the zero line. Each point compares the same label budget, annotation condition and evaluation.")
@@ -372,7 +372,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
             noise, ref = st.columns(2)
         else:
             noise, evaluation, ref = st.columns(3)
-        condition = noise.selectbox("Noise condition",conditions,index=human_index,format_func=condition_name,key=key+"_rel_condition")
+        condition = noise.selectbox("Noise condition",conditions,index=condition_index,format_func=condition_name,key=key+"_rel_condition")
         metric = next(iter(metrics)) if stacked else evaluation.selectbox("Evaluation",list(metrics),format_func=metrics.get,key=key+"_metric")
         data = frame[frame.condition.eq(condition)]
         available = list(data.loc[data[metric].notna(),"method"].unique())
@@ -423,7 +423,7 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
             extra_scorecard()
     with curves:
         noise, groups = st.columns(2)
-        condition = noise.selectbox("Noise condition",conditions,index=human_index,format_func=condition_name,key=key+"_condition")
+        condition = noise.selectbox("Noise condition",conditions,index=condition_index,format_func=condition_name,key=key+"_condition")
         data = frame[frame.condition.eq(condition)]
         available = list(data.method.unique())
         references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
