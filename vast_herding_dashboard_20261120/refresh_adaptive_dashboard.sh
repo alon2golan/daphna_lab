@@ -15,7 +15,7 @@ changed=false
 for module in adaptive_coverage.py omega_study.py covherding.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
-rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,COVHERDING.md,ALL_LABEL_ADAPTIVE_COVERAGE.md,ALL_LABEL_RELEASED_U.md,ALL_LABEL_PC_GAUSSIAN.md} "$live_root/"
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 
 if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then

@@ -17,11 +17,11 @@ $$
 | MaxHerding | $1$ |
 | U-Herding, lab fixed bandwidth | $1-(p_{j,(1)}-p_{j,(2)})$, using the two largest calibrated classifier probabilities |
 | Base neighbor JS | $1+\sum_k K_{jk}\mathrm{JS}(q_j,q_k)/(\ln 2\sum_k K_{jk})$ |
-| Additive herding | $1+u_j$, using nearest-label instability from all purchased annotations |
+| Additive herding | $1+u_j$, using nearest-label instability from all annotations |
 
-For U-Herding, the lab calibrates the acquisition classifier on a held-out portion of the purchased labels. For base JS, $q_j$ is the target's one-step class belief on the graph formed by the union of 13-nearest-neighbor edges. The edge weight is $K_{jk}=\exp[-\lVert z_j-z_k\rVert^2/\max(r_jr_k,10^{-10})]$, with $r_j$ the 13th-neighbor distance floored at $10^{-6}$. JS is the mean of the two distributions’ KL divergences to their midpoint. The additive rule replaces the entire weight in each reference; its score contains one uniform term.
+For U-Herding, the lab calibrates the acquisition classifier on a held-out portion of the labels. For base JS, $q_j$ is the target's one-step class belief on the graph formed by the union of 13-nearest-neighbor edges. The edge weight is $K_{jk}=\exp[-\lVert z_j-z_k\rVert^2/\max(r_jr_k,10^{-10})]$, with $r_j$ the 13th-neighbor distance floored at $10^{-6}$. JS is the mean of the two distributions’ KL divergences to their midpoint. The additive rule replaces the entire weight in each reference; its score contains one uniform term.
 
-For additive herding, order the $m$ purchased images by similarity to target $j$; break ties in acquisition order. Write their observed classes as $y_1,\ldots,y_m$. Hide the closest image and draw $m$ times with replacement from the backups. Compute the probability that the closest drawn image disagrees with $y_1$ exactly:
+For additive herding, order the $m$ labeled images by similarity to target $j$; break ties in acquisition order. Write their observed classes as $y_1,\ldots,y_m$. Hide the closest image and draw $m$ times with replacement from the backups. Compute the probability that the closest drawn image disagrees with $y_1$ exactly:
 
 $$
 u_j=\sum_{k=1}^{m-1}\left[\left(\frac{m-k}{m-1}\right)^m-\left(\frac{m-k-1}{m-1}\right)^m\right]\mathbf 1[y_{k+1}\ne y_1].
@@ -32,7 +32,7 @@ For three neighbors labeled A, B, A, this is $7/8$. The target's additive weight
 ### 3. Buy 100 annotations and repeat
 
 ~~~text
-Start with L empty. Use unit weights for the first 100 purchases in every arm.
+Start with L empty. Use unit weights for the first 100 labeled images in every arm.
 At the start of each later batch:
     Compute target weights from the selected arm and the observed history L.
     Freeze these weights for the batch and initialize coverage using L.
@@ -45,4 +45,4 @@ At the start of each later batch:
 Repeat until 2,000 labels.
 ~~~
 
-Every gain compares the same annotation condition, budget and evaluator. Each arm follows its own queries after the shared first 100 purchases.
+Every gain compares the same annotation condition, budget and evaluator. Each arm follows its own queries after the shared first 100 labeled images.

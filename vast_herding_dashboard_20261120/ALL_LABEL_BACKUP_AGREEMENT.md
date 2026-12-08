@@ -1,10 +1,10 @@
 ## Select the next batch with MaxHerding
 
-All arms use the same frozen BYOL features, eligible pool and batches of 100. Every purchased label enters the 300-epoch neural classifier and cosine 1NN evaluation. Synthetic annotations are fixed across methods. The separate CIFAR-100N condition uses the original human labels, aligned to the feature bank. Accuracy uses the 10,000 clean test labels.
+All arms use the same frozen BYOL features, eligible pool and batches of 100. Every observed label enters the 300-epoch neural classifier and cosine 1NN evaluation. Synthetic annotations are fixed across methods. The separate CIFAR-100N condition uses the original human labels, aligned to the feature bank. Accuracy uses the 10,000 clean test labels.
 
 ### 1. Score the coverage gained by a candidate
 
-Let $L$ be the purchased images and $B$ the choices made so far in this batch. On unit features, $K(j,i)=\exp(-\lVert z_j-z_i\rVert^2)$. Target $j$ has current coverage $c_j=\max_{a\in L\cup B}K(j,a)$ (zero initially). Every arm buys the available image with the largest score
+Let $L$ be the labeled images and $B$ the choices made so far in this batch. On unit features, $K(j,i)=\exp(-\lVert z_j-z_i\rVert^2)$. Target $j$ has current coverage $c_j=\max_{a\in L\cup B}K(j,a)$ (zero initially). Every arm buys the available image with the largest score
 
 $$
 \sum_j \omega_j\max\{0,K(j,i)-c_j\}.
@@ -12,7 +12,7 @@ $$
 
 ### 2. Compute the target weight
 
-Order the $m$ purchased images by similarity to target $j$, nearest first. Call their observed labels $y_1,\ldots,y_m$. Resolve equal similarities in purchase order. Temporarily put aside the first neighbor, whose label $y_1$ is the current prediction.
+Order the $m$ labeled images by similarity to target $j$, nearest first. Call their observed labels $y_1,\ldots,y_m$. Resolve equal similarities in labeling order. Temporarily put aside the first neighbor, whose label $y_1$ is the current prediction.
 
 | Reference | Target weight |
 |---|---|
@@ -44,14 +44,14 @@ The second row counts only draws in which the two groups support **the same alte
 
 Against U-Herding, the comparison measures the effect of adding backup instability. Against the original additive rule, it measures the effect of introducing the classifier margin.
 
-**Bonus size ablation on the two 5,000-image pools.** Call the consensus bonus $s_j$. On each arm's current purchase history, compute the mean of each bonus over the pool. The two extra weights are $1+u_j\bar s/\bar u$ (original priorities, consensus mean bonus) and $1+s_j\bar u/\bar s$ (consensus priorities, original mean bonus). A zero denominator gives unit weights. The paired cosine 1NN results are in the small-pool section of the scorecard.
+**Bonus size ablation on the two 5,000-image pools.** Call the consensus bonus $s_j$. On each arm's current labeling history, compute the mean of each bonus over the pool. The two extra weights are $1+u_j\bar s/\bar u$ (original priorities, consensus mean bonus) and $1+s_j\bar u/\bar s$ (consensus priorities, original mean bonus). A zero denominator gives unit weights. The paired cosine 1NN results are in the small-pool section of the scorecard.
 
 ### 3. Query and evaluate
 
 ~~~text
-Start with L empty. Use unit weights for the first 100 purchases.
+Start with L empty. Use unit weights for the first 100 labeled images.
 For each later batch:
-    For each target j, order purchased images by similarity.
+    For each target j, order labeled images by similarity.
     Compute its weight using the chosen arm. Freeze weights until the next batch.
 For each batch, including the first:
     Initialize coverage from L.
@@ -59,7 +59,7 @@ For each batch, including the first:
         Select the candidate with the greatest weighted coverage gain.
         Update coverage and remove that candidate from the available choices.
     Buy the 100 observed labels and append them all to L.
-    Evaluate the same two classifiers on their full purchased histories.
+    Evaluate the same two classifiers on their full labeled histories.
 Stop at 2,000 labels.
 ~~~
 

@@ -8,7 +8,7 @@ Construct the original radius graph on unit-normalized BYOL features. For each c
 
 ### 2. Compute instability from AUM-kept annotations
 
-Run the released internal AUM refresh and outer LowBudgetAUM pass. The detector trains a 101-class linear model for 40 epochs and assigns an extra, artificial class to $\lceil |L|/100\rceil$ threshold images from the unqueried pool. For a purchased image $i$, its AUM score is the mean difference between its observed-class logit and the highest rival logit over training visits $t$:
+Run the released internal AUM refresh and outer LowBudgetAUM pass. The detector trains a 101-class linear model for 40 epochs and assigns an extra, artificial class to $\lceil |L|/100\rceil$ threshold images from the unqueried pool. For a labeled image $i$, its AUM score is the mean difference between its observed-class logit and the highest rival logit over training visits $t$:
 
 $$
 a_i=\operatorname{mean}_t\bigl(f_t(i)_{\tilde y_i}-\max_{c\ne\tilde y_i} f_t(i)_c\bigr).
@@ -37,7 +37,7 @@ Released Weighted NPC supplies an additional published comparison. It assigns we
 
 ~~~text
 For each batch after the shared first 100:
-    Take the retained set produced by the released AUM pass on the current purchases.
+    Take the retained set produced by the released AUM pass on the current labeled images.
     Compute target weights using only retained observed labels.
     Build the native NPC coverage mask.
     For each of 100 selections:

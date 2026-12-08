@@ -67,7 +67,7 @@ def adaptive_pseudocode(document, focus):
         "density": ["Radius density"],
         "agreement_slope":["Predict the benefit of better coverage"],
         "projected_coverage":["Fit Gaussian gains to plain ProbCover"],
-        "saturation":["Radius density", "Stop weighting a target after a nearby image has been purchased"],
+        "saturation":["Radius density", "Stop weighting a target after a nearby image has been labeled"],
         "partition":["Cluster balance"],
         "partition/posterior":["Cluster balance", "Cluster label uncertainty"],
         "information":["Reduce average predictive variance"],
@@ -165,7 +165,7 @@ def condition_results(frame, metric, candidates, conditions):
 def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcover_path, directory, focus):
     st.subheader("Adaptive weights by annotation condition")
     metric = st.selectbox("Scorecard readout", list(metrics), format_func=metrics.get, key="adaptive_scorecard_metric")
-    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same purchases. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The table shows five planned budgets for the smaller neural screens. A full-grid condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
+    st.caption("The primary readout is the 300-epoch neural classifier. Cosine 1NN is a separate evaluation of the same labeled images. Full-grid studies use 17 paired budgets from 400 to 2,000 labels per condition. The table shows five planned budgets for the smaller neural screens. A full-grid condition meets the threshold at a mean gain of at least 0.50 percentage points and at least 14 strict wins against each required reference.")
     results = condition_results(data, metric, ADAPTIVE_NAMES, conditions)
     published_path = directory / "uncertain_uncovered/scorecard.csv"
     verified = pd.DataFrame()
@@ -231,7 +231,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             out["Published plain ProbCover"] = f"{paper.probcover_gain_pp:+.2f} · {int(paper.probcover_wins)}W"
         out["Result"] = row.result
         displayed.append(out)
-    st.caption("Each reference cell gives mean gain in percentage points and strict wins. Both joint counts require beating MaxHerding and the original 1+u at the same budget. The third reference is either fixed-bandwidth lab U or the authors’ released U-Herding with its own cold start and adaptive bandwidth. The condition criterion uses lab U. The 17 budgets share nested purchases and the same test images.")
+    st.caption("Each reference cell gives mean gain in percentage points and strict wins. Both joint counts require beating MaxHerding and the original 1+u at the same budget. The third reference is either fixed-bandwidth lab U or the authors’ released U-Herding with its own cold start and adaptive bandwidth. The condition criterion uses lab U. The 17 budgets share nested labeled images and the same test images.")
     st.dataframe(pd.DataFrame(displayed), hide_index=True, width="stretch")
     if candidate in ("sqrt_uncovered_support","sqrt_vote_discount_support"):
         study = directory / "root_support/summary.csv"
@@ -247,8 +247,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                 st.dataframe(main.rename(columns=names).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
                 other = [ref for ref in ["uncovered_support","js","broadcast_js","typiclust","npc","weighted_npc"] if ref!=direct and ref in all_refs]
                 if other:
-                    st.caption("Additional selectors use the same budget, annotations, feature bank and readout. The NPC and Weighted NPC columns score their released purchases with the same all-label classifier. Netta’s filtered final classifier has its own separately labeled comparison.")
-                    labels = {**names,"typiclust":"Published TypiClust","npc":"NPC purchases · shared readout","weighted_npc":"Weighted NPC purchases · shared readout"}
+                    st.caption("Additional selectors use the same budget, annotations, feature bank and readout. The NPC and Weighted NPC columns score their released labeled images with the same all-label classifier. Netta’s filtered final classifier has its own separately labeled comparison.")
+                    labels = {**names,"typiclust":"Published TypiClust","npc":"NPC labeled images · shared readout","weighted_npc":"Weighted NPC labeled images · shared readout"}
                     st.dataframe(all_refs[other].rename(columns=labels).rename_axis("Condition").reset_index(),width="stretch",hide_index=True)
         fresh = directory/"root_support/confirmation"
         confirmation = fresh/"paired_cells.csv"
@@ -352,7 +352,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             with st.expander("Measured neighborhood sizes before each batch"):
                 geometry = pd.read_csv(scales).sort_values(["purchased","method"])
                 geometry["method"] = geometry.method.map(names)
-                columns = {"method":"Rule","purchased":"Already purchased","mean_neighbors":"Mean neighbors","open_images":"Images still open","cutoff":"Similarity cutoff"}
+                columns = {"method":"Rule","purchased":"Already labeled","mean_neighbors":"Mean neighbors","open_images":"Images still open","cutoff":"Similarity cutoff"}
                 st.dataframe(geometry[list(columns)].rename(columns=columns).round(4),hide_index=True,width="stretch")
     if candidate in MASS_ARMS:
         st.caption("The local rule gives every image 19 possible representatives. The global control uses exactly the same total of 855,000 directed links. Each open target votes once for every representative on its list. The native criterion compares against matched total links, original H, Max, lab U and 1+u.")
@@ -367,8 +367,8 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
             with st.expander("How much uncovered demand changes inside a batch"):
                 audit = pd.read_csv(archive)
                 audit["Votes already covered (%)"] = 100*(1-audit.frozen_before_last_votes/audit.frozen_start_votes)
-                st.caption("On the frozen-H comparator’s trajectory, count its initial votes and how many still represent uncovered images before choosing the last image of the batch. The overlap column compares all purchases so far on the frozen and refreshed trajectories.")
-                st.dataframe(audit.rename(columns={"budget":"Budget", "frozen_start_votes":"Initial votes", "frozen_before_last_votes":"Still open before last choice","shared_purchases":"Purchases in common"}).round(2),hide_index=True,width="stretch")
+                st.caption("On the frozen-H comparator’s trajectory, count its initial votes and how many still represent uncovered images before choosing the last image of the batch. The overlap column compares all labeled images so far on the frozen and refreshed trajectories.")
+                st.dataframe(audit.rename(columns={"budget":"Budget", "frozen_start_votes":"Initial votes", "frozen_before_last_votes":"Still open before last choice","shared_purchases":"Labeled images in common"}).round(2),hide_index=True,width="stretch")
     if candidate in VIEW_ARMS:
         two_view_controls(data, candidate, names, metric, conditions, condition_name)
     with st.expander("Operating ranges and direct component comparisons"):
@@ -469,7 +469,7 @@ def adaptive_scorecard(data, names, metrics, conditions, condition_name, probcov
                     st.dataframe(stats.rename(columns={"condition":"Noise condition"}).round(3), hide_index=True, width="stretch")
                     c = st.selectbox(f"Budgets vs {name}",conditions,format_func=condition_name,key="external_budget_"+method)
                     curve = paired[paired.condition.eq(c)].sort_values("budget")
-                    columns = {"budget":"Purchased labels",metric:names[candidate]+" (%)",metric+"_external":name+" (%)","gain":"Gain (pp)"}
+                    columns = {"budget":"Labels",metric:names[candidate]+" (%)",metric+"_external":name+" (%)","gain":"Gain (pp)"}
                     st.dataframe(curve[list(columns)].rename(columns=columns).round(3),hide_index=True,width="stretch")
 
     interval_file = next(directory / name.replace("accuracy.csv", "paired_intervals.csv")
@@ -496,7 +496,7 @@ def two_view_controls(data, candidate, names, metric, conditions, condition_name
     scores = scores.reindex(columns=[candidate, *direct, *REQUIRED])
     differences = scores.drop(columns=candidate).rsub(scores[candidate], axis=0).round(8)
     st.markdown("**Two-encoder comparisons**")
-    st.caption("Both new arms use the same purchased labels and the same pair of image encoders during acquisition. Only the definition of uncertainty changes between them. The H and H(1+u) controls use BYOL alone. Every classifier and evaluation uses BYOL.")
+    st.caption("Both new arms use the same labels and the same pair of image encoders during acquisition. Only the definition of uncertainty changes between them. The H and H(1+u) controls use BYOL alone. Every classifier and evaluation uses BYOL.")
     records, passed = [], set()
     for condition in conditions:
         part = differences.loc[condition]
@@ -532,7 +532,7 @@ def partition_pilot(directory, names, condition_name):
     if not all(path.is_file() for path in files):
         return
     with st.expander("Cluster share ablation · two 5,000-image pools · cosine 1NN"):
-        st.caption("Each pool has its own fixed partition and matching first 100 purchases. Synthetic noise draws vary across pools. The human condition uses the fixed aligned CIFAR-100N labels. The two pools overlap by 531 training images and share the 10,000 clean test images.")
+        st.caption("Each pool has its own fixed partition and matching first 100 labeled images. Synthetic noise draws vary across pools. The human condition uses the fixed aligned CIFAR-100N labels. The two pools overlap by 531 training images and share the 10,000 clean test images.")
         data = pd.concat([pd.read_csv(path) for path in files])
         keys = ["pool_seed", "pool_sha256", "condition", "budget"]
         candidate_ids = ["partition_population", "partition_uniform"]
@@ -562,9 +562,9 @@ def partition_pilot(directory, names, condition_name):
     posterior = directory / "posterior/summary.csv"
     if posterior.is_file():
         with st.expander("Cluster label uncertainty · two fresh 5,000-image pools · cosine 1NN"):
-            st.caption("Each pool has its own 100-way spherical partition and fresh synthetic annotation draws. Four weights isolate the effects of class disagreement and purchased count in each cluster. The full-pool tables above use the neural classifier and 1NN on a separate set of histories.")
+            st.caption("Each pool has its own 100-way spherical partition and fresh synthetic annotation draws. Four weights isolate the effects of class disagreement and labeled count in each cluster. The full-pool tables above use the neural classifier and 1NN on a separate set of histories.")
             summary = pd.read_csv(posterior)
-            labels = {**names, "posterior_reduction":"One-purchase variance reduction", "count_reduction":"Count-only reduction"}
+            labels = {**names, "posterior_reduction":"One-label variance reduction", "count_reduction":"Count-only reduction"}
             domains = list(summary.domain.unique())
             domain = st.selectbox("Posterior pilot condition", domains, index=domains.index("overall"),
                                   format_func=lambda d: {"overall":"All settings", "all_symmetric":"All symmetric", "all_asymmetric":"All asymmetric"}.get(d, condition_name(d)), key="adaptive_posterior_domain")
@@ -582,7 +582,7 @@ def density_confirmation(directory, names, metrics, condition_name):
     if not neural.is_file() and not nearest.is_file():
         return
     with st.expander("Square-root radius count · two classifier and noise replications"):
-        st.caption("Each arm uses the same pool, annotations and neural head seed within a replication. Evaluate at 400, 800, 1,200, 1,600 and 2,000 purchases. The clean and fixed human annotations are reused. For synthetic settings, both the annotation draw and head seed change between replications.")
+        st.caption("Each arm uses the same pool, annotations and neural head seed within a replication. Evaluate at 400, 800, 1,200, 1,600 and 2,000 labeled images. The clean and fixed human annotations are reused. For synthetic settings, both the annotation draw and head seed change between replications.")
         metric = st.selectbox("Density replication readout", list(metrics), format_func=metrics.get, key="adaptive_density_repl_metric")
         reference = st.selectbox("Density replication reference", list(REQUIRED), format_func=names.get, key="adaptive_density_repl_ref")
         path = nearest if metric=="one_nn" and nearest.is_file() else neural
@@ -662,7 +662,7 @@ def direct_probcover_scorecard(data, candidates, names, metrics, conditions, con
                 joint = comp[list(REQUIRED)].rsub(comp[readout], axis=0).round(8).gt(0).all(axis=1)
                 st.markdown(f"**{label}** · {gain.mean():+.2f} pp versus **plain ProbCover**, winning {gain.gt(0).sum()} of {len(gain)} paired budgets and settings. At those same checkpoints it beats all three herding controls together {joint.sum()}/{len(joint)} times.")
         metric = st.selectbox("Tie-break scorecard readout", list(metrics), format_func=metrics.get, key="ties_metric")
-    st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-purchase ProbCover. All arms share ProbCover’s first 100.")
+    st.caption("A condition meets the criterion at a mean gain of at least 0.50 percentage points and at least 14 strict wins in 17 paired budgets (400 to 2,000 labels) against the original all-labeled image ProbCover. All arms share ProbCover’s first 100.")
     selected = data[data.budget.between(400,2000)].pivot(index=["condition","budget"], columns="method", values=metric)
     references = ["probcover", "additive_probcover", *(m for m in candidates if m != candidate)]
     output = []
@@ -719,11 +719,11 @@ def repeat_confirmation(folder, names, metrics, condition_name):
         if contexts.is_file():
             paired = pd.read_csv(contexts)
             st.markdown("**Original 17-budget comparison with Netta’s selectors**")
-            st.caption("Matched acquisition comparisons give every purchase to the same 300-epoch MLP. Netta’s original Framework 2 filters the labels and uses its released linear classifier. Its absolute accuracy is shown alongside the all-label candidate.")
+            st.caption("Matched acquisition comparisons give every labeled image to the same 300-epoch MLP. Netta’s original Framework 2 filters the labels and uses its released linear classifier. Its absolute accuracy is shown alongside the all-label candidate.")
             matched = paired[paired.readout.eq("all_labels_native_300_epoch")]
             full = paired[paired.readout.eq("released_aum_filtered_framework2_linear")]
             keys = ["condition","reference"]
-            table = matched.groupby(keys).agg(**{"Candidate MLP (%)":("candidate_accuracy","mean"), "NPC purchases · same MLP (%)":("reference_accuracy","mean"),
+            table = matched.groupby(keys).agg(**{"Candidate MLP (%)":("candidate_accuracy","mean"), "NPC labeled images · same MLP (%)":("reference_accuracy","mean"),
                                                    "Matched gain (pp)":("difference_pp","mean"),"Matched wins":("difference_pp",lambda d:d.gt(0).sum()),
                                                    "Budgets":("budget","count")})
             table["Released filtered linear (%)"] = full.groupby(keys).reference_accuracy.mean()
@@ -746,7 +746,7 @@ def support_pool_confirmation(directory, names, condition_name, focus):
         file = later if candidate in placement else original
         required = list(REQUIRED) if candidate in placement else ["maxherding", "bootstrap"]
         controls = [*required, "uncovered_support", *(m for m in placement if m != candidate)] if candidate in placement else [*required, "uherding"]
-        st.caption("Two subpools share 35,576 training images and the clean test set. Each uses its own initial purchases, radius graph and synthetic draw. CIFAR-100N uses the fixed human vector. The initial support study prespecified MaxHerding and 1+u. The later uncertainty-placement study added lab U-Herding as a third required reference and supplies that same U-Herding comparison for the earlier arms.")
+        st.caption("Two subpools share 35,576 training images and the clean test set. Each uses its own initial labeled images, radius graph and synthetic draw. CIFAR-100N uses the fixed human vector. The initial support study prespecified MaxHerding and 1+u. The later uncertainty-placement study added lab U-Herding as a third required reference and supplies that same U-Herding comparison for the earlier arms.")
         rows = pd.read_csv(file if file.is_file() else original)
         if candidate not in placement and later.is_file():
             u_rows = pd.read_csv(later).query("method == 'uherding'")
@@ -777,7 +777,7 @@ def support_pool_confirmation(directory, names, condition_name, focus):
 
 
 def npc_context(data, candidate, published, native_path, names, metrics, condition_name):
-    with st.expander("Released NPC and Weighted NPC · same classifier on all purchases"):
+    with st.expander("Released NPC and Weighted NPC · same classifier on all labeled images"):
         st.caption("Netta’s released selectors buy their own batches using AUM. For this comparison, each classifier receives every annotation bought by its selector. Each pair shares the 45,000-image BYOL pool, seed zero, budget, observed label vector and clean 10,000-image test set. Netta’s own filtered Framework 2 classifier is a separate evaluation in Published controls.")
         npc_ids = ["npc", "weighted_npc"]
         available = ["mlp", "one_nn"] if native_path.is_file() else ["one_nn"]
@@ -788,7 +788,7 @@ def npc_context(data, candidate, published, native_path, names, metrics, conditi
             controls = pd.read_csv(native_path)
             if not controls.method.isin(npc_ids).all() or not controls.seed.eq(0).all():
                 raise ValueError("Unexpected replayed NPC method or seed")
-            st.caption(f"{len(controls):,} / 400 all-purchased-label neural checkpoints across NPC and Weighted NPC, 20 budgets, and ten conditions.")
+            st.caption(f"{len(controls):,} / 400 all-label neural checkpoints across NPC and Weighted NPC, 20 budgets, and ten conditions.")
         observed = data[data.method.eq(candidate) & data.budget.between(400, 2000)].dropna(subset=[metric])
         keys = ["condition", "budget", "annotation_sha256"]
         differences = []
@@ -822,7 +822,7 @@ def rival_pilot(data, directory, names, condition_name):
     if not file.is_file():
         return
     with st.expander("Recurring rival labels · full-pool 1NN pilot"):
-        st.markdown(r"""In overlapping neighborhoods, count disagreements between purchased labels. For each observed class $a$, $H_{ab}$ counts distinct disagreeing purchases paired with $b$ (one count per distinct pair of images), and $T_a=\sum_b H_{ab}$. Over classes with $T_a\ge 2$, estimate $g=\big[\sum_{a,b} H_{ab}(H_{ab}-1)/(T_a-1)\big]/\sum_a T_a$. Use zero when no class qualifies. The target weight is $g$ times the uncovered-support weight plus $(1-g)$ times the vote-discounted support weight, both on the current purchases. The control fixes $g=1/2$.""")
+        st.markdown(r"""In overlapping neighborhoods, count disagreements between labels. For each observed class $a$, $H_{ab}$ counts distinct disagreeing labeled images paired with $b$ (one count per distinct pair of images), and $T_a=\sum_b H_{ab}$. Over classes with $T_a\ge 2$, estimate $g=\big[\sum_{a,b} H_{ab}(H_{ab}-1)/(T_a-1)\big]/\sum_a T_a$. Use zero when no class qualifies. The target weight is $g$ times the uncovered-support weight plus $(1-g)$ times the vote-discounted support weight, both on the current labeled images. The control fixes $g=1/2$.""")
         st.caption("Advance to neural confirmation if the adaptive mixture gains at least 0.50 pp on average and wins a majority against vote-discounted support at both asymmetric 40% and 50%, and has positive mean gains over each of MaxHerding, U-Herding and 1+u on clean, human and pooled symmetric noise.")
         options = {"rival_mix_support":"Measured rival recurrence", "half_mix_support":"Fixed half mixture"}
         method = st.selectbox("Rival mixture", list(options), format_func=options.get, key="adaptive_rival_choice")
@@ -832,7 +832,7 @@ def rival_pilot(data, directory, names, condition_name):
         relevant = data[data.method.isin([*REQUIRED,"vote_discount_support","uncovered_support"])]
         first = pd.concat([raw, relevant])
         if first[first.budget.eq(100)].groupby("condition").membership_key.nunique().gt(1).any():
-            raise ValueError("Unequal first purchases in the rival pilot")
+            raise ValueError("Unequal first labeled images in the rival pilot")
         pair = ["condition", "budget", "seed", "annotation_sha256"]
         if len(raw.merge(relevant[relevant.method.eq("maxherding")][pair], on=pair, validate="many_to_one")) != len(raw):
             raise ValueError("Unmatched rival pilot annotations, budgets or seed")
@@ -857,7 +857,7 @@ def rival_pilot(data, directory, names, condition_name):
 
 def direct_herding_context(data, candidate, controls, names, metrics, condition_name):
     with st.expander("Contextual comparison with herding selectors"):
-        st.caption("These selectors use different purchase rules and first batches. Each pair matches on budget, annotation vector, seed, classifier and the 10,000 clean test images.")
+        st.caption("These selectors use different selection rules and first batches. Each pair matches on budget, annotation vector, seed, classifier and the 10,000 clean test images.")
         a, b = st.columns(2)
         metric = a.selectbox("Herding context evaluation", list(metrics), format_func=metrics.get, key="direct_herding_metric")
         reference = b.selectbox("Herding context reference", [*REQUIRED,"js"], format_func=names.get, key="direct_herding_ref")
@@ -896,8 +896,8 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         candidate = c.selectbox("Independently checked weight", choices, index=choices.index(focus) if focus in choices else 0, format_func=names.get, key="independent_weight")
         metric = m.selectbox("Independent-fold readout", list(metrics), format_func=metrics.get, key="independent_metric")
         placement = candidate in ("inner_bootstrap_support","outer_bootstrap_support")
-        selection = ("This uncertainty arm recomputes purchases for each fresh synthetic draw using only that draw’s purchased annotations."
-                     if placement else "This label-independent arm uses its frozen geometric purchases for each draw.")
+        selection = ("This uncertainty arm recomputes labeled images for each fresh synthetic draw using only that draw’s annotations."
+                     if placement else "This label-independent arm uses its frozen geometric labeled images for each draw.")
         st.caption(f"The same 45,000-image pool and clean test images are used in every fold. {selection} Each comparison matches its annotations and classifier seed. CIFAR-100N always uses the fixed official annotations.")
         study = directory / folders[candidate]
         primary = directory.parent / "backup_consensus/asym40_validation/accuracy.csv"
@@ -937,12 +937,12 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
         keys = ["condition", "seed", "annotation_sha256", "budget", "method"]
         unique = rows.groupby(keys, sort=False)[metric].agg(["max","min"])
         if (unique["max"]-unique["min"]).gt(.021).any() or rows.groupby(keys).membership_key.nunique().gt(1).any():
-            raise ValueError("Independent fold sources give different scores or purchases for the same checkpoint")
+            raise ValueError("Independent fold sources give different scores or labeled images for the same checkpoint")
         rows = rows.drop_duplicates(keys)
         primary_cases = [("asym40",0,str(draw)) for draw in [20261231,20270101]] + [("cifar100n",0,"fixed-human")]
         secondary_conditions = conditions if candidate!="partition_population" else ["asym20","asym30","asym50","cifar100n"]
         secondary_cases = [(condition,seed,None) for seed in (101,202) for condition in secondary_conditions]
-        st.caption("The plain ProbCover column uses the published selector’s own purchases with the same head seed, observed labels and budget. Its pair count is shown separately. The promotion criterion uses the three herding references.")
+        st.caption("The plain ProbCover column uses the published selector’s own labeled images with the same head seed, observed labels and budget. Its pair count is shown separately. The promotion criterion uses the three herding references.")
         if fresh_u:
             st.caption("The published U-Herding follow-up covers the two asymmetric 40% draws and the five-budget clean, human and asymmetric 40% folds. Both joint counts keep MaxHerding and 1+u and change only which U-Herding comparator is used. Other settings have a dash in the released-U column.")
         proofs = []
@@ -1019,7 +1019,7 @@ def independent_confirmations(directory, original, names, metrics, condition_nam
             head_intervals = pd.read_csv(fixed,dtype={"head":str})
             panel = head_intervals[head_intervals.method.eq(candidate)].copy()
             st.markdown("**Fixed human and clean labels · matched classifier-seed intervals**")
-            st.caption("Use the same five budgets at head seeds 0, 101 and 202. Each selector keeps its own purchase order fixed across seeds for each condition. The three-head mean pairs the same test images across heads. Human minus clean measures the change in the candidate’s lead between label vectors.")
+            st.caption("Use the same five budgets at head seeds 0, 101 and 202. Each selector keeps its own labeling order fixed across seeds for each condition. The three-head mean pairs the same test images across heads. Human minus clean measures the change in the candidate’s lead between label vectors.")
             if not st.checkbox("Show individual classifier seeds",key="fixed_probcover_head_intervals"):
                 panel = panel[panel["head"].eq("three_heads")].copy()
             panel["Head"] = panel["head"].replace({"three_heads":"Mean of three heads"})
@@ -1035,7 +1035,7 @@ def expected_noise_curves(directory, names, condition_name):
     curves, checkpoints = (directory / "noise_expectation" / name for name in ("curves.csv", "budgets.csv"))
     if not curves.is_file() or not checkpoints.is_file():
         return
-    with st.expander("Noise sensitivity · fixed geometric purchases"):
+    with st.expander("Noise sensitivity · fixed geometric labeled images"):
         interaction = directory / "noise_expectation/native_interaction.csv"
         if interaction.is_file():
             st.markdown("**How much extra gain appears when labels become noisy?**")
@@ -1063,7 +1063,7 @@ def expected_noise_curves(directory, names, condition_name):
             st.caption("The 95% interval measures variation across the 10,000 clean test images. It stratifies by true class, after averaging each image’s paired change over budgets. The two-draw mean first averages both observed draws on each image. Neither this interval nor the clean baseline averages over newly sampled training pools.")
             st.download_button("Download paired clean-to-noisy comparisons",interaction.read_bytes(),"fixed_geometry_noise_interactions.csv","text/csv")
         st.markdown("**Expected 1NN gain over annotation draws**")
-        st.caption("For fixed purchase histories, each test image always uses the same nearest purchased image. Sum the probability that each such annotation matches its test label to get expected accuracy. The SD measures variation across training annotation draws on the fixed image bank. Human and clean columns use their actual labels. These calculations apply to label-independent selections and the 1NN classifier.")
+        st.caption("For fixed labeling histories, each test image always uses the same nearest labeled image. Sum the probability that each such annotation matches its test label to get expected accuracy. The SD measures variation across training annotation draws on the fixed image bank. Human and clean columns use their actual labels. These calculations apply to label-independent selections and the 1NN classifier.")
         rows = pd.read_csv(curves)
         a, b = st.columns(2)
         candidate = a.selectbox("Fixed selection", rows.method.unique(), format_func=lambda m:names.get(m,m), key="exact_noise_method")
@@ -1077,7 +1077,7 @@ def expected_noise_curves(directory, names, condition_name):
         simulations = directory / "noise_expectation/draw_probabilities.csv"
         if simulations.is_file():
             st.markdown("**Chance of meeting the 17-budget threshold**")
-            st.caption("Conditional on these fixed purchases and test images, 4,096 matched annotation draws per synthetic setting estimate how often the candidate gains ≥0.50 pp on average and wins ≥14/17 budgets versus the chosen reference. Each draw is shared across budgets and methods. Clean and human label vectors are scored once.")
+            st.caption("Conditional on these fixed labeled images and test images, 4,096 matched annotation draws per synthetic setting estimate how often the candidate gains ≥0.50 pp on average and wins ≥14/17 budgets versus the chosen reference. Each draw is shared across budgets and methods. Clean and human label vectors are scored once.")
             sim = pd.read_csv(simulations)
             c, r = st.columns(2)
             choices = list(sim.method.unique())
@@ -1101,7 +1101,7 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
     p = directory / "barlow_transfer"
     if (p/"accuracy.csv").is_file() or (p/"one_nn.csv").is_file():
         with st.expander("Barlow Twins transfer · same images, different frozen features"):
-            st.caption("The H(1+u) rule, radius 0.65, bandwidth, noise vectors and split were frozen before transfer. Purchase orders, neighborhood graph, lab U classifier and evaluation heads were rebuilt on Barlow Twins. Every difference in this panel uses two Barlow Twins arms.")
+            st.caption("The H(1+u) rule, radius 0.65, bandwidth, noise vectors and split were frozen before transfer. Labeling orders, neighborhood graph, lab U classifier and evaluation heads were rebuilt on Barlow Twins. Every difference in this panel uses two Barlow Twins arms.")
             metric = st.selectbox("Barlow Twins readout", list(metrics), format_func=metrics.get, key="barlow_metric")
             file = p / ("accuracy.csv" if metric=="mlp" else "one_nn.csv")
             if not file.is_file():
@@ -1138,9 +1138,9 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
 
     file = directory / "agreement_mix/pairs.csv"
     if file.is_file():
-        with st.expander("U-Herding intervention · change only the last 100 purchases"):
-            st.caption("Each comparison starts with the same earlier U-Herding purchases and classifier state. Every fork changes only its final 100-image selection. Separate budget rows represent interventions on different prefixes of the original acquisition trajectory.")
-            st.markdown(r"""Let $a$ be the fraction of nearest purchased pairs with matching observed labels and $a_0$ the chance match rate of two distinct random purchases. Set $r=\max(0,(a-a_0)/(1-a_0))$, or zero when $a_0=1$. Mix normalized uncovered support $H$ and U-Herding uncertainty $v$ using $\omega=(1-r)H/\bar H+r v/\bar v$. Fixed $r=0$ and $r=1/2$ isolate the effect of estimating $r$. DCoM is related prior work on mixing coverage and prediction margin. The sole benchmark in this numerical intervention is the original U-Herding continuation. [Mishal & Weinshall, DCoM](https://arxiv.org/abs/2407.01804)""")
+        with st.expander("U-Herding intervention · change only the last 100 labeled images"):
+            st.caption("Each comparison starts with the same earlier U-Herding labeled images and classifier state. Every fork changes only its final 100-image selection. Separate budget rows represent interventions on different prefixes of the original acquisition trajectory.")
+            st.markdown(r"""Let $a$ be the fraction of nearest labeled pairs with matching observed labels and $a_0$ the chance match rate of two distinct random labeled images. Set $r=\max(0,(a-a_0)/(1-a_0))$, or zero when $a_0=1$. Mix normalized uncovered support $H$ and U-Herding uncertainty $v$ using $\omega=(1-r)H/\bar H+r v/\bar v$. Fixed $r=0$ and $r=1/2$ isolate the effect of estimating $r$. DCoM is related prior work on mixing coverage and prediction margin. The sole benchmark in this numerical intervention is the original U-Herding continuation. [Mishal & Weinshall, DCoM](https://arxiv.org/abs/2407.01804)""")
             frame = pd.read_csv(file)
             arms = {"agreement_mix":"Agreement-weighted mix","equal_mix":"Fixed half mixture","hard_endpoint":"Hard support only"}
             method = st.selectbox("Last-batch intervention", list(arms), format_func=arms.get, key="agreement_fork_method")
@@ -1157,7 +1157,7 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
             st.download_button("Download all paired U-Herding interventions", file.read_bytes(), "agreement_mix_last_batch.csv","text/csv")
             previous = directory / "previous_batch/pairs.csv"
             if previous.is_file():
-                st.markdown("**Using the last purchased batch to choose H or U**")
+                st.markdown("**Using the last labeled batch to choose H or U**")
                 st.caption("Predict the previous 100 images using the classifier and nearest neighbors that were available before those labels arrived. If the classifier predicted more observed labels correctly, use U for the next batch. Otherwise use H. This experiment reuses two measured final-batch choices from each common U-Herding prefix.")
                 rows = pd.read_csv(previous)
                 comparisons = {"u":"Always U","h":"Always H","fixed":"Fixed early H, late U"}
@@ -1172,13 +1172,13 @@ def transfer_and_forks(directory, names, metrics, condition_name, conditions):
             overlap = directory / "class_overlap/summary.csv"
             if overlap.is_file():
                 st.markdown("**Do uncovered neighbors vote for the same class?**")
-                st.markdown(r"For each open neighbor $t$ of target $j$, compare their calibrated class probabilities from the purchased-only classifier. Give the neighbor a fractional vote $s_{jt}=\sum_c\min(p_j(c),p_t(c))$, then use $\omega_j=\sum_{t\in B(j)\ {\rm open}}s_{jt}$ in the unchanged Gaussian gain. Two identical predictions yield one vote. The sorted control applies the same rule after sorting each probability vector, so it retains confidence and discards class identity.")
+                st.markdown(r"For each open neighbor $t$ of target $j$, compare their calibrated class probabilities from the labeled-only classifier. Give the neighbor a fractional vote $s_{jt}=\sum_c\min(p_j(c),p_t(c))$, then use $\omega_j=\sum_{t\in B(j)\ {\rm open}}s_{jt}$ in the unchanged Gaussian gain. Two identical predictions yield one vote. The sorted control applies the same rule after sorting each probability vector, so it retains confidence and discards class identity.")
                 st.caption("For a target predicting (0.9, 0.1), neighbors predicting (0.8, 0.2) and (0.2, 0.8) contribute 0.9 and 0.3. H gives 2 votes, class overlap gives 1.2 and sorted confidence gives 1.8. Both new arms use the same 30 U-Herding prefixes at 400, 1,200 and 2,000 labels.")
                 grouped = pd.read_csv(overlap).query("metric == @metric").copy()
                 grouped["group"] = grouped.group.map(lambda x:{"all":"All ten settings","symmetric":"All symmetric","asymmetric":"All asymmetric"}.get(x,condition_name(x)))
                 labels = {"group":"Setting","pairs":"Paired forks","candidate_accuracy":"Accuracy (%)","u_gain_pp":"vs lab U (pp)","u_wins":"Wins vs U","hard_gain_pp":"vs H (pp)","hard_wins":"Wins vs H","confidence_gain_pp":"vs sorted confidence (pp)","confidence_wins":"Wins vs sorted"}
                 st.dataframe(grouped[list(labels)].rename(columns=labels).round(3),hide_index=True,width="stretch")
-                st.caption("The native classifier missed the overall and both noise-family criteria. Each fork tests only its final 100 purchases.")
+                st.caption("The native classifier missed the overall and both noise-family criteria. Each fork tests only its final 100 labeled images.")
                 pairs = overlap.with_name("pairs.csv")
                 if pairs.is_file():
                     st.download_button("Download all paired class-overlap forks",pairs.read_bytes(),"paired_class_overlap.csv","text/csv")
@@ -1189,7 +1189,7 @@ def cold_start_factorial(directory, original, names, metrics, conditions, condit
     if not any(file.is_file() for file in paths.values()):
         return
     with st.expander("Start empty · four-way first-batch ablation"):
-        st.caption("The original target-weight study shares MaxHerding’s first 100 purchases. This experiment starts all four arms with zero labels and deliberately varies the first 100. With no purchases, every target is uncovered and H equals its radius-ball size. Each arm uses the same Gaussian greedy rule and freezes the weights during each 100-image batch.")
+        st.caption("The original target-weight study shares MaxHerding’s first 100 labeled images. This experiment starts all four arms with zero labels and deliberately varies the first 100. With no labeled images, every target is uncovered and H equals its radius-ball size. Each arm uses the same Gaussian greedy rule and freezes the weights during each 100-image batch.")
         readout, noise = st.columns(2)
         metric = readout.selectbox("Cold-start readout", list(metrics), format_func=metrics.get, key="cold_start_metric")
         condition = noise.selectbox("Cold-start condition", conditions, format_func=condition_name, key="cold_start_condition")
@@ -1289,7 +1289,7 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
     if not file.is_file():
         return
     with st.expander("Independent 40,000-image pools · original neural classifier"):
-        st.caption("Evaluate the original 300-epoch classifier at 400, 800, 1,200, 1,600 and 2,000 purchases on each pool. Both use head seed zero. The pools share 35,576 training images (88.94%), the validation split and clean test set. Each pool has its own acquired histories and synthetic draw, with the same official human annotations.")
+        st.caption("Evaluate the original 300-epoch classifier at 400, 800, 1,200, 1,600 and 2,000 labeled images on each pool. Both use head seed zero. The pools share 35,576 training images (88.94%), the validation split and clean test set. Each pool has its own acquired histories and synthetic draw, with the same official human annotations.")
         inner = file.parent / "inner/accuracy.csv"
         choices = ["outer_bootstrap_support","uncovered_support","inner_bootstrap_support"]
         candidate = st.selectbox("40k neural acquisition weight",choices,index=choices.index(focus) if focus in choices else 0,
@@ -1359,7 +1359,7 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
         except KeyError:
             checkpoints = pd.DataFrame(index=pd.Index(SCREEN,name="budget"),columns=[candidate,*refs],dtype=float)
         st.caption("Each row gives test accuracy in percent for the selected pool, annotation condition and budget.")
-        st.dataframe(checkpoints.rename(columns=names).rename_axis("Purchased labels").reset_index().round(3),hide_index=True,width="stretch")
+        st.dataframe(checkpoints.rename(columns=names).rename_axis("Labels").reset_index().round(3),hide_index=True,width="stretch")
         st.download_button("Download native 40k pool measurements",file.read_bytes(),"native_40k_confirmation.csv","text/csv")
         if inner.is_file():
             st.download_button("Download 40k neighbor-wise uncertainty follow-up",inner.read_bytes(),"native_40k_inner.csv","text/csv")
@@ -1412,13 +1412,13 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
                     points = wide.xs((selected_pool,selected_condition),level=("pool_seed","condition")).reindex([500,600,700])
                 except KeyError:
                     points = pd.DataFrame(index=pd.Index([500,600,700],name="budget"),columns=wide.columns)
-                st.dataframe(points.rename(columns=names).rename_axis("Purchased labels").reset_index().round(3),hide_index=True,width="stretch")
+                st.dataframe(points.rename(columns=names).rename_axis("Labels").reset_index().round(3),hide_index=True,width="stretch")
                 st.download_button("Download early-budget native measurements",early.read_bytes(),"40k_early_budget.csv","text/csv")
     pc_study = file.parent / "probcover"
     summary = pc_study / "summary.csv"
     if summary.is_file():
         with st.expander("Published plain ProbCover on two 40,000-image pools"):
-            st.caption("This follow-up checks whether center H(1+u) beats published plain ProbCover on fixed CIFAR-100N. Clean, symmetric 50% and asymmetric 40% provide comparisons. ProbCover starts empty and buys its own first 100 on each pool. All purchases use the same features, annotations, classifier and test images within a pool.")
+            st.caption("This follow-up checks whether center H(1+u) beats published plain ProbCover on fixed CIFAR-100N. Clean, symmetric 50% and asymmetric 40% provide comparisons. ProbCover starts empty and buys its own first 100 on each pool. All labeled images use the same features, annotations, classifier and test images within a pool.")
             native = pc_study / "accuracy.csv"
             native_count = len(pd.read_csv(native)) if native.is_file() else 0
             st.caption(f"Plain ProbCover has {native_count} / 40 dedicated neural checkpoints. The two pools share 35,576 training images.")
@@ -1449,6 +1449,6 @@ def native_pool_confirmation(directory, names, conditions, condition_name, focus
                 pool = a.selectbox("40k ProbCover pool",[20261207,20261208],key="external_pc_pool")
                 condition = b.selectbox("40k ProbCover condition",["cifar100n","clean","sym50","asym40"],format_func=condition_name,key="external_pc_condition")
                 points = pd.read_csv(paired).query("metric == @metric and method == @method and pool_seed == @pool and condition == @condition and budget >= 400")
-                values = {"budget":"Purchased labels","candidate_accuracy":names[method]+" (%)","reference_accuracy":"Published plain ProbCover (%)","difference_pp":"Gain (pp)"}
+                values = {"budget":"Labels","candidate_accuracy":names[method]+" (%)","reference_accuracy":"Published plain ProbCover (%)","difference_pp":"Gain (pp)"}
                 st.dataframe(points.sort_values("budget")[list(values)].rename(columns=values).round(3),hide_index=True,width="stretch")
                 st.download_button("Download paired 40k ProbCover accuracies",paired.read_bytes(),"40k_probcover_pairs.csv","text/csv")

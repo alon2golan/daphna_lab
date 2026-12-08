@@ -10,11 +10,11 @@ $$
 S_{ji}=\exp(-\lVert z_j-z_i\rVert_2^2).
 $$
 
-Start with an empty ordered list of purchased examples $L$. Every method uses unit weights for its first 100 purchases.
+Start with an empty ordered list of labeled examples $L$. Every method uses unit weights for its first 100 labeled images.
 
 ### 2. Compute the target's weight
 
-At the start of each subsequent batch, sort the $m$ purchased images by similarity to target $j$, nearest first, breaking equal similarities by acquisition order. Write their observed labels as $y_1,\dots,y_m$. The 1NN prediction is $y_1$.
+At the start of each subsequent batch, sort the $m$ labeled images by similarity to target $j$, nearest first, breaking equal similarities by acquisition order. Write their observed labels as $y_1,\dots,y_m$. The 1NN prediction is $y_1$.
 
 Temporarily hide the nearest image. Draw $m$ times with replacement from the remaining $m-1$ images. Let $u_j$ be the probability that the closest drawn image predicts a different class. The implementation calculates this probability directly. For backup rank $k=1,\dots,m-1$,
 
@@ -37,7 +37,7 @@ If every risk is zero, use unit weights for that batch. For neighbors labeled **
 Repeat until 2,000 labels:
     Compute the target weights from L. Freeze them for this batch.
     B ← empty list
-    coverage[j] ← max similarity to any purchased image, or 0 if L is empty
+    coverage[j] ← max similarity to any labeled image, or 0 if L is empty
     Repeat 100 times:
         gain[i] ← sum over targets j of weight[j] × max(0, S[j,i] − coverage[j])
         i ← available candidate with greatest gain; break ties by lowest pool index

@@ -1,16 +1,16 @@
 ### How a batch of 100 is chosen
 
-1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unpurchased image as a possible next purchase. All five methods start with the same 100 images, selected by steps 3–4 with unit weights.
-2. For subsequent batches, let $L$ be all images whose labels have been bought. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
-3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any purchase, or zero if there are none.
+1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unlabeled image as a candidate for labeling. All five methods start with the same 100 images, selected by steps 3–4 with unit weights.
+2. For subsequent batches, let $L$ be all images that have already been labeled. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
+3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any labeled image, or zero if there are none.
 4. Score each available candidate $i$ by $G(i)=\sum_j\omega_j\max(0,K_{ij}-c_j)$. Pick the largest score, breaking ties by pool order. For every target update $c_j\leftarrow\max(c_j,K_{ij})$. Repeat until 100 distinct candidates are chosen.
-5. Obtain one annotation per selected image and add them to $L$. Repeat at the next budget. Evaluate with an MLP trained on all purchases and with cosine 1NN, which copies the closest purchased label. Both use clean test labels.
+5. Obtain one annotation per selected image and add them to $L$. Repeat at the next budget. Evaluate with an MLP trained on all labeled images and with cosine 1NN, which copies the closest observed label. Both use clean test labels.
 
 ### Quantities used in the table
 
-- $N_j$ contains all pool images within distance **strictly less than 0.65** of $j$, including itself. $O_t=1$ if $t$ has no purchased image within that radius, otherwise zero. $H_j=\sum_{t\in N_j}O_t$ counts uncovered neighbors. If all coverage weights vanish, use unit weights.
-- $p_1,p_2$ are the largest two class probabilities from the acquisition classifier, calibrated using a held-out portion of purchased labels.
-- $u_t$ measures how much the nearest-label prediction depends on one purchase. Sort the $m$ purchases by similarity to $t$. Set the closest aside and draw $m$ times with replacement from the other $m-1$. Then $u_t$ is the probability that the nearest drawn purchase carries a different label from the original closest one. The code sums the draw probabilities exactly. Write $b_t=1+u_t$.
+- $N_j$ contains all pool images within distance **strictly less than 0.65** of $j$, including itself. $O_t=1$ if $t$ has no labeled image within that radius, otherwise zero. $H_j=\sum_{t\in N_j}O_t$ counts uncovered neighbors. If all coverage weights vanish, use unit weights.
+- $p_1,p_2$ are the largest two class probabilities from the acquisition classifier, calibrated using a held-out portion of labels.
+- $u_t$ measures how much the nearest-label prediction depends on one labeled image. Sort the $m$ labeled images by similarity to $t$. Set the closest aside and draw $m$ times with replacement from the other $m-1$. Then $u_t$ is the probability that the nearest drawn labeled image carries a different label from the original closest one. The code sums the draw probabilities exactly. Write $b_t=1+u_t$.
 
 ### What changes between methods
 
@@ -20,7 +20,7 @@ Each example computes one target's weight. If candidate $i$ improves that target
 |---|---|---|---|
 | MaxHerding | $1$ | A similarity gain of 0.2 contributes 0.2. | Give every image equal importance when improving its representation. |
 | U-Herding (full pool) | $1-(p_1-p_2)$ | Probabilities 0.50 and 0.35 give weight 0.85. | Favor targets where the classifier has difficulty choosing between classes. |
-| Uncovered-neighbor MaxHerding | $H_j$ | Of five neighbors, two still lack a purchase nearby. Weight = 2. | Favor targets that could represent several still-uncovered images. |
+| Uncovered-neighbor MaxHerding | $H_j$ | Of five neighbors, two still lack a labeled image nearby. Weight = 2. | Favor targets that could represent several still-uncovered images. |
 | Uncertainty-weighted neighbors | $\sum_{t\in N_j}O_t b_t$ | Two uncovered neighbors with weights 1.1 and 1.8 give 2.9. | Give extra influence to the individual uncovered neighbors with fragile predictions. |
 | Uncertainty-weighted center | $H_j b_j$ | With two uncovered neighbors and center weight 1.3, the weight is 2.6. | Prioritize a target when it represents uncovered images and its own prediction is fragile. |
 

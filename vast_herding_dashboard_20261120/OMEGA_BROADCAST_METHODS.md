@@ -1,6 +1,6 @@
 ## Broadcast uncertainty experiment protocol
 
-The methods share frozen CIFAR-100 BYOL features, the observed annotation pool, the original clean test labels and the first 100 MaxHerding purchases. The question is how to measure disagreement between two graph predictions and how to use it for the next batch.
+The methods share frozen CIFAR-100 BYOL features, the observed annotation pool, the original clean test labels and the first 100 MaxHerding labeled images. The question is how to measure disagreement between two graph predictions and how to use it for the next batch.
 
 ### 1. Build the graph
 
@@ -8,11 +8,11 @@ Normalize each feature. Connect images $j,k$ whenever either is among the other'
 
 ### 2. Compute two predictions per image
 
-Start each broadcast from the annotations purchased before this batch. Run the JS comparison's original three-step propagation. The first rule keeps broadcasting each purchased source's observed class. The second sends the observed class in step one and its current class probabilities in steps two and three. Both use the same graph, propagation schedule and 100 output classes.
+Start each broadcast from the annotations labeled before this batch. Run the JS comparison's original three-step propagation. The first rule keeps broadcasting each labeled source's observed class. The second sends the observed class in step one and its current class probabilities in steps two and three. Both use the same graph, propagation schedule and 100 output classes.
 
-| Method | Purchased annotations available to the two rules |
+| Method | Annotations available to the two rules |
 |---|---|
-| Original broadcast JS | Both see every purchased annotation. |
+| Original broadcast JS | Both see every labeled annotation. |
 | Split-label broadcast JS | A fixed, seeded permutation divides each batch into two groups of 50. Each rule sees its assigned group. Assignments persist across future batches. |
 
 Within each rule, initialize each row with the 100-class prior $\alpha\mathbf1$, where $\alpha=0.01$. Visit acquired labels in order and add each source's graph-weighted one-hot vector to its neighbors that have not yet been visited. Start with every unqueried row eligible to receive updates. Then repeat three times:
@@ -39,7 +39,7 @@ Two identical 50/50 cat–dog predictions give $u_j=0$. If one rule predicts cat
 ### 3. Use the score in acquisition
 
 ~~~text
-Start with the common first 100 purchases.
+Start with the common first 100 labeled images.
 For each subsequent batch:
     Assign prior observations to the two views using the selected rule.
     Run the two original graph broadcasts and compute u[j] for each target.

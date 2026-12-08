@@ -53,7 +53,7 @@ def page():
     data = measurements()
     controls = ["maxherding", "uherding"]
     data["method"] = data.method.map(ARMS)
-    st.caption("Original BYOL pool · 100–2,000 purchased labels · 20 budgets per condition. Full pool · fixed Gaussian bandwidth h=1.")
+    st.caption("Original BYOL pool · 100–2,000 labels · 20 budgets per condition. Full pool · fixed Gaussian bandwidth h=1.")
     ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
                        reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES)
