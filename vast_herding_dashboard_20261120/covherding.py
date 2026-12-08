@@ -64,12 +64,13 @@ def encoder_results(encoder):
     frames = []
     if encoder == "byol":
         frames.append(measurements())
-    if encoder == "barlow":
-        archived = pd.read_csv(base / "barlow_transfer/accuracy.csv")
-        frames.append(archived[archived.method.isin(ARMS)])
     path = base / "split_20261208/exports" / encoder / "accuracy.csv"
     if path.exists():
-        frames.append(pd.read_csv(path))
+        # Compare heads fitted within the same campaign, including its references.
+        frames = [pd.read_csv(path)]
+    elif encoder == "barlow":
+        archived = pd.read_csv(base / "barlow_transfer/accuracy.csv")
+        frames.append(archived[archived.method.isin(ARMS)])
     if not frames:
         return pd.DataFrame()
     frame = pd.concat(frames, ignore_index=True)
@@ -98,7 +99,8 @@ def matched_summary(data):
         if variant.endswith("lc5"):
             placement = variant.split("_")[0]
             refs.append(placement+"_bootstrap_support" if family == "hybrid" else method.replace("lc5","bootstrap"))
-        for ref in original_refs.get(method, refs):
+        refs = original_refs.get(method, refs) + ["maxherding", "uherding", "probcover", "npc"]
+        for ref in dict.fromkeys(refs):
             pair = data[(data.method==method)&(data.budget>100)].merge(data[data.method==ref], on=keys, validate="one_to_one")
             for metric in ("mlp","one_nn"):
                 delta = (pair[metric+"_x"]-pair[metric+"_y"]).round(6).dropna()
@@ -124,7 +126,7 @@ def page():
         return
     summary = matched_summary(data)
     with st.expander("Matched results across noise settings"):
-        st.caption("Budgets 200–2,000. A complete comparison includes 190 budget–condition pairs. Partial comparisons use only available pairs.")
+        st.caption("Budgets 200–2,000. A complete CIFAR-100 comparison includes 190 budget–condition pairs at seed 0. CIFAR-100N is a separate human-label condition. Partial comparisons use only available pairs.")
         if summary.empty:
             st.info("Awaiting paired split-method checkpoints.")
         else:
