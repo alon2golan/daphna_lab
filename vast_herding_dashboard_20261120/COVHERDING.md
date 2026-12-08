@@ -37,3 +37,18 @@ For example, consider a target 0.70 away from a candidate. ProbCover gives the c
 **Weighted NPC** also uses the suspected noisy centers and the estimated clean fraction to downweight coverage in their neighborhoods. This gives those areas partial coverage credit.
 
 Both curves use the published acquisition histories. For comparison with herding, the MLP and cosine 1NN use all labeled images at each budget.
+
+### Split coverage variants
+
+Each batch starts with a target weight for each image. To compute the plain weight for target \(j\), sum these contributions over pool images \(t\):
+
+| Family | Contribution of image \(t\) to target \(j\) | How the next image is chosen |
+|---|---|---|
+| Gaussian | Positive improvement in Gaussian similarity from adding \(j\) over the best selected center for \(t\) | Weighted MaxHerding |
+| Radius | One if \(t\) is within the radius of \(j\) and still uncovered, zero otherwise | Weighted ProbCover |
+| Original hybrid | Same uncovered radius count | Weighted MaxHerding |
+| Kernel-weighted radius | Gaussian similarity between \(j\) and \(t\) within the radius, zero outside. Already covered neighbors still contribute. | Weighted MaxHerding |
+
+**Neighbors** multiply each contribution by \(1+u_t\) before summing. **Center** multiplies the completed sum by \(1+u_j\). **Plain** uses the sum directly. We recompute target weights once per batch. The selector updates coverage as it chooses each image.
+
+**5-NN uncertainty** uses the five nearest labeled images. If the most frequent class appears three times, uncertainty is \(1-3/5=0.4\). The matched bootstrap variant uses the resampling probability described above. Comparing the two at the same placement isolates the uncertainty change.

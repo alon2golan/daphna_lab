@@ -51,6 +51,65 @@ def measurements():
     return data
 
 
+ENCODERS = {"BYOL": "byol", "Barlow Twins": "barlow", "MoCo v2+": "moco", "SimCLR": "simclr", "ImageNet50 · BYOL": "imagenet50"}
+FAMILIES = {"gaussian": "Gaussian", "radius": "Radius", "hybrid": "Original hybrid", "literal": "Kernel-weighted radius"}
+VARIANTS = {"count": "plain", "inner_bootstrap": "neighbors · bootstrap", "outer_bootstrap": "center · bootstrap",
+            "inner_lc5": "neighbors · 5-NN", "outer_lc5": "center · 5-NN"}
+NAMES = {**ARMS, **{f"{f}_{v}": f"{family} · {variant}" for f, family in FAMILIES.items()
+                    for v, variant in VARIANTS.items()}}
+
+
+def encoder_results(encoder):
+    base = ui.DATA / "adaptive_coverage"
+    frames = []
+    if encoder == "byol":
+        frames.append(measurements())
+    if encoder == "barlow":
+        archived = pd.read_csv(base / "barlow_transfer/accuracy.csv")
+        frames.append(archived[archived.method.isin(ARMS)])
+    path = base / "split_20261208/exports" / encoder / "accuracy.csv"
+    if path.exists():
+        frames.append(pd.read_csv(path))
+    if not frames:
+        return pd.DataFrame()
+    frame = pd.concat(frames, ignore_index=True)
+    keys = ["method", "condition", "budget", "seed"]
+    if frame.groupby(["condition","seed"]).annotation_sha256.nunique().gt(1).any():
+        raise ValueError("Mismatched annotation vectors")
+    if frame.groupby(keys)[["mlp","one_nn"]].nunique().gt(1).any().any():
+        raise ValueError("Conflicting archived checkpoint")
+    return frame.groupby(keys, as_index=False, sort=False).first()
+
+
+def matched_summary(data):
+    rows = []
+    keys = ["condition", "budget", "seed", "annotation_sha256"]
+    for method in data.method.unique():
+        family, _, variant = method.partition("_")
+        original_refs = {"uncovered_support": ["maxherding", "probcover", "npc"],
+                         "inner_bootstrap_support": ["uncovered_support", "maxherding"],
+                         "outer_bootstrap_support": ["uncovered_support", "maxherding"]}
+        if family not in FAMILIES and method not in original_refs:
+            continue
+        reference = "probcover" if family == "radius" else "maxherding"
+        refs = [reference]
+        if variant != "count":
+            refs.append("uncovered_support" if family == "hybrid" else family+"_count")
+        if variant.endswith("lc5"):
+            placement = variant.split("_")[0]
+            refs.append(placement+"_bootstrap_support" if family == "hybrid" else method.replace("lc5","bootstrap"))
+        for ref in original_refs.get(method, refs):
+            pair = data[(data.method==method)&(data.budget>100)].merge(data[data.method==ref], on=keys, validate="one_to_one")
+            for metric in ("mlp","one_nn"):
+                delta = (pair[metric+"_x"]-pair[metric+"_y"]).round(6).dropna()
+                if len(delta):
+                    wins = delta.gt(0).groupby(pair.loc[delta.index,"condition"]).mean()
+                    rows.append([NAMES[method], NAMES[ref], metric, len(delta), int((delta>0).sum()),
+                                 round(delta.mean(),2), int((wins>.5).sum()), len(wins)])
+    return pd.DataFrame(rows, columns=["Method","Reference","Evaluation","Paired budgets × conditions","Wins",
+                                       "Mean gain (pp)","Conditions winning most available budgets","Paired conditions"])
+
+
 def page():
     st.title("CovHerding")
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
@@ -58,16 +117,27 @@ def page():
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
         return
-    data = measurements()
-    choices = list(ARMS.values())
+    encoder = st.selectbox("Dataset and feature bank", list(ENCODERS))
+    data = encoder_results(ENCODERS[encoder])
+    if data.empty:
+        st.info("No verified accuracy export for this feature bank yet.")
+        return
+    summary = matched_summary(data)
+    with st.expander("Matched results across noise settings"):
+        st.caption("Budgets 200–2,000. A complete comparison includes 190 budget–condition pairs. Partial comparisons use only available pairs.")
+        if summary.empty:
+            st.info("Awaiting paired split-method checkpoints.")
+        else:
+            st.dataframe(summary, hide_index=True)
+    choices = [name for method,name in NAMES.items() if method in set(data.method)]
     selected = st.multiselect("Methods to show", choices, default=choices, key="cov_selected_methods")
     if not selected:
         st.info("Select at least one method to plot.")
         return
     controls = ["maxherding", "uherding", "probcover", "npc", "weighted_npc"]
-    data["method"] = data.method.map(ARMS)
+    data["method"] = data.method.map(NAMES)
     data = data[data.method.isin(selected)]
-    st.caption("Original BYOL pool · 100–2,000 labels · 20 budgets per condition. Herding bandwidth h=1 · ProbCover radius 0.65. NPC uses AUM during selection. Both evaluations use all labeled images.")
+    st.caption("NPC uses AUM during acquisition. The MLP and cosine 1NN evaluations use all labeled images.")
     ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
-                       reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES, default_condition="clean", show_method_groups=False)
+                       reference_choices=choices, fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES, default_condition="clean", show_method_groups=False)
