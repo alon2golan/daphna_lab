@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent
 BANK = Path("/cs/labs/daphna/itai.david/representations_bank/cifar-100_barlow_twins")
 TRAIN_SHA = "dbd9248206dc68127ec7eb0665fc6d1c4c7e7d5fd09f93d98be62154465f3846"
 TEST_SHA = "49652980b0960d5da52ff107dd58607c8735caa89c86831c12e14c23c6e7b621"
+ENCODER = "Barlow Twins"
+INDEPENDENT_START = ("probcover",)
 BLIND = ("maxherding","uncovered_support","probcover")
 CPU = [("geometry",m) for m in BLIND] + [(c,m) for c in native.CONDITIONS for m in ("bootstrap","outer_bootstrap_support")]
 METHODS = (*BLIND,"bootstrap","uherding","outer_bootstrap_support")
@@ -44,7 +46,7 @@ def prepare():
     np.testing.assert_array_equal(np.load(BANK/"train_targets.npy"),np.load(native.HUMAN/"clean.npy"))
     if digest(native.HUMAN/"human.npy")!=native.HUMAN_HASH or original["noises"]["cifar100n"]["observed_sha256"]!=native.HUMAN_HASH:
         raise ValueError("Wrong official human vector")
-    manifest["representation"]=dict(name="Barlow Twins",source=str(BANK),paper_embedding=False)
+    manifest["representation"]=dict(name=ENCODER,source=str(BANK),paper_embedding=False)
     manifest["alignment"]="The bank's own full train and test target vectors match the canonical CIFAR-100 fine labels in row order."
     worker.write(ROOT/"manifest.json",manifest)
     data,_,preflight=worker.source.preflight(str(ROOT/"manifest.json"),1,300,0)
@@ -100,7 +102,7 @@ def geometry():
     worker.write(location/"identity.json",dict(rbf=sha,radius=digest(location/"radius.npz"),feature_sha=TRAIN_SHA,
                  test_sha=TEST_SHA,eligible_sha=digest(ROOT/"inputs/eligible.npy"),edges=graph.nnz,
                  first_sha=digest(cache/"first.npy"),radius_distance=.65))
-    print("Verified Barlow Twins geometry and first 100",len(z),graph.nnz,flush=True)
+    print(f"Verified {ENCODER} geometry and first 100",len(z),graph.nnz,flush=True)
 
 
 def history_path(c,m):
@@ -184,7 +186,7 @@ def evaluate(i,mode):
         rows=h["rows"]
         saved=h["known"]
         np.testing.assert_array_equal(eligible[h["local"]],rows)
-        if m!="probcover":
+        if m not in INDEPENDENT_START:
             np.testing.assert_array_equal(h["local"][:100],np.load(ROOT/"geometry/cache/first.npy"))
     noise=plan["noises"][c]
     observed=worker.AcquiredOracle(noise["observed_path"],eligible,noise["observed_sha256"]).query(rows)
