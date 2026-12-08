@@ -10,7 +10,7 @@
 
 - $N_j$ contains all pool images within distance **strictly less than 0.65** of $j$, including itself. $O_t=1$ if $t$ has no labeled image within that radius, otherwise zero. $H_j=\sum_{t\in N_j}O_t$ counts uncovered neighbors. If all coverage weights vanish, use unit weights.
 - $p_1,p_2$ are the largest two class probabilities from the acquisition classifier, calibrated using a held-out portion of labels.
-- $u_t$ measures how much the nearest-label prediction depends on one labeled image. Sort the $m$ labeled images by similarity to $t$. Set the closest aside and draw $m$ times with replacement from the other $m-1$. Then $u_t$ is the probability that the nearest drawn labeled image carries a different label from the original closest one. The code sums the draw probabilities exactly. Write $b_t=1+u_t$.
+- $u_t$ measures how much the nearest-label prediction depends on one labeled image. Sort the $m$ labeled images by similarity to $t$. Set the closest aside and draw $m$ times with replacement from the other $m-1$. Then $u_t$ is the probability that the nearest drawn labeled image carries a different label from the original closest one. The code sums the draw probabilities exactly.
 
 ### What changes between methods
 
@@ -21,8 +21,8 @@ Each example computes one target's weight. If candidate $i$ improves that target
 | MaxHerding | $1$ | A similarity gain of 0.2 contributes 0.2. | Give every image equal importance when improving its representation. |
 | U-Herding (full pool) | $1-(p_1-p_2)$ | Probabilities 0.50 and 0.35 give weight 0.85. | Favor targets where the classifier has difficulty choosing between classes. |
 | Uncovered-neighbor MaxHerding | $H_j$ | Of five neighbors, two still lack a labeled image nearby. Weight = 2. | Favor targets that could represent several still-uncovered images. |
-| Uncertainty-weighted neighbors | $\sum_{t\in N_j}O_t b_t$ | Two uncovered neighbors with weights 1.1 and 1.8 give 2.9. | Give extra influence to the individual uncovered neighbors with fragile predictions. |
-| Uncertainty-weighted center | $H_j b_j$ | With two uncovered neighbors and center weight 1.3, the weight is 2.6. | Prioritize a target when it represents uncovered images and its own prediction is fragile. |
+| Uncertainty-weighted neighbors | $H_j + \sum_{t\in N_j} O_t \times u_t$ | Two uncovered neighbors with uncertainties 0.1 and 0.8 give $2+0.1+0.8=2.9$. | Give extra influence to the individual uncovered neighbors with fragile predictions. |
+| Uncertainty-weighted center | $H_j + H_j \times u_j$ | Two uncovered neighbors and center uncertainty 0.3 give $2+2\times0.3=2.6$. | Prioritize a target when it represents uncovered images and its own prediction is fragile. |
 
 ### Why CovHerding and ProbCover can pick different images
 
