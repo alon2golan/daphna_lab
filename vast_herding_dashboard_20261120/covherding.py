@@ -58,6 +58,13 @@ VARIANTS = {"count": "plain", "inner_bootstrap": "neighbors · bootstrap", "oute
 NAMES = {**ARMS, **{f"{f}_{v}": f"{family} · {variant}" for f, family in FAMILIES.items()
                     for v, variant in VARIANTS.items()}}
 
+FAMILY_COLORS = {"gaussian": "#375A9E", "radius": "#A5511F", "hybrid": "#307E54", "literal": "#8A549E"}
+PLACEMENT_MARKERS = {"count": "square", "inner_bootstrap": "circle", "outer_bootstrap": "diamond",
+                     "inner_lc5": "triangle-up", "outer_lc5": "triangle-down"}
+for family, color in FAMILY_COLORS.items():
+    for placement, marker in PLACEMENT_MARKERS.items():
+        STYLES[NAMES[f"{family}_{placement}"]] = (color, "solid", marker)
+
 
 def encoder_results(encoder):
     base = ui.DATA / "adaptive_coverage"
@@ -124,6 +131,8 @@ def page():
     if data.empty:
         st.info("No verified accuracy export for this feature bank yet.")
         return
+    if not data.method.str.endswith("_lc5").any():
+        st.caption("The 5-NN uncertainty comparison is pending. Bootstrap curves show the original uncertainty estimator.")
     summary = matched_summary(data)
     with st.expander("Matched results across noise settings"):
         st.caption("Budgets 200–2,000. A complete CIFAR-100 comparison includes 190 budget–condition pairs at seed 0. CIFAR-100N is a separate human-label condition. Partial comparisons use only available pairs.")
