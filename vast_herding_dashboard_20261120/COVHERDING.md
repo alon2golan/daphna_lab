@@ -29,3 +29,11 @@ Each example computes one target's weight. If candidate $i$ improves that target
 ProbCover starts with zero labels and selects its own first 100. At every step, ProbCover picks the candidate whose radius ball contains the most currently uncovered images. After each pick it marks that ball covered. CovHerding uses the same kind of count as a **target weight** at the start of the batch. Each pick then maximizes weighted **Gaussian similarity improvement** across the pool.
 
 For example, consider a target 0.70 away from a candidate. ProbCover gives the candidate zero credit for that target because 0.70 exceeds 0.65. In CovHerding their similarity is $e^{-0.70^2}\approx0.613$. If the target’s current best similarity is 0.50 and its uncovered-neighbor count is 3, it contributes $3(0.613-0.50)\approx0.34$ to the candidate’s score.
+
+### Netta’s NPC baselines
+
+**NPC** selects images by radius coverage. After each batch, AUM scores how consistently a classifier favors each observed label during training. Images kept by the filter count as coverage centers in the next batch.
+
+**Weighted NPC** also uses the suspected noisy centers and the estimated clean fraction to downweight coverage in their neighborhoods. This gives those areas partial coverage credit.
+
+Both curves use the published acquisition histories. For comparison with herding, the MLP and cosine 1NN use all labeled images at each budget.

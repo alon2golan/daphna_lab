@@ -14,8 +14,12 @@ ARMS = {
     "uherding": "U-Herding (full pool)",
     "maxherding": "MaxHerding",
     "probcover": "ProbCover",
+    "npc": "Netta NPC",
+    "weighted_npc": "Netta Weighted NPC",
 }
 STYLES = {
+    ARMS["npc"]: ("#332288", "solid", "star"),
+    ARMS["weighted_npc"]: ("#008899", "solid", "x"),
     ARMS["probcover"]: ("#CB402D", "solid", "triangle-down"),
     ARMS["uncovered_support"]: ("#0072B2", "solid", "circle"),
     ARMS["inner_bootstrap_support"]: ("#E69F00", "solid", "diamond"),
@@ -24,6 +28,7 @@ STYLES = {
     ARMS["maxherding"]: ("#808080", "solid", "square"),
 }
 FILES = {
+    "adaptive_coverage/published_npc/accuracy.csv": ["npc", "weighted_npc"],
     "all_label/probcover_native.csv": ["probcover"],
     "results/accuracy.csv": ["maxherding", "uherding"],
     "adaptive_coverage/support/accuracy.csv": ["uncovered_support"],
@@ -54,9 +59,15 @@ def page():
         st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
         return
     data = measurements()
-    controls = ["maxherding", "uherding", "probcover"]
+    choices = list(ARMS.values())
+    selected = st.multiselect("Methods to show", choices, default=choices, key="cov_selected_methods")
+    if not selected:
+        st.info("Select at least one method to plot.")
+        return
+    controls = ["maxherding", "uherding", "probcover", "npc", "weighted_npc"]
     data["method"] = data.method.map(ARMS)
-    st.caption("Original BYOL pool · 100–2,000 labels · 20 budgets per condition. Herding bandwidth h=1 · ProbCover radius 0.65.")
+    data = data[data.method.isin(selected)]
+    st.caption("Original BYOL pool · 100–2,000 labels · 20 budgets per condition. Herding bandwidth h=1 · ProbCover radius 0.65. NPC uses AUM during selection. Both evaluations use all labeled images.")
     ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
                        ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
-                       reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES, default_condition="clean")
+                       reference_choices=list(ARMS.values()), fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES, default_condition="clean", show_method_groups=False)

@@ -355,7 +355,7 @@ def candidate_progress(frame, methods, metrics):
     ))
 
 
-def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False, solid_lines=False, styles=None, default_condition="cifar100n"):
+def show_comparison(frame, metrics, view, default_reference, key, extra_scorecard=None, leading_scorecard=None, baseline_methods=None, featured_methods=(), reference_choices=None, fit_budget_axis=False, stacked=False, solid_lines=False, styles=None, default_condition="cifar100n", show_method_groups=True):
     metrics = {m:title for m,title in metrics.items() if m in frame and frame[m].notna().any()}
     if frame.empty or not metrics:
         st.info("Waiting for verified checkpoints.")
@@ -426,13 +426,15 @@ def show_comparison(frame, metrics, view, default_reference, key, extra_scorecar
         condition = noise.selectbox("Noise condition",conditions,index=condition_index,format_func=condition_name,key=key+"_condition")
         data = frame[frame.condition.eq(condition)]
         available = list(data.method.unique())
-        references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
-        choices = {"All methods":available, "Candidates only":[m for m in available if m not in references],
-                   "Baselines only":references}
-        featured = {f"{names(m)} and references":[*references, m] for m in featured_methods if m in available}
-        choices = {**featured, **choices}
-        group = groups.selectbox("Methods to show",[g for g,items in choices.items() if items],key=key+"_methods")
-        methods = choices[group]
+        methods = available
+        if show_method_groups:
+            references = [m for m in available if m in (baseline_methods or ("maxherding","uherding","js","broadcast_js","npc","weighted_npc","probcover","random"))]
+            choices = {"All methods":available, "Candidates only":[m for m in available if m not in references],
+                       "Baselines only":references}
+            featured = {f"{names(m)} and references":[*references, m] for m in featured_methods if m in available}
+            choices = {**featured, **choices}
+            group = groups.selectbox("Methods to show",[g for g,items in choices.items() if items],key=key+"_methods")
+            methods = choices[group]
         curve_metrics = metrics
         if "released_linear" in metrics:
             curve_metrics = {m:metrics[m] for m in ("released_linear", "one_nn_all")}
