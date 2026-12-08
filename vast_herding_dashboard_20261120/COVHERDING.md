@@ -1,6 +1,6 @@
-### How a batch of 100 is chosen
+### How the five herding methods choose a batch of 100
 
-1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unlabeled image as a candidate for labeling. All five methods start with the same 100 images, selected by steps 3–4 with unit weights.
+1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unlabeled image as a candidate for labeling. The five herding methods start with the same 100 images, selected by steps 3–4 with unit weights.
 2. For subsequent batches, let $L$ be all images that have already been labeled. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
 3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any labeled image, or zero if there are none.
 4. Score each available candidate $i$ by $G(i)=\sum_j\omega_j\max(0,K_{ij}-c_j)$. Pick the largest score, breaking ties by pool order. For every target update $c_j\leftarrow\max(c_j,K_{ij})$. Repeat until 100 distinct candidates are chosen.
@@ -26,6 +26,6 @@ Each example computes one target's weight. If candidate $i$ improves that target
 
 ### Why CovHerding and ProbCover can pick different images
 
-ProbCover picks the candidate whose radius ball contains the most currently uncovered images. After each pick it marks that ball covered. CovHerding uses the same kind of count as a **target weight** at the start of the batch. Each pick then maximizes weighted **Gaussian similarity improvement** across the pool.
+ProbCover starts with zero labels and selects its own first 100. At every step, ProbCover picks the candidate whose radius ball contains the most currently uncovered images. After each pick it marks that ball covered. CovHerding uses the same kind of count as a **target weight** at the start of the batch. Each pick then maximizes weighted **Gaussian similarity improvement** across the pool.
 
 For example, consider a target 0.70 away from a candidate. ProbCover gives the candidate zero credit for that target because 0.70 exceeds 0.65. In CovHerding their similarity is $e^{-0.70^2}\approx0.613$. If the target’s current best similarity is 0.50 and its uncovered-neighbor count is 3, it contributes $3(0.613-0.50)\approx0.34$ to the candidate’s score.
