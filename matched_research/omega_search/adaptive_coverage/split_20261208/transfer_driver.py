@@ -1,6 +1,7 @@
 """Run all CovHerding comparisons on a separately aligned CIFAR-100 feature bank."""
 import argparse
 import csv
+import json
 import os
 from pathlib import Path
 
@@ -29,10 +30,17 @@ METHODS = LITERAL_METHODS if LITERAL else CURRENT + NEW
 
 
 def configure():
-    bank, base.TRAIN_SHA, base.TEST_SHA = ENCODERS[ENCODER_KEY]
+    if ENCODER_KEY == "simclr":
+        base.BANK = ROOT.parent / "simclr_bank"
+        alignment = json.loads((base.BANK/"alignment.json").read_text())
+        bank = "simclr"
+        base.TRAIN_SHA = alignment["train"]["features"]
+        base.TEST_SHA = alignment["test"]["features"]
+    else:
+        bank, base.TRAIN_SHA, base.TEST_SHA = ENCODERS[ENCODER_KEY]
+        base.BANK = base.BANK.with_name("cifar-100_" + bank)
     base.ROOT = ROOT
     base.ENCODER = bank
-    base.BANK = base.BANK.with_name("cifar-100_" + bank)
     base.METHODS = METHODS
     base.SCREEN = base.BUDGETS
     base.INDEPENDENT_START = ("npc", "weighted_npc", "probcover", *(m for m in NEW if m.startswith("radius_")))
@@ -90,7 +98,8 @@ def select(index):
     chosen, observed = acquire(matrix, graph, loc/"cache", m, first, lambda ids: oracle.query(eligible[ids]))
     assert len(chosen) == len(np.unique(chosen)) == 2000
     np.testing.assert_array_equal(chosen[:100], first)
-    np.testing.assert_array_equal(observed, oracle.query(eligible[chosen]))
+    audit = base.worker.AcquiredOracle(noise["observed_path"], eligible, noise["observed_sha256"])
+    np.testing.assert_array_equal(observed, audit.query(eligible[chosen]))
     base.worker.study.save_npz(path, local=chosen, rows=eligible[chosen], known=observed)
 
 

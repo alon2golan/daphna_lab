@@ -7,11 +7,13 @@ bank=$1
 npc_job=${2:-}
 work=$PWD/$bank
 mkdir -p "$work"
-common=(--parsable -p short --chdir="$work" --exclude='creek-01,dumfries-[004-010],binky-[01-05]' --kill-on-invalid-dep=yes)
+common=(--parsable -p short --chdir="$work" --exclude='gringolet-02,creek-01,dumfries-[004-010],binky-[01-05]' --kill-on-invalid-dep=yes)
 runner="bash $PWD/transfer_job.sh $bank"
-if [[ $bank != barlow && $bank != moco ]]; then exit 2; fi
+if [[ $bank != barlow && $bank != moco && $bank != simclr ]]; then exit 2; fi
 if [[ -z "$npc_job" ]]; then
-    prep=$(sbatch "${common[@]}" --mem=38G -c 8 -t 04:00:00 -J "$bank-geom" -o 'prep-%j.log' --wrap="$runner prepare")
+    predep=()
+    if [[ -n "${FEATURE_JOB:-}" ]]; then predep+=(--dependency="afterok:$FEATURE_JOB"); fi
+    prep=$(sbatch "${common[@]}" "${predep[@]}" --mem=38G -c 8 -t 04:00:00 -J "$bank-geom" -o 'prep-%j.log' --wrap="$runner prepare")
     seed=$(sbatch "${common[@]}" --dependency="afterok:$prep" --array=0-2%3 -c 3 --mem=26G -t 03:00:00 -J "$bank-start" -o 'start-%A_%a.log' --wrap="$runner select \"\$SLURM_ARRAY_TASK_ID\"")
     fitdeps=()
     for stage in current margin experimental; do

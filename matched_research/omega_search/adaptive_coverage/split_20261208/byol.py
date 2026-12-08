@@ -63,7 +63,8 @@ def select(i):
     else:
         first = np.load(CACHE/"first.npy")
     selected, known = acquire(worker.similarity(plan), graph, CACHE, m, first, lambda ix: oracle.query(pool[ix]))
-    np.testing.assert_array_equal(known, oracle.query(pool[selected]))
+    audit_oracle = worker.AcquiredOracle(noise["observed_path"], pool, noise["observed_sha256"])
+    np.testing.assert_array_equal(known, audit_oracle.query(pool[selected]))
     worker.study.save_npz(ROOT/"orders"/f"{c}_{m}.npz", local=selected, rows=pool[selected], known=known)
 
 

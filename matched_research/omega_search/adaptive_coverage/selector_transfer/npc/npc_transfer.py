@@ -9,7 +9,7 @@ import run as controls
 P = controls.BASE
 SOURCE = controls.WORK
 ROOT = P / "cifar100_covsplit_20261208"
-BANKS = {"barlow": "barlow_twins", "moco": "mocov2plus"}
+BANKS = {"barlow": "barlow_twins", "moco": "mocov2plus", "simclr": "simclr"}
 CONDITIONS = ("clean", "cifar100n", "sym20", "sym30", "sym40", "sym50",
               "asym20", "asym30", "asym40", "asym50")
 TASKS = [(condition, arm) for condition in CONDITIONS for arm in ("npc", "weighted_npc")]
@@ -93,6 +93,8 @@ if __name__ == "__main__":
     controls.verify(Path(controls.npc.__file__), controls.WRAPPER_SHA)
     controls.verify(Path(controls.__file__), "d247450bda885e06bdf69096110292878fea0085d49ce3aaf8ce362869a9c40e")
     bank = Path("/cs/labs/daphna/itai.david/representations_bank") / ("cifar-100_" + BANKS[a.feature])
+    if a.feature == "simclr":
+        bank = ROOT / "simclr_bank"
     controls.WORK = ROOT / a.feature / "npc_reference"
     controls.TASKS = TASKS
     if a.action == "prepare":
