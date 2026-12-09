@@ -119,6 +119,33 @@ def matched_summary(data):
                                        "Mean gain (pp)","Conditions winning most available budgets","Paired conditions"])
 
 
+def uncertainty_comparison(data, metric):
+    scores = data[data.budget > 100].pivot(
+        index=["condition", "budget", "seed", "annotation_sha256"], columns="method", values=metric)
+    rows = []
+    for name in scores.columns:
+        if not name.endswith("_lc5"):
+            continue
+        family, placement, _ = name.split("_")
+        bootstrap = placement + "_bootstrap_support" if family == "hybrid" else name.replace("_lc5", "_bootstrap")
+        plain = "uncovered_support" if family == "hybrid" else family + "_count"
+        if bootstrap not in scores or plain not in scores:
+            continue
+        paired = scores[[name, bootstrap, plain]].dropna()
+        if paired.empty:
+            continue
+        vs_boot = (paired[name] - paired[bootstrap]).round(6)
+        vs_plain = (paired[name] - paired[plain]).round(6)
+        joint = (vs_boot > 0) & (vs_plain > 0)
+        by_setting = joint.groupby(level="condition").mean()
+        rows.append([NAMES[name], len(paired), int((vs_boot > 0).sum()), round(vs_boot.mean(), 2),
+                     int((vs_plain > 0).sum()), round(vs_plain.mean(), 2), int(joint.sum()),
+                     int((by_setting > 0.5).sum()), len(by_setting)])
+    return pd.DataFrame(rows, columns=["5-NN variant", "Paired comparisons", "Wins vs bootstrap",
+                        "Gain vs bootstrap (pp)", "Wins vs plain", "Gain vs plain (pp)", "Wins vs both",
+                        "Settings beating both on >50% of budgets", "Settings evaluated"])
+
+
 def page():
     st.title("CovHerding")
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
@@ -133,6 +160,14 @@ def page():
         return
     if not data.method.str.endswith("_lc5").any():
         st.caption("The 5-NN uncertainty comparison is pending. Bootstrap curves show the original uncertainty estimator.")
+    with st.expander("5-NN vs bootstrap and plain weighting", expanded=True):
+        metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True, key="cov_uncertainty_metric")
+        comparison = uncertainty_comparison(data, "mlp" if metric == "MLP" else "one_nn")
+        if comparison.empty:
+            st.caption("Awaiting checkpoints with all three methods.")
+        else:
+            st.caption("Each row compares the same family on identical budgets and annotations. Wins vs both counts budgets where 5-NN strictly beats each alternative. The common starting budget of 100 is excluded.")
+            st.dataframe(comparison, hide_index=True)
     summary = matched_summary(data)
     with st.expander("Matched results across noise settings"):
         st.caption("Budgets 200–2,000. A complete CIFAR-100 comparison includes 190 budget–condition pairs at seed 0. CIFAR-100N is a separate human-label condition. Partial comparisons use only available pairs.")
