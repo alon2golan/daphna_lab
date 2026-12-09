@@ -46,7 +46,10 @@ def main():
         image_rows = raw[b"data"].reshape(count,3,32,32)
         labels = np.asarray(raw[b"fine_labels"], dtype=np.int64)
         names = raw[b"filenames"]
-        assert len(names) == len(set(names)) == len(labels) == count
+        assert len(names) == len(labels) == count
+        # Official CIFAR archives repeat a filename in each split. The row of the
+        # pinned raw split is the image ID, including for those duplicate names.
+        ids = np.arange(count, dtype=np.int64)
         # Every output row retains the same raw image index used to read its label.
         feats = np.empty((count,512), np.float32)
         for start in range(0, count, 256):
@@ -57,8 +60,10 @@ def main():
         np.save(BANK / (split+".npy"), feats)
         np.save(BANK / (split+"_targets.npy"), labels)
         np.save(BANK / (split+"_filenames.npy"), np.asarray(names))
+        np.save(BANK / (split+"_ids.npy"), ids)
         meta[split] = dict(raw_md5=md5, count=count, features=digest(BANK/(split+".npy")),
-                           targets=digest(BANK/(split+"_targets.npy")), ids=digest(BANK/(split+"_filenames.npy")))
+                           targets=digest(BANK/(split+"_targets.npy")), filenames=digest(BANK/(split+"_filenames.npy")),
+                           ids=digest(BANK/(split+"_ids.npy")))
     temp = BANK / "alignment.tmp"
     temp.write_text(json.dumps(meta, indent=2))
     os.replace(temp, BANK/"alignment.json")
