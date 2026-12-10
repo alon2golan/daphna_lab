@@ -161,6 +161,8 @@ def page():
     imagenet = ENCODERS[encoder] == "imagenet50"
     expected = 4500 if imagenet else 5000
     st.caption(f"{len(data):,} of {expected:,} planned checkpoints verified · 25 methods · seed 0.")
+    if imagenet and len(data) == 4495:
+        st.caption("All evaluation jobs finished. At 50% asymmetric noise, Netta NPC’s AUM filter retained zero labels at budget 1,600. Its last available accuracy is at 1,500 labels.")
     group = st.radio("Comparison group", ["Original comparisons", "ProbCover", "MaxHerding"],
                      horizontal=True, key="cov_group")
     mixed = {"uncovered_support", "inner_bootstrap_support", "outer_bootstrap_support"}
