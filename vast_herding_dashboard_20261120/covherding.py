@@ -148,8 +148,8 @@ def uncertainty_comparison(data, metric):
 
 def page():
     st.title("CovHerding")
-    view = st.segmented_control("View", ["Figures", "Scoreboard", "Pseudocode"],
-                                default="Figures", key="cov_view") or "Figures"
+    view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
+                                default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
         return
@@ -179,7 +179,8 @@ def page():
         st.info("Select at least one method to display.")
         return
     data = data[data.method.map(NAMES).isin(selected)].copy()
-    if view == "Scoreboard":
+    curves, scorecard = st.tabs(["Learning curves", "Scorecard"])
+    with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
         comparison = uncertainty_comparison(data, field)
@@ -193,23 +194,22 @@ def page():
         budget = st.selectbox("Accuracy at label budget", sorted(data.budget.unique(), reverse=True))
         table = data[data.budget.eq(budget)].pivot(index="condition", columns="method", values=field)
         st.dataframe(table.rename(columns=NAMES, index=ui.condition_name))
-        return
-    mode = st.radio("Figure", ["Accuracy", "Accuracy vs. reference"], horizontal=True)
-    conditions = ui.conditions_in(data)
-    condition = st.selectbox("Noise condition", conditions, index=conditions.index("clean") if "clean" in conditions else 0,
-                             format_func=ui.condition_name)
-    data = data[data.condition.eq(condition)].copy()
-    data["method"] = data.method.map(NAMES)
-    available = [name for name in selected if name in set(data.method)]
-    if not available:
-        st.info("No verified checkpoints for this selection.")
-        return
-    ref = None
-    if mode == "Accuracy vs. reference":
-        default = "ProbCover" if group == "ProbCover" else "MaxHerding"
-        ref = st.selectbox("Reference", available, index=available.index(default) if default in available else 0)
-    for field, title in (("mlp", "MLP"), ("one_nn", "Cosine 1NN")):
-        st.subheader(title)
-        fig = ui.comparison_chart(data, {field: title}, available, sorted(data.budget.unique()), reference=ref,
-                                  fit_budget_axis=True, solid_lines=True, styles=STYLES)
-        st.plotly_chart(fig, width="stretch", key="cov_plot_" + field)
+    with curves:
+        conditions = ui.conditions_in(data)
+        condition = st.selectbox("Noise condition", conditions, index=conditions.index("clean") if "clean" in conditions else 0,
+                                 format_func=ui.condition_name)
+        data = data[data.condition.eq(condition)].copy()
+        data["method"] = data.method.map(NAMES)
+        available = [name for name in selected if name in set(data.method)]
+        if not available:
+            st.info("No verified checkpoints for this selection.")
+            return
+        ref = None
+        if view == "Accuracy vs. reference":
+            default = "ProbCover" if group == "ProbCover" else "MaxHerding"
+            ref = st.selectbox("Reference", available, index=available.index(default) if default in available else 0)
+        for field, title in (("mlp", "MLP"), ("one_nn", "Cosine 1NN")):
+            st.subheader(title)
+            fig = ui.comparison_chart(data, {field: title}, available, sorted(data.budget.unique()), reference=ref,
+                                      fit_budget_axis=True, solid_lines=True, styles=STYLES)
+            st.plotly_chart(fig, width="stretch", key="cov_plot_" + field)
