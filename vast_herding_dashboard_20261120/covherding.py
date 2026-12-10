@@ -148,8 +148,8 @@ def uncertainty_comparison(data, metric):
 
 def page():
     st.title("CovHerding")
-    view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
-                                default="Accuracy", key="cov_view") or "Accuracy"
+    view = st.segmented_control("View", ["Figures", "Scoreboard", "Pseudocode"],
+                                default="Figures", key="cov_view") or "Figures"
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
         return
@@ -161,34 +161,55 @@ def page():
     imagenet = ENCODERS[encoder] == "imagenet50"
     expected = 4500 if imagenet else 5000
     st.caption(f"{len(data):,} of {expected:,} planned checkpoints verified · 25 methods · seed 0.")
-    if not data.method.str.endswith("_lc5").any():
-        st.caption("The 5-NN uncertainty comparison is pending. Bootstrap curves show the original uncertainty estimator.")
-    with st.expander("5-NN vs bootstrap and plain weighting", expanded=True):
-        metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True, key="cov_uncertainty_metric")
-        comparison = uncertainty_comparison(data, "mlp" if metric == "MLP" else "one_nn")
-        if comparison.empty:
-            st.caption("Awaiting checkpoints with all three methods.")
+    group = st.radio("Comparison group", ["Original comparisons", "ProbCover", "MaxHerding"],
+                     horizontal=True, key="cov_group")
+    mixed = {"uncovered_support", "inner_bootstrap_support", "outer_bootstrap_support"}
+    if group == "Original comparisons":
+        keep = data.method.isin(ARMS)
+    else:
+        common = data.method.isin(mixed) | data.method.str.startswith(("hybrid_", "literal_"))
+        if group == "ProbCover":
+            keep = common | data.method.isin(["probcover", "npc", "weighted_npc"]) | data.method.str.startswith("radius_")
         else:
-            st.caption("Each row compares the same family on identical budgets and annotations. Wins vs both counts budgets where 5-NN strictly beats each alternative. The common starting budget of 100 is excluded.")
-            st.dataframe(comparison, hide_index=True)
-    summary = matched_summary(data)
-    with st.expander("Matched results across noise settings"):
-        design = ("ImageNet50 includes 171 pairs over nine clean and synthetic settings." if imagenet else
-                  "CIFAR-100 includes 190 pairs over ten settings, including CIFAR-100N human labels.")
-        st.caption(f"Budgets 200–2,000. {design} Partial comparisons use only available pairs.")
-        if summary.empty:
-            st.info("Awaiting paired split-method checkpoints.")
-        else:
-            st.dataframe(summary, hide_index=True)
+            keep = common | data.method.isin(["maxherding", "uherding"]) | data.method.str.startswith("gaussian_")
+    data = data.loc[keep].copy()
     choices = [name for method,name in NAMES.items() if method in set(data.method)]
-    selected = st.multiselect("Methods to show", choices, default=choices, key="cov_selected_methods")
+    selected = st.multiselect("Methods to show", choices, default=choices, key=f"cov_methods_{group}")
     if not selected:
-        st.info("Select at least one method to plot.")
+        st.info("Select at least one method to display.")
         return
-    controls = ["maxherding", "uherding", "probcover", "npc", "weighted_npc"]
+    data = data[data.method.map(NAMES).isin(selected)].copy()
+    if view == "Scoreboard":
+        metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
+        field = "mlp" if metric == "MLP" else "one_nn"
+        comparison = uncertainty_comparison(data, field)
+        if not comparison.empty:
+            st.subheader("5-NN vs bootstrap and plain weighting")
+            st.dataframe(comparison, hide_index=True)
+        st.subheader("Matched results across noise settings")
+        st.caption("Comparisons use paired budgets from 200 to 2,000 labels.")
+        summary = matched_summary(data)
+        st.dataframe(summary[summary.Evaluation.eq(field)], hide_index=True)
+        budget = st.selectbox("Accuracy at label budget", sorted(data.budget.unique(), reverse=True))
+        table = data[data.budget.eq(budget)].pivot(index="condition", columns="method", values=field)
+        st.dataframe(table.rename(columns=NAMES, index=ui.condition_name))
+        return
+    mode = st.radio("Figure", ["Accuracy", "Accuracy vs. reference"], horizontal=True)
+    conditions = ui.conditions_in(data)
+    condition = st.selectbox("Noise condition", conditions, index=conditions.index("clean") if "clean" in conditions else 0,
+                             format_func=ui.condition_name)
+    data = data[data.condition.eq(condition)].copy()
     data["method"] = data.method.map(NAMES)
-    data = data[data.method.isin(selected)]
-    st.caption("NPC uses AUM during acquisition. The MLP and cosine 1NN evaluations use all labeled images.")
-    ui.show_comparison(data, {"mlp": "MLP", "one_nn": "Cosine 1NN"}, view,
-                       ARMS["maxherding"], "cov", baseline_methods=[ARMS[k] for k in controls],
-                       reference_choices=choices, fit_budget_axis=True, stacked=True, solid_lines=True, styles=STYLES, default_condition="clean", show_method_groups=False)
+    available = [name for name in selected if name in set(data.method)]
+    if not available:
+        st.info("No verified checkpoints for this selection.")
+        return
+    ref = None
+    if mode == "Accuracy vs. reference":
+        default = "ProbCover" if group == "ProbCover" else "MaxHerding"
+        ref = st.selectbox("Reference", available, index=available.index(default) if default in available else 0)
+    for field, title in (("mlp", "MLP"), ("one_nn", "Cosine 1NN")):
+        st.subheader(title)
+        fig = ui.comparison_chart(data, {field: title}, available, sorted(data.budget.unique()), reference=ref,
+                                  fit_budget_axis=True, solid_lines=True, styles=STYLES)
+        st.plotly_chart(fig, width="stretch", key="cov_plot_" + field)
