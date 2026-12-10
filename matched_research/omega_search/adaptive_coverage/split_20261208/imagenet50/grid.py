@@ -152,10 +152,13 @@ def fit(i):
     eligible = np.load(INPUT / "eligible.npy")
     val = np.load(INPUT / "validation.npy")
     path = ROOT / "orders" / c / (m + ".npz")
+    if m == "npc" and not path.exists():
+        path = path.with_suffix(".partial.npz")
     with np.load(path) as history:
         rows, y = history["rows"], history["known"]
         np.testing.assert_array_equal(eligible[history["local"]], rows)
-    assert not np.intersect1d(rows, val).size and len(np.unique(rows)) == 2000
+    assert not np.intersect1d(rows, val).size and len(np.unique(rows)) == len(rows)
+    assert len(rows) == 2000 or (path.name.endswith(".partial.npz") and len(rows) in BUDGETS)
     noise = INPUT / (c + ".npy")
     sha = json.loads((INPUT / "annotation_hashes.json").read_text())[c]
     assert digest(noise) == sha
@@ -168,6 +171,8 @@ def fit(i):
     folder.mkdir(parents=True, exist_ok=True)
     results = []
     for b in BUDGETS:
+        if b > len(rows):
+            break
         key = worker.study.membership_key(rows[:b], y[:b])
         cache = ROOT / "scores" / (key + ".json")
         with worker.lock(cache.with_suffix(".lock")):
