@@ -158,6 +158,9 @@ def page():
     if data.empty:
         st.info("No verified accuracy export for this feature bank yet.")
         return
+    imagenet = ENCODERS[encoder] == "imagenet50"
+    expected = 4500 if imagenet else 5000
+    st.caption(f"{len(data):,} of {expected:,} planned checkpoints verified · 25 methods · seed 0.")
     if not data.method.str.endswith("_lc5").any():
         st.caption("The 5-NN uncertainty comparison is pending. Bootstrap curves show the original uncertainty estimator.")
     with st.expander("5-NN vs bootstrap and plain weighting", expanded=True):
@@ -170,7 +173,9 @@ def page():
             st.dataframe(comparison, hide_index=True)
     summary = matched_summary(data)
     with st.expander("Matched results across noise settings"):
-        st.caption("Budgets 200–2,000. A complete CIFAR-100 comparison includes 190 budget–condition pairs at seed 0. CIFAR-100N is a separate human-label condition. Partial comparisons use only available pairs.")
+        design = ("ImageNet50 includes 171 pairs over nine clean and synthetic settings." if imagenet else
+                  "CIFAR-100 includes 190 pairs over ten settings, including CIFAR-100N human labels.")
+        st.caption(f"Budgets 200–2,000. {design} Partial comparisons use only available pairs.")
         if summary.empty:
             st.info("Awaiting paired split-method checkpoints.")
         else:
