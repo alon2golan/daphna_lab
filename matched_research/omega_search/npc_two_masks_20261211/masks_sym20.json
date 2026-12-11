@@ -95,5 +95,21 @@
     "decisions_different": 25,
     "inner_sha": "d10fe53f62114c36d455ac11de41afe3c98c46b8b7696f11a00ecb3aa7d6e7a1",
     "outer_sha": "46a87ca6d485b9d70efc1f72a997be525999cbee5bcf1d93f19e9e7dfb1b3a8d"
+  },
+  {
+    "previous_budget": 1200,
+    "inner_kept": 935,
+    "outer_kept": 778,
+    "decisions_different": 157,
+    "inner_sha": "e1744d2a7529d3e90d1dd356ef556f8121c968b6d9c54453793e0be5d8b2f691",
+    "outer_sha": "1a98dc0ecbc8bccdbe3e4d0523cd850ebe426621d1d9c6ad40f48be2ad76a2da"
+  },
+  {
+    "previous_budget": 1300,
+    "inner_kept": 808,
+    "outer_kept": 897,
+    "decisions_different": 89,
+    "inner_sha": "4386f531fb0b747d33a79e0028541e7736bd773b8f32b012840adebb3708cfeb",
+    "outer_sha": "07a5f0740fb8575d8e58467194beebbb766852f3580ad00e42b481a169b13fc1"
   }
 ]

@@ -65,9 +65,106 @@ CONDITIONS = {
     },
 }
 
+TRANSFER = HERE.parent / "matched_research/omega_search/prototype_transfer_20261211"
+TRANSFER_NAMES = {
+    "local": "Local covariance prototypes", "root_local": "Hellinger · local covariance",
+    "global": "Global covariance prototypes", "root_global": "Hellinger · global covariance",
+    "simple": "SimpleShot", "one_nn_kept": "Cosine 1NN on AUM-kept labels",
+    "npc_original": "NPC · original classifier", "weighted_npc_original": "Weighted NPC · original classifier",
+    "maxherding": "MaxHerding", "uherding": "Classifier U-Herding", "probcover": "ProbCover",
+    "pc_calibrated": "Calibrated ProbCover", "best_available": "Strongest available at each budget",
+    "typiclust": "Released TypiClust", "released_uherding": "Released adaptive U-Herding",
+    "npc_local": "NPC labels · local prototype", "weighted_npc_local": "Weighted NPC labels · local prototype",
+    "min_npc_weighted": "Both acquisitions · lower prototype accuracy",
+    "best_across_acquisitions": "Strongest including both acquisitions’ same-label classifiers",
+    "best_heldout_readouts": "Strongest available held-out classifier",
+    "one_rejected_mean": "Add one mean of rejected labels per class",
+    "all_observations": "Use every observed label", "local_kept": "Use only AUM-kept labels",
+    "fallback_only": "Restore classes with no kept labels", "best_including_matched": "Strongest including simpler fixes",
+}
+
+
+def prototype_transfer(view):
+    studies = {"Original NPC labels": TRANSFER, "NPC and Weighted NPC labels": TRANSFER / "confirmation",
+               "Restoring class coverage": TRANSFER.parent / "prototype_class_support_20261211",
+               "MaxHerding labels": TRANSFER.parent / "prototype_maxherding_20261211"}
+    available = [label for label, folder in studies.items() if (folder / "paired.csv").is_file()]
+    study = st.selectbox("Experiment comparison", available)
+    pairs = pd.read_csv(studies[study] / "paired.csv")
+    banks = {"byol": "CIFAR-100 · BYOL", "simclr": "CIFAR-100 · SimCLR", "imagenet50": "ImageNet50 · BYOL",
+             "tinyimagenet": "Tiny ImageNet · BYOL", "tiny": "Tiny ImageNet · BYOL"}
+    name = lambda value: TRANSFER_NAMES.get(value, value)
+    bank = st.selectbox("Dataset and feature bank", pairs.bank.unique(), format_func=banks.get)
+    block = pairs[pairs.bank.eq(bank)]
+    if "sample" in block:
+        samples = sorted(block["sample"].unique(), key=lambda s:(s.startswith("heldout"), s))
+        sample = st.radio("Assessment images", samples, horizontal=True,
+                          format_func=lambda s: "Held-out training images" if s.startswith("heldout") else "Official evaluation set")
+        block = block[block["sample"].eq(sample)]
+    candidates = sorted(block.candidate.unique(), key=lambda m: (m not in ("local", "min_npc_weighted"), m))
+    candidate = st.selectbox("Prototype classifier", candidates, format_func=name)
+    block = block[block.candidate.eq(candidate)]
+    first_ref = {"NPC and Weighted NPC labels":"best_across_acquisitions",
+                 "Restoring class coverage":"best_including_matched"}.get(study, "best_available")
+    refs = sorted(block.reference.unique(), key=lambda r: (r != first_ref, not r.startswith("best"), r not in ("global", "root_global"), r))
+    ref = st.selectbox("Reference", refs, format_func=name)
+    shown = block[block.reference.eq(ref)].copy()
+    scope = st.radio("Labeled-image budget", ["100–1,400", "100–400"], horizontal=True)
+    if scope == "100–400":
+        shown = shown[shown.budget.le(400)]
+    conditions = {"clean": "Clean", **{f"sym{p}": f"Symmetric {p}%" for p in (20, 30, 40, 50)},
+                  "cifar100n": "CIFAR-100N · human labels"}
+    choices = [c for c in conditions if c in set(shown.condition)]
+    condition = st.selectbox("Labels", choices, format_func=conditions.get)
+    notes = {"Original NPC labels": "Local and global prototypes use identical AUM-kept labels from the same NPC trajectory.",
+             "NPC and Weighted NPC labels": "Each acquisition has its own AUM-kept labels. The family score uses the lower of their two accuracies at each budget. Held-out controls were evaluated on those same images.",
+             "Restoring class coverage": "Keep NPC acquisition fixed. Add the mean transformed feature of rejected observations once per observed class. The matched controls vary which labels enter the class vector.",
+             "MaxHerding labels": "Use the original MaxHerding acquisitions and all observed labels. Only the classifier changes."}
+    st.caption(notes[study] + " End-to-end controls use their own acquired labels and classifiers.")
+    curves, scorecard = st.tabs(["Learning curves", "Scorecard"])
+    points = shown[shown.condition.eq(condition)].sort_values("budget").set_index("budget")
+    with curves:
+        if view == "Accuracy vs. reference":
+            frame = points[["delta_pp"]].rename(columns={"delta_pp": "Gain (pp)"})
+        else:
+            frame = points[["candidate_accuracy", "reference_accuracy"]].rename(
+                columns={"candidate_accuracy": name(candidate), "reference_accuracy": name(ref)})
+        st.line_chart(frame, x_label="Labeled images")
+        st.dataframe(points[["candidate_accuracy", "winning_reference", "reference_accuracy", "delta_pp"]]
+                     .assign(winning_reference=points.winning_reference.map(name))
+                     .rename(columns={"candidate_accuracy":"Prototype (%)", "winning_reference":"Reference",
+                                      "reference_accuracy":"Reference (%)", "delta_pp":"Gain (pp)"}).round(3), width="stretch")
+    with scorecard:
+        stats = shown.groupby("condition").delta_pp.agg(
+            Budgets="count", Wins=lambda values: (values > 0).sum(), Ties=lambda values: (values == 0).sum(),
+            **{"Mean gain (pp)": "mean"})
+        stats = stats.reindex(choices).rename(index=conditions)
+        st.dataframe(stats.round(3), width="stretch")
+        if study == "Original NPC labels":
+            with st.expander("Do local and global prototypes both beat every available paper reference?"):
+                st.caption("At each budget subtract the strongest available reference from the lower accuracy of the two prototypes. "
+                           "Positive means both prototypes beat every displayed paper control. This family comparison is exploratory.")
+                key = ["condition", "budget", "seed", "annotation_sha256"]
+                ablation = "global" if candidate == "local" else "root_global"
+                local_global = block[block.reference.eq(ablation)].set_index(key)
+                ceiling = block[block.reference.eq("best_available")].set_index(key)
+                family = local_global[["candidate_accuracy", "reference_accuracy"]].min(axis=1).sub(ceiling.reference_accuracy).round(6)
+                if scope == "100–400":
+                    family = family[family.index.get_level_values("budget") <= 400]
+                simultaneous = family.groupby(level="condition").agg(
+                    Budgets="count", Wins=lambda d: d.gt(0).sum(), Ties=lambda d: d.eq(0).sum(),
+                    **{"Mean gain (pp)": "mean"})
+                st.dataframe(simultaneous.reindex([c for c in conditions if c in simultaneous.index])
+                             .rename(index=conditions).round(3), width="stretch")
+        with st.expander("Reference coverage at each budget"):
+            coverage = block[block.condition.eq(condition) & block.budget.isin(points.index)].copy()
+            coverage["Reference"] = coverage.reference.map(name)
+            st.dataframe(coverage.pivot(index="Reference", columns="budget", values="reference_accuracy").round(2),
+                         width="stretch")
+
 
 def show():
-    st.title("CIFAR-100 · Paired NPC experiments")
+    st.title("Paired NPC experiments")
     view = st.segmented_control(
         "View",
         ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
@@ -86,15 +183,14 @@ def show():
         with st.expander("Pilot inventory"):
             st.markdown((HERE / "NPC_PAIRED_PILOTS.md").read_text())
         return
-    small = (
-        selected == "Class prototypes"
-        and st.radio(
-            "Confirmation grid",
-            ["100–400 labels · seeds 80–82", "400–2,000 labels · seeds 77–79"],
-            horizontal=True,
-        )
-        == "100–400 labels · seeds 80–82"
-    )
+    grids = ["100–400 labels · seeds 80–82", "400–2,000 labels · seeds 77–79"]
+    if (TRANSFER / "paired.csv").is_file():
+        grids.append("Cross-dataset · 100–1,400 labels")
+    grid = st.radio("Confirmation grid", grids, horizontal=True) if selected == "Class prototypes" else None
+    if grid == "Cross-dataset · 100–1,400 labels":
+        prototype_transfer(view)
+        return
+    small = grid == grids[0]
     if small:
         st.caption(
             "The 12 symmetric-noise cells were specified before scoring seeds 80–82. The other 16 cells are secondary."

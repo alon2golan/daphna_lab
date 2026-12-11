@@ -1,0 +1,11 @@
+# FW-Swap and cumulative acquisition
+
+Checked 11 December 2026 against Hajal, Besançon and Malick, arXiv:2610.01199v2.
+
+**Decision.** The published algorithm answers a single-budget question. Our experiment requires a nested sequence of labeled sets, with exactly 100 new labels per round. FW-Swap provides no guarantee that its 100-point answer is contained in its 200-point answer. [Algorithm 1 and definition of the swap neighborhood](https://arxiv.org/html/2610.01199v2#S3.SS1)
+
+**Reason.** For one budget B, the authors use Frank–Wolfe to generate candidate B-point sets, refine each by exchanging one member for one nonmember, then return the set with lowest Sinkhorn divergence among the resulting candidates. These exchanges happen before annotation and are valid within that one budget. The algorithm takes the cost matrix, B and regularization as inputs. It returns a set and supplies neither an acquisition order nor a constraint retaining previously labeled examples. Freezing earlier indices, or ordering a 1,400-point answer and slicing prefixes, would introduce an additional algorithm. [Algorithm 1](https://arxiv.org/html/2610.01199v2#S3.SS1)
+
+**Release check.** I could verify the authors’ algorithm in the revised paper. I could not verify an author-provided executable release or a documented nested or fixed-support variant. The phrase “each active learning round” appears in the description of classifier training. That passage supplies no additional constraint on selection. [Paper record](https://arxiv.org/abs/2610.01199v2) · [Experimental setup](https://arxiv.org/html/2610.01199v2#S4.SS1)
+
+**Separate benchmark.** A valid one-shot comparison could give every method a fresh, identical eligible pool for each B, reveal exactly B labels, and use the same features, label vector, classifier and test set. The paper uses Euclidean ground costs and regularization 1.5 for vision. Only the first 100-label round directly matches our cumulative experiment from an empty set. A separate one-shot curve would need its own label and a source-verified implementation or an explicitly identified reproduction. No new runs were submitted. [Experimental setup](https://arxiv.org/html/2610.01199v2#S4.SS1)

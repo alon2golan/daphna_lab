@@ -1,0 +1,7 @@
+bank,condition,wins,mean_gain,passes,wins_vs_global,mean_vs_global,advance_native
+simclr,cifar100n,9,0.261429,False,12,0.381429,False
+simclr,clean,0,-0.61,False,0,-0.913571,False
+simclr,sym20,1,-1.64,False,0,-1.317143,False
+simclr,sym30,0,-1.955,False,1,-0.867143,False
+simclr,sym40,1,-1.155,False,8,-0.018571,False
+simclr,sym50,0,-2.388571,False,8,-0.100714,False

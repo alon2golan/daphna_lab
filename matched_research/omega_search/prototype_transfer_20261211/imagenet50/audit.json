@@ -1,0 +1,19 @@
+{
+  "bank": "imagenet50",
+  "eligible": 57847,
+  "test": 2500,
+  "features": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "test_features": "070d0456aa456116f1f1c69b512cff601c4d36944413e07e4c9ab20596deb71a",
+  "test_targets": "7291cc990ba152213b76dcf8ea18406b3e88497afc3a9778627b0fd4f4a03dcb",
+  "source_sha256": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "train_min": 0.0,
+  "test_min": 0.0,
+  "hellinger_valid": true,
+  "neighbors": 13,
+  "raw_neighbor_order_sha256": "f400547c1377c2b219da81517bbfb3dbbbf5c20793f1adb7cc1642097eadeead",
+  "balanced_classes": 50
+}

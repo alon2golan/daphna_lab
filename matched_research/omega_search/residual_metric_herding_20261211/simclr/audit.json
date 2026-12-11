@@ -1,0 +1,11 @@
+{
+  "bank": "simclr",
+  "k": 13,
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "raw_kernel_sha256": "aeb9b37305ee7f156c8b873f46237b7830b7fc21d2a99a539915645547692bea",
+  "raw_first100_exact": true,
+  "metric_source_sha256": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+  "residual_metric_sha256": "eee5a53a45bd2365b7b9cc9dc130a45da5bdd1583df1d6c80ecacb475112de8c",
+  "global_metric_sha256": "a18ceecfc09bbc37cec28ffc9add9b5aa9e73bc6a6cd4368208aa8ee4f4ed6f4"
+}

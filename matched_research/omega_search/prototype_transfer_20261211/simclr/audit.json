@@ -1,0 +1,19 @@
+{
+  "bank": "simclr",
+  "eligible": 45000,
+  "test": 10000,
+  "features": "71e1517db84bf828b555640bf76992f431b9f4d4e23e64265775743badb0f401",
+  "test_features": "83fef4c483bd7840e712a82130070fc73b481ae7412f639e169c79e5a8d48d03",
+  "test_targets": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+  "source_sha256": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "train_min": 0.0,
+  "test_min": 0.0,
+  "hellinger_valid": true,
+  "neighbors": 13,
+  "raw_neighbor_order_sha256": "eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f",
+  "balanced_classes": 100
+}

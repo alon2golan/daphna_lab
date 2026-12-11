@@ -1,0 +1,5 @@
+bank,stage,job_id
+byol,readout,32910184
+simclr,readout,32910185
+imagenet50,readout,32910186
+tinyimagenet,readout,32910187

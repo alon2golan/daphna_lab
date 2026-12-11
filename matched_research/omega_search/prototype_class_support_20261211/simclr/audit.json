@@ -1,0 +1,17 @@
+{
+  "geometry": "frozen",
+  "files": {
+    "local_train.npy": "90ba4bb1f5ccb850e894543b0c7a8962dd5ccc02849dbb9f33deebeb4f10fd70",
+    "local_test.npy": "f622f347ebdfd12ae8a70a7e1501d4aa08f1ce1cc7aef50d644044b429d711a1"
+  },
+  "neighbor_hash": "eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f",
+  "bank": "simclr",
+  "pins": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "kept_prediction_replays": 84,
+  "eligible": 45000,
+  "test": 10000
+}

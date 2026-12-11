@@ -1,0 +1,19 @@
+bank,task,job
+byol,calibrated ProbCover native,32910009
+simclr,released TypiClust order,32910008
+simclr,calibrated ProbCover native,32910010
+simclr,TypiClust native,32910011
+simclr,released U-Herding orders,32910012
+simclr,released U-Herding native,32910013
+imagenet50,calibrated ProbCover native,32910014
+imagenet50,released TypiClust native,32910015
+imagenet50,released U-Herding orders,32910016
+imagenet50,released U-Herding native,32910017
+byol,corrected temporary path PC conditions 0-2,32910113
+simclr,corrected temporary path PC conditions 0-2,32910114
+simclr,corrected temporary path released U acquisition conditions 0-1,32910115
+simclr,matched fits for corrected U conditions 0-1,32910116
+byol,PC retry after preserving three empty entries,32910138
+simclr,PC retry after preserving three empty entries,32910139
+simclr,verified prefix released U retries 0 and 1,32910156
+simclr,paired native fits for verified prefix retries,32910174

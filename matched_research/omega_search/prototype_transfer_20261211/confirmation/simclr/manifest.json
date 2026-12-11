@@ -1,0 +1,14 @@
+{
+  "bank": "simclr",
+  "test_count": 10000,
+  "validation_count": 5000,
+  "heldout_ids_sha256": "36785e019b0d6d7fcae93e7856b629ee8dc483d022fd9fdb7282435474eb9f19",
+  "neighbor_hash": "eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f",
+  "files": {
+    "global_test.npy": "f31dc76da54cc9e2903fe944fcf772e8896842f2715eb1f5a8ecda47538af6a5",
+    "neighbors.npy": "3e062e8595842cc337dfc0128676af54c2f0933c479dc76a8e0f0fe4698ad05d",
+    "local_test.npy": "f622f347ebdfd12ae8a70a7e1501d4aa08f1ce1cc7aef50d644044b429d711a1",
+    "global_train.npy": "8bb7ac525263c5457ac27a8a846d7e6829e006c20bc564640067557ae95be046",
+    "local_train.npy": "90ba4bb1f5ccb850e894543b0c7a8962dd5ccc02849dbb9f33deebeb4f10fd70"
+  }
+}

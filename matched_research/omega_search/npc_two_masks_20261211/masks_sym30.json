@@ -55,5 +55,61 @@
     "decisions_different": 40,
     "inner_sha": "6ad08b6ce80290516221eb341635a6efa12e0fd76b4a37087b3f18bd7e8b8940",
     "outer_sha": "65032763716d33222f1d73a156cde157a75e87215509f59774257d85e57eac7a"
+  },
+  {
+    "previous_budget": 700,
+    "inner_kept": 469,
+    "outer_kept": 487,
+    "decisions_different": 20,
+    "inner_sha": "6b31fac2eb806bd883ae63fd077f0044849656b9b586af559535fdf558ba3e00",
+    "outer_sha": "3a875596ef242110fb81167014e16afc02597a1848ab84caa9683542d54b4a57"
+  },
+  {
+    "previous_budget": 800,
+    "inner_kept": 564,
+    "outer_kept": 565,
+    "decisions_different": 7,
+    "inner_sha": "52f1b1871901f0a9492d8a44a17ea0e618c86c268d9c3caaaf92ebbb681cb121",
+    "outer_sha": "8a6a1227437bb7416249288d07cfe707759bb9bff4295d972570056c8e65487b"
+  },
+  {
+    "previous_budget": 900,
+    "inner_kept": 645,
+    "outer_kept": 677,
+    "decisions_different": 32,
+    "inner_sha": "396939a811f047e1bb399081ab65d5804b77f01af2ad6a3738fd0160c09e8996",
+    "outer_sha": "7d647e8404f9fe9ad22de2166ca47f549dd0b535b0b63559051fecdc04b466e9"
+  },
+  {
+    "previous_budget": 1000,
+    "inner_kept": 711,
+    "outer_kept": 704,
+    "decisions_different": 15,
+    "inner_sha": "74b7f06d908c6092aecd7ab51c0cb2a85e69d5bb4f535caa6f76aa8c5bbd1fc7",
+    "outer_sha": "e6c17a97d6c0415961cd5bf77fa8e1f736602d55dca1c80d204696c009becc4f"
+  },
+  {
+    "previous_budget": 1100,
+    "inner_kept": 715,
+    "outer_kept": 706,
+    "decisions_different": 15,
+    "inner_sha": "c5894663241a2aff69cfce118e4fe2c2aef70195505500978faae8cd7751c569",
+    "outer_sha": "86044478abb20debb8ac51ef545ac751c9ca9b7fa1b0008e41745f2a0a21d95b"
+  },
+  {
+    "previous_budget": 1200,
+    "inner_kept": 673,
+    "outer_kept": 803,
+    "decisions_different": 130,
+    "inner_sha": "6f2190ca6b4e9a6986f0cf4a3ab1270c4220579a53b58deb3ba89c87059746db",
+    "outer_sha": "6273baead4c19b3c03bc5e4de64a655190c8dbaf02a040397c652278cec43887"
+  },
+  {
+    "previous_budget": 1300,
+    "inner_kept": 744,
+    "outer_kept": 806,
+    "decisions_different": 64,
+    "inner_sha": "ec7c1fb6e48a6ea41abcf169c43797e97a7933faf765deafc13401f7cdaeb57d",
+    "outer_sha": "72929f18c44511d05f7eb1f317821d1f2be53e1dd5740523bed3f17d04742e18"
   }
 ]

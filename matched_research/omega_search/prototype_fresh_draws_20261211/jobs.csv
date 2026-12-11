@@ -1,0 +1,4 @@
+stage,job_id,scope
+prepare,32910051,verify two draws and official human and clean labels on both banks
+acquire,32910056,32 native trajectories across two draws and two acquisitions
+acquire_retry,32910129,first four tasks on a shorter job-private socket path

@@ -1,0 +1,7 @@
+bank,condition,wins,mean_gain,passes,wins_vs_global,mean_vs_global,advance_native
+byol,cifar100n,0,-3.433571,False,12,0.904286,False
+byol,clean,0,-3.958571,False,3,-0.317143,False
+byol,sym20,0,-6.445,False,4,-0.397143,False
+byol,sym30,0,-6.515,False,3,-0.437143,False
+byol,sym40,0,-6.515,False,5,-0.27,False
+byol,sym50,0,-6.366429,False,5,-0.612857,False

@@ -12,10 +12,10 @@ if [[ ! -f "$live_root/$app/app.py" ]]; then
 fi
 cd "$source_root"
 changed=false
-for module in adaptive_coverage.py omega_study.py covherding.py; do
+for module in adaptive_coverage.py omega_study.py covherding.py npc_paired_trials.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
-rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 new_study=matched_research/omega_search/local_ball_20261211
 if [[ -f "$new_study/candidate_accuracy.csv" && -f "$new_study/candidate_screen.csv" ]]; then
@@ -52,7 +52,7 @@ consensus=matched_research/omega_search/consensus_target_20261211/imagenet50
 for item in exploratory_nn.csv exploratory_clean_bootstrap.csv validation_summary.csv validation_nn.csv paper_summary.csv paper_nn.csv paper_all_summary.csv paper_all_nn.csv; do
     if [[ -f "$consensus/$item" ]]; then rsync -aR "$consensus/$item" "$live_root/"; fi
 done
-for item in neighborhood_js_20261211/{summary,individual_pairs}.csv consensus_1nn_confirmation_20261211/{summary,intervals,paired}.csv {consensus_probcover_fixed_20261211,degree_preserving_probcover_20261211,npc_two_masks_20261211}/{summary,paired}.csv tinyimagenet_consensus_20261211/{full,geometry}_{summary,paired}.csv; do
+for item in neighborhood_js_20261211/{summary,individual_pairs}.csv consensus_1nn_confirmation_20261211/{summary,intervals,paired}.csv {consensus_probcover_fixed_20261211,degree_preserving_probcover_20261211,npc_two_masks_20261211,prototype_transfer_20261211,prototype_transfer_20261211/confirmation,prototype_class_support_20261211,prototype_maxherding_20261211,prototype_fresh_draws_20261211}/{summary,paired}.csv tinyimagenet_consensus_20261211/{full,geometry}_{summary,paired}.csv; do
     source_file="matched_research/omega_search/$item"
     if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
 done
