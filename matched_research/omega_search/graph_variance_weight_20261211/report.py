@@ -13,6 +13,7 @@ ARMS = ("spectral_max","spectral_pc","spectral_direct")
 CORE = ("maxherding","uherding","probcover")
 PAPER = (*CORE,"released_uherding","pc_calibrated","typiclust")
 ALSO = ("npc_all_labels","weighted_npc_all_labels","npc_original","weighted_npc_original")
+PAST = ("additive_maxherding","additive_probcover","base_js","risk_only")
 BUDGETS = tuple(range(100,1401,100))
 FOUR = (100,400,800,1400)
 KEY = ["bank","condition","budget","seed","annotation_sha256"]
@@ -26,6 +27,19 @@ def load_scores(root=ROOT,lab=LAB):
     archive = pd.read_csv(root/"archive_native.csv")
     assert archive[KEY+["method"]].drop_duplicates().shape[0]==len(archive)
     tables=[archive]
+    old=pd.read_csv(lab/"results/accuracy.csv")
+    pc=pd.read_csv(lab/"all_label/probcover_native.csv")
+    controls={ "bootstrap":"additive_maxherding","js":"base_js","risk_only":"risk_only"}
+    for source,mapping,anchor in [(old,controls,"maxherding"),(pc,{"additive_probcover":"additive_probcover"},"probcover")]:
+        source=source[source.seed.eq(0) & source.budget.isin(BUDGETS)].assign(bank="byol")
+        earlier=source[source.method.eq(anchor)].set_index(KEY)
+        exact=archive[archive.bank.eq("byol")&archive.method.eq(anchor)].set_index(KEY).loc[earlier.index]
+        assert len(earlier)==140 and earlier.membership_key.equals(exact.membership_key)
+        for metric in METRICS:np.testing.assert_allclose(earlier[metric],exact[metric],atol=1e-5,rtol=0)
+        context=source[source.method.isin(mapping)].copy()
+        context["method"]=context.method.map(mapping)
+        assert context.groupby("method").size().eq(140).all()
+        tables.append(context)
     for bank in BANKS:
         base=lab/f"prototype_transfer_20261211/{bank}/accuracy.csv"
         evidence=pd.read_csv(base)
@@ -68,6 +82,7 @@ def load_scores(root=ROOT,lab=LAB):
 def contrast_kind(candidate,ref):
     if ref in ("core_max_u_pc","strongest_paper","expanded_with_direct"):return "strongest_same_classifier"
     if ref in ("npc_original","weighted_npc_original"):return "npc_pipeline_context"
+    if ref in PAST:return "previous_acquisition_context"
     if ref=="spectral_direct":return "direct_design_ablation"
     if (candidate,ref) in (("spectral_max","maxherding"),("spectral_pc","probcover")):return "matched_parent"
     return "same_classifier"
@@ -81,7 +96,7 @@ def pair(scores):
             if candidate not in table:continue
             candidate_scores=table[candidate].dropna()
             if candidate_scores.empty:continue
-            for ref in [*PAPER,*ALSO,"spectral_direct","core_max_u_pc","strongest_paper","expanded_with_direct"]:
+            for ref in [*PAPER,*ALSO,*PAST,"spectral_direct","core_max_u_pc","strongest_paper","expanded_with_direct"]:
                 if ref==candidate or (candidate=="spectral_direct" and ref=="expanded_with_direct"):continue
                 names={"core_max_u_pc":CORE,"strongest_paper":PAPER,"expanded_with_direct":(*PAPER,"spectral_direct")}.get(ref,(ref,))
                 if not set(names)<=set(table):continue
@@ -112,7 +127,7 @@ def coverage(scores):
     for bank in BANKS:
         cs=CASES if bank!="imagenet50" else CASES[:-1]
         for c in cs:
-            for m in (*ARMS,*PAPER,*ALSO):
+            for m in (*ARMS,*PAPER,*ALSO,*PAST):
                 g=scores[scores.bank.eq(bank)&scores.condition.eq(c)&scores.method.eq(m)]
                 for metric in METRICS:
                     where=sorted(g.loc[g[metric].notna(),"budget"])
@@ -164,7 +179,7 @@ def run():
     assert not pairs.duplicated(["bank","candidate","reference","metric","condition","budget","seed","annotation_sha256"]).any()
     for name,d in [("accuracy",scores),("paired",pairs),("summary",summary),("availability",available),("promotion",advance),("promotion_jobs",promotion_plan(summary,advance))]:
         d.to_csv(ROOT/f"{name}.csv",index=False,float_format="%.6f")
-    lines=["# Paired graph-variance acquisition results","","The scorecard uses the original 300-epoch MLP and a separate raw cosine 1NN. Core comparisons take the highest score of raw MaxHerding, full-pool U-Herding and fixed ProbCover separately at each budget. A complete expanded comparison additionally requires the released U-Herding, calibrated ProbCover, TypiClust and the direct design arm. The original NPC and Weighted NPC filtered classifiers are individual end-to-end comparisons.",""]
+    lines=["# Paired graph-variance acquisition results","","The scorecard uses the original 300-epoch MLP and a separate raw cosine 1NN. Core comparisons take the highest score of raw MaxHerding, full-pool U-Herding and fixed ProbCover separately at each budget. A complete expanded comparison additionally requires the released U-Herding, calibrated ProbCover, TypiClust and the direct design arm. The original NPC and Weighted NPC filtered classifiers are individual end-to-end comparisons. CIFAR BYOL also has individual matched comparisons against the earlier additive herding, additive ProbCover, base JS and risk-only acquisitions.",""]
     count=scores[scores.method.isin(ARMS)][list(METRICS)].count()
     lines.append(f"Verified candidate scores currently present: {count.mlp} native MLP and {count.one_nn} raw 1NN. The archive covers both CIFAR-100 feature banks and ImageNet50. CIFAR-100N has its own row per bank, paired on the official fixed labels.")
     if pairs.empty:lines.extend(["","No candidate checkpoint is available for comparison. Accuracy gains and promotion decisions remain unmeasured."])

@@ -46,7 +46,7 @@ full)
   b=$2;m=$3;indices=$4;tag=$5
   [[ "$m" == spectral_max || "$m" == spectral_pc || "$m" == spectral_direct ]]
   [[ "$indices" =~ ^[0-9,]+$ && "$tag" =~ ^[a-z0-9_-]+$ ]]
-  dep=$(dependency "$b/order.id" "eval_jobs/screen-$b.id")
+  dep=$(dependency "$b/order.id" "eval_jobs/nn-$b.id" "eval_jobs/ref-$b.id")
   submit "full-$b-$m-$tag" "${gpu[@]}" --dependency="$dep" --array="${indices}%2" --wrap="bash eval_job.sh full $b \$SLURM_ARRAY_TASK_ID $m"
   ;;
 *) exit 2;;

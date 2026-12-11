@@ -1,0 +1,7 @@
+bank,attempt,acquisitions,native_heads,reused_readouts,outcome
+simclr,initial,32911100,32911101,32911102,missing raw helper
+imagenet50,initial,32911103,32911113,32911114,missing raw helper
+simclr,generic GPU recovery,32911274,32911275,,worker exited before producing history
+imagenet50,generic GPU recovery,32911276,32911277,,worker exited before producing history
+simclr,verified physical A10,32911350,32911351,,running
+imagenet50,verified physical A10,32911352,32911370,,running

@@ -1,0 +1,27 @@
+{
+  "bank": "local_simclr",
+  "design": {
+    "eigen": {
+      "leading": 0.9999999999999988,
+      "last": 0.4281304147245848,
+      "next_value": 0.4259649272329821,
+      "max_residual": 3.3344899695056925e-15
+    },
+    "minimum_row_norm": 0.24910324660988833,
+    "kernel_sha256": "2d386433695d59b13737354ea3eceafbf9e14bc99295375a6736c507b0e6a470"
+  },
+  "orders": {
+    "spherical_max": {
+      "order_sha256": "7da835bb25ef1e22c714d8382de1ee9af5fa7b019e19bbf5fe7645f25111bc5f",
+      "parent_order_sha256": "3959e55ac2bd1ca2e718e765fa40ccb47170d97249652bbcbff0a802541b81dc",
+      "count": 1400,
+      "first100_replay": 100
+    },
+    "spherical_pc": {
+      "order_sha256": "1476e142ad6faae310f1843fabdf67d094b0b56532f016eb45171e4b6c649234",
+      "parent_order_sha256": "7b361f01c640bc0f49032735687d7a6cf20b49af64fb84f45c154e5068e42bd7",
+      "count": 1400,
+      "first100_replay": 100
+    }
+  }
+}

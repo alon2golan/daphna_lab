@@ -1,0 +1,38 @@
+{
+  "bank": "portable_stl",
+  "design": {
+    "eigenspace": {
+      "leading": 1.0000000000000004,
+      "last": 0.8977817771725497,
+      "next_value": 0.8871632896178472,
+      "max_residual": 8.04082364301958e-09
+    },
+    "radius": 0.65,
+    "pc_edges": 33784,
+    "cpu": true,
+    "orders": {
+      "spectral_pc": {
+        "count": 1400,
+        "sha256": "9d443548b424d6fdbe797071456219122921577d9901e55ef7b4d533c8eeb1aa"
+      },
+      "spectral_max": {
+        "count": 1400,
+        "sha256": "b07eecdefd1004594f0095767991f7385c6895742930a3048180ac0f0d5a3dad"
+      }
+    }
+  },
+  "orders": {
+    "spherical_max": {
+      "order_sha256": "b07eecdefd1004594f0095767991f7385c6895742930a3048180ac0f0d5a3dad",
+      "parent_order_sha256": "a24205bc32d319ea6addc7f717fdf31eac1d1cd813239a84c2e6bc609a58a3ae",
+      "count": 1400,
+      "first100_replay": 100
+    },
+    "spherical_pc": {
+      "order_sha256": "9d443548b424d6fdbe797071456219122921577d9901e55ef7b4d533c8eeb1aa",
+      "parent_order_sha256": "c2b4a300ce2e233c0b0cfd629c62393d643fc5a39a43fbf3b6db481b6b517a87",
+      "count": 1400,
+      "first100_replay": 100
+    }
+  }
+}

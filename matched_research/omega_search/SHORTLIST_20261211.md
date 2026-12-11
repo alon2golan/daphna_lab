@@ -1,0 +1,45 @@
+# Best methods so far · 11 December 2026
+
+**The strongest result is a classifier for noisy labels.** Ordinary MaxHerding chooses the images. A local-covariance class prototype predicts their classes. It repeatedly beats strong published classifiers and acquisitions at 20–40% symmetric noise. The largest replicated advantage against the expanded comparison is on ImageNet50 BYOL. We still lack an acquisition rule that wins broadly with the original classifier.
+
+**Reading the tables.** Each entry gives strict wins / matched comparisons and mean test-accuracy gain in percentage points. The strongest reference is chosen separately at each budget. Fourteen budgets means 100 to 1,400 labels in steps of 100. Comparisons on one curve reuse images and overlap in their labeled sets.
+
+### Classifiers on the same labeled images
+
+Let $z$ be a unit image feature and $m_{13}(z)$ the mean of its 13 nearest other eligible training images. Set $S=\operatorname{Cov}(z-m_{13}(z))$ and $v(z)=\operatorname{unit}(S^{-1/4}(z-\bar z))$. For each observed class, average its labeled vectors and normalize to get $p_c$. Predict $\arg\max_c v(z)^\top p_c$. All geometry comes from the eligible training pool. The implementation floors eigenvalues at one millionth of their mean. The **global** control makes one change, $S=\operatorname{Cov}(z)$.
+
+| Method | Change and reference | Where it worked | Where the claim weakens |
+|---|---|---|---|
+| **Local prototypes after MaxHerding** | Keep all MaxHerding labels and replace its MLP with the classifier above. Compare against the strongest available external method, including frozen graph diffusion. | At symmetric 20–40%, CIFAR-100 BYOL **34/42, +1.46**, CIFAR-100 SimCLR **36/42, +0.88**, ImageNet50 BYOL **38/42, +1.15**, STL-10 SimCLR **84/84, +1.71**. At 500–1,400 labels both CIFAR encoders won **30/30**. | At 100–400 labels the two CIFAR results were **4/12** and **6/12**. At 50% noise they were **7/14, −0.11** and **3/14, −0.63**. ImageNet50 still won **13/14, +1.67**, and STL-10 **27/28, +1.94**. |
+| **Same local prototypes after NPC** | Keep Netta’s complete NPC acquisition and AUM filter. Replace only the final linear classifier, fitting prototypes on the same retained labels. | Two fresh symmetric 20–50% draws, fourteen budgets each. Against original NPC, CIFAR-100 BYOL **112/112, +7.42** and SimCLR **112/112, +4.51**. Against the matched global prototype the gains were **99/112, +0.82** and **35/112, −0.18**. | Against the expanded external references on the original 50% draw, BYOL **12/14, +2.91**, SimCLR **13/14, +1.90**, ImageNet50 **0/14, −45.45**. At 1,400 labels NPC retained 24 images representing 13 of 50 classes there. |
+| **Global prototypes after MaxHerding** | Same images, labels and class means. Use the covariance of the original features. This is the simpler matched control. | On fresh CIFAR-100 SimCLR, **21/32, +0.51** vs the expanded external references. On that feature bank the local version scored **19/32, +0.24**. | Global scored **9/32, −1.33** on CIFAR-100 BYOL and **5/32, −3.07** on ImageNet50 BYOL. Choosing local or global separately for each encoder was examined after the results. |
+
+**Fresh-draw check for MaxHerding with local prototypes.** Two new symmetric annotation draws, four rates (20%, 30%, 40%, 50%) and four budgets (200, 400, 800, 1,400) give 32 comparisons per bank. The published native panel includes MaxHerding, classifier U-Herding, released U-Herding, fixed and calibrated ProbCover, TypiClust and original NPC/Weighted NPC, plus same-label classifier controls. The expanded comparison also includes frozen graph diffusion and alternate classifiers on the labels retained by NPC.
+
+| Dataset and features | Published native panel and same-label classifiers | Expanded external references | Expanded references plus matched global prototype |
+|---|---:|---:|---:|
+| CIFAR-100 BYOL | 32/32, +2.37 | 19/32, +0.47 | 19/32, +0.15 |
+| CIFAR-100 SimCLR | 31/32, +1.33 | 19/32, +0.24 | 4/32, −0.74 |
+| ImageNet50 BYOL | 31/32, +2.73 | **28/32, +1.29** | **28/32, +1.16** |
+| All three | **94/96, +2.14** | **66/96, +0.67** | **51/96, +0.19** |
+
+**Clean and human labels.** On the original clean data, MaxHerding with local prototypes beat the expanded references on CIFAR-100 BYOL **12/14, +1.13** and SimCLR **11/14, +0.47**. Clean ImageNet50 scored **5/14, −0.73**, and STL-10 **1/4, −1.83**. On official CIFAR-100N, the two CIFAR encoders scored **12/14, +0.995** and **11/14, +0.60**. The classifier confirmation above covers symmetric noise. An equivalent cross-dataset asymmetric result has yet to be established.
+
+**Transfer to U-Herding.** At 20–40% symmetric noise, the lower accuracy of the MaxHerding and full-pool classifier U-Herding versions beat the expanded references in **34/42** on CIFAR BYOL, **35/42** on SimCLR and **35/42** on ImageNet50. On the two fresh draws these joint counts were **14/24, +0.51**, **16/24, +0.37** and **19/24, +0.86**. The two-selector subgroup was chosen after examining six selectors.
+
+### Acquisition changes with the original evaluator
+
+| Method | Formula and direct reference | Strongest finding | Replication or stronger comparison |
+|---|---|---|---|
+| **Two-mask NPC** | Original NPC scores each still-uncovered target using its outer AUM mask. Sum $(O_j^{outer}+O_j^{inner})/2$ over a candidate’s radius ball, using the two masks NPC already fits. $O=1$ means that target still lacks a center. Keep NPC’s original 500-epoch classifier. | CIFAR-100 BYOL, symmetric 20–50%, fourteen budgets per rate. **46/56, +0.82** vs original NPC and **38/56, +0.94** vs Weighted NPC. | **35/56, +0.21** vs the highest of NPC, Weighted NPC and ProbCover with the same AUM classifier. Clean **3/14, −0.89** vs those three. One annotation draw. |
+| **Neighbor-smoothed targets** | Replace each coverage target $z_j$ by $t_j=\operatorname{unit}(z_j+m_{13}(z_j))$. Score raw candidates using the original Gaussian MaxHerding gain or original ProbCover balls around the smoothed targets. Training and evaluation use raw features. | Gaussian version, clean ImageNet50 BYOL, cosine 1NN. **13/14, +0.42** vs eight control trajectories, **12/14, +0.31** on separate held-out images. Ball version, original MLP, symmetric 20–50%. **16/16, +3.47** vs calibrated ProbCover on CIFAR-100 BYOL and **16/16, +3.29** on SimCLR. | Gaussian version lost on clean CIFAR BYOL **0/14, −5.29** vs six controls. The ball versions won **0/16** and **4/16** vs the best of MaxHerding, full-pool U-Herding and fixed/calibrated ProbCover. The ImageNet50 official-test interval for +0.42 was **[−0.10, +0.91]**. |
+| **Center-weighted CovHerding** | $\omega_j=H_j(1+u_j)$. $H_j$ counts still-uncovered neighbors inside radius 0.65. $u_j$ is the chance that resampling labeled backup neighbors changes its nearest-label prediction. Use weighted ProbCover or Gaussian MaxHerding, as specified. | Radius version, CIFAR-100 SimCLR, original MLP, 20% symmetric noise **12/14, +0.72** vs the best of MaxHerding, U-Herding and plain ProbCover. Gaussian version on Barlow Twins at 40% and 50% scored **12/14, +2.09** and **12/14, +1.26**. | On a fresh 40k SimCLR pool/noise draw the linear radius version scored **3/4, +0.04** at 20% against four controls including calibrated ProbCover. The Barlow 40–50% result failed on the first fresh draw. |
+
+**Current graph-variance experiment.** The new weight is $\omega_j=\lVert A^{-1}\phi_j\rVert^2/(1+\phi_j^\top A^{-1}\phi_j)$, where $\phi_j$ describes the image on the unlabeled graph and $A=I+\sum_{i\in L}\phi_i\phi_i^\top$. All 1,218 full-pool cosine 1NN checkpoints finished. For symmetric 20–50%, the weighted ProbCover arm beat the pointwise best of MaxHerding, full-pool U-Herding and fixed ProbCover **4/56, −1.05** on CIFAR BYOL, **18/56, −0.15** on CIFAR SimCLR and **1/56, −5.24** on ImageNet50. The weighted Gaussian arm scored **0/56, −5.66**, **3/56, −0.82** and **3/56, −2.12**. The native classifier scorecard updates independently.
+
+### Supporting results
+
+- [MaxHerding prototype formulas and original/fresh comparisons](prototype_maxherding_20261211/CONCLUSIONS.md) · [Per-budget expanded comparisons](prototype_diffusion_control_20261211/paired.csv) · [Matched global and published controls](prototype_maxherding_20261211/confirmation/paired.csv) · [STL-10](prototype_stl10_20261211/RESULTS.md)
+- [Fresh ordinary and Weighted NPC runs](prototype_fresh_draws_20261211/RESULTS.md) · [NPC against expanded references](prototype_transfer_20261211/expanded/RESULTS.md) · [Original 100–400-label NPC prototype experiment](../local_evidence/RESULTS.md)
+- [Two-mask NPC](npc_two_masks_20261211/RESULTS.md) · [Smoothing and the equal-degree control](consensus_probcover_20261211/RESULTS.md) · [ImageNet50 clean 1NN and intervals](consensus_target_20261211/imagenet50/paper_all_summary.csv)
+- [Original CovHerding and replications](balanced_coverage_20261211/family_results.md) · [Linear and nonlinear SimCLR confirmation](simclr_curvature_confirmation_20261211/gate.csv) · [Graph-variance budget-level pairs](graph_variance_weight_20261211/paired.csv)

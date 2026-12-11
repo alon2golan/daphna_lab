@@ -1,0 +1,18 @@
+{
+  "checkpoint_sha256": "ab69004cbe0fd00fb6e9f6f72f16f3b99d92b79185d9a5a205974e5e4e8fa625",
+  "raw_hashes": {
+    "train_X.bin": "918c2871b30a85fa023e0c44e0bee87f",
+    "train_y.bin": "5a34089d4802c674881badbb80307741",
+    "test_X.bin": "7f263ba9f9e0b06b93213547f721ac82",
+    "test_y.bin": "36f9794fa4beb8a2c72628de14fa638e"
+  },
+  "backbone_sha256": "d4bd5afc5e89f15f0d16ba07e0f1539d66f6ab7cf3785064091bb7350057d013",
+  "feature_hashes": {
+    "train_features": "c31f24ff624b46650ad74cf982ccdf0621e7b2f05b9aa429de4614b8c0ebee65",
+    "test_features": "ec06ab234abfa9189bd4c1a027da406da993876901217c43b18845fcda09d3fb"
+  },
+  "matches_original": {
+    "train_features": false,
+    "test_features": false
+  }
+}

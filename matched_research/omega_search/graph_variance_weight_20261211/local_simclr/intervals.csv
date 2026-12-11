@@ -1,0 +1,17 @@
+bank,metric,candidate,reference,regime,cells,wins,mean_pp,test_count,replicates,lo95_pp,hi95_pp
+local_simclr,one_nn,spectral_max,maxherding,clean,14,14,1.572143,10000,3000,1.117821,2.023714
+local_simclr,one_nn,spectral_max,maxherding,cifar100n,14,12,0.884286,10000,3000,0.420696,1.345732
+local_simclr,one_nn,spectral_max,maxherding,sym20–50,112,95,0.838571,10000,3000,0.468790,1.195808
+local_simclr,one_nn,spectral_max,maxherding,asym20–50,112,60,-0.009286,10000,3000,-0.391978,0.380011
+local_simclr,one_nn,spectral_max,core_max_u_pc,clean,14,11,0.963571,10000,3000,0.511375,1.427911
+local_simclr,one_nn,spectral_max,core_max_u_pc,cifar100n,14,10,0.459286,10000,3000,-0.014286,0.942161
+local_simclr,one_nn,spectral_max,core_max_u_pc,sym20–50,112,88,0.692679,10000,3000,0.345855,1.037895
+local_simclr,one_nn,spectral_max,core_max_u_pc,asym20–50,112,48,-0.320357,10000,3000,-0.669944,0.040839
+local_simclr,one_nn,spectral_pc,probcover,clean,14,12,1.061429,10000,3000,0.584982,1.512143
+local_simclr,one_nn,spectral_pc,probcover,cifar100n,14,13,1.460714,10000,3000,0.998464,1.917875
+local_simclr,one_nn,spectral_pc,probcover,sym20–50,112,101,0.934107,10000,3000,0.558737,1.296458
+local_simclr,one_nn,spectral_pc,probcover,asym20–50,112,93,0.457411,10000,3000,0.093804,0.819129
+local_simclr,one_nn,spectral_pc,core_max_u_pc,clean,14,12,1.019286,10000,3000,0.590714,1.431464
+local_simclr,one_nn,spectral_pc,core_max_u_pc,cifar100n,14,9,0.221429,10000,3000,-0.344286,0.835000
+local_simclr,one_nn,spectral_pc,core_max_u_pc,sym20–50,112,73,0.163929,10000,3000,-0.241824,0.570895
+local_simclr,one_nn,spectral_pc,core_max_u_pc,asym20–50,112,48,-0.284196,10000,3000,-0.695799,0.135167

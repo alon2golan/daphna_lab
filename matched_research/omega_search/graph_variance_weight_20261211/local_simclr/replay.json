@@ -1,0 +1,9 @@
+{
+  "replayed": 1400,
+  "greedy_source_sha256": "6d48b13355a8111ddfcb4e0cc24290982f29372f99aa9079be47c84873f5ac5f",
+  "radius_discrepancies": 0,
+  "eligible_pairs": 25000000,
+  "source_file": "balanced_coverage_20261211/gaussian_order.py",
+  "kernel": "unit feature RBF h=1",
+  "asymmetric_policy": "next fine ID within the same verified CIFAR superclass"
+}

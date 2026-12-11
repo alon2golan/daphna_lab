@@ -1,0 +1,25 @@
+{
+  "eigen": {
+    "leading": 0.9999999999999988,
+    "last": 0.4281304147245848,
+    "next_value": 0.4259649272329821,
+    "max_residual": 3.3344899695056925e-15
+  },
+  "eligible": 5000,
+  "classes": 100,
+  "edges": 10526,
+  "budgets": {
+    "maxherding": 1400,
+    "gv_maxherding": 1400,
+    "direct_vopt": 1400,
+    "probcover": 1400,
+    "gv_probcover": 1400
+  },
+  "orders": {
+    "maxherding": "5d40d82dffacbb2a7463622b2e8c60291d7ac67185f8d0a66a10f68389410a4a",
+    "gv_maxherding": "8eb77b88168223386af78e8544004fe1858b579d5da88e264ee9cc9d1b8efb8f",
+    "direct_vopt": "49eaa3df81c85a2bc7989d4961baf226f216e85a1c732ef354ae6f09847aa499",
+    "probcover": "c002741efd00c80538d6fe00603ed2e9e122199a227449d422139008023e6b75",
+    "gv_probcover": "ef965f7b438acdd41ff7962154bf614a105cbfba4469179f7734ac7c21c3cabe"
+  }
+}

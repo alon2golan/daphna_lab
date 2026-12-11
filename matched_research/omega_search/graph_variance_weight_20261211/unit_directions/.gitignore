@@ -1,0 +1,9 @@
+**/cache/
+**/one_thread_archive/
+**/orders/
+**/tmp*/
+*.npy
+*.npz
+*.log
+*.pending
+__pycache__/

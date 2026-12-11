@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from native import CHECKS, config, evaluate, study, train_one
+from native import CHECKS, cached_fit, config, evaluate, study
 from run import (BUDGETS, CACHE, CASES, DATA, ROOT, max_batch, membership_hash,
                  nearest_predictions, published_max, unit, vector)
 
@@ -43,6 +43,7 @@ def main():
     np.testing.assert_array_equal(first, np.load(CACHE / "orders/maxherding.npy")[:100])
     nearest_rows, native_rows = [], []
     for condition in CASES:
+        torch.set_num_threads(2)
         y, annotation = vector(condition)
         state = CACHE / "orders" / ("uherding_" + condition + ".npy")
         selected = np.load(state) if state.exists() else first.copy()
@@ -57,6 +58,7 @@ def main():
             np.save(temp, selected)
             temp.replace(state)
         nearest = nearest_predictions(z, ztest, selected)
+        torch.set_num_threads(1)
         for b in BUDGETS:
             ids = selected[:b]
             key = membership_hash(ids, y[ids])
@@ -66,7 +68,7 @@ def main():
                           budget=b, annotation_sha256=annotation, test_count=len(truth), membership_sha256=key)
             nearest_rows.append(dict(**common, metric="one_nn", accuracy=100*np.mean(y[nearest[b]]==truth)))
             if b in CHECKS:
-                result = train_one(ids, y[ids], raw, test, ztest, truth, cfg)
+                result = cached_fit(ids, y[ids], raw, test, ztest, truth, cfg)
                 native_rows.append(dict(**common, metric="mlp", accuracy=result["accuracy"]))
         save_rows(nearest_rows, ROOT / "u_nearest.csv")
         save_rows(native_rows, ROOT / "u_native.csv")

@@ -1,0 +1,22 @@
+{
+  "eligible": 45000,
+  "eigen": {
+    "leading": 0.9999999999999942,
+    "last": 0.7525387556507125,
+    "next_value": 0.7520512130606987,
+    "max_residual": 6.314556073340941e-15
+  },
+  "maxherding_replay": 1400,
+  "probcover_replay": 1400,
+  "unit_source_hash": "6d48b13355a8111ddfcb4e0cc24290982f29372f99aa9079be47c84873f5ac5f",
+  "radius_edges": 502120,
+  "near_radius_rechecked": 40,
+  "radius_decisions_corrected": 0,
+  "orders": {
+    "direct_vopt": "cf5558498cc6b7def619ab4d1cccc85392d1d133105fa734906c048a899ee646",
+    "gv_maxherding": "409cffcab870998297922e1b33e5dac2aae5bc7b70c82ccf12bbce7f62ad9cf7",
+    "gv_probcover": "1178a0769367521d1042d3229c8dc14a1e98ec321b4cef8615f71ad70aedaee3",
+    "maxherding": "f21fd2fa8fe5546fdd9808af6f51f92b7ed274b81281f39e55f2f2fb2854bf2e",
+    "probcover": "c1d602f35077637b84090bdc82b6a5a001251c139931d436124b9d68ed01919d"
+  }
+}

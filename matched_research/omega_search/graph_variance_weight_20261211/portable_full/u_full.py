@@ -6,11 +6,21 @@ import numpy as np
 from scipy import sparse
 import torch
 from prepare import CASES,DATA,ROOT
-from evaluate_full import native,config
+from evaluate_full import native,nearest,config
 import selector
 
 
 def run():
+    # Score all five geometry policies before label-dependent U-Herding consumes this CPU slot.
+    # Stage privately so the continuously running native scorer has a separate temporary CSV.
+    native_nn=DATA/"geometry_nn";native_nn.mkdir(exist_ok=True)
+    manifest=native_nn/"manifest.json"
+    if not manifest.exists():manifest.symlink_to(ROOT/"manifest.json")
+    nearest.ROOT=native_nn;nearest.DATA=DATA;nearest.CASES=CASES;nearest.run()
+    if len(list((DATA/"orders").glob("uherding_*.npy")))==0:
+        import shutil
+        tmp=ROOT/"nearest.verified.pending"
+        shutil.copyfile(native_nn/"nearest.csv",tmp);tmp.replace(ROOT/"nearest.csv")
     cfg=config();x=np.load(DATA/"eligible.npy");z=native.norm(x)
     ids=np.load(DATA/"eligible_rows.npy");kernel=np.load(DATA/"kernel.npy",mmap_mode="r")
     common=np.load(DATA/"orders/maxherding.npy")[:100];graph=sparse.load_npz(DATA/"unit_positive_edges.npz")

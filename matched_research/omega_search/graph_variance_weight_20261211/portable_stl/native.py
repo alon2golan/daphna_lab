@@ -36,9 +36,6 @@ def main():
     test=np.load(DATA/"test_features.npy")
     truth=np.load(DATA/"test_targets.npy")
     ztest=unit(test)
-    metadata=json.loads((ROOT/"orders.json").read_text())
-    directory=CACHE/"native"
-    directory.mkdir(exist_ok=True)
     scores=[]
     for c in CASES:
         observed,annotation=vector(c)
@@ -49,13 +46,7 @@ def main():
                 ids=seq[:b]
                 known=observed[ids]
                 key=study.membership_key(ids,known)
-                cache=directory/(key+".json")
-                if not cache.exists():
-                    final=train_one(ids,known,raw,test,ztest,truth,cfg)
-                    temp=cache.with_suffix(".tmp")
-                    temp.write_text(json.dumps(final))
-                    temp.replace(cache)
-                final=json.loads(cache.read_text())
+                final=cached_fit(ids,known,raw,test,ztest,truth,cfg)
                 scores.append(dict(method=m,condition=c.split("_")[0],draw=-1 if c=="clean" else int(c.split("draw")[1]),
                                    seed=0,budget=b,metric="mlp",annotation_sha256=annotation,test_count=len(truth),
                                    membership_sha256=key,accuracy=final["accuracy"]))
@@ -66,6 +57,20 @@ def main():
             print(c,b,"native results",len(scores),flush=True)
     nearest=pd.read_csv(ROOT/"accuracy.csv")
     summarize(pd.concat([nearest[nearest.metric.eq("one_nn")],pd.DataFrame(scores)],ignore_index=True))
+
+
+def cached_fit(ids,known,raw,test,ztest,truth,cfg):
+    assert torch.get_num_threads()==1
+    directory=CACHE/"native"
+    directory.mkdir(exist_ok=True)
+    key=study.membership_key(ids,known)
+    cache=directory/(key+".json")
+    if not cache.exists():
+        final=train_one(ids,known,raw,test,ztest,truth,cfg)
+        temp=cache.with_suffix(".tmp")
+        temp.write_text(json.dumps(final))
+        temp.replace(cache)
+    return json.loads(cache.read_text())
 
 
 def train_one(ids,known,raw,test,ztest,truth,cfg):

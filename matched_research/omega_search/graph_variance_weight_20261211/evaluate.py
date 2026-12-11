@@ -79,6 +79,30 @@ def setup(bank,candidates):
     print(bank,len(records),"paired 1NN cells",flush=True)
 
 
+def partial_image_npc(run,src,c,m,eligible,observations):
+    folder=run/c/m
+    cli=t.read(folder/"config_record.json")["cli"]
+    for flag,value in (("--al",m),("--lnl","aum"),("--max_epoch","500")):
+        assert cli[cli.index(flag)+1]==value
+    path=src/"orders"/c/(m+".partial.npz")
+    with np.load(path) as saved:
+        expected_rows=saved["rows"];expected_known=saved["known"]
+    assert len(expected_rows)>=max(BUDGETS)
+    result={};before=np.empty(0,dtype=int)
+    for b in BUDGETS:
+        fit=folder/"fits"/f"{b:05d}";record=t.read(fit/"baseline_result.json")
+        inputs=fit/"fit_inputs.npz";assert record["budget"]==b and t.sha(inputs)==record["fit_inputs_sha256"]
+        with np.load(inputs) as data:
+            ix,y,keep=data["acquired_indices"],data["observed_labels"],data["base_keep"]
+        assert len(np.unique(ix))==b and keep.dtype==bool and keep.sum()==record["kept"] and keep.any()
+        np.testing.assert_array_equal(before,ix[:-100]);before=ix.copy()
+        np.testing.assert_array_equal(eligible[ix],expected_rows[:b]);np.testing.assert_array_equal(y,expected_known[:b])
+        np.testing.assert_array_equal(y,observations[ix])
+        assert len(record["fitted_model_sha256"])==len(record["prediction_sha256"])==64
+        result[b]=(ix[keep],y[keep],record,None)
+    return result
+
+
 def npc(bank):
     run,src,view,eligible,ann,observed,truth=t.archive(bank)
     actual=cases(bank);folder=ROOT/bank
@@ -87,17 +111,25 @@ def npc(bank):
     frozen=t.original(False);unit_train,unit_test=(frozen["unit"](v) for v in (x,test))
     for c in actual:
         for m in ("npc","weighted_npc"):
-            histories=t.historical(run,src,bank,c,m,eligible,observed[c],ann[c][1])
+            provenance="complete original 500-epoch NPC archive"
+            if bank=="imagenet50" and not (run/c/m/"summary.json").exists():
+                histories=partial_image_npc(run,src,c,m,eligible,observed[c])
+                provenance="original per-budget fits and independently archived partial purchase order"
+            else:
+                histories=t.historical(run,src,bank,c,m,eligible,observed[c],ann[c][1])
             for b,(ids,ys,rec,arch_nn) in histories.items():
                 assert np.isfinite(rec["accuracy"]) and rec["kept"]==len(ys)
                 nn=100*np.mean(frozen["classify"](unit_test,unit_train[ids],ys)==truth)
                 if arch_nn is not None:np.testing.assert_allclose(arch_nn,nn,atol=.02001,rtol=0)
                 native.append(dict(bank=bank,method=m+"_original",condition=c,budget=b,seed=0,
-                    annotation_sha256=ann[c][1],mlp=rec["accuracy"],one_nn=nn,fit_sha256=rec["fit_inputs_sha256"]))
+                    annotation_sha256=ann[c][1],mlp=rec["accuracy"],one_nn=nn,fit_sha256=rec["fit_inputs_sha256"],provenance=provenance))
     write_csv(folder/"npc_native.csv",native)
 
 
 def fit(bank,m,c,scope):
+    # The original evaluator imports its own selector.py. This study's acquisition
+    # module has the same basename; the evaluator never imports a local selector.
+    sys.path[:] = [entry for entry in sys.path if Path(entry or ".").resolve()!=ROOT]
     import grid
     from native import worker
     from snapshot_io import use_copied_inputs

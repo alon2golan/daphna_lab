@@ -1,0 +1,36 @@
+{
+  "bank": "byol",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d",
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "eigenspace": {
+    "leading": 1.000000000000002,
+    "last": 0.9265884054200452,
+    "next_value": 0.9257448340190114,
+    "max_residual": 6.835509388514754e-08
+  },
+  "undirected_graph_entries": 3124712,
+  "orders": {
+    "spectral_pc": {
+      "sha256": "b0a637fb64538608694d171fa1dab68043b7f7a59c8ad2a2fd708cf1d14ac3e8",
+      "max_overlap_100": 15,
+      "probcover_overlap_100": 79
+    },
+    "spectral_direct": {
+      "sha256": "1250c1e33de5a9c828b5fe13fe73d12aebe0165d146a94c0911183154fcf0418",
+      "max_overlap_100": 10,
+      "probcover_overlap_100": 28
+    },
+    "spectral_max": {
+      "sha256": "5e458d45a230d1c7e58b23f99faa3d999a22178e1fb9fbe82b76d0b03d74545c",
+      "max_overlap_100": 32,
+      "probcover_overlap_100": 25
+    }
+  },
+  "pc_reference_replay": 1400,
+  "max_reference_replay": 1400
+}

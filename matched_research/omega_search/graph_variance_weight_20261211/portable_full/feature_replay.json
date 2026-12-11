@@ -1,0 +1,16 @@
+{
+  "train": {
+    "rows": 192,
+    "min_cosine": 0.9999999999965874,
+    "mean_cosine": 0.9999999999988417,
+    "max_abs_difference": 3.5762786865234375e-06,
+    "rms_difference": 1.520160731910432e-07
+  },
+  "test": {
+    "rows": 192,
+    "min_cosine": 0.9999999999966915,
+    "mean_cosine": 0.9999999999986896,
+    "max_abs_difference": 2.6226043701171875e-06,
+    "rms_difference": 1.4665319410300153e-07
+  }
+}

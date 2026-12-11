@@ -1,0 +1,14 @@
+{
+  "deep_al/vast_noisy/herding20261119/evaluate.py": "048aa776af50a9a8f2e04401d401ca22f341ef2a0b238cdb0570f188b75b90dc",
+  "deep_al/vast_noisy/herding20261119/study.py": "615e421da57ca9e4eb56fa4295f22ce9321ba6ae3a54746f619ed2933f75659a",
+  "deep_al/vast_noisy/submission20261019/training.py": "ba78150e85fef7a2f6aee8fb1346417328d9af60aad1678a3fd42ca5499a11e0",
+  "deep_al/vast_noisy/submission20261019/adapters.py": "bb11cd4be2f795dce0cba2ce27229d635a8cfdd38965801a2fff6393c0ef1d39",
+  "deep_al/vast_noisy/submission20261019/reference_manifest.json": "37a8c2c845c2de472451684132d9a3d05547fad8344cb872420cce6c68e2bb66",
+  "deep_al/vast_noisy/submission20261019/reference/configs/cifar100/RESNET18_byol.yaml": "434ffb72f2dcdeabecb33ef6b583f109037d161030ebfde436a3fef9edf0d142",
+  "local_source_files": {
+    "extract.py": "9c73b6235bf2cbd32fa84d27542b6fbd3b9489e4e373a680dcccab2e16355491",
+    "native.py": "55818b5eadc7f001140cf9cf210b586c5962a71ffd6b1cef6716bb78fa3bbb6b",
+    "select_local.py": "53df81f6ccde40ed21523ac11bdd8f93bfc799d601ddcbc54c85488b97c19276",
+    "../selector.py": "21a1dfb0995d51b1ef964982d98e0d4d760fa99c6c334218f4320d7d7d367d32"
+  }
+}

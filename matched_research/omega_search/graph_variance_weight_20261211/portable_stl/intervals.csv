@@ -1,0 +1,5 @@
+bank,metric,candidate,reference,regime,cells,wins,mean_pp,test_count,replicates,lo95_pp,hi95_pp
+portable_stl,one_nn,spectral_max,maxherding,clean,14,5,-0.116071,8000,3000,-0.668795,0.424174
+portable_stl,one_nn,spectral_max,core_max_u_pc,clean,14,3,-0.335714,8000,3000,-0.851808,0.170580
+portable_stl,one_nn,spectral_pc,probcover,clean,14,1,-0.199107,8000,3000,-0.610714,0.241094
+portable_stl,one_nn,spectral_pc,core_max_u_pc,clean,14,1,-0.356250,8000,3000,-0.843817,0.122344

@@ -1049,6 +1049,11 @@ def tiny_imagenet_results(view, stage):
 
 def page():
     st.title("CovHerding")
+    shortlist = ui.DATA / "SHORTLIST_20261211.md"
+    if shortlist.is_file():
+        with st.expander("Best methods so far"):
+            narrative = shortlist.read_text().partition("### Supporting results")[0]
+            st.markdown(narrative.partition("\n")[2])
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
                                 default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":

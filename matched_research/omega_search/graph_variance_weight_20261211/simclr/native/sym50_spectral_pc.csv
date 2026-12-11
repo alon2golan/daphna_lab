@@ -1,0 +1,3 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+simclr,spectral_pc,sym50,100,0,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,3b000fe902de9553b000677a6a473357d1601a28c5e6ab803a3a1a83de0d7f70,17.37,10000,native 300-epoch
+simclr,spectral_pc,sym50,400,0,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,d5122a35a2af90583f4e96b05a8358cdd33ef8598f73a0513e0aca8741e04e4b,28.810000000000002,10000,native 300-epoch

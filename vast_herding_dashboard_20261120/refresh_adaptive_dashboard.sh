@@ -16,6 +16,7 @@ for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.p
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
+rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 new_study=matched_research/omega_search/local_ball_20261211
 if [[ -f "$new_study/candidate_accuracy.csv" && -f "$new_study/candidate_screen.csv" ]]; then
@@ -56,8 +57,8 @@ for item in graph_variance_weight_20261211/archive_ceiling.csv prototype_stl10_2
     source_file="matched_research/omega_search/$item"
     if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
 done
-for dir in local_simclr portable_full portable_stl; do
-    for name in nearest accuracy native u_nearest u_native; do
+for dir in local_simclr portable_full portable_stl {unit_directions,local_posterior}/{local_simclr,portable_stl}; do
+    for name in nearest accuracy native u_nearest u_native intervals; do
         portable="matched_research/omega_search/graph_variance_weight_20261211/$dir/$name.csv"
         if [[ -f "$portable" ]]; then rsync -aR "$portable" "$live_root/"; fi
     done

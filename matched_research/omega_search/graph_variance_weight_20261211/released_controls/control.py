@@ -40,6 +40,8 @@ def bindings():
     import controls
     import transfer
     import exploratory_nn
+    import curve_readout
+    assert digest(curve_readout.__file__) == "e247902f967a70d1f515a316cf8cf1876449b0eefee7646e79a1c1fcfa109576"
     for module in (controls, transfer, exploratory_nn):
         assert digest(module.__file__) == PINS[module.__name__]
     assert controls.P == PROJECT and controls.ROOT == PAPER
