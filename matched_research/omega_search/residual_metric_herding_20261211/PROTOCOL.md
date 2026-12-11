@@ -9,3 +9,5 @@ Primary outcome is raw cosine 1NN on CIFAR100 BYOL, CIFAR100 SimCLR and ImageNet
 ## Reproduction
 
 Run stage.sh to copy the two pinned helpers and submit the selection jobs. The full covariance transform comes from local_evidence/geometry.py (SHA-256 26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0). The stock readout comes from consensus_probcover_20261211/pilot.py (SHA-256 ca22671bcdeffc9f0dd978f350b40447a88fc1a04ab371a52c5ebd113ad52d27). Copy each bank's residual_metric.csv, global_metric.csv and audit.json back to its local subdirectory. Run report.py for that bank. The paired table matches all files on noise label hash, seed, condition and budget and replays the calibrated ProbCover readout at every checkpoint.
+
+ImageNet50 clean passed the 1NN screen. Native preparation, five native readout tasks and final export were submitted as 32910269, 32910270 and 32910271 respectively. CIFAR produced no qualifying conditions.

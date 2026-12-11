@@ -109,7 +109,7 @@ def released(bank,c):
 
 def order(bank,c,m,elig,obs):
     dest=path(bank,c,m)
-    if m=="released_uherding":source=dest
+    if m in {"released_uherding","uherding"}:source=dest
     elif m=="pc_calibrated":source=BAL/bank/"orders/pc_calibrated.npz"
     else:source=(P/"covherding_consensus_target_20261211/imagenet50/orders/released_typiclust.npz" if bank=="imagenet50" else ROOT/"simclr/typiclust.npz")
     with np.load(source) as h:
@@ -122,7 +122,7 @@ def order(bank,c,m,elig,obs):
     return rows,y
 
 
-def fit(bank,c,m):
+def fit(bank,c,m, fresh_image_inputs=None, fresh_draw=None):
     src,view,elig,ann,obs,truth=archive(bank)
     rows,y=order(bank,c,m,elig,obs)
     root=ROOT/bank
@@ -138,12 +138,17 @@ def fit(bank,c,m):
             try:input_root.symlink_to((src/"inputs").resolve(),target_is_directory=True)
             except FileExistsError:pass
         assert input_root.resolve()==(src/"inputs").resolve()
-        noise=plan["noises"][c];assert noise["observed_sha256"]==ann[c][1]
+        noise=plan["noises"][c]
+        if fresh_draw is None:assert noise["observed_sha256"]==ann[c][1]
+        else:
+            noise=dict(noise,observed_path=str(ann[c][0]),observed_sha256=ann[c][1])
+            plan=dict(plan,noises={**plan["noises"],c:noise})
         task=dict(id=f"{c}_{m}",method=m,condition=c,noise_type=noise["type"],noise_rate=noise["requested_rate"])
     else:
         assert transfer.sha(Path(grid.__file__))=="9f9aadcc4bad3338be8570129f73fcd0f6488072c34f87fd5106ac47040d3be8"
         t=Path(grid.__file__).read_text().replace("assert len(rows) == 2000 or","assert len(rows) == 1400 or")
         ns=dict(grid.__dict__);exec(compile(t,grid.__file__,"exec"),ns);ns.update(ROOT=root,task=lambda _: (c,m))
+        if fresh_image_inputs is not None:ns["INPUT"]=fresh_image_inputs
     existing={int(r["budget"]):r for r in csv.DictReader(scores.open())} if scores.exists() else {}
     for b in PRIORITY+[x for x in BUDGETS if x not in PRIORITY]:
         key=worker.study.membership_key(rows[:b],y[:b])

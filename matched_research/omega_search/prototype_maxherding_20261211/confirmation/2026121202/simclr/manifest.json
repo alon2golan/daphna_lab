@@ -1,0 +1,30 @@
+{
+  "bank": "simclr",
+  "draw": 2026121202,
+  "feature_sha256": "71e1517db84bf828b555640bf76992f431b9f4d4e23e64265775743badb0f401",
+  "test_sha256": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+  "annotations": {
+    "sym20": "8f22c2542f2d7574a6fb5fcd8cef966446cf4704191889c5f86f3bb816f17f66",
+    "sym30": "7cd9da9cdb869f34ed40e9618511703654ec30e93d87051417ae5ef190c47b3f",
+    "sym40": "efdeb8418dc8288557719ad810e01b89328b60beb4243eb5168b3a032ec7a10a",
+    "sym50": "a02e63395faa8c6aa5392f33d4d2872cbb29747c248f67a579f6f01b52d9d3d5"
+  },
+  "noise_paths": {
+    "sym20": "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym20.npy",
+    "sym30": "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym30.npy",
+    "sym40": "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym40.npy",
+    "sym50": "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym50.npy"
+  },
+  "flips": {
+    "sym20": 10000,
+    "sym30": 15000,
+    "sym40": 20000,
+    "sym50": 25000
+  },
+  "orders": {
+    "maxherding": "73f8476080619a043fe79ec8a262cd93061e24644597e1b512dd3a65a3499ee0",
+    "probcover": "62bfb55c15a9366cfab366a971f10aa4a1bfddf1e9ee8b6df0593fe442326767",
+    "pc_calibrated": "f32404b36d1be38a93a600d52f24b03d78b5071895a7c1f87ee194cea62cb068",
+    "typiclust": "38ccfbbbc68aba63afdc2aea934c4a6798f46cd3b96f74b252e84953960d8087"
+  }
+}

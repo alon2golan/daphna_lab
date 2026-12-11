@@ -1,0 +1,82 @@
+{
+  "commit": "75299cd2acaba2a47d5f5218f2b55c28f308aaf7",
+  "pins": {
+    "al/herding": "add47eca49181f4be09c5599405e54d26ed27f33b74b292f594c4e6648910691",
+    "utils/io": "c10a2c4a1bc96f2c14481af6c38c4b868f7009e80525f7a30919167ee78636b1",
+    "utils/metrics": "b5d9adbe774cdc285c2e046fff3d6b0b74d01ce2a1b65174f2aa6a94265e310a"
+  },
+  "exact_original": false,
+  "rows": 5000,
+  "counts": [
+    {
+      "budget": 100,
+      "matching_ordered": 100,
+      "intersection": 100
+    },
+    {
+      "budget": 200,
+      "matching_ordered": 200,
+      "intersection": 200
+    },
+    {
+      "budget": 300,
+      "matching_ordered": 299,
+      "intersection": 299
+    },
+    {
+      "budget": 400,
+      "matching_ordered": 399,
+      "intersection": 399
+    },
+    {
+      "budget": 500,
+      "matching_ordered": 498,
+      "intersection": 498
+    },
+    {
+      "budget": 600,
+      "matching_ordered": 597,
+      "intersection": 597
+    },
+    {
+      "budget": 700,
+      "matching_ordered": 692,
+      "intersection": 692
+    },
+    {
+      "budget": 800,
+      "matching_ordered": 785,
+      "intersection": 785
+    },
+    {
+      "budget": 900,
+      "matching_ordered": 878,
+      "intersection": 882
+    },
+    {
+      "budget": 1000,
+      "matching_ordered": 974,
+      "intersection": 982
+    },
+    {
+      "budget": 1100,
+      "matching_ordered": 1069,
+      "intersection": 1081
+    },
+    {
+      "budget": 1200,
+      "matching_ordered": 1156,
+      "intersection": 1174
+    },
+    {
+      "budget": 1300,
+      "matching_ordered": 1228,
+      "intersection": 1275
+    },
+    {
+      "budget": 1400,
+      "matching_ordered": 1251,
+      "intersection": 1377
+    }
+  ]
+}

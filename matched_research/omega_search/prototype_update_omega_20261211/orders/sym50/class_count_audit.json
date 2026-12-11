@@ -1,0 +1,111 @@
+{
+  "shared_100": true,
+  "u_query_200": "exact",
+  "annotation_sha256": "43f07fc984ceb56fafe8f1529d356a7225145ae71f6082ed07b3876aaebd6564",
+  "batches": [
+    {
+      "pre_budget": 100,
+      "membership_key": "ff37eefd7f944bd8ea748657eebba96eca773f332505366204447e7eaae0b208",
+      "temperature": 0.5,
+      "checkpoint_sha256": "debc6606c6e1736b47c6d5ed9137ecadb14db9510f59a293a74aa7849073c72b",
+      "mean_weight": 0.13885224191784723,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 200,
+      "membership_key": "8e90a810c69897a8d6a71cf47a8ad8c76be2fb1f74a8cfc1b05a96a278d9d504",
+      "temperature": 2.0,
+      "checkpoint_sha256": "3f25e7e3517221f96ecf14941856e39c43503e0d06af2316b70444e4fae0c98e",
+      "mean_weight": 0.05124856756985745,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 300,
+      "membership_key": "3ed813cc9a1c0c97bbed5e3e8ef4142c89b2f4dd77262b42a6313036b1010d88",
+      "temperature": 1.0,
+      "checkpoint_sha256": "8538583eeaedb0e3c9e1a5d4d0c0d4fdb2eb14bb23203dc77d7cb170e0b2a067",
+      "mean_weight": 0.0198826867235494,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 400,
+      "membership_key": "4b2f22abd229dcd1bde6b02ae5a747a5b336550c4225d2101514c6d59be39211",
+      "temperature": 1.0,
+      "checkpoint_sha256": "65ed574fc1c16d4f82f559789e2ac088c7504f46bd66d0aba642dacabdba87aa",
+      "mean_weight": 0.012808881928194571,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 500,
+      "membership_key": "dd60f9547fdced5d41440dbb3d6e46a3cb9b35e07ff68564e2260f773e289e6c",
+      "temperature": 1.0,
+      "checkpoint_sha256": "4fa8d101d9bc856b56142045cc843619332b9ed12957c9b0b318a5637571c6c2",
+      "mean_weight": 0.008235985032226808,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 600,
+      "membership_key": "6543da079aaf7c69e49b2914e7281613dad13e367d9ea17160ade442c14236be",
+      "temperature": 1.0,
+      "checkpoint_sha256": "918b1cd37bb137f16bbfb5c15d6c679a80adfea7df0873b5dd21afabe32ae8a0",
+      "mean_weight": 0.00602778638554739,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 700,
+      "membership_key": "d4b279905bbe7d7cf5d48b0eac4786e8f08a0bfd00fc0d97201999015dede87f",
+      "temperature": 1.0,
+      "checkpoint_sha256": "5bc54a22b308bbe1f5d024d20b02243d54e51cc591f947903d8072526d57684f",
+      "mean_weight": 0.004510836770175795,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 800,
+      "membership_key": "307b1cd4c87a67bd3c84634eeb495e105230ce2e26c61f224a7e93f18c783369",
+      "temperature": 1.0,
+      "checkpoint_sha256": "9a08bfb083291e15f2e543adb08cce8c4e9fb3f568ac423dba0c2847dcffb183",
+      "mean_weight": 0.003444128610413776,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 900,
+      "membership_key": "a579613b7cb4e542bceda6275452e65c2cc223be7af2b08b3d04b9aaaf9ed7e8",
+      "temperature": 1.0,
+      "checkpoint_sha256": "e96777d0c203845f65755ee9146ec1d6fd1c849f6c00f9bccb4c85c9ab017839",
+      "mean_weight": 0.00275627448115209,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 1000,
+      "membership_key": "3c5fd8b6d55fc32bb10702a793391c0d7191f37dedbfd28e2458412c036472cd",
+      "temperature": 1.0,
+      "checkpoint_sha256": "02a16cc3d161b1d3e0f4f40c0db719c31552296a01db3917642223a73710637c",
+      "mean_weight": 0.0022643471907855097,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 1100,
+      "membership_key": "2e49e8ede62c70554757bcffc4fb34bc4d4819171da714e6c9cfc4a0057ebcc9",
+      "temperature": 1.0,
+      "checkpoint_sha256": "7eb9959ac3f0c1a673bfe73e0a260692c8f60b7287c72382072738759a09d4bb",
+      "mean_weight": 0.0019101377434639455,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 1200,
+      "membership_key": "207d350ab6b1f45d29c873ec51ba27ab6b70c2ed85b30e7980a60fce04b4c0a1",
+      "temperature": 1.0,
+      "checkpoint_sha256": "a22e410fb75d8c6fa3728fc47a941cd05a5bd59531aef88183070ad8afbd23d1",
+      "mean_weight": 0.0016029033506126129,
+      "zero_targets": 0
+    },
+    {
+      "pre_budget": 1300,
+      "membership_key": "4ac7813a70505f05b7e3960a9587523d25a24c123b4493f2077d4455ec079436",
+      "temperature": 1.0,
+      "checkpoint_sha256": "9092f87b722307916f5a300710b9979886ad451bf73b5dba73c8233dde00c0e2",
+      "mean_weight": 0.0013878550079601678,
+      "zero_targets": 0
+    }
+  ]
+}

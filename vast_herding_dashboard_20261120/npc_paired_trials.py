@@ -81,27 +81,57 @@ TRANSFER_NAMES = {
     "one_rejected_mean": "Add one mean of rejected labels per class",
     "all_observations": "Use every observed label", "local_kept": "Use only AUM-kept labels",
     "fallback_only": "Restore classes with no kept labels", "best_including_matched": "Strongest including simpler fixes",
+    "maxherding_local": "MaxHerding labels · local prototype", "one_nn_all": "Cosine 1NN · all labeled images",
+    "best_native_plus_screen": "Strongest native and 1NN controls",
+    "local_vs_global": "Global covariance prototype on the same NPC labels",
+    "local_vs_npc": "Original NPC classifier on the same NPC labels",
+    "both_vs_strongest_npc_and_simpleshot": "Strongest original classifier or SimpleShot on either acquisition",
+    "npc_npc_linear": "NPC · original classifier", "weighted_npc_npc_linear": "Weighted NPC · original classifier",
+    "npc_simple": "SimpleShot · NPC labels", "weighted_npc_simple": "SimpleShot · Weighted NPC labels",
+    "centered_angular": "Centered cosine prototype", "hu_pt_ncm": "Hu et al. · power-transform prototype",
+    "wu_weighted_knn": "Wu et al. · weighted nearest neighbors",
+    "min_six_local": "All six selectors · lowest prototype accuracy",
+    "min_two_herding_local": "MaxHerding and full-pool U-Herding · lower accuracy",
+    "best_shared_head": "Best other selector with the same local classifier",
+    "best_gallery": "Strongest fixed-gallery 1NN or SimpleShot",
 }
+for _selector in ("maxherding","uherding","typiclust","probcover","pc_calibrated","released_uherding"):
+    for _suffix, _head in (("_local","local prototype"),("_native","native MLP"),("_one_nn","cosine 1NN")):
+        TRANSFER_NAMES.setdefault(_selector + _suffix, TRANSFER_NAMES[_selector] + " · " + _head)
 
 
 def prototype_transfer(view):
     studies = {"Original NPC labels": TRANSFER, "NPC and Weighted NPC labels": TRANSFER / "confirmation",
                "Restoring class coverage": TRANSFER.parent / "prototype_class_support_20261211",
-               "MaxHerding labels": TRANSFER.parent / "prototype_maxherding_20261211"}
-    available = [label for label, folder in studies.items() if (folder / "paired.csv").is_file()]
-    study = st.selectbox("Experiment comparison", available)
-    pairs = pd.read_csv(studies[study] / "paired.csv")
+               "Fresh noise draws · NPC labels": TRANSFER.parent / "prototype_fresh_draws_20261211",
+               "MaxHerding labels": TRANSFER.parent / "prototype_maxherding_20261211",
+               "Fresh noise draws · MaxHerding labels": TRANSFER.parent / "prototype_maxherding_20261211/confirmation",
+               "Same classifier across six selectors": TRANSFER.parent / "prototype_common_head_20261211"}
+    files = {label: folder / "paired.csv" for label, folder in studies.items()}
+    stl = TRANSFER.parent / "prototype_stl10_20261211"
+    files["STL-10 · independent transfer"] = next((stl / f for f in ("all_paired.csv","screen_paired.csv")
+                                                  if (stl / f).is_file()), stl / "screen_paired.csv")
+    available = [label for label, path in files.items() if path.is_file()]
+    study = st.selectbox("Experiment comparison", available, index=available.index("MaxHerding labels") if "MaxHerding labels" in available else 0)
+    pairs = pd.read_csv(files[study]).rename(columns={"noise_draw":"draw"})
+    if study == "Fresh noise draws · NPC labels":
+        pairs["candidate"] = pairs.comparison.map({"local_vs_global":"npc_local", "local_vs_npc":"npc_local",
+                                                   "both_vs_strongest_npc_and_simpleshot":"min_npc_weighted"})
+        pairs["reference"] = pairs.comparison
     banks = {"byol": "CIFAR-100 · BYOL", "simclr": "CIFAR-100 · SimCLR", "imagenet50": "ImageNet50 · BYOL",
-             "tinyimagenet": "Tiny ImageNet · BYOL", "tiny": "Tiny ImageNet · BYOL"}
+             "tinyimagenet": "Tiny ImageNet · BYOL", "tiny": "Tiny ImageNet · BYOL", "stl10":"STL-10 · SimCLR"}
     name = lambda value: TRANSFER_NAMES.get(value, value)
     bank = st.selectbox("Dataset and feature bank", pairs.bank.unique(), format_func=banks.get)
     block = pairs[pairs.bank.eq(bank)]
+    if "draw" in block:
+        draw = st.selectbox("Independent noise draw", sorted(block.draw.unique()))
+        block = block[block.draw.eq(draw)]
     if "sample" in block:
         samples = sorted(block["sample"].unique(), key=lambda s:(s.startswith("heldout"), s))
         sample = st.radio("Assessment images", samples, horizontal=True,
                           format_func=lambda s: "Held-out training images" if s.startswith("heldout") else "Official evaluation set")
         block = block[block["sample"].eq(sample)]
-    candidates = sorted(block.candidate.unique(), key=lambda m: (m not in ("local", "min_npc_weighted"), m))
+    candidates = sorted(block.candidate.unique(), key=lambda m: (m not in ("local","min_npc_weighted","min_six_local"), m))
     candidate = st.selectbox("Prototype classifier", candidates, format_func=name)
     block = block[block.candidate.eq(candidate)]
     first_ref = {"NPC and Weighted NPC labels":"best_across_acquisitions",
@@ -109,6 +139,15 @@ def prototype_transfer(view):
     refs = sorted(block.reference.unique(), key=lambda r: (r != first_ref, not r.startswith("best"), r not in ("global", "root_global"), r))
     ref = st.selectbox("Reference", refs, format_func=name)
     shown = block[block.reference.eq(ref)].copy()
+    fresh_max = study == "Fresh noise draws · MaxHerding labels"
+    if fresh_max and ref == "best_available":
+        status = pd.read_csv(studies[study] / "availability.csv")
+        status = status[status.bank.eq(bank) & status.draw.eq(draw)].set_index("condition")
+        missing = status[~status.all_declared_native]
+        if not missing.empty:
+            st.caption("Native reference coverage is still partial for " + ", ".join(missing.index) + ".")
+            with st.expander("Which native comparisons are still missing?"):
+                st.dataframe(missing[["missing_or_partial"]], width="stretch")
     scope = st.radio("Labeled-image budget", ["100–1,400", "100–400"], horizontal=True)
     if scope == "100–400":
         shown = shown[shown.budget.le(400)]
@@ -119,8 +158,15 @@ def prototype_transfer(view):
     notes = {"Original NPC labels": "Local and global prototypes use identical AUM-kept labels from the same NPC trajectory.",
              "NPC and Weighted NPC labels": "Each acquisition has its own AUM-kept labels. The family score uses the lower of their two accuracies at each budget. Held-out controls were evaluated on those same images.",
              "Restoring class coverage": "Keep NPC acquisition fixed. Add the mean transformed feature of rejected observations once per observed class. The matched controls vary which labels enter the class vector.",
-             "MaxHerding labels": "Use the original MaxHerding acquisitions and all observed labels. Only the classifier changes."}
+             "Fresh noise draws · NPC labels": "Both acquisitions start over and train on the fresh annotations. The reference includes only classifiers evaluated on this draw. Fixed human and clean labels appear in the original grid.",
+             "MaxHerding labels": "Use the original MaxHerding acquisitions and all observed labels. Only the classifier changes.",
+             "Same classifier across six selectors": "Each selector keeps its own labels. All six use the identical local classifier. A family score takes the lowest accuracy among its members at each budget. The two-herding subgroup was chosen after seeing the six comparisons. ImageNet50’s two ProbCover radii produced identical selections.",
+             "STL-10 · independent transfer": "The published SimCLR encoder is frozen. Each selector receives labels only from the 5,000 training images. The four screening budgets are 100, 400, 800 and 1,400. Results use the 8,000 official test images.",
+             "Fresh noise draws · MaxHerding labels": "The two independent annotation draws share the original MaxHerding image order. The native classifier comparisons use 200, 400, 800 and 1,400 labels. The nearest-neighbor and SimpleShot comparisons cover 14 budgets."}
     st.caption(notes[study] + " End-to-end controls use their own acquired labels and classifiers.")
+    if study == "MaxHerding labels" and bank == "tinyimagenet":
+        st.caption("The first Tiny ImageNet comparison uses the paper acquisitions with cosine 1NN and MaxHerding with SimpleShot. "
+                   "Only qualifying settings advance to a native MLP comparison.")
     curves, scorecard = st.tabs(["Learning curves", "Scorecard"])
     points = shown[shown.condition.eq(condition)].sort_values("budget").set_index("budget")
     with curves:
@@ -140,12 +186,12 @@ def prototype_transfer(view):
             **{"Mean gain (pp)": "mean"})
         stats = stats.reindex(choices).rename(index=conditions)
         st.dataframe(stats.round(3), width="stretch")
-        if study == "Original NPC labels":
+        if study in ("Original NPC labels","MaxHerding labels"):
             with st.expander("Do local and global prototypes both beat every available paper reference?"):
                 st.caption("At each budget subtract the strongest available reference from the lower accuracy of the two prototypes. "
                            "Positive means both prototypes beat every displayed paper control. This family comparison is exploratory.")
                 key = ["condition", "budget", "seed", "annotation_sha256"]
-                ablation = "global" if candidate == "local" else "root_global"
+                ablation = "root_global" if candidate == "root_local" else "global"
                 local_global = block[block.reference.eq(ablation)].set_index(key)
                 ceiling = block[block.reference.eq("best_available")].set_index(key)
                 family = local_global[["candidate_accuracy", "reference_accuracy"]].min(axis=1).sub(ceiling.reference_accuracy).round(6)

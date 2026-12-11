@@ -67,6 +67,19 @@ The square-root dot product measures overlap between two activation distribution
 
 **Cross-dataset classifier.** Use the normalized original feature $u=x/\|x\|$ on every bank. Follow steps 2–4 in the local covariance column. The matched control uses the same features, labeled images and classifier, with $C=\mathrm{Cov}(u)$. Both predict each test image using only the mean and covariance learned from eligible training images. The square-root version is a separate comparison on nonnegative features. In the cross-dataset scorecard, “Strongest available at each budget” takes the maximum of the available published controls for that budget. The reference coverage table shows precisely which methods have results.
 
+**MaxHerding with a local prototype classifier.**
+
+1. **Select labels using original MaxHerding.** Let $z_i$ be a unit image feature. Set $K_{ij}=\exp(-\|z_i-z_j\|^2)$ and start with $c_j=0$. Choose the available image $i$ maximizing $\sum_j\max(K_{ij}-c_j,0)$. Update $c_j\gets\max(c_j,K_{ij})$. Obtain ordinary labels in batches of 100. Use every observed label.
+2. **Learn a metric from the unlabeled pool.** For each eligible image subtract the average feature of its 13 closest other images, $r_i=z_i-\operatorname{mean}_{k\in N_{13}(i)} z_k$. Set $C=\operatorname{Cov}(r_i)$. The global control uses $C=\operatorname{Cov}(z_i)$. Transform each training or test image to $v_i=\mathrm{unit}((z_i-\bar z)C^{-1/4})$, using training statistics and the same eigenvalue floor in both arms.
+3. **Replace the evaluation classifier.** For each observed class, sum its labeled vectors and normalize, $p_c=\mathrm{unit}(\sum_{i:y_i=c}v_i)$. Predict the class maximizing $v_{\rm test}^{\top}p_c$. The original MaxHerding comparison trains the native 300-epoch MLP on the very same selected images. The local and global prototype comparisons change only the estimate of $C$.
+
+A direction that varies 16 times as much among neighboring images gets half the weight. The classifier therefore uses directions that stay more consistent among similar images. This intervention changes how labels are used for prediction. The acquisition order is identical at every budget.
+
+**Why averaging can help with symmetric noise.** Suppose all $C$ classes are equally frequent and a corrupted label is replaced uniformly by a different class. Write $m_c$ for the true average feature of class $c$ and $m$ for the average across all classes. At noise rate $q$, the average for observed class $c$, minus $m$, equals $(1-Cq/(C-1))(m_c-m)$ in expectation. At 40% noise and 100 classes, about 60% of the centered class signal survives. A single noisy label can be wrong while many such vectors still point toward the true class on average. A selected set can have unequal class frequencies, especially at 100 labels. The formula gives intuition under the stated assumptions; the paired runs measure what actually happened.
+
+**Same classifier across selectors.** First run each acquisition with its own ordinary labels. Apply steps 2 and 3 above to its labeled images. To test a family, take the lowest prototype accuracy among its members at each budget, then subtract the highest accuracy among the reference methods at that same budget. A positive result means every tested family member won that cell.
+
+
 ## Rival-margin recentering
 
 **Only the final predictor changes from released NPC.** Compare three decisions on the same retained examples.

@@ -17,3 +17,21 @@ byol,PC retry after preserving three empty entries,32910138
 simclr,PC retry after preserving three empty entries,32910139
 simclr,verified prefix released U retries 0 and 1,32910156
 simclr,paired native fits for verified prefix retries,32910174
+all,seed-zero round-level U-Herding audit,32910420
+byol,fresh released-U orders and four native readouts,32910456
+simclr,fresh released-U orders and four native readouts,32910457
+imagenet50,fresh released-U orders and four native readouts,32910479
+byol,full-pool U verified archive replay,32910522
+byol,fresh full-pool U acquisition and native fits,32910523
+simclr,full-pool U verified archive replay,32910524
+simclr,fresh full-pool U acquisition and native fits,32910525
+imagenet50,full-pool U verified archive replay,32910526
+imagenet50,fresh full-pool U acquisition and native fits,32910527
+imagenet50,exact physical head replay and independent fresh-refit membership verification,32910549
+imagenet50,full-pool controls after both replay checks,32910550
+byol,released U common heads fresh,32910571
+byol,full-pool U common heads fresh,32910572
+simclr,released U common heads fresh,32910573
+simclr,full-pool U common heads fresh,32910574
+imagenet50,released U common heads fresh,32910575
+imagenet50,full-pool U common heads fresh,32910576

@@ -1,0 +1,3 @@
+# Expected class-mean change as an acquisition weight
+
+On ImageNet50 BYOL, the new weight passed none of five conditions using the native 300-epoch classifier. Four paired budgets per condition were 200, 400, 800 and 1,400 labels. Against the best available reference at each budget, clean won 0/4 (−1.11 percentage points). Symmetric 20%, 30%, 40% and 50% won 1/4 (−0.76), 1/4 (−0.78), 0/4 (−2.02) and 0/4 (−1.83). Positive means the new weight improved accuracy. These results close the registered screen. [Paired cells](paired.csv) · [All controls and count-only ablation](summary.csv) · [Formula and design](PROTOCOL.md)

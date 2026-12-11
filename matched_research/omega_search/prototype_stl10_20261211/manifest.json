@@ -1,0 +1,26 @@
+{
+  "official_dataset_url": "https://ai.stanford.edu/~acoates/stl10/stl10_binary.tar.gz",
+  "released_checkpoint_url": "https://drive.usercontent.google.com/download?id=1261NDFfXuKR2Dh4RWHYYhcicdcPag9NZ&export=download&confirm=t",
+  "checkpoint_sha256": "ab69004cbe0fd00fb6e9f6f72f16f3b99d92b79185d9a5a205974e5e4e8fa625",
+  "input_md5": {
+    "train_X.bin": "918c2871b30a85fa023e0c44e0bee87f",
+    "train_y.bin": "5a34089d4802c674881badbb80307741",
+    "test_X.bin": "7f263ba9f9e0b06b93213547f721ac82",
+    "test_y.bin": "36f9794fa4beb8a2c72628de14fa638e"
+  },
+  "backbone_sha256": "d4bd5afc5e89f15f0d16ba07e0f1539d66f6ab7cf3785064091bb7350057d013",
+  "files": {
+    "train_features": "a74aca553205e3d25c832428e13b8654271ad6de46c64adccdb6cc40789fd309",
+    "train_targets": "58287066d5a5b556b180ad0eb04213a6eeffd3af30b39a5fc2e8dcdb4dbb7b4d",
+    "test_features": "aa5dae7a7e379e3bb455b9c5b1f9bddc40033690ada50cc2668d5f6c023efbff",
+    "test_targets": "8dae9a3e314b3e5b1e24b57a3a815d39c73795aa0a5c7ccda3427872620611d5",
+    "sym20_draw21": "b013f6cab1a4e198e9dec602b2d0e30484726cf09f2ec532f1955c9ff121c984",
+    "sym30_draw21": "5ef5576a62713bf56b700374c44b60727aab62577573b21ac387fb9a77b4c971",
+    "sym40_draw21": "d7d189fcb97336427486086bab7f3edf54a16e0496b52ba53732406b21d7a7b5",
+    "sym50_draw21": "37909758d588c89bcdfe77a4dce4cac4e85923fae5612c16d82fc66d3bd11cba",
+    "sym20_draw22": "7c9ff083024507f9c4dbdbcdb1a3332bd8a3dbca360de360eb574ccb2570021c",
+    "sym30_draw22": "7d6b7eef36202cc66385caa38e39cb8cc6671cdbb6d48ef974b8e236268abaec",
+    "sym40_draw22": "b941a3b67fb3ca5f8d74653486fe6edefe6e838ef6329d47f91ba0207ad96060",
+    "sym50_draw22": "2cc9f31d6e02f29e7cd8113597f08280b8cff1ff64a50b59e8303f9af79dcb5e"
+  }
+}

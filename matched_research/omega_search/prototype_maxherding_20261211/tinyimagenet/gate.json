@@ -1,0 +1,4 @@
+{
+  "native_conditions": [],
+  "threshold": ">=12/14 and >=0.50pp vs all Tiny 1NN references and SimpleShot"
+}

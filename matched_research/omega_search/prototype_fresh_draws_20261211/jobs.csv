@@ -2,3 +2,8 @@ stage,job_id,scope
 prepare,32910051,verify two draws and official human and clean labels on both banks
 acquire,32910056,32 native trajectories across two draws and two acquisitions
 acquire_retry,32910129,first four tasks on a shorter job-private socket path
+acquire_retry_output,32910176,preserved startup-only directories and restarted first four trajectories
+score_1_byol,32910161,draw 2026121201
+score_1_simclr,32910162,draw 2026121201
+score_2_byol,32910163,draw 2026121202
+score_2_simclr,32910164,draw 2026121202

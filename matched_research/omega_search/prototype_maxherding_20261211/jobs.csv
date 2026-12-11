@@ -3,3 +3,6 @@ byol,readout,32910184
 simclr,readout,32910185
 imagenet50,readout,32910186
 tinyimagenet,readout,32910187
+tinyimagenet,references_failed_node,32910210
+tinyimagenet,references_failed_dependency_import,32910230
+tinyimagenet,references_completed,32910295

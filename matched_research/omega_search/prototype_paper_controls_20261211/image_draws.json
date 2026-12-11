@@ -1,0 +1,38 @@
+{
+  "2026121201": {
+    "sym20": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym20.npy",
+      "full_sha256": "fd7f3c9df1ac5ac1b37084ac95dc30280c1ede8e31862a6b9fffddbe8517a680"
+    },
+    "sym30": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym30.npy",
+      "full_sha256": "7378bfae4dfeec6e4b6448e3271aceded710f730d09d45ddeb8ebdff6f9dc2ab"
+    },
+    "sym40": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym40.npy",
+      "full_sha256": "1e3ae8b566516a9fc7a28c030caa22aa5349d9a8abf3e0ab3f6cc2533b755385"
+    },
+    "sym50": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym50.npy",
+      "full_sha256": "ae4d6d124c48305d420e742d2e5f7426df61d13d023f64816a6bff38b7e5b43e"
+    }
+  },
+  "2026121202": {
+    "sym20": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym20.npy",
+      "full_sha256": "42c0b1844f599425320ddc5620cd43bbfa65652ed4d222242684457e957c3ec7"
+    },
+    "sym30": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym30.npy",
+      "full_sha256": "f89fd542be4862fb5749c1c12133b5e48cdac3f6ea3220faff6d37951cc9f0b3"
+    },
+    "sym40": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym40.npy",
+      "full_sha256": "bfde1a4e9d308d251db42b1e348e6400ce65f4bf8bd9084ca788d87c7d97232e"
+    },
+    "sym50": {
+      "full": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym50.npy",
+      "full_sha256": "79717ab7dbaa166905554b96c23d3c068140fe543d4b743655927e41cf979a17"
+    }
+  }
+}

@@ -775,6 +775,43 @@ def geometry_control_results(bank, field, group, preserve_degrees=False):
                 st.dataframe(paired[["Condition","Reference",*cols]].rename(columns=cols).round(3), hide_index=True, width="stretch")
 
 
+def prototype_acquisition_checks(bank, field):
+    folder = ui.DATA / "residual_metric_herding_20261211" / bank
+    scores = folder / ("paired.csv" if field == "one_nn" else "native_paired.csv")
+    if scores.is_file():
+        with st.expander("MaxHerding · local covariance in acquisition"):
+            st.caption("Only the selection metric changes. Both downstream classifiers use the original features. "
+                       "Compare with MaxHerding, U-Herding, both ProbCover radii, NPC and Weighted NPC.")
+            table = pd.read_csv(scores)
+            summary = table.groupby("condition").gain.agg(Budgets="size", Wins=lambda g:g.gt(0).sum(),
+                                                           **{"Mean vs strongest (pp)":"mean"})
+            summary.index = summary.index.map(ui.condition_name)
+            st.dataframe(summary.round(3), width="stretch")
+            names = {"condition":"Condition", "budget":"Labeled images", "residual_metric":"Local metric (%)",
+                     "global_metric":"Global metric (%)", "mlp":"Local metric MLP (%)", "strongest":"Best reference",
+                     "gain":"Gain (pp)", "gain_vs_global":"vs global (pp)"}
+            columns = [c for c in names if c in table]
+            st.dataframe(table[columns].rename(columns=names).round(3), hide_index=True, width="stretch")
+    folder = ui.DATA / "prototype_update_omega_20261211"
+    if bank == "imagenet50" and (folder / "paired.csv").is_file():
+        data = pd.read_csv(folder / "paired.csv")
+        data = data[data["head"].eq(field)]
+        if data.empty:
+            return
+        with st.expander("U-Herding · expected change in a class mean"):
+            st.caption("Change only the target weight. Both the candidate and count-only control select their own batches. "
+                       "The original classifier produces the probabilities and the final evaluation uses the same native head in every arm.")
+            refs = sorted(data.reference.unique(), key=lambda r:(r != "strongest", r != "count_only", r))
+            ref = st.selectbox("Weight experiment reference", refs,
+                               format_func=lambda r:{"strongest":"Strongest measured paper control",
+                                                     "count_only":"Class-count ablation"}.get(r, NAMES.get(r,r)))
+            shown = data[data.reference.eq(ref)].copy()
+            shown["Condition"] = shown.condition.map(ui.condition_name)
+            st.dataframe(shown[["Condition","budget","accuracy","reference_accuracy","delta_pp"]].rename(columns={
+                "budget":"Labeled images","accuracy":"Candidate (%)","reference_accuracy":"Reference (%)","delta_pp":"Gain (pp)"
+            }).round(3), hide_index=True, width="stretch")
+
+
 def npc_two_mask_results(field):
     folder = ui.DATA / "npc_two_masks_20261211"
     if not (folder / "summary.csv").is_file():
@@ -1098,6 +1135,7 @@ def page():
         if group in ("ProbCover", "MaxHerding"):
             geometry_control_results(ENCODERS[encoder], field, group)
         if group == "MaxHerding":
+            prototype_acquisition_checks(ENCODERS[encoder], field)
             maxherding_geometry_trials(ENCODERS[encoder], field)
             if field == "one_nn" and ENCODERS[encoder] in ("byol", "imagenet50"):
                 consensus_paper_assessment(ENCODERS[encoder])

@@ -1,0 +1,6 @@
+condition,wins,mean_pp,promising
+clean,0,-1.72,False
+sym20,1,-0.84,False
+sym30,2,0.23,False
+sym40,1,-0.64,False
+sym50,2,0.5,False

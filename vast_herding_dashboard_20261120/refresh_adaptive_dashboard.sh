@@ -52,12 +52,12 @@ consensus=matched_research/omega_search/consensus_target_20261211/imagenet50
 for item in exploratory_nn.csv exploratory_clean_bootstrap.csv validation_summary.csv validation_nn.csv paper_summary.csv paper_nn.csv paper_all_summary.csv paper_all_nn.csv; do
     if [[ -f "$consensus/$item" ]]; then rsync -aR "$consensus/$item" "$live_root/"; fi
 done
-for item in neighborhood_js_20261211/{summary,individual_pairs}.csv consensus_1nn_confirmation_20261211/{summary,intervals,paired}.csv {consensus_probcover_fixed_20261211,degree_preserving_probcover_20261211,npc_two_masks_20261211,prototype_transfer_20261211,prototype_transfer_20261211/confirmation,prototype_class_support_20261211,prototype_maxherding_20261211,prototype_fresh_draws_20261211}/{summary,paired}.csv tinyimagenet_consensus_20261211/{full,geometry}_{summary,paired}.csv; do
+for item in prototype_maxherding_20261211/confirmation/availability.csv neighborhood_js_20261211/{summary,individual_pairs}.csv consensus_1nn_confirmation_20261211/{summary,intervals,paired}.csv {consensus_probcover_fixed_20261211,degree_preserving_probcover_20261211,npc_two_masks_20261211,prototype_transfer_20261211,prototype_transfer_20261211/confirmation,prototype_class_support_20261211,prototype_maxherding_20261211,prototype_maxherding_20261211/confirmation,prototype_common_head_20261211,prototype_fresh_draws_20261211,prototype_update_omega_20261211}/{summary,paired}.csv tinyimagenet_consensus_20261211/{full,geometry}_{summary,paired}.csv prototype_stl10_20261211/{screen,all}_{summary,paired}.csv; do
     source_file="matched_research/omega_search/$item"
     if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
 done
 for bank in byol simclr imagenet50; do
-    for item in nearest_rival_coverage_20261211/"$bank"/{one_nn,mlp}_{summary,paired}.csv consensus_degree_check_20261211/"$bank"/{paired_nearest,accuracy}.csv; do
+    for item in residual_metric_herding_20261211/"$bank"/{paired,native_paired}.csv nearest_rival_coverage_20261211/"$bank"/{one_nn,mlp}_{summary,paired}.csv consensus_degree_check_20261211/"$bank"/{paired_nearest,accuracy}.csv; do
         source_file="matched_research/omega_search/$item"
         if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
     done

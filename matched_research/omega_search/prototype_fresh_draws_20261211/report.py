@@ -24,7 +24,14 @@ def report():
     tables = []
     for name, (candidate, control) in controls.items():
         table = pd.concat([candidate.rename("candidate_accuracy"), control.rename("reference_accuracy")], axis=1).dropna()
-        tables.append(table.assign(comparison=name, delta_pp=(table.candidate_accuracy - table.reference_accuracy).round(6)))
+        if name == "both_vs_strongest_npc_and_simpleshot":
+            opts = scores.loc[table.index, ["simple", "npc_linear"]].copy()
+            opts.columns = [acq+"_"+head for head, acq in opts.columns]
+            winner = opts.idxmax(axis=1)
+        else:
+            winner = "global" if name == "local_vs_global" else "npc_original"
+        tables.append(table.assign(comparison=name, winning_reference=winner,
+                                   delta_pp=(table.candidate_accuracy - table.reference_accuracy).round(6)))
     paired = pd.concat(tables).reset_index()
     paired.to_csv(ROOT / "paired.csv", index=False, float_format="%.6f")
     summary = paired.groupby(["bank","draw","condition","comparison"]).delta_pp.agg(

@@ -1,0 +1,6 @@
+bank,condition,wins,mean_gain,passes,wins_vs_global,mean_vs_global,advance_native
+imagenet50,clean,14,0.754286,True,11,0.771429,True
+imagenet50,sym20,5,0.234286,False,13,2.051429,True
+imagenet50,sym30,4,-0.717143,False,11,1.754286,True
+imagenet50,sym40,5,0.188571,False,12,1.794286,True
+imagenet50,sym50,11,1.514286,False,14,3.188571,True

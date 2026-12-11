@@ -1,0 +1,30 @@
+{
+  "bank": "imagenet50",
+  "draw": 2026121202,
+  "feature_sha256": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "test_sha256": "7291cc990ba152213b76dcf8ea18406b3e88497afc3a9778627b0fd4f4a03dcb",
+  "annotations": {
+    "sym20": "42c0b1844f599425320ddc5620cd43bbfa65652ed4d222242684457e957c3ec7",
+    "sym30": "f89fd542be4862fb5749c1c12133b5e48cdac3f6ea3220faff6d37951cc9f0b3",
+    "sym40": "bfde1a4e9d308d251db42b1e348e6400ce65f4bf8bd9084ca788d87c7d97232e",
+    "sym50": "79717ab7dbaa166905554b96c23d3c068140fe543d4b743655927e41cf979a17"
+  },
+  "noise_paths": {
+    "sym20": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym20.npy",
+    "sym30": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym30.npy",
+    "sym40": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym40.npy",
+    "sym50": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym50.npy"
+  },
+  "flips": {
+    "sym20": 12855,
+    "sym30": 19282,
+    "sym40": 25710,
+    "sym50": 32137
+  },
+  "orders": {
+    "maxherding": "50d8463f8faf823735e401098c007ae1a7b30f618c6ab7582b49f8ee8d63b44f",
+    "probcover": "a3cbefce3943ebb41c66e4d85f41c62a7f870f0de3773ad5a8296e6e48f3f0fd",
+    "pc_calibrated": "a3cbefce3943ebb41c66e4d85f41c62a7f870f0de3773ad5a8296e6e48f3f0fd",
+    "typiclust": "7b04ac197b7ac580afa755c117eca648dab7ecf320e9eda068bfd5c209b3f0be"
+  }
+}

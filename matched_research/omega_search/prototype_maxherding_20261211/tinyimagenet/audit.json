@@ -1,0 +1,20 @@
+{
+  "neighbor_hash": "849090954ab4cccda84a32e012ea69e16cb9aed570fdd3d7da8f1a1bdb70523c",
+  "geometry_reused": false,
+  "archived_neighbor_file_sha256": "242be2456d294ed68d602cf262ee15863bd8dd3d5817fd49582ce0e55aa30124",
+  "targets_at_changed_neighbor_boundary": 13,
+  "max_cosine_boundary_gap": 4.677547675857596e-07,
+  "bank": "tinyimagenet",
+  "eligible": 90000,
+  "acquisition": "archived raw MaxHerding",
+  "acquired": 1400,
+  "global_order_sha256": "59302e6b7ca7a6a0b7077cff4edd90a75aee76d33b4304c86138e2d098b27d95",
+  "labels": "all purchased",
+  "annotations": {
+    "clean": "fd297be84d7737ab295f758c1e5829a00e5015a983c7f2de51e2baafa6dc6e79",
+    "sym20": "0b6d203676faf6326468adea84a9b09fdf21708264534ab304a4c2d8413b7a8e",
+    "sym30": "ae1acfbf1d060f2afaaaff81c1c53d5d10c0ddba6f81be39f177227d151b9515",
+    "sym40": "6032a39a429c8ce8ef920408207738b1c0c64c71e4c69cf475a083bb4963976f",
+    "sym50": "c3d1543d0e9d0fbc387c676430130859eac956070f286a869f50dd66b70a28ad"
+  }
+}

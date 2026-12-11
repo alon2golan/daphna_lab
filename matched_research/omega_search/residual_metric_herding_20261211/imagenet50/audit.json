@@ -1,0 +1,11 @@
+{
+  "bank": "imagenet50",
+  "k": 13,
+  "feature_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "raw_kernel_sha256": "db88b0df5597073d953f1d72a7375c11a4d3b63aa8bb613854d340f650593516",
+  "raw_first100_exact": true,
+  "metric_source_sha256": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+  "residual_metric_sha256": "9c1c5f27fc786514c539cce7e68bcb19add69d48222fe4cf7b7a167b2ecdc9f3",
+  "global_metric_sha256": "16334e8690f56544d62015eb2dc2208ff96656ea0d25c199fe4ca8b1a7395227"
+}

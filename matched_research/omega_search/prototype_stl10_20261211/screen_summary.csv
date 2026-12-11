@@ -1,0 +1,10 @@
+condition,noise_draw,scope,budgets,wins,mean_pp,passes
+clean,-1,screen,4,1,-1.828125,False
+sym20,21,screen,4,4,1.884375,True
+sym20,22,screen,4,4,1.63125,True
+sym30,21,screen,4,4,2.1125,True
+sym30,22,screen,4,4,1.928125,True
+sym40,21,screen,4,4,2.246875,True
+sym40,22,screen,4,4,2.178125,True
+sym50,21,screen,4,4,2.41875,True
+sym50,22,screen,4,4,2.70625,True

@@ -72,6 +72,10 @@ Both methods start from zero labels and select their own first 100 images. With 
 
 **Nearest-rival MaxHerding.** Cluster the unlabeled training features with the same k-means used for radius calibration. Initialize each target’s covered similarity to its greatest similarity to an image in a different cluster, $c_j=\max_{g(i)\ne g(j)}K_{ij}$. Then use ordinary MaxHerding’s score and updates. If the nearest rival scores 0.80, a candidate scoring 0.86 earns 0.06 for this target. The motivation is to reward a representative once it outranks the nearest rival.
 
+**Local-covariance acquisition.** From the eligible training pool, subtract each image’s 13-neighbor feature mean. Take the covariance $C$ of those residuals. Set $v_i=\mathrm{unit}((z_i-\bar z)C^{-1/4})$. Use $v_i,v_j$ in place of $z_i,z_j$ in the Gaussian kernel. Keep unit target weights, start from zero labels, and train and test the original classifier on the original features. The matched global control computes $C$ directly from the training features.
+
+**Expected change in a class mean.** Use the original calibrated U-Herding classifier to obtain $p_j(c)$ for each eligible image. Let $n_c$ be the number of observed labels in class $c$ and $m_c$ their mean unit feature; use the zero vector when $n_c=0$. If image $j$ receives label $c$, its class mean moves by $(z_j-m_c)/(n_c+1)$. Replace the original margin weight with $\omega_j=\sum_c p_j(c)\|z_j-m_c\|^2/(n_c+1)^2$. The count-only ablation drops the squared-distance factor. Use ordinary U-Herding’s Gaussian marginal, feedback, and classifiers in all subsequent steps.
+
 ### New ProbCover uncertainty weights
 
 **Matched target change in ProbCover and MaxHerding.**

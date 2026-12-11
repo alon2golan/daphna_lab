@@ -1,0 +1,18 @@
+{
+  "neighbor_hash": "20c0bcd6db46ff70ef629df9e1914da7954ff05abbbee24e8aab7f64e989f16f",
+  "geometry_reused": true,
+  "bank": "byol",
+  "eligible": 45000,
+  "acquisition": "archived raw MaxHerding",
+  "acquired": 1400,
+  "global_order_sha256": "3ec151ee748e5eeb4b5fd8624cf5f034978792468698f78cc8bc13855af9a735",
+  "labels": "all purchased",
+  "annotations": {
+    "clean": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+    "sym20": "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92",
+    "sym30": "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6",
+    "sym40": "7cb22e80510bebd845a85fc9dccc18ea3e38a528e8bcf6306b665d510074c52b",
+    "sym50": "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175",
+    "cifar100n": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+  }
+}

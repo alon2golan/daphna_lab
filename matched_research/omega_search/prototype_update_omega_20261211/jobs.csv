@@ -1,0 +1,3 @@
+stage,job_id,scope
+initial,32910249,imports stopped before training
+acquisition,32910287,full ten acquisition trajectories and paired native evaluation
