@@ -413,14 +413,19 @@ def simclr_confirmation(field):
         st.caption("This pool contains 40,000 of the original 45,000 eligible images. It uses a fresh "
                    "symmetric noise draw (seed 3), four budgets and the original clean test images. "
                    "At each budget the strongest reference is the best of MaxHerding, classifier U-Herding, "
-                   "fixed-radius ProbCover and recalibrated ProbCover. The joint row uses the weaker of the "
-                   "two nonlinear curves. The linear curve is their direct control.")
+                   "fixed-radius ProbCover and recalibrated ProbCover. The joint rows use the weakest selected "
+                   "curve at each budget. The linear curve is the direct control for each nonlinear version.")
         data = pd.read_csv(path)
         base = "radius_outer_bootstrap"
         names = {base: "Linear", base + "_exp": "Exponential", base + "_log": "Logarithmic",
-                 "both": "Both nonlinear curves"}
+                 "both": "Both nonlinear curves", "all_three": "All three simultaneously"}
         best = field + "_best_reference_gain"
         linear = field + "_minus_" + base
+        shared = data[data.candidate.isin([base,"both"])].pivot(index=["condition","budget"],columns="candidate",
+                                                                values=[best,linear])
+        shared = pd.DataFrame({k:shared[k].reindex(columns=[base,"both"]).min(axis=1,skipna=False)
+                               for k in (best,linear)}).dropna().reset_index()
+        data = pd.concat([data,shared.assign(candidate="all_three")],ignore_index=True)
         summary = data.groupby(["condition", "candidate"], as_index=False).agg(
             budgets=("budget", "nunique"), wins=(best, lambda v: v.gt(0).sum()),
             ties=(best, lambda v: v.eq(0).sum()), mean_pp=(best, "mean"), linear_pp=(linear, "mean"))
@@ -444,14 +449,21 @@ def simclr_confirmation(field):
 
 
 def imagenet_anchor_screen(field):
-    path = ui.DATA / "anchor_regret_20261211/paired.csv"
-    if not path.is_file():
+    options = {"Nearest labeled image probability deficit": ui.DATA / "anchor_regret_20261211/paired.csv",
+               "Local logit margin variation": ui.DATA / "local_margin_20261211/paired.csv"}
+    options = {name: path for name, path in options.items() if path.is_file()}
+    if not options:
         return
     with st.expander("ImageNet50 · change the last 100 U-Herding selections", expanded=True):
+        if len(options) == 1:
+            name = next(iter(options))
+            st.markdown(f"**{name}**")
+        else:
+            name = st.radio("Final-batch weight", list(options), horizontal=True, key="cov_final_batch")
         st.caption("Each budget starts from its own verified U-Herding selections through budget minus 100. "
                    "Only the final batch changes. The four budgets describe four independent changes to the "
                    "archived acquisition history.")
-        table = pd.read_csv(path)
+        table = pd.read_csv(options[name])
         table["Condition"] = table.condition.map(ui.condition_name)
         candidate, control = ("candidate_mlp", "u_mlp") if field == "mlp" else ("candidate_1nn", "u_1nn")
         table["Gain vs U (pp)"] = (table[candidate] - table[control]).round(6)
@@ -463,6 +475,37 @@ def imagenet_anchor_screen(field):
                        "classifier U-Herding, ProbCover, NPC and Weighted NPC.")
         st.dataframe(table[["Condition", *columns, "Gain vs U (pp)"]].rename(columns=columns).round(3),
                      hide_index=True, width="stretch")
+
+
+def imagenet_density_replication(field):
+    root = ui.DATA / "imagenet50_density_confirmation_20261211"
+    if not (root / "accuracy_stage1.csv").is_file() or not (root / "summary_stage1.csv").is_file():
+        return
+    with st.expander("ImageNet50 density vote · two fresh noise draws"):
+        data = pd.read_csv(root / "accuracy_stage1.csv")
+        table = data.pivot(index=["noise_draw", "condition", "budget", "seed", "annotation_sha256"],
+                           columns="method", values=field)
+        gain = (table.density_vote - table[["maxherding", "probcover"]].max(axis=1, skipna=False)).round(6)
+        if field == "mlp":
+            result = pd.read_csv(root / "summary_stage1.csv")
+            result["Result"] = result.pop("passes").map({True:"Pass", False:"Below criterion"})
+        else:
+            result = gain.groupby(level=["noise_draw","condition"]).agg(
+                wins=lambda v: v.gt(0).sum(), budgets="count", mean_pp="mean").reset_index()
+        result["condition"] = result.condition.map(ui.condition_name)
+        st.caption("At 100, 200, 300 and 400 labeled images, compare density vote with the higher of MaxHerding "
+                   "and plain ProbCover. Native MLP passed on two of four draw–rate combinations. The protocol "
+                   "required all four before testing classifier U-Herding. Cosine 1NN is secondary.")
+        st.dataframe(result.rename(columns={"noise_draw":"Noise draw", "condition":"Condition",
+                     "wins":"Wins vs both", "budgets":"Paired budgets", "mean_pp":"Mean vs best (pp)"}).round(3),
+                     hide_index=True, width="stretch")
+        with st.expander("Paired accuracy by labeled-image budget"):
+            detail = table.assign(gain=gain).reset_index()
+            detail["condition"] = detail.condition.map(ui.condition_name)
+            labels = {"noise_draw":"Noise draw", "condition":"Condition", "budget":"Budget",
+                      "density_vote":"Density vote (%)", "maxherding":"MaxHerding (%)", "probcover":"ProbCover (%)",
+                      "gain":"Gain vs best (pp)"}
+            st.dataframe(detail[list(labels)].rename(columns=labels).round(3), hide_index=True, width="stretch")
 
 
 def curve_readout(bank, selected):
@@ -611,6 +654,7 @@ def page():
         if ENCODERS[encoder] == "simclr" and group == "ProbCover":
             simclr_confirmation(field)
         if ENCODERS[encoder] == "imagenet50" and group == "MaxHerding":
+            imagenet_density_replication(field)
             imagenet_anchor_screen(field)
         balanced_pilot(ENCODERS[encoder], archive, field)
         if ENCODERS[encoder] == "barlow":

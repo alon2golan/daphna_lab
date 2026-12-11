@@ -43,10 +43,14 @@ for csv in early_nn early_mlp gate; do
         rsync -aR "$barlow_study/$csv.csv" "$live_root/"
     fi
 done
-for prospective in simclr_curvature_confirmation_20261211 anchor_regret_20261211; do
+for prospective in simclr_curvature_confirmation_20261211 anchor_regret_20261211 local_margin_20261211; do
     paired="matched_research/omega_search/$prospective/paired.csv"
     if [[ -f "$paired" ]]; then rsync -aR "$paired" "$live_root/"; fi
 done
+density=matched_research/omega_search/imagenet50_density_confirmation_20261211
+if [[ -f "$density/accuracy_stage1.csv" && -f "$density/summary_stage1.csv" ]]; then
+    rsync -aR "$density"/{accuracy_stage1,summary_stage1}.csv "$live_root/"
+fi
 
 if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"
