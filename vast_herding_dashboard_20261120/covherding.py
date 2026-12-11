@@ -405,6 +405,66 @@ def curvature_results(data, field, calibrated=False):
     return pd.DataFrame(result)
 
 
+def simclr_confirmation(field):
+    path = ui.DATA / "simclr_curvature_confirmation_20261211/paired.csv"
+    if not path.is_file():
+        return
+    with st.expander("SimCLR uncertainty curves · 40,000-image subpool and fresh noise", expanded=True):
+        st.caption("This pool contains 40,000 of the original 45,000 eligible images. It uses a fresh "
+                   "symmetric noise draw (seed 3), four budgets and the original clean test images. "
+                   "At each budget the strongest reference is the best of MaxHerding, classifier U-Herding, "
+                   "fixed-radius ProbCover and recalibrated ProbCover. The joint row uses the weaker of the "
+                   "two nonlinear curves. The linear curve is their direct control.")
+        data = pd.read_csv(path)
+        base = "radius_outer_bootstrap"
+        names = {base: "Linear", base + "_exp": "Exponential", base + "_log": "Logarithmic",
+                 "both": "Both nonlinear curves"}
+        best = field + "_best_reference_gain"
+        linear = field + "_minus_" + base
+        summary = data.groupby(["condition", "candidate"], as_index=False).agg(
+            budgets=("budget", "nunique"), wins=(best, lambda v: v.gt(0).sum()),
+            ties=(best, lambda v: v.eq(0).sum()), mean_pp=(best, "mean"), linear_pp=(linear, "mean"))
+        summary["Condition"] = summary.condition.map(ui.condition_name)
+        summary["Curve"] = summary.candidate.map(names)
+        labels = {"budgets":"Budgets", "wins":"Wins vs strongest", "ties":"Ties vs strongest",
+                  "mean_pp":"Mean vs strongest (pp)", "linear_pp":"Mean vs linear (pp)"}
+        st.dataframe(summary[["Condition", "Curve", *labels]].rename(columns=labels).round(3),
+                     hide_index=True, width="stretch")
+        if field == "mlp":
+            st.caption("A nonlinear curve qualifies at a rate with ≥3/4 wins, ≥0.50 points vs the strongest reference "
+                       "and a positive mean gain over linear. The symmetric claim requires ≥3/4 rates. "
+                       "Clean and fixed human labels are separate secondary conditions.")
+        with st.expander("Differences at each labeled-image budget"):
+            table = data[["condition", "candidate", "budget", best, linear]].copy()
+            table["condition"] = table.condition.map(ui.condition_name)
+            table["candidate"] = table.candidate.map(names)
+            st.dataframe(table.rename(columns={"condition":"Condition", "candidate":"Curve", "budget":"Budget",
+                         best:"Gain vs strongest (pp)", linear:"Gain vs linear (pp)"}).round(3),
+                         hide_index=True, width="stretch")
+
+
+def imagenet_anchor_screen(field):
+    path = ui.DATA / "anchor_regret_20261211/paired.csv"
+    if not path.is_file():
+        return
+    with st.expander("ImageNet50 · change the last 100 U-Herding selections", expanded=True):
+        st.caption("Each budget starts from its own verified U-Herding selections through budget minus 100. "
+                   "Only the final batch changes. The four budgets describe four independent changes to the "
+                   "archived acquisition history.")
+        table = pd.read_csv(path)
+        table["Condition"] = table.condition.map(ui.condition_name)
+        candidate, control = ("candidate_mlp", "u_mlp") if field == "mlp" else ("candidate_1nn", "u_1nn")
+        table["Gain vs U (pp)"] = (table[candidate] - table[control]).round(6)
+        columns = {"budget":"Budget", candidate:"Candidate (%)", control:"U-Herding (%)"}
+        if field == "mlp":
+            columns.update({"strongest_reference":"Strongest reference", "gain_vs_best":"Gain vs strongest (pp)"})
+            table["strongest_reference"] = table.strongest_reference.map(NAMES)
+            st.caption("The strongest native MLP reference is chosen separately at each budget among MaxHerding, "
+                       "classifier U-Herding, ProbCover, NPC and Weighted NPC.")
+        st.dataframe(table[["Condition", *columns, "Gain vs U (pp)"]].rename(columns=columns).round(3),
+                     hide_index=True, width="stretch")
+
+
 def curve_readout(bank, selected):
     path = ui.DATA / NEW_STUDY / "curve_readout.csv"
     control = "radius_outer_bootstrap"
@@ -548,6 +608,10 @@ def page():
                                "within each class, 2,048 times. It describes variation across test images on this "
                                "one training pool, classifier seed and annotation draw.")
                 st.dataframe(curve_table.round(3), hide_index=True, width="stretch")
+        if ENCODERS[encoder] == "simclr" and group == "ProbCover":
+            simclr_confirmation(field)
+        if ENCODERS[encoder] == "imagenet50" and group == "MaxHerding":
+            imagenet_anchor_screen(field)
         balanced_pilot(ENCODERS[encoder], archive, field)
         if ENCODERS[encoder] == "barlow":
             barlow_replication(field)

@@ -43,6 +43,10 @@ for csv in early_nn early_mlp gate; do
         rsync -aR "$barlow_study/$csv.csv" "$live_root/"
     fi
 done
+for prospective in simclr_curvature_confirmation_20261211 anchor_regret_20261211; do
+    paired="matched_research/omega_search/$prospective/paired.csv"
+    if [[ -f "$paired" ]]; then rsync -aR "$paired" "$live_root/"; fi
+done
 
 if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"

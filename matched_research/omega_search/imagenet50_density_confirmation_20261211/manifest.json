@@ -1,0 +1,41 @@
+{
+  "source": "9f9aadcc4bad3338be8570129f73fcd0f6488072c34f87fd5106ac47040d3be8",
+  "bank": {
+    "test_features.npy": "070d0456aa456116f1f1c69b512cff601c4d36944413e07e4c9ab20596deb71a",
+    "test_targets.npy": "7291cc990ba152213b76dcf8ea18406b3e88497afc3a9778627b0fd4f4a03dcb",
+    "train_features.npy": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+    "train_targets.npy": "0f84d22ef9392ca8bd1f1a85d2c08e2ec28d43352699912861fa9379016f0f36"
+  },
+  "draws": [
+    2026121101,
+    2026121102
+  ],
+  "budgets": [
+    100,
+    200,
+    300,
+    400
+  ],
+  "counts": {
+    "sym20": 12855,
+    "sym30": 19282
+  },
+  "eligible": 57847,
+  "validation": 6427,
+  "clean_test": 2500,
+  "orders": {
+    "density_vote": "7987ea7f8cb6656d710b1a3ab81a04d63a1e37f798eef2338caccb0c32822664",
+    "maxherding": "ead56941da776b365ac645916b389bc543e11175af95c932be07ece7308a70a0",
+    "probcover": "b9cc3bba3d328102933582c776d43eb0a336f1744793e2d417edae72c2a27dbc"
+  },
+  "annotations": {
+    "2026121101": {
+      "sym20": "d0236354f9f960bcc6c8e55e3e2f6c2e641d41a8b69b4dc1afb30145244138d3",
+      "sym30": "e2498e1ecb713b2d56cdcee29d2b2e5bf034071f073fe22639fda1739b6c53fc"
+    },
+    "2026121102": {
+      "sym20": "3dc59f4f9152a5d2972ae1a2d95e5a4fc5edae759c3955b1e5c730803f14b04e",
+      "sym30": "c1651ce793ad88e775306b809feb3c15179426e576a63c6302b44c154d80027c"
+    }
+  }
+}

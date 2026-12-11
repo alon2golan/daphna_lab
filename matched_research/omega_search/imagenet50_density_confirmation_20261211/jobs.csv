@@ -1,0 +1,4 @@
+stage,job_id,purpose
+1,32909369,preflight and frozen draw generation
+1,32909370,native classifier paired array indices 0-11 at maximum concurrency two
+1,32909371,verify raw cells and export paired geometry gate

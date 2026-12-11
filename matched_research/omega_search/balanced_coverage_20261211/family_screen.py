@@ -66,7 +66,29 @@ def choose_variants(scores):
             .reset_index().sort_values(keys[:3]))
 
 
+def budget_ceiling(original):
+    extra = pd.read_csv(ROOT.parent / "local_ball_20261211/candidate_accuracy.csv")
+    methods = original.method.drop_duplicates().tolist() + extra.method.drop_duplicates().tolist()
+    assert len(set(methods)) == len(methods) == 24
+    rows = []
+    for bank in BANKS:
+        archive = pd.read_csv(ARCHIVE / bank / "accuracy.csv")
+        data = pd.concat([archive, extra.loc[extra.bank.eq(bank)]], ignore_index=True)
+        data = data[data.budget.isin(BUDGETS) & data.method.isin(methods + list(REFS))]
+        assert data.seed.eq(0).all() and data.groupby("condition").annotation_sha256.nunique().eq(1).all()
+        table = data.pivot(index=["condition","budget"], columns="method", values="mlp")
+        assert table[methods + list(REFS)].notna().all().all()
+        for condition, group in table.groupby(level="condition"):
+            assert len(group) == len(BUDGETS)
+            gains = group[methods].sub(group[list(REFS)].max(axis=1), axis=0).round(6)
+            rows.append(dict(bank=bank, condition=condition, budgets=len(group),
+                             any_member_wins=int(gains.max(axis=1).gt(0).sum()),
+                             fixed_members_passing=int((gains.gt(0).sum().ge(12) & gains.mean().round(6).ge(.5)).sum())))
+    return pd.DataFrame(rows)
+
+
 if __name__ == '__main__':
     all_scores = pd.concat([compare(bank) for bank in BANKS], ignore_index=True)
     all_scores.to_csv(ROOT / 'family_conditions.csv', index=False, float_format='%.8f')
     choose_variants(all_scores).to_csv(ROOT / 'family_ceiling.csv', index=False, float_format='%.8f')
+    budget_ceiling(all_scores).to_csv(ROOT / 'all_methods_ceiling.csv', index=False)

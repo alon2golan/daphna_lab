@@ -61,6 +61,8 @@ Both methods start from zero labels and select their own first 100 images. With 
 2. **Density vote.** Compute one fixed weight vector before selecting any images. Target $t$ considers itself and the images within distance 0.65. Define $d_t$ as their count. If the greatest neighbor count strictly exceeds $d_t$, send $t$’s one vote to the neighbor with that greatest count. Choose the closest among ties, then the lowest eligible row index. Otherwise $t$ votes for itself. Set $\omega_j$ equal to the votes received by $j$. Every target votes once, so $\sum_j\omega_j=N$.
 3. **Shared selection and evaluation.** With either weight vector, choose the available image $i$ maximizing $\sum_j\omega_j\max(0,K_{ij}-c_j)$, breaking score ties by eligible row order. Update $c_j\leftarrow\max(c_j,K_{ij})$ after each choice. Obtain the labels of the 100 selected images. At each budget through 1,400 report the same MLP and cosine 1NN trained on all labeled images on clean test labels.
 
+**ImageNet50 last-batch trial.** Start from U-Herding's labeled images through budget minus 100. For each target, take the observed class $y_a$ of its closest labeled image and its calibrated class probabilities $p$. Add $p_{\max}-p(y_a)$ to its usual U-Herding weight $1-(p_{\max}-p_{\mathrm{second}})$. Freeze that weight for the same Gaussian greedy selection of the final 100 images. Repeat from the original U-Herding history at every tested budget.
+
 ### New ProbCover uncertainty weights
 
 1. Begin with the **released ProbCover first 100**. For target $j$, let $N_j$ contain itself and all neighbors at distance below 0.65. With $L$ the set of images labeled before this batch, compute $H_j=\sum_{t\in N_j}\mathbf1[N_t\cap L=\varnothing]$. This counts still-uncovered targets near $j$.

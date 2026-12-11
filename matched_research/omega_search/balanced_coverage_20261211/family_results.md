@@ -30,3 +30,17 @@ For each bank, family and regime, choose a single variant in hindsight. Maximize
 Each family has five variants. Across all five banks, zero variants pass every symmetric rate for any bank. The radius family's five asymmetric cases comprise Barlow 20% and 50%, CIFAR-100 BYOL 50%, and SimCLR 20% and 40%. Their ceiling uses a different variant per bank. New local-ball, density-vote and curvature experiments have a separate, potentially incomplete scorecard.
 
 Run `python family_screen.py` to regenerate `family_conditions.csv` and `family_ceiling.csv` from the archived native accuracies.
+
+### Could a different existing variant win at each budget?
+
+Once all 2,744 new checkpoints were complete, we combined the 20 original variants with local-ball, density-vote, exponential and logarithmic weighting. The table counts budgets where **at least one of these 24** beat all three original references, even allowing the choice to use the test accuracy at each budget. This deliberately favorable calculation is an upper bound on any policy that switches among them. The comparison uses all 14 budgets, identical annotation vectors and the native MLP. It makes no claim that an acquisition rule can choose that member beforehand.
+
+| Bank | Clean | Symmetric 20% | 30% | 40% | 50% |
+|---|---:|---:|---:|---:|---:|
+| CIFAR-100 BYOL | 10/14 | 9/14 | 8/14 | 8/14 | 11/14 |
+| CIFAR-100 SimCLR | 14/14 | 13/14 | 12/14 | 12/14 | 12/14 |
+| ImageNet50 BYOL | 1/14 | 8/14 | 8/14 | 6/14 | 9/14 |
+| CIFAR-100 Barlow Twins | 10/14 | 12/14 | 12/14 | 13/14 | 14/14 |
+| CIFAR-100 MoCo | 10/14 | 9/14 | 11/14 | 8/14 | 7/14 |
+
+On SimCLR, linear, exponential and logarithmic weighting each cleared the prespecified criterion individually at symmetric 20%. Together they beat every reference at 11 of 14 budgets. At the higher three rates, zero of the 24 fixed variants cleared the criterion on SimCLR. On ImageNet50, even choosing retrospectively at each budget falls short of 12/14 in every column. A new acquisition component is necessary there to meet that criterion within this candidate set. The independent confirmations have separate protocols and use separate draws.

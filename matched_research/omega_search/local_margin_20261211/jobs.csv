@@ -1,0 +1,2 @@
+dataset,seed,nearest_five_job,screen_array,maximum_concurrent,paired_export,conditions,budgets,screen_cells
+ImageNet50_BYOL,0,32909411,32909412,2,32909413,5,4,20
