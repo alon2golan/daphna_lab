@@ -1,0 +1,2 @@
+dataset,seed,screen_array,maximum_concurrent,paired_export,conditions,budgets,screen_cells
+ImageNet50_BYOL,0,32909117,2,32909118,5,4,20

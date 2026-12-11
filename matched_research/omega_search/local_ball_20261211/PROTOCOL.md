@@ -48,3 +48,19 @@ The independent cosine 1NN readout uses the saved selections for all 49 bank–a
 Across 637 paired checkpoints after the shared first 100, exponential weighting wins 302 and changes mean cosine 1NN accuracy by −0.004 percentage points against linear. Logarithmic weighting wins 273 and changes accuracy by −0.052 points. Exponential weighting gains 0.26 points on clean SimCLR (12 of 13 wins) and loses 0.11 points on clean ImageNet50 (3 wins, 2 ties and 8 losses). These descriptive results cover one seed; adjacent budgets share labeled images.
 
 The distribution after the common first 100 labels helps interpret the small changes. Averaging the 49 bank–annotation conditions equally, 80.8% of still-uncovered targets have bootstrap uncertainty of at least 0.9. At this batch, the mean absolute target-weight changes are 0.95% for the exponential and 0.98% for the logarithmic rule, relative to linear. Both transformations approach the same multiplier of 2 at the upper endpoint. The per-condition figures are in curve_distribution.csv. The primary native MLP is evaluated separately.
+
+### Completed native MLP results on CIFAR-100 SimCLR
+
+Each entry shows strict wins over the strongest of MaxHerding, classifier U-Herding and fixed-radius ProbCover at 14 budgets, followed by the mean accuracy gain in percentage points. The final column takes the **lowest accuracy of the three variants at each budget** before comparing. Every method used the same observed labels for any shared training image. At 100 labels the curvature variants use the identical ProbCover batch.
+
+| Condition | Linear | Exponential | Logarithmic | All three simultaneously |
+|---|---:|---:|---:|---:|
+| Clean | 11/14, +0.50 | 13/14, +0.64 | 11/14, +0.32 | 11/14, +0.29 |
+| Symmetric 20% | 12/14, +0.72 | 12/14, +0.71 | 12/14, +0.68 | 11/14, +0.58 |
+| Symmetric 30% | 8/14, +0.25 | 10/14, +0.35 | 6/14, +0.06 | 6/14, +0.02 |
+| Symmetric 40% | 9/14, +0.38 | 9/14, +0.48 | 10/14, +0.23 | 8/14, +0.11 |
+| Symmetric 50% | 6/14, +0.04 | 11/14, +0.36 | 7/14, −0.04 | 6/14, −0.11 |
+
+At 20% symmetric noise, all three won together at every budget from 200 through 1,200 labels. At 100 they tied ProbCover. The weakest member trailed the best reference by 0.01 points at 1,300 and 0.30 at 1,400. The family missed its prespecified 12/14 joint-win threshold. When calibrated ProbCover is also included at the four pilot budgets (100, 400, 800, 1,400), the joint result is 2/4 and +0.45 points. Each comparison uses the references available at its specified budgets.
+
+The retrospective test-image analysis uses 2,048 class-stratified bootstrap samples of the original 10,000 clean test images. For each sample reuse the same multiplicity of each image across all methods and budgets, recompute the best reference and weakest family member at each budget, then average over budgets. The central 95% of these averages at symmetric 20% spans +0.15 to +0.80 points. The same family range crosses zero at 30%, 40% and 50%. These are descriptive ranges on fixed trained models and one corruption draw, without adjustment for selecting a promising bank after earlier comparisons. Run `simclr_intervals.py` on the cluster to reproduce the aggregate `simclr_intervals.csv`. The script verifies each classifier's prediction IDs, membership key and measured test accuracy and reports only aggregates. Fresh acquisition and noise-draw results have a separate [40k subpool protocol](../simclr_curvature_confirmation_20261211/PROTOCOL.md).

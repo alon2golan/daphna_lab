@@ -325,8 +325,8 @@ def family_screen(bank):
         st.dataframe(detail[["Variant", "Condition", *headings, "Result"]].rename(columns=headings).round(3),
                      hide_index=True, width="stretch")
         if bank == "barlow" and regime == "symmetric" and family == "hybrid":
-            st.caption("In the original Barlow draw, the center and neighbor bootstrap variants bought labels "
-                       "with 1.98 and 1.62 percentage points fewer errors at 40% symmetric noise, respectively, "
+            st.caption("In the original Barlow draw, the images selected by the center and neighbor bootstrap variants "
+                       "had 1.98 and 1.62 percentage points fewer label errors at 40% symmetric noise, respectively, "
                        "and 1.50 and 1.26 points fewer at 50%. Each comparison uses the reference with the highest "
                        "MLP accuracy at that budget. This association comes from a single annotation draw.")
         choices = detail.method.drop_duplicates().tolist()
@@ -347,6 +347,40 @@ def family_screen(bank):
             st.caption("Each budget compares the lowest accuracy among the chosen variants with the highest accuracy among the three references. Every variant must win for the budget to count.")
             st.dataframe(shared.rename(columns={"budgets":"Paired budgets", "wins":"All variants win",
                          "mean":"Mean gap (pp)"}).round(3), width="stretch")
+
+
+def curvature_results(data, field, calibrated=False):
+    base = "radius_outer_bootstrap"
+    methods = {base: "Linear", base + "_exp": "Exponential", base + "_log": "Logarithmic"}
+    refs = ["maxherding", "uherding", "probcover"]
+    conditions = ["clean", "sym20", "sym30", "sym40", "sym50"]
+    if calibrated:
+        refs.append("pc_calibrated")
+    budgets = PILOT_BUDGETS if calibrated else range(100, 1401, 100)
+    required_wins = 3 if calibrated else 12
+    subset = data[data.method.isin([*methods, *refs]) & data.condition.isin(conditions)
+                  & data.budget.isin(budgets) & data.seed.eq(0)]
+    keys = ["condition", "budget", "seed", "annotation_sha256"]
+    scores = subset.pivot(index=keys, columns="method", values=field).reindex(columns=[*methods, *refs])
+    gains = scores[list(methods)].sub(scores[refs].max(axis=1, skipna=False), axis=0).round(6)
+    gains.columns = methods.values()
+    gains["All three simultaneously"] = gains.min(axis=1, skipna=False)
+    result = []
+    for condition in conditions:
+        rows = gains.loc[gains.index.get_level_values("condition") == condition]
+        for curve, values in rows.items():
+            paired = values.dropna()
+            wins = int(paired.gt(0).sum())
+            n = len(paired)
+            if n > len(budgets) or paired.index.get_level_values("budget").has_duplicates:
+                raise ValueError("Multiple matched draws for one curvature budget")
+            status = ("Pending" if n == 0 else "Incomplete" if n < len(budgets)
+                      else "Pass" if wins >= required_wins and paired.mean().round(6) >= .5 else "Below criterion")
+            result.append({"Condition": ui.condition_name(condition), "Curvature": curve,
+                           "Wins / paired budgets": f"{wins}/{n}" if n else "—",
+                           "Labeled-image budgets observed": f"{n}/{len(budgets)}",
+                           "Mean vs strongest (pp)": paired.mean(), "Result": status})
+    return pd.DataFrame(result)
 
 
 def curve_readout(bank, selected):
@@ -458,6 +492,40 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        if group == "ProbCover":
+            with st.expander("Uncertainty curves vs. strongest reference", expanded=True):
+                pilot = ui.DATA / "balanced_coverage_20261211/pilot_accuracy.csv"
+                use_calibrated = ENCODERS[encoder] in {"byol", "simclr", "imagenet50"} and pilot.is_file() and st.checkbox(
+                    "Include calibrated ProbCover at the four pilot budgets", key="cov_curve_calibrated")
+                comparison_data = archive
+                if use_calibrated:
+                    calibrated = pd.read_csv(pilot)
+                    mask = calibrated.bank.eq(ENCODERS[encoder]) & calibrated.method.eq("pc_calibrated")
+                    comparison_data = pd.concat([archive, calibrated[mask]], ignore_index=True)
+                st.caption("At each budget compare with the "
+                           "highest accuracy of MaxHerding, classifier U-Herding and fixed-radius (0.65) ProbCover. "
+                           "The simultaneous row uses the lowest accuracy of linear, exponential and logarithmic "
+                           "weighting at that same budget. Incomplete rows average only available pairs.")
+                st.caption("The four-budget pilot adds calibrated ProbCover at 100, 400, 800 and 1,400 labels. "
+                           "A pilot pass requires ≥3/4 strict wins and ≥0.50 mean percentage points."
+                           if use_calibrated else "The full curve includes 100–1,400 labels in steps of 100. "
+                           "A pass requires ≥12/14 strict wins and ≥0.50 mean percentage points.")
+                curve_table = curvature_results(comparison_data, field, use_calibrated)
+                intervals = ui.DATA / NEW_STUDY / "simclr_intervals.csv"
+                if encoder == "SimCLR" and field == "mlp" and not use_calibrated and intervals.is_file():
+                    bounds = pd.read_csv(intervals)
+                    bounds["Condition"] = bounds.condition.map(ui.condition_name)
+                    bounds["Curvature"] = bounds.method.map({"radius_outer_bootstrap": "Linear",
+                        "radius_outer_bootstrap_exp": "Exponential", "radius_outer_bootstrap_log": "Logarithmic",
+                        "all_three": "All three simultaneously"})
+                    bounds["95% test-image range (pp)"] = [f"[{lo:+.2f}, {hi:+.2f}]" for lo, hi in
+                        zip(bounds.test_lower_pp, bounds.test_upper_pp)]
+                    curve_table = curve_table.merge(bounds[["Condition","Curvature","95% test-image range (pp)"]],
+                        on=["Condition","Curvature"], how="left", validate="one_to_one")
+                    st.caption("The range resamples the same clean test images together across methods and budgets, "
+                               "within each class, 2,048 times. It describes variation across test images on this "
+                               "one training pool, classifier seed and annotation draw.")
+                st.dataframe(curve_table.round(3), hide_index=True, width="stretch")
         balanced_pilot(ENCODERS[encoder], archive, field)
         if ENCODERS[encoder] == "barlow":
             barlow_replication(field)

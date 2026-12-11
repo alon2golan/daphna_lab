@@ -1,0 +1,15 @@
+{
+  "pool_seed": 20261207,
+  "eligible_count": 40000,
+  "eligible_sha256": "fab44e31b717ad6a822f5de727df8d7e79a71d0c7be50ceef7a4a7467d4169e6",
+  "annotation_sha256": {
+    "clean": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+    "cifar100n": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319",
+    "sym20": "bb25861b9c62cb3ff50894366fbbd6586ab53e952abe3c0feae65e317b701942",
+    "sym30": "338602b3c1987a7e00a15b042559785590ea5e92b88859006cc0bc56aebb98fc",
+    "sym40": "df85578cb514df8b8b868ec36b33e8c2f6a5931767d6e5d0bb029a6f22650e54",
+    "sym50": "1203093c588a2157073f498213a7cd4ecf01cefd520a7264a948561018f7b596"
+  },
+  "synthetic_draw": 3,
+  "classifier_seed": 0
+}

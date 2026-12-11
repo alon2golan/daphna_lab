@@ -1,0 +1,11 @@
+# ImageNet50 anchor-regret last-batch screen
+
+Frozen before scoring. Use ImageNet50 BYOL, seed 0, the archived full-pool Gaussian U-Herding trajectory, and the original classifier and temperature calibration. Evaluate final budgets 200, 400, 800 and 1,400 under clean labels and symmetric 20%, 30%, 40% and 50% noise. Every cell starts from its own archived budget minus 100. Results do not describe a complete candidate trajectory.
+
+For target j, let a(j) be the most similar previously labeled image by the original Gaussian kernel. Ties go to the earliest acquisition. Let y_a be its observed label, and p_j the original 50-class calibrated probabilities. Original U-Herding uses v_j = 1 − (p_top − p_second). Candidate uses omega_j = v_j + p_top − p_j(y_a). Keep the weight fixed for the 100 selections in this batch. No oracle labels from the proposed batch enter the selection.
+
+Replay the original U-Herding weights from the read-only saved classifier, reconstruct the exact coverage state by adding the entire archived prefix to the original continuation, then require equal ordered selections for all 100 reference choices. Verify the native reference membership key, noise digest, and test count before scoring. Compare candidate and baseline MLP and 1NN on the original 2,500 clean test labels.
+
+Primary metric is MLP accuracy in percentage points. A setting passes when its mean gain over U-Herding is at least 0.5 points and at least three of four budgets improve strictly. Advance only when clean passes or at least three of four symmetric rates pass, and the mean gain over the best published reference on that same regime is positive. For symmetric, average all four rates for this latter comparison. Compute best published reference conservatively per cell across U-Herding, MaxHerding, ProbCover, NPC and weighted NPC. Report 1NN separately, without substituting it for the MLP gate.
+
+The archived closest comparisons found were conditional margin (ratio of top two probabilities), margin times bootstrap (bagged-neighbor disagreement), and class utility (nearest-class frequency). None used this additive calibrated probability deficit. This is an archive check, not a literature novelty claim.

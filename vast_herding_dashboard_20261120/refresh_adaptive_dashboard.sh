@@ -24,6 +24,9 @@ fi
 if [[ -f "$new_study/curve_readout.csv" ]]; then
     rsync -aR "$new_study/curve_readout.csv" "$live_root/"
 fi
+if [[ -f "$new_study/simclr_intervals.csv" ]]; then
+    rsync -aR "$new_study/simclr_intervals.csv" "$live_root/"
+fi
 families=matched_research/omega_search/balanced_coverage_20261211
 if [[ -f "$families/family_ceiling.csv" && -f "$families/family_conditions.csv" ]]; then
     rsync -aR "$families"/{family_ceiling,family_conditions}.csv "$live_root/"
