@@ -1,0 +1,6 @@
+bank,condition,strict_wins,budgets,mean_min_mlp_gain,pass_condition,clean_pass,symmetric_rates_passed,promote_bank
+imagenet50,clean,1,4,-0.240000000000002,False,False,0,False
+imagenet50,sym20,1,4,-1.1000000000000014,False,False,0,False
+imagenet50,sym30,1,4,-0.2600000000000051,False,False,0,False
+imagenet50,sym40,1,4,-0.6400000000000041,False,False,0,False
+imagenet50,sym50,2,4,0.27999999999999936,False,False,0,False

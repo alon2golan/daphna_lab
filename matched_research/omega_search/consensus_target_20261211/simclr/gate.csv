@@ -1,0 +1,7 @@
+bank,condition,strict_wins,budgets,mean_min_mlp_gain,pass_condition,clean_pass,symmetric_rates_passed,promote_bank
+simclr,clean,1,4,-0.5775000000000023,False,False,0,False
+simclr,sym20,0,4,-0.9950000000000001,False,False,0,False
+simclr,sym30,0,4,-1.1074999999999982,False,False,0,False
+simclr,sym40,0,4,-1.7274999999999991,False,False,0,False
+simclr,sym50,0,4,-2.6799999999999997,False,False,0,False
+simclr,cifar100n,1,4,-0.6724999999999994,False,False,0,False

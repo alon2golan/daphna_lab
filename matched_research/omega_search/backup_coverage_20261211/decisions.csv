@@ -1,0 +1,4 @@
+bank,clean,symmetric_rates_passing,symmetric,advance
+byol,False,0,False,False
+imagenet50,False,0,False,False
+simclr,False,0,False,False

@@ -1,0 +1,10 @@
+{
+  "bank": "simclr",
+  "n": 45000,
+  "kernel_sha256": "aeb9b37305ee7f156c8b873f46237b7830b7fc21d2a99a539915645547692bea",
+  "selector_sha256": "e0e8fd4928f586b7e67205992d2c0684859f0b8f6cd548cc4ae5a5afab8ca0d7",
+  "maximum_reference_replay": 100,
+  "first_purchase": 32956,
+  "first_100_overlap": 43,
+  "order_sha256": "34d0370fbc06f526e4357f2b5b7f263577ee103bd940bf3323255b93f44b6fbf"
+}

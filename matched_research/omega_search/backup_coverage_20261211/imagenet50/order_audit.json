@@ -1,0 +1,10 @@
+{
+  "bank": "imagenet50",
+  "n": 57847,
+  "kernel_sha256": "db88b0df5597073d953f1d72a7375c11a4d3b63aa8bb613854d340f650593516",
+  "selector_sha256": "e0e8fd4928f586b7e67205992d2c0684859f0b8f6cd548cc4ae5a5afab8ca0d7",
+  "maximum_reference_replay": 100,
+  "first_purchase": 13473,
+  "first_100_overlap": 53,
+  "order_sha256": "aec565233335a85f66254e38607363624fc9dfb70281c172b6643807d6eccf10"
+}

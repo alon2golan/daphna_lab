@@ -1,5 +1,14 @@
 # Four original CovHerding families at 100–1,400 labels
 
+### Independent checks on the leading symmetric-noise findings
+
+| Lead | Result on the new comparison |
+|---|---|
+| CIFAR-100 SimCLR radius weighting | At 20% symmetric noise the weakest of linear, exponential and log weighting averaged +0.45 points over the strongest of four references on the original four pilot budgets. A new 40k subpool and noise draw yielded +0.003. At 30%, 40% and 50% the new joint means were −0.59, −0.63 and −0.53. [Paired results](../simclr_curvature_confirmation_20261211/PROTOCOL.md) |
+| Barlow Twins neighborhood voting | At 40% the two members jointly won 0/4 budgets on the first fresh draw and 3/4 on the second, against four references. At 50% they won 1/4 and 2/4. [Per-draw results](../barlow_symmetric_confirmation_20261211/EARLY_MLP.md) |
+| ImageNet50 density votes | Density vote beat ProbCover at all 16 fresh comparisons at 100–400 labels. Against MaxHerding it went 1/4 at both 20% and 30% on one draw and 3/4 at both rates on the other. The geometry gate failed before testing fresh U-Herding. [Replication](../imagenet50_density_confirmation_20261211/RESULTS.md) |
+| ImageNet50 local classifier margin | Changing the final 100 U-Herding selections at each budget beat the strongest of five references at 3/4 budgets at both 20% (+0.46) and 30% (+0.74). At 40% and 50% the corresponding means were −0.25 and −0.64. This is a shared-history intervention and missed the full-trajectory advancement rule. [All 20 interventions](../local_margin_20261211/paired.csv) |
+
 Every cell uses the original MLP trained on every labeled image with seed 0. At each of 14 budgets subtract the highest accuracy of full-pool MaxHerding, classifier U-Herding and plain ProbCover. The archived distance cutoff is 0.65. A setting passes with at least 12 strict wins and at least 0.50 percentage points mean gain. Ties give zero wins. All 980 bank × method × condition curves for the original 20 methods have 14 matched budgets. CIFAR-100N uses its own fixed human label vector and has a separate row for each of the four CIFAR banks.
 
 ### Symmetric noise

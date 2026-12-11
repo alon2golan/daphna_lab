@@ -1,0 +1,22 @@
+{
+  "primary_four": {
+    "passes": {
+      "clean": false,
+      "sym20": false,
+      "sym30": false,
+      "sym40": false,
+      "sym50": false
+    },
+    "advance": false
+  },
+  "plus_npc": {
+    "passes": {
+      "clean": false,
+      "sym20": false,
+      "sym30": false,
+      "sym40": false,
+      "sym50": false
+    },
+    "advance": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "bank": "byol",
+  "n": 45000,
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "selector_sha256": "e0e8fd4928f586b7e67205992d2c0684859f0b8f6cd548cc4ae5a5afab8ca0d7",
+  "maximum_reference_replay": 100,
+  "first_purchase": 25807,
+  "first_100_overlap": 48,
+  "order_sha256": "0dc286d8989ad418b68c6a9eee3563a929f692c8710e5b79c2a9d876aeb2b8b5"
+}

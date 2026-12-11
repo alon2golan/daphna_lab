@@ -52,7 +52,7 @@ def score(partial):
                                       wins=int(diff.gt(0).sum()),ties=int(diff.eq(0).sum()),budgets=4,
                                       passes=bool(diff.mean()>=.5-1e-8 and diff.gt(0).sum()>=3)))
     pd.DataFrame(pairs).to_csv(ROOT/"paired.csv",index=False,float_format="%.6f")
-    summary=pd.DataFrame(stats)
+    summary=pd.DataFrame(stats,columns=["bank","condition","metric","reference","mean_pp","wins","ties","budgets","passes"])
     summary.to_csv(ROOT/"summary.csv",index=False,float_format="%.6f")
     outcome=[]
     if not summary.empty:

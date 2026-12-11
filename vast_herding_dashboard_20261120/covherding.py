@@ -539,6 +539,57 @@ def maxherding_geometry_trials(bank, field):
                          .round(3), hide_index=True, width="stretch")
 
 
+def imagenet_consensus_nn():
+    folder = ui.DATA / "consensus_target_20261211/imagenet50"
+    if not (folder/"exploratory_nn.csv").is_file():
+        return
+    with st.expander("Consensus targets · ImageNet50 1NN at all 14 budgets", expanded=True):
+        raw = pd.read_csv(folder/"exploratory_nn.csv")
+        cells = raw[raw.reference.eq("best_reference")].copy()
+        assert not cells.duplicated(["condition","budget"]).any()
+        cells["Condition"] = cells.condition.map(ui.condition_name)
+        by_condition = cells.groupby("Condition", sort=False).one_nn_delta.agg(
+            budgets="size", wins=lambda s:int(s.round(6).gt(0).sum()), mean="mean")
+        st.caption("All methods use cosine 1NN on the original features. Each budget compares with the strongest "
+                   "of MaxHerding, classifier U-Herding and ProbCover. The fixed and calibrated ProbCover "
+                   "orders coincide on ImageNet50. This secondary analysis used 2,500 clean test images.")
+        st.dataframe(by_condition.rename(columns={"budgets":"Budgets","wins":"Wins vs strongest",
+                     "mean":"Mean vs strongest (pp)"}).round(3), width="stretch")
+        ci = folder/"exploratory_clean_bootstrap.csv"
+        if ci.is_file():
+            intervals = pd.read_csv(ci)
+            row = intervals[intervals.reference.eq("best_reference") & intervals.budget.eq("mean_14")].iloc[0]
+            st.caption(f"Clean mean gap, 95% test-image resampling range [{row.low_pp:+.2f}, {row.high_pp:+.2f}] pp. "
+                       "Each resample holds the acquisition orders fixed and reselects the strongest reference at each budget.")
+        validation = folder / "validation_summary.csv"
+        if validation.is_file():
+            check = pd.read_csv(validation).query("reference == 'best_reference'").set_index("metric")
+            check.index = check.index.map({"overall": "Each image equally", "macro": "Each class equally"})
+            st.markdown("**Clean replication on held-out images**")
+            st.caption("The same selected images and 14 budgets were evaluated on a second set of 6,427 images. "
+                       "These images were excluded from acquisition and 1NN. The MLP used this set for checkpoint selection.")
+            st.dataframe(check.rename(columns={"budget_count":"Budgets", "wins":"Wins vs strongest",
+                         "mean_delta":"Mean gain (pp)", "ci_low":"95% lower (pp)", "ci_high":"95% upper (pp)"})
+                         [["Budgets", "Wins vs strongest", "Mean gain (pp)", "95% lower (pp)", "95% upper (pp)"]]
+                         .round(3), width="stretch")
+            budgets = folder / "validation_nn.csv"
+            if budgets.is_file():
+                with st.expander("Clean held-out accuracy at each budget"):
+                    details = pd.read_csv(budgets).query("reference == 'best_reference' and metric == 'overall'").copy()
+                    details["strongest"] = details.strongest.map(NAMES)
+                    st.dataframe(details[["budget", "accuracy", "strongest", "reference_accuracy", "delta"]].rename(columns={
+                        "budget":"Labeled images", "accuracy":"Consensus targets (%)", "strongest":"Strongest reference",
+                        "reference_accuracy":"Reference (%)", "delta":"Gain (pp)"}).round(3),
+                        hide_index=True, width="stretch")
+        condition = st.selectbox("Inspect 1NN budget differences", list(cells.condition.unique()),
+                                 format_func=ui.condition_name,key="cov_consensus_full_nn_condition")
+        block = cells[cells.condition.eq(condition)].sort_values("budget").copy()
+        block["Strongest reference"] = block.selected_reference.map(NAMES)
+        st.dataframe(block[["budget","one_nn","Strongest reference","reference_one_nn","one_nn_delta"]].rename(
+            columns={"budget":"Labeled images","one_nn":"Consensus targets (%)","reference_one_nn":"Reference (%)",
+                     "one_nn_delta":"Gain (pp)"}).round(3),hide_index=True,width="stretch")
+
+
 def imagenet_density_replication(field):
     root = ui.DATA / "imagenet50_density_confirmation_20261211"
     if not (root / "accuracy_stage1.csv").is_file() or not (root / "summary_stage1.csv").is_file():
@@ -718,6 +769,8 @@ def page():
         if group == "MaxHerding":
             maxherding_geometry_trials(ENCODERS[encoder], field)
         if ENCODERS[encoder] == "imagenet50" and group == "MaxHerding":
+            if field == "one_nn":
+                imagenet_consensus_nn()
             imagenet_density_replication(field)
             imagenet_anchor_screen(field)
         balanced_pilot(ENCODERS[encoder], archive, field)
