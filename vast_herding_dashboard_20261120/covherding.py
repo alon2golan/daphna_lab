@@ -164,6 +164,44 @@ def research_screen(bank, candidates, field):
     st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
 
 
+def family_screen(bank):
+    folder = ui.DATA / "balanced_coverage_20261211"
+    paths = [folder / name for name in ("family_ceiling.csv", "family_conditions.csv")]
+    if not all(path.is_file() for path in paths):
+        return
+    with st.expander("Four coverage families vs. all three references", expanded=True):
+        regime = st.selectbox("Noise regime", ["symmetric", "asymmetric", "clean"] +
+            ([] if bank == "imagenet50" else ["fixed human"]), key="cov_family_regime")
+        ceilings, scores = (pd.read_csv(path) for path in paths)
+        ceilings = ceilings[ceilings.bank.eq(bank) & ceilings.regime.eq(regime)].copy()
+        scores = scores[scores.bank.eq(bank) & scores.regime.eq(regime)].copy()
+        st.caption("Uses every original variant on this bank. At each of 14 budgets (100–1,400), compare its native MLP "
+                   "accuracy with the strongest of MaxHerding, full-pool classifier U-Herding and plain ProbCover. "
+                   "The archived radius is fixed at 0.65. A setting passes with ≥12 strict wins and ≥0.50 percentage points "
+                   "mean gain. Ties count as zero wins. Each bank uses one training seed.")
+        st.markdown("**Best fixed variant in hindsight.** Choose one of five variants per family for the entire regime. "
+                    "Rank by settings passed, then total wins, then mean gain. A family-wide claim requires every nominated "
+                    "variant to pass on every claimed setting. This retrospective choice gives an optimistic bound.")
+        ceilings["Family"] = ceilings.family.map(FAMILIES)
+        ceilings["Variant"] = ceilings.method.map(NAMES)
+        ceilings["Settings passed"] = [f"{int(p)}/{int(n)}" if pd.notna(p) else "Incomplete"
+                                       for p, n in zip(ceilings.passed_rates, ceilings.rates)]
+        ceilings["Variants passing every setting"] = [f"{int(p)}/{int(n)}" if pd.notna(n) else "Incomplete"
+            for p, n in zip(ceilings.variants_passing_all, ceilings.complete_variants)]
+        headings = {"joint_wins": "Joint wins", "paired": "Paired budgets", "mean_joint_pp": "Mean vs best (pp)"}
+        st.dataframe(ceilings[["Family", "Variant", "Settings passed", "Variants passing every setting",
+                              *headings]].rename(columns=headings).round(3), hide_index=True, width="stretch")
+        family = st.selectbox("Inspect individual variants", list(FAMILIES), format_func=FAMILIES.get,
+                              index=2, key="cov_family_detail")
+        detail = scores[scores.family.eq(family)].copy()
+        detail["Variant"] = detail.method.map(NAMES)
+        detail["Condition"] = detail.condition.map(ui.condition_name)
+        detail["Result"] = ["Incomplete" if not complete else "Pass" if passed else "Below criterion"
+                            for complete, passed in zip(detail.complete, detail.passed)]
+        st.dataframe(detail[["Variant", "Condition", *headings, "Result"]].rename(columns=headings).round(3),
+                     hide_index=True, width="stretch")
+
+
 def curve_readout(bank, selected):
     path = ui.DATA / NEW_STUDY / "curve_readout.csv"
     control = "radius_outer_bootstrap"
@@ -269,6 +307,8 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        if field == "mlp":
+            family_screen(ENCODERS[encoder])
         if group == "ProbCover" and metric == "1NN":
             curve_readout(ENCODERS[encoder], selected)
         research_screen(ENCODERS[encoder], [m for m in NEW_METHODS if NAMES[m] in selected], field)

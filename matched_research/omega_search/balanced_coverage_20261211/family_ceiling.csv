@@ -1,0 +1,77 @@
+bank,regime,family,method,rates,complete_rates,passed_rates,joint_wins,paired,mean_joint_pp,complete_variants,variants_passing_all
+barlow,asymmetric,gaussian,gaussian_count,4,4,0,10,56,-1.60732143,5,0
+barlow,asymmetric,hybrid,hybrid_outer_lc5,4,4,0,12,56,-1.15571429,5,0
+barlow,asymmetric,literal,literal_count,4,4,0,8,56,-3.13517857,5,0
+barlow,asymmetric,radius,radius_inner_bootstrap,4,4,2,42,56,0.64535714,5,0
+barlow,clean,gaussian,gaussian_inner_lc5,1,1,0,1,14,-1.49142857,5,0
+barlow,clean,hybrid,hybrid_outer_lc5,1,1,0,3,14,-0.97857143,5,0
+barlow,clean,literal,literal_outer_bootstrap,1,1,0,0,14,-3.31714286,5,0
+barlow,clean,radius,radius_outer_bootstrap,1,1,0,6,14,0.01071429,5,0
+barlow,fixed human,gaussian,gaussian_count,1,1,0,1,14,-1.65142857,5,0
+barlow,fixed human,hybrid,hybrid_outer_lc5,1,1,0,2,14,-0.79785714,5,0
+barlow,fixed human,literal,literal_outer_lc5,1,1,0,0,14,-2.77642857,5,0
+barlow,fixed human,radius,radius_outer_lc5,1,1,0,11,14,0.63428571,5,0
+barlow,symmetric,gaussian,gaussian_inner_bootstrap,4,4,0,19,56,-0.58464286,5,0
+barlow,symmetric,hybrid,outer_bootstrap_support,4,4,2,42,56,0.88267857,5,0
+barlow,symmetric,literal,literal_inner_bootstrap,4,4,0,5,56,-2.51714286,5,0
+barlow,symmetric,radius,radius_inner_lc5,4,4,0,31,56,-0.14410714,5,0
+byol,asymmetric,gaussian,gaussian_inner_lc5,4,4,0,17,56,-1.53410714,5,0
+byol,asymmetric,hybrid,hybrid_inner_lc5,4,4,0,25,56,-0.45517857,5,0
+byol,asymmetric,literal,literal_inner_bootstrap,4,4,0,4,56,-2.21142857,5,0
+byol,asymmetric,radius,radius_outer_bootstrap,4,4,1,26,56,-0.17803571,5,0
+byol,clean,gaussian,gaussian_outer_lc5,1,1,0,0,14,-2.45642857,5,0
+byol,clean,hybrid,hybrid_inner_lc5,1,1,0,0,14,-1.82000000,5,0
+byol,clean,literal,literal_outer_bootstrap,1,1,0,0,14,-3.00928571,5,0
+byol,clean,radius,radius_inner_lc5,1,1,0,6,14,0.02642857,5,0
+byol,fixed human,gaussian,gaussian_outer_bootstrap,1,1,0,2,14,-2.00857143,5,0
+byol,fixed human,hybrid,hybrid_outer_lc5,1,1,0,7,14,-0.52785714,5,0
+byol,fixed human,literal,literal_inner_bootstrap,1,1,0,0,14,-1.82428571,5,0
+byol,fixed human,radius,radius_outer_bootstrap,1,1,0,2,14,-0.72357143,5,0
+byol,symmetric,gaussian,gaussian_outer_lc5,4,4,0,3,56,-2.15392857,5,0
+byol,symmetric,hybrid,inner_bootstrap_support,4,4,0,16,56,-0.98785714,5,0
+byol,symmetric,literal,literal_inner_lc5,4,4,0,4,56,-3.03821429,5,0
+byol,symmetric,radius,radius_outer_bootstrap,4,4,0,19,56,-0.21500000,5,0
+imagenet50,asymmetric,gaussian,gaussian_outer_lc5,4,4,0,18,56,-0.53071429,5,0
+imagenet50,asymmetric,hybrid,hybrid_outer_lc5,4,4,1,17,56,-1.93785714,5,0
+imagenet50,asymmetric,literal,literal_inner_bootstrap,4,4,0,0,56,-7.49500000,5,0
+imagenet50,asymmetric,radius,radius_inner_bootstrap,4,4,0,0,56,-5.71785714,5,0
+imagenet50,clean,gaussian,gaussian_outer_lc5,1,1,0,1,14,-0.80000000,5,0
+imagenet50,clean,hybrid,inner_bootstrap_support,1,1,0,0,14,-2.10571429,5,0
+imagenet50,clean,literal,literal_outer_bootstrap,1,1,0,0,14,-7.10285714,5,0
+imagenet50,clean,radius,radius_outer_bootstrap,1,1,0,0,14,-7.32000000,5,0
+imagenet50,symmetric,gaussian,gaussian_outer_bootstrap,4,4,0,11,56,-0.69500000,5,0
+imagenet50,symmetric,hybrid,outer_bootstrap_support,4,4,0,4,56,-2.21142857,5,0
+imagenet50,symmetric,literal,literal_outer_lc5,4,4,0,0,56,-12.34142857,5,0
+imagenet50,symmetric,radius,radius_outer_bootstrap,4,4,0,0,56,-5.66071429,5,0
+moco,asymmetric,gaussian,gaussian_inner_lc5,4,4,0,11,56,-0.76678571,5,0
+moco,asymmetric,hybrid,hybrid_outer_lc5,4,4,0,12,56,-0.90535714,5,0
+moco,asymmetric,literal,literal_outer_lc5,4,4,0,12,56,-1.57250000,5,0
+moco,asymmetric,radius,radius_inner_lc5,4,4,0,13,56,-0.81517857,5,0
+moco,clean,gaussian,gaussian_inner_lc5,1,1,0,0,14,-1.32142857,5,0
+moco,clean,hybrid,outer_bootstrap_support,1,1,0,1,14,-0.51214286,5,0
+moco,clean,literal,literal_inner_lc5,1,1,0,0,14,-1.22214286,5,0
+moco,clean,radius,radius_inner_bootstrap,1,1,0,7,14,-0.08000000,5,0
+moco,fixed human,gaussian,gaussian_inner_bootstrap,1,1,0,12,14,0.12285714,5,0
+moco,fixed human,hybrid,inner_bootstrap_support,1,1,0,11,14,0.68500000,5,0
+moco,fixed human,literal,literal_outer_lc5,1,1,0,3,14,-0.85714286,5,0
+moco,fixed human,radius,radius_outer_bootstrap,1,1,0,5,14,-0.17714286,5,0
+moco,symmetric,gaussian,gaussian_inner_lc5,4,4,0,4,56,-1.62910714,5,0
+moco,symmetric,hybrid,hybrid_outer_lc5,4,4,0,24,56,-0.14339286,5,0
+moco,symmetric,literal,literal_inner_lc5,4,4,0,10,56,-1.40892857,5,0
+moco,symmetric,radius,radius_outer_bootstrap,4,4,0,15,56,-0.70446429,5,0
+simclr,asymmetric,gaussian,gaussian_count,4,4,0,12,56,-0.89285714,5,0
+simclr,asymmetric,hybrid,outer_bootstrap_support,4,4,0,18,56,-0.52732143,5,0
+simclr,asymmetric,literal,literal_outer_bootstrap,4,4,0,3,56,-2.06464286,5,0
+simclr,asymmetric,radius,radius_outer_lc5,4,4,2,38,56,0.37553571,5,0
+simclr,clean,gaussian,gaussian_inner_bootstrap,1,1,0,4,14,-0.49071429,5,0
+simclr,clean,hybrid,hybrid_outer_lc5,1,1,0,10,14,-0.00928571,5,0
+simclr,clean,literal,literal_inner_bootstrap,1,1,0,0,14,-1.90285714,5,0
+simclr,clean,radius,radius_outer_bootstrap,1,1,0,11,14,0.50142857,5,0
+simclr,fixed human,gaussian,gaussian_outer_bootstrap,1,1,0,6,14,-0.30357143,5,0
+simclr,fixed human,hybrid,hybrid_outer_lc5,1,1,0,9,14,0.20214286,5,0
+simclr,fixed human,literal,literal_outer_bootstrap,1,1,0,3,14,-1.77428571,5,0
+simclr,fixed human,radius,radius_outer_bootstrap,1,1,1,13,14,1.23642857,5,1
+simclr,symmetric,gaussian,gaussian_outer_lc5,4,4,0,12,56,-0.78803571,5,0
+simclr,symmetric,hybrid,inner_bootstrap_support,4,4,0,18,56,-0.45410714,5,0
+simclr,symmetric,literal,literal_outer_lc5,4,4,0,1,56,-3.18892857,5,0
+simclr,symmetric,radius,radius_outer_bootstrap,4,4,1,35,56,0.34410714,5,0

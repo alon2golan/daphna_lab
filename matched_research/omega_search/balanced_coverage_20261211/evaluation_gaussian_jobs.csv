@@ -1,0 +1,4 @@
+bank,selection,verification,fit_array,original_paired_export,gaussian_paired_export,conditions,budgets,extra_checkpoints
+byol,32908180,32908216,32908260,32908057,32908261,7,4,28
+simclr,32908181,32908262,32908263,32908060,32908264,7,4,28
+imagenet50,32908182,32908266,32908267,32908067,32908268,6,4,24

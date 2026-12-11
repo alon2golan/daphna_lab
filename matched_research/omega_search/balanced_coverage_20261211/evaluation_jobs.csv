@@ -1,0 +1,4 @@
+bank,selection,verification,fit_array,paired_export,arms,conditions,budgets,expected_checkpoints
+byol,32908014,32908055,32908056,32908057,2,7,4,56
+simclr,32908015,32908058,32908059,32908060,2,7,4,56
+imagenet50,32908016,32908061,32908066,32908067,2,6,4,48
