@@ -38,7 +38,7 @@ if [[ -f "$families/pilot_nearest.csv" ]]; then
     rsync -aR "$families/pilot_nearest.csv" "$live_root/"
 fi
 barlow_study=matched_research/omega_search/barlow_symmetric_confirmation_20261211
-for csv in early_nn gate; do
+for csv in early_nn early_mlp gate; do
     if [[ -f "$barlow_study/$csv.csv" ]]; then
         rsync -aR "$barlow_study/$csv.csv" "$live_root/"
     fi

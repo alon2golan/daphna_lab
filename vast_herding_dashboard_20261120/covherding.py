@@ -261,10 +261,32 @@ def barlow_replication(field):
     with st.expander("Barlow Twins · independent symmetric-noise draws"):
         if field == "mlp":
             path = root / "gate.csv"
-            if not path.exists():
+            if path.is_file():
+                st.dataframe(pd.read_csv(path), hide_index=True, width="stretch")
+                return
+            early = root / "early_mlp.csv"
+            if not early.is_file():
                 st.info("The native MLP replication is pending. Choose 1NN for results on the saved selections.")
                 return
-            st.dataframe(pd.read_csv(path), hide_index=True, width="stretch")
+            data = pd.read_csv(early)
+            members = {"Inner bootstrap": "inner", "Outer bootstrap": "outer", "Both simultaneously": "joint"}
+            member = st.radio("MLP comparison", list(members), index=2, horizontal=True, key="cov_barlow_member")
+            gap = members[member] + "_gain_upper_pp"
+            st.caption("At 100, 400, 800 and 1,400 labeled images, compare with the best of MaxHerding, "
+                       "classifier U-Herding, fixed-radius ProbCover and calibrated ProbCover. "
+                       "Both simultaneously uses the weaker of the two candidates at each budget. "
+                       "With any missing reference, ≤ marks an upper bound over the observed budgets.")
+            table = []
+            for (draw, condition), block in data.groupby(["draw", "condition"]):
+                observed = block.dropna(subset=[gap])
+                n = len(observed)
+                exact = int(observed.reference_count.eq(4).sum())
+                prefix = "≤ " if exact < n else ""
+                table.append({"Draw": draw, "Condition": ui.condition_name(condition), "Member": member,
+                              "Wins / observed budgets": f"{prefix}{int(observed[gap].gt(0).sum())}/{n}" if n else "Pending",
+                              "Mean gain (pp)": f"{prefix}{observed[gap].mean():+.2f}" if n else "Pending",
+                              "Budgets with all four references": f"{exact}/4"})
+            st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
             return
         path = root / "early_nn.csv"
         if not path.is_file():

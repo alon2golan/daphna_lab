@@ -43,3 +43,15 @@ All 240 secondary 1NN checkpoints completed. Across the four symmetric rates and
 For label-independent selection and cosine 1NN, let A be clean accuracy as a fraction and let p be the marginal probability of a symmetric label flip to one of the other C−1 classes. The test image keeps its nearest center regardless of the noise draw. A correct center remains correct with probability 1−p. An incorrect center becomes correct with probability p/(C−1). Hence expected accuracy over noise draws equals (1−p)A+p(1−A)/(C−1). Subtracting two methods' expected accuracies scales their clean difference by 1−pC/(C−1), which is positive throughout the studied rates. This also holds when the dataset has an exactly fixed number of uniformly chosen flips.
 
 On clean labels each candidate fell below the strongest label-independent reference (unit MaxHerding, fixed-radius or calibrated ProbCover) at all four pilot budgets on every primary bank. Therefore neither candidate beats that reference in *expected cosine 1NN accuracy* at any of the 48 symmetric rate–budget–bank cells. This deduction is specific to label-independent acquisition and 1NN. The native MLP and the label-adaptive bootstrap family require empirical replication.
+
+### Completed native MLP pilot
+
+All 240 native MLP checkpoints passed the membership and annotation checks. Across 100, 400, 800 and 1,400 labels at each of the four symmetric noise rates, the joint family won **0/48** comparisons. Each entry below compares to the strongest of MaxHerding, classifier U-Herding, fixed-radius and calibrated ProbCover at that same budget.
+
+| Dataset and features | Balanced radius | Balanced Gaussian | Both simultaneously |
+|---|---:|---:|---:|
+| CIFAR-100 BYOL | 1/16, −3.77 pp | 0/16, −3.41 pp | 0/16, −4.52 pp |
+| CIFAR-100 SimCLR | 0/16, −3.36 pp | 0/16, −3.30 pp | 0/16, −4.06 pp |
+| ImageNet50 BYOL | 1/16, −4.26 pp | 0/16, −3.35 pp | 0/16, −5.59 pp |
+
+On clean labels both individual members also lost at all 12 bank–budget pairs. The balancing weight failed the prespecified criterion for expansion.
