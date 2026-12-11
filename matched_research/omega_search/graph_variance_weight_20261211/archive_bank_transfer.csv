@@ -1,0 +1,16 @@
+test_bank,panel,regime,method,training_bank_floor,budgets,wins,mean_pp
+byol,six,clean,gaussian_outer_lc5,-1.405714,14,0,-2.456429
+simclr,six,clean,gaussian_outer_lc5,-2.456429,14,3,-0.669286
+imagenet50,six,clean,radius_inner_lc5,0.026429,14,0,-8.597143
+byol,six,symmetric,gaussian_outer_bootstrap,-1.345000,56,1,-2.289464
+simclr,six,symmetric,gaussian_outer_lc5,-2.153929,56,12,-0.832321
+imagenet50,six,symmetric,radius_outer_bootstrap,-0.215000,56,0,-6.310714
+byol,three,asymmetric,gaussian_count,-0.892857,56,9,-2.071786
+simclr,three,asymmetric,gaussian_inner_lc5,-1.534107,56,5,-1.341964
+imagenet50,three,asymmetric,radius_outer_bootstrap,-0.178036,56,0,-5.929286
+byol,three,clean,gaussian_outer_lc5,-0.800000,14,0,-2.456429
+simclr,three,clean,inner_bootstrap_support,-2.120000,14,8,-0.005000
+imagenet50,three,clean,radius_inner_lc5,0.026429,14,0,-7.991429
+byol,three,symmetric,gaussian_outer_bootstrap,-0.794464,56,1,-2.289464
+simclr,three,symmetric,gaussian_outer_lc5,-2.153929,56,12,-0.788036
+imagenet50,three,symmetric,radius_outer_bootstrap,-0.215000,56,0,-5.660714

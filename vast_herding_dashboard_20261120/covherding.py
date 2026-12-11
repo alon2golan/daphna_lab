@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from vast_herding_dashboard_20261120 import graph_variance
 from vast_herding_dashboard_20261120 import omega_study as ui
 
 
@@ -1052,6 +1053,8 @@ def page():
                                 default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":
         group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
+        if group in ("MaxHerding", "ProbCover"):
+            graph_variance.pseudocode(group)
         document = Path(__file__).with_name("COVHERDING.md").read_text()
         document, balanced_title, balanced_doc = document.partition("### Calibrated, balanced coverage")
         with st.expander("Calibrated, balanced coverage pilot", expanded=True):
@@ -1070,7 +1073,13 @@ def page():
     tiny_stage = next((s for s in ("full","geometry") if all((tiny/(s+"_"+f+".csv")).is_file() for f in ("paired","summary"))), None)
     if tiny_stage:
         banks.append("Tiny ImageNet · BYOL")
+    graph_folder = ui.DATA / "graph_variance_weight_20261211"
+    banks.extend(name for name, subdir in graph_variance.PORTABLE_BANKS.items() if
+                 any((graph_folder / subdir / filename).is_file() for filename in graph_variance.PORTABLE_FILES))
     encoder = st.selectbox("Dataset and feature bank", banks)
+    if encoder in graph_variance.PORTABLE_BANKS:
+        graph_variance.portable_page(graph_folder / graph_variance.PORTABLE_BANKS[encoder], view, ui)
+        return
     if encoder == "Tiny ImageNet · BYOL":
         tiny_imagenet_results(view, tiny_stage)
         return
@@ -1112,6 +1121,11 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        if group in graph_variance.FAMILIES:
+            graph_folder = ui.DATA / "graph_variance_weight_20261211"
+            graph_variance.results(graph_folder, ENCODERS[encoder], group, field, view, ui)
+            if metric == "MLP":
+                graph_variance.archive_background(graph_folder, ENCODERS[encoder], NAMES)
         if group == "ProbCover":
             with st.expander("Uncertainty curves vs. strongest reference", expanded=True):
                 pilot = ui.DATA / "balanced_coverage_20261211/pilot_accuracy.csv"
