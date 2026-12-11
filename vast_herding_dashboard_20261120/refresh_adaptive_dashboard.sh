@@ -21,6 +21,9 @@ new_study=matched_research/omega_search/local_ball_20261211
 if [[ -f "$new_study/candidate_accuracy.csv" && -f "$new_study/candidate_screen.csv" ]]; then
     rsync -aR "$new_study"/{candidate_accuracy,candidate_screen}.csv "$live_root/"
 fi
+if [[ -f "$new_study/curve_readout.csv" ]]; then
+    rsync -aR "$new_study/curve_readout.csv" "$live_root/"
+fi
 
 if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"

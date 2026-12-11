@@ -1,7 +1,5 @@
 ### How the five herding methods choose a batch of 100
 
-The four new methods at 100–1,400 labels are described under **New MaxHerding weights** and **New ProbCover uncertainty weights** below.
-
 1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unlabeled image as a candidate for labeling. The five herding methods start with the same 100 images, selected by steps 3–4 with unit weights.
 2. For subsequent batches, let $L$ be all images that have already been labeled. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
 3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any labeled image, or zero if there are none.

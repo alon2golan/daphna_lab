@@ -14,7 +14,7 @@ if [[ $(basename "$PWD") != "imagenet50_${IMAGENET_SELECTOR}_20261211" ]]; then
     echo "Submit from the matching selector directory" >&2
     exit 2
 fi
-opts=(--parsable -p short --kill-on-invalid-dep=yes --exclude='creek-[01-02],dumfries-[004-010],binky-[01-05],gringolet-02')
+opts=(--parsable -p short --kill-on-invalid-dep=yes --exclude='creek-[01-02],dumfries-[004-010],binky-[01-05],gringolet-02,incitatus-02')
 selection_flags=()
 selection_command='bash job.sh select'
 dependency=afterok

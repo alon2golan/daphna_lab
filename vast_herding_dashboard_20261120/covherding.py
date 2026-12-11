@@ -164,6 +164,30 @@ def research_screen(bank, candidates, field):
     st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
 
 
+def curve_readout(bank, selected):
+    path = ui.DATA / NEW_STUDY / "curve_readout.csv"
+    control = "radius_outer_bootstrap"
+    if not path.is_file():
+        return
+    raw = pd.read_csv(path)
+    raw = raw[raw.bank.eq(bank) & raw.budget.gt(100)]
+    table = raw.pivot(index=["condition","budget","annotation_sha256"], columns="shape", values="one_nn")
+    pairs = []
+    for shape in ("exp", "log"):
+        name = NAMES[control+"_"+shape]
+        if name not in selected and NAMES[control] not in selected:
+            continue
+        delta = (table[shape]-table["linear"]).round(6)
+        for condition, g in delta.groupby(level="condition"):
+            pairs.append({"Condition":ui.condition_name(condition), "Curve":shape,
+                          "Wins vs linear":int(g.gt(0).sum()), "Paired budgets":len(g),
+                          "Mean gain (pp)":round(g.mean(), 3)})
+    if pairs:
+        st.subheader("Uncertainty curves vs. linear weighting")
+        st.caption("Cosine 1NN on the same saved selections and clean test images. Compares the 13 budgets from 200 to 1,400. All weights select the same first 100 images.")
+        st.dataframe(pd.DataFrame(pairs), hide_index=True, width="stretch")
+
+
 def uncertainty_comparison(data, metric):
     scores = data[data.budget > 100].pivot(
         index=["condition", "budget", "seed", "annotation_sha256"], columns="method", values=metric)
@@ -245,6 +269,8 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        if group == "ProbCover" and metric == "1NN":
+            curve_readout(ENCODERS[encoder], selected)
         research_screen(ENCODERS[encoder], [m for m in NEW_METHODS if NAMES[m] in selected], field)
         comparison = uncertainty_comparison(data, field)
         if not comparison.empty:

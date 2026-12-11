@@ -9,7 +9,7 @@ expected=/cs/labs/daphna/tomn/projects/cifar100_${selector}_20261211/transfer
 for bank in "${@}"; do
     mkdir -p "$bank"
     run="TRANSFER_SELECTOR=$selector bash $PWD/job.sh $bank"
-    args=(--parsable -p short --chdir="$PWD/$bank" --exclude='drape-02,gringolet-02,creek-01,dumfries-[004-010],binky-[01-05]' --kill-on-invalid-dep=yes)
+    args=(--parsable -p short --chdir="$PWD/$bank" --exclude='incitatus-02,drape-02,gringolet-02,creek-01,dumfries-[004-010],binky-[01-05]' --kill-on-invalid-dep=yes)
     sel=$(sbatch "${args[@]}" --mem=36G -c 4 -t 04:00:00 -J "$selector-$bank" -o 'order-%j.log' --wrap="$run prepare")
     dependency="afterok:$sel"
     if [[ $selector == radius_outer_bootstrap_* ]]; then
