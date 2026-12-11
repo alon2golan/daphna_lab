@@ -576,7 +576,7 @@ def imagenet_consensus_nn():
             if budgets.is_file():
                 with st.expander("Clean held-out accuracy at each budget"):
                     details = pd.read_csv(budgets).query("reference == 'best_reference' and metric == 'overall'").copy()
-                    details["strongest"] = details.strongest.map(NAMES)
+                    details["strongest"] = details.strongest.map({**NAMES, **BALANCED_REFS})
                     st.dataframe(details[["budget", "accuracy", "strongest", "reference_accuracy", "delta"]].rename(columns={
                         "budget":"Labeled images", "accuracy":"Consensus targets (%)", "strongest":"Strongest reference",
                         "reference_accuracy":"Reference (%)", "delta":"Gain (pp)"}).round(3),
@@ -584,10 +584,288 @@ def imagenet_consensus_nn():
         condition = st.selectbox("Inspect 1NN budget differences", list(cells.condition.unique()),
                                  format_func=ui.condition_name,key="cov_consensus_full_nn_condition")
         block = cells[cells.condition.eq(condition)].sort_values("budget").copy()
-        block["Strongest reference"] = block.selected_reference.map(NAMES)
+        block["Strongest reference"] = block.selected_reference.map({**NAMES, **BALANCED_REFS})
         st.dataframe(block[["budget","one_nn","Strongest reference","reference_one_nn","one_nn_delta"]].rename(
             columns={"budget":"Labeled images","one_nn":"Consensus targets (%)","reference_one_nn":"Reference (%)",
                      "one_nn_delta":"Gain (pp)"}).round(3),hide_index=True,width="stretch")
+
+
+def consensus_paper_assessment(bank):
+    if bank == "byol":
+        folder = ui.DATA / "consensus_1nn_confirmation_20261211"
+        source = folder / "summary.csv"
+        detail_path = folder / "paired.csv"
+        default = "best_four"
+    else:
+        folder = ui.DATA / "consensus_target_20261211/imagenet50"
+        expanded = (folder/"paper_all_summary.csv").is_file()
+        prefix = "paper_all" if expanded else "paper"
+        source = folder / (prefix+"_summary.csv")
+        detail_path = folder / (prefix+"_nn.csv")
+        default = "best_all_published" if expanded else "best_with_typiclust_and_npc"
+    if not source.is_file():
+        return
+    names = {**NAMES, **BALANCED_REFS, "typiclust":"Released TypiClust",
+             "released_uherding_byol":"Released adaptive U-Herding", "best_four":"Strongest of four controls",
+             "released_uherding":"Released adaptive U-Herding", "best_all_published":"Strongest of eight controls",
+             "best_six":"Strongest including TypiClust and released U-Herding",
+             "best_with_typiclust":"Strongest including TypiClust",
+             "best_with_typiclust_and_npc":"Strongest including TypiClust and NPC"}
+    with st.expander("Consensus targets · published controls on clean cosine 1NN", expanded=True):
+        summary = pd.read_csv(source)
+        if bank == "byol":
+            condition = st.selectbox("CIFAR-100 BYOL assessment", list(summary.condition.unique()),
+                                     format_func=ui.condition_name, key="cov_byol_assessment")
+            summary = summary[summary.condition.eq(condition)].copy()
+            ci = folder / "intervals.csv"
+            if ci.is_file():
+                bounds = pd.read_csv(ci)[["sample", "condition", "reference", "low_pp", "high_pp"]]
+                summary = summary.merge(bounds, on=["sample", "condition", "reference"], validate="one_to_one")
+            summary["Split"] = summary["sample"].map({"test":"Official test (10,000)", "validation":"Held-out (5,000)"})
+            st.caption("Clean test cosine 1NN is the prospective CIFAR-100 BYOL endpoint. The candidate must beat the strongest of the four "
+                       "matched controls in ≥12/14 budgets with ≥0.50 mean percentage points. TypiClust and "
+                       "released adaptive U-Herding are additional controls. Symmetric and fixed human labels "
+                       "are secondary. The held-out assessment and paired test-image intervals use clean labels.")
+        else:
+            summary = summary[summary.metric.eq("overall")].rename(columns={"win_count":"wins", "mean_gain":"mean_pp",
+                                                                         "ci_low":"low_pp", "ci_high":"high_pp"})
+            summary["Split"] = summary.split.map({"official_test":"Official test (2,500)", "held_out_train":"Held-out (6,427)"})
+            st.caption("ImageNet50 BYOL. All selections, including released TypiClust and NPC, use the same "
+                       "cosine 1NN readout. Each image counts equally.")
+            if expanded:
+                st.caption("The eight controls include released adaptive U-Herding and Weighted NPC. The two "
+                           "ProbCover radius choices produce the same selections on ImageNet50. The intervals use "
+                           "2,000 paired test-image resamples within classes, reselecting the strongest reference "
+                           "at each budget in each resample.")
+        summary["Reference"] = summary.reference.map(names)
+        summary = summary.sort_values("reference", key=lambda x: x.ne(default), kind="stable")
+        cols = {"wins":"Wins", "ties":"Ties", "budgets":"Budgets", "mean_pp":"Mean gain (pp)",
+                "low_pp":"95% lower", "high_pp":"95% upper"}
+        cols = {k:v for k,v in cols.items() if k in summary}
+        st.dataframe(summary[["Split","Reference",*cols]].rename(columns=cols).round(3), hide_index=True, width="stretch")
+        if detail_path.is_file():
+            with st.expander("Inspect published-control results by labeled-image budget"):
+                options = summary.reference.drop_duplicates().tolist()
+                ref = st.selectbox("Consensus target reference", options, index=options.index(default),
+                                   format_func=names.get, key="cov_paper_ref_" + bank)
+                details = pd.read_csv(detail_path)
+                if bank == "byol":
+                    details = details[details.condition.eq(condition)].rename(columns={"sample":"split",
+                        "one_nn":"candidate", "reference_one_nn":"reference_accuracy", "delta_pp":"gain",
+                        "selected_reference":"winner"})
+                else:
+                    details = details[details.metric.eq("overall")]
+                details = details[details.reference.eq(ref)].copy()
+                details["split"] = details.split.map({"test":"Official test", "validation":"Held-out",
+                                                       "official_test":"Official test", "held_out_train":"Held-out"})
+                details["winner"] = details.winner.map(names)
+                labels = {"split":"Split", "budget":"Labeled images", "winner":"Reference at budget",
+                          "candidate":"Consensus targets (%)", "reference_accuracy":"Reference (%)", "gain":"Gain (pp)"}
+                st.dataframe(details[list(labels)].rename(columns=labels).round(3), hide_index=True, width="stretch")
+
+
+def consensus_probcover(bank, archive, field):
+    folder = ui.DATA / "consensus_probcover_20261211" / bank
+    path = folder / ("nearest.csv" if field == "one_nn" else "accuracy.csv")
+    if not path.is_file():
+        return
+    arm = "pc_consensus_target"
+    keys = ["condition", "budget", "seed", "annotation_sha256"]
+    measured = pd.read_csv(path)
+    measured = measured[measured.bank.eq(bank) & measured.seed.eq(0)]
+    values = measured[measured.method.eq(arm)].set_index(keys)[field]
+    if values.empty:
+        return
+    refs = list(BALANCED_REFS)
+    controls = archive[archive.method.isin([*refs, "npc", "weighted_npc"])]
+    direct = measured[measured.method.eq("pc_calibrated")]
+    pilot = ui.DATA / "balanced_coverage_20261211/pilot_accuracy.csv"
+    if direct.empty and pilot.is_file():
+        source = pd.read_csv(pilot)
+        direct = source[source.bank.eq(bank) & source.method.eq("pc_calibrated")]
+    table = pd.concat([controls, direct]).pivot(index=keys, columns="method", values=field)
+    if not values.index.is_unique or values.index.droplevel("annotation_sha256").has_duplicates:
+        raise ValueError("Duplicate matched-target ProbCover observation")
+    table = table.reindex(index=values.index, columns=[*refs, "npc", "weighted_npc"])
+    table[arm] = values
+    table["Gain vs calibrated (pp)"] = (values - table.pc_calibrated).round(6)
+    table["Gain vs strongest (pp)"] = (values - table[refs].max(axis=1, skipna=False)).round(6)
+    with st.expander("Consensus targets · calibrated ProbCover", expanded=True):
+        st.caption("Each candidate keeps its raw feature. Only the target end of the coverage test is smoothed. "
+                   "The direct control is calibrated ProbCover at the same radius. The strongest reference at each "
+                   "budget also includes fixed 0.65 ProbCover, classifier U-Herding and MaxHerding. "
+                   "NPC and Weighted NPC appear as contextual controls in the budget table.")
+        expected = 14 if field == "one_nn" else 4
+        summary = []
+        for condition, g in table.groupby(level="condition", sort=False):
+            diff = g["Gain vs strongest (pp)"].dropna()
+            wins = int(diff.gt(0).sum())
+            required = 12 if expected == 14 else 3
+            status = ("Incomplete" if len(diff) != expected else "Pass" if wins >= required
+                      and diff.sum().round(6) >= .5*expected else "Below criterion")
+            summary.append({"Condition":ui.condition_name(condition), "Pairs / planned":f"{len(diff)}/{expected}",
+                            "Wins vs strongest":wins if len(diff) else None, "Mean vs strongest (pp)":diff.mean(),
+                            "Wins vs calibrated":int(g["Gain vs calibrated (pp)"].gt(0).sum()),
+                            "Pairs vs calibrated":g["Gain vs calibrated (pp)"].count(),
+                            "Mean vs calibrated (pp)":g["Gain vs calibrated (pp)"].mean(), "Result":status})
+        st.dataframe(pd.DataFrame(summary).round(3), hide_index=True, width="stretch")
+        with st.expander("Matched accuracy by labeled-image budget"):
+            details = table.droplevel(["seed", "annotation_sha256"]).reset_index()
+            details["condition"] = details.condition.map(ui.condition_name)
+            st.dataframe(details.rename(columns={"condition":"Condition", "budget":"Labeled images",
+                         **NAMES, **BALANCED_REFS, arm:"Consensus ProbCover (%)"}).round(3),
+                         hide_index=True, width="stretch")
+
+
+def geometry_control_results(bank, field, group, preserve_degrees=False):
+    if group == "ProbCover":
+        folder = ui.DATA / "consensus_probcover_fixed_20261211"
+        summary_path, pair_path = folder / "summary.csv", folder / "paired.csv"
+        title = "Fixed 0.65 ProbCover · smoothed versus raw targets"
+        caption = "Both arms retain radius 0.65 on the same CIFAR bank. Only the target direction changes."
+        strongest, direct = "best_four", "probcover"
+        if preserve_degrees:
+            folder = ui.DATA / "degree_preserving_probcover_20261211"
+            summary_path, pair_path = folder / "summary.csv", folder / "paired.csv"
+            title = "ProbCover · keep each target’s original number of neighbors"
+            caption = ("Start with the original radius 0.65. Each target keeps its original number of eligible "
+                       "representatives. Choose those representatives nearest its smoothed position, always including itself.")
+            strongest = "best_with_npc"
+    else:
+        folder = ui.DATA / "nearest_rival_coverage_20261211" / bank
+        summary_path, pair_path = folder / (field+"_summary.csv"), folder / (field+"_paired.csv")
+        title = "Nearest-rival initialization · Gaussian MaxHerding"
+        caption = ("Initialize each target’s coverage to its highest Gaussian similarity to a different feature "
+                   "cluster. Ordinary MaxHerding starts coverage at zero. Subsequent greedy updates are identical.")
+        strongest, direct = "strongest_four", "maxherding"
+    if not summary_path.is_file():
+        return
+    rows = pd.read_csv(summary_path)
+    metric_col = "head" if group == "ProbCover" else "metric"
+    rows = rows[rows.bank.eq(bank) & rows[metric_col].eq(field)].copy()
+    if rows.empty:
+        return
+    labels = {**NAMES, **BALANCED_REFS, "typiclust":"Released TypiClust", "released_uherding_byol":"Released adaptive U-Herding",
+              "strongest_four":"Strongest of four controls", "best_four":"Strongest of four controls",
+              "best_with_npc":"Strongest including NPC and Weighted NPC"}
+    with st.expander(title):
+        st.caption(caption + " Compare at each labeled-image budget against fixed and calibrated ProbCover, "
+                   "MaxHerding and classifier U-Herding. The primary cosine 1NN screen uses 14 budgets. "
+                   "Native MLP follow-ups use four budgets.")
+        options = rows.reference.unique().tolist()
+        ref = st.selectbox("Control for " + title, sorted(options, key=lambda name: (name != strongest, name != direct)),
+                           format_func=lambda name:labels.get(name, name), key=f"cov_geom_control_{group}_{bank}_{preserve_degrees}")
+        selected = rows[rows.reference.eq(ref)].copy()
+        selected["Condition"] = selected.condition.map(ui.condition_name)
+        selected["Result"] = selected["passed" if group=="ProbCover" else "passes"].map({True:"Pass", False:"Below criterion"})
+        renames = {"wins":"Wins", "ties":"Ties", "budgets":"Budgets", "mean_pp":"Mean gain (pp)"}
+        st.dataframe(selected[["Condition",*renames,"Result"]].rename(columns=renames).round(3), hide_index=True, width="stretch")
+        if pair_path.is_file():
+            paired = pd.read_csv(pair_path)
+            paired = paired[paired.bank.eq(bank) & paired.reference.eq(ref)].copy()
+            if group == "ProbCover":
+                paired = paired[paired["head"].eq(field)].rename(columns={"winning_reference":"winner",
+                    "candidate_accuracy":"candidate", "reference_accuracy":"baseline"})
+            else:
+                paired = paired.rename(columns={"method":"winner", field+"_candidate":"candidate", field+"_reference":"baseline"})
+            paired["Condition"] = paired.condition.map(ui.condition_name)
+            paired["Reference"] = paired.winner.map(labels)
+            cols = {"budget":"Labeled images", "candidate":"Candidate (%)", "baseline":"Reference (%)", "delta_pp":"Gain (pp)"}
+            with st.expander("Per-budget accuracy · " + title):
+                st.dataframe(paired[["Condition","Reference",*cols]].rename(columns=cols).round(3), hide_index=True, width="stretch")
+
+
+def npc_two_mask_results(field):
+    folder = ui.DATA / "npc_two_masks_20261211"
+    if not (folder / "summary.csv").is_file():
+        return
+    head = "one_nn_all" if field == "one_nn" else "released_linear"
+    labels = {**ARMS, "strongest":"Strongest at each budget"}
+    with st.expander("NPC · two AUM masks for acquisition"):
+        st.caption("Both AUM fits already run inside NPC. Give each target the average of the coverage gains "
+                   "under the two masks. The released outer AUM mask still controls final classifier training.")
+        st.markdown("**Cosine 1NN on all labeled images**" if head == "one_nn_all" else
+                    "**Original NPC classifier · AUM-filtered, 500-epoch linear head**")
+        ref = st.selectbox("NPC acquisition reference", ["strongest","npc","weighted_npc","probcover"],
+                           format_func=labels.get,key="cov_two_aum_ref")
+        data = pd.read_csv(folder / "summary.csv")
+        data = data[data["head"].eq(head) & data.reference.eq(ref)].copy()
+        data["Condition"] = data.condition.map(ui.condition_name)
+        st.dataframe(data[["Condition","budgets","wins","ties","mean_pp"]].rename(columns={
+            "budgets":"Budgets scored (of 14)", "wins":"Wins", "ties":"Ties", "mean_pp":"Mean gain (pp)"
+        }).round(3), hide_index=True, width="stretch")
+        if (folder / "paired.csv").is_file():
+            paired = pd.read_csv(folder / "paired.csv")
+            paired = paired[paired["head"].eq(head) & paired.reference.eq(ref)].copy()
+            paired["Condition"] = paired.condition.map(ui.condition_name)
+            paired["Reference"] = paired.actual_reference.map(labels)
+            with st.expander("NPC accuracy at each budget"):
+                st.dataframe(paired[["Condition","budget","accuracy","Reference","reference_accuracy","delta_pp"]].rename(columns={
+                    "budget":"Labeled images","accuracy":"Two-mask NPC (%)","reference_accuracy":"Reference (%)","delta_pp":"Gain (pp)"
+                }).round(3),hide_index=True,width="stretch")
+
+
+def matched_degree_results(bank, field):
+    folder = ui.DATA / "consensus_degree_check_20261211" / bank
+    if field == "one_nn":
+        path = folder/"paired_nearest.csv"
+        if not path.is_file():
+            return
+        table = pd.read_csv(path)
+    else:
+        candidate_path = ui.DATA / "consensus_probcover_20261211" / bank / "accuracy.csv"
+        if not (folder/"accuracy.csv").is_file() or not candidate_path.is_file():
+            return
+        key = ["bank","condition","budget","seed","annotation_sha256","test_count"]
+        candidate = pd.read_csv(candidate_path).query("method == 'pc_consensus_target'")
+        control = pd.read_csv(folder/"accuracy.csv").query("method == 'pc_raw_matched_target_degree'")
+        table = candidate[key+["mlp"]].merge(control[key+["mlp"]], on=key, validate="one_to_one",
+                                               suffixes=("_candidate","_control")).rename(columns={
+                                               "mlp_candidate":"smooth","mlp_control":"degree_control"})
+        table["gain"] = (table.smooth-table.degree_control).round(6)
+    if table.empty:
+        return
+    with st.expander("Consensus ProbCover · same number of neighbors per target"):
+        st.caption("For each smoothed target, count its incoming candidate edges. The control gives the original target "
+                   "that same count using itself and its closest raw neighbors. Both run the same greedy ProbCover "
+                   "selector. Positive gain favors smoothing.")
+        table["Condition"] = table.condition.map(ui.condition_name)
+        summary = table.groupby("Condition",sort=False).gain.agg(Budgets="count", Wins=lambda d:d.gt(0).sum(),
+                                                               Ties=lambda d:d.eq(0).sum(), mean_pp="mean")
+        st.dataframe(summary.rename(columns={"mean_pp":"Mean gain (pp)"}).round(3), width="stretch")
+        with st.expander("Per-budget accuracy · matched-degree control"):
+            labels = {"budget":"Labeled images","smooth":"Smoothed (%)","degree_control":"Raw matched degree (%)","gain":"Gain (pp)"}
+            st.dataframe(table[["Condition",*labels]].rename(columns=labels).round(3),hide_index=True,width="stretch")
+
+
+def neighborhood_js_screen(field):
+    root = ui.DATA / "neighborhood_js_20261211"
+    if not (root / "summary.csv").is_file():
+        return
+    with st.expander("Neighborhood JS · full acquisition on ImageNet50"):
+        st.caption("Start with the same 100 labeled images as classifier U-Herding. Refit on the method’s own "
+                   "labeled images after each batch. At 100, 400, 800 and 1,400 labeled images compare with the best "
+                   "of MaxHerding, classifier U-Herding and fixed and calibrated ProbCover. The second comparison "
+                   "also includes NPC. The two ProbCover selections agree on this bank.")
+        results = pd.read_csv(root / "summary.csv")
+        results = results[results["head"].eq(field)].copy()
+        results["Condition"] = results.condition.map(ui.condition_name)
+        results["Comparison"] = results.comparison.map({"primary_four":"Strongest of four", "plus_npc":"Strongest including NPC"})
+        st.dataframe(results[["Condition","Comparison","wins","ties","budgets","mean_gain_pp"]].rename(columns={
+            "wins":"Wins", "ties":"Ties", "budgets":"Budgets", "mean_gain_pp":"Mean gain (pp)"}).round(3),
+            hide_index=True, width="stretch")
+        source = root / "individual_pairs.csv"
+        if source.is_file():
+            rows = pd.read_csv(source)
+            rows = rows[rows["head"].eq(field)]
+            labels = {**NAMES, **BALANCED_REFS}
+            ref = st.selectbox("Inspect neighborhood JS against", list(rows.reference.unique()),
+                               format_func=labels.get, key="cov_js_control")
+            selected = rows[rows.reference.eq(ref)].copy()
+            selected["Condition"] = selected.condition.map(ui.condition_name)
+            st.dataframe(selected[["Condition","budget","candidate","reference_score","gain_pp"]].rename(columns={
+                "budget":"Labeled images","candidate":"JS (%)","reference_score":"Reference (%)","gain_pp":"Gain (pp)"
+            }).round(3), hide_index=True, width="stretch")
 
 
 def imagenet_density_replication(field):
@@ -672,6 +950,43 @@ def uncertainty_comparison(data, metric):
                         "Settings beating both on >50% of budgets", "Settings evaluated"])
 
 
+def tiny_imagenet_results(view, stage):
+    root = ui.DATA / "tinyimagenet_consensus_20261211"
+    summary = pd.read_csv(root / (stage + "_summary.csv"))
+    pairs = pd.read_csv(root / (stage + "_paired.csv"))
+    names = {**BALANCED_REFS, "released_typiclust":"Released TypiClust",
+             "best_"+stage:"Strongest primary controls", "best_"+stage+"_plus_typiclust":"Strongest including TypiClust"}
+    for c in pairs.condition.unique():
+        names["uherding_"+c] = "Classifier U-Herding"
+    st.caption("Cosine 1NN on raw Tiny ImageNet BYOL features. The eligible pool contains 90,000 training images. "
+               "The official validation set and the separate held-out training set each contain 10,000 images.")
+    if stage == "geometry":
+        st.caption("Geometric controls are complete. The full comparison adds U-Herding with its own label-dependent trajectory at each noise level.")
+    split = st.radio("Assessment images", list(summary["sample"].unique()),
+                     format_func={"official_validation":"Official validation", "heldout_train":"Held-out training images"}.get,
+                     horizontal=True)
+    cases = list(summary.condition.unique())
+    condition = st.selectbox("Noise condition", cases, index=cases.index("clean"), format_func=ui.condition_name)
+    block = pairs[(pairs["sample"] == split) & pairs.condition.eq(condition)]
+    options = list(block.reference.unique())
+    ref = st.selectbox("Reference", options, index=options.index("best_"+stage+"_plus_typiclust"), format_func=names.get)
+    chosen = block[block.reference.eq(ref)].set_index("budget").sort_index().copy()
+    curves, scorecard = st.tabs(["Learning curves","Scorecard"])
+    with curves:
+        columns = {"consensus":"Consensus targets (%)","control":"Reference (%)"} if view == "Accuracy" else {"gain_pp":"Gain (pp)"}
+        st.line_chart(chosen[list(columns)].rename(columns=columns), x_label="Labeled images")
+    with scorecard:
+        match_ref = summary.reference.str.startswith("uherding_") if ref.startswith("uherding_") else summary.reference.eq(ref)
+        rows = summary[(summary["sample"] == split) & match_ref].copy()
+        rows["Condition"] = rows.condition.map(ui.condition_name)
+        st.dataframe(rows[["Condition","budgets","wins","ties","mean_gain_pp"]].rename(columns={
+            "budgets":"Budgets","wins":"Wins","ties":"Ties","mean_gain_pp":"Mean gain (pp)"}).round(3), hide_index=True, width="stretch")
+        chosen["Reference"] = chosen.strongest.map(names)
+        st.dataframe(chosen[["consensus","Reference","control","gain_pp"]].rename(columns={
+            "consensus":"Consensus targets (%)","control":"Reference (%)","gain_pp":"Gain (pp)"
+        }).round(3),width="stretch")
+
+
 def page():
     st.title("CovHerding")
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
@@ -691,7 +1006,15 @@ def page():
             with st.expander("Original methods and references"):
                 st.markdown(original)
         return
-    encoder = st.selectbox("Dataset and feature bank", list(ENCODERS))
+    banks = list(ENCODERS)
+    tiny = ui.DATA / "tinyimagenet_consensus_20261211"
+    tiny_stage = next((s for s in ("full","geometry") if all((tiny/(s+"_"+f+".csv")).is_file() for f in ("paired","summary"))), None)
+    if tiny_stage:
+        banks.append("Tiny ImageNet · BYOL")
+    encoder = st.selectbox("Dataset and feature bank", banks)
+    if encoder == "Tiny ImageNet · BYOL":
+        tiny_imagenet_results(view, tiny_stage)
+        return
     data = encoder_results(ENCODERS[encoder])
     if data.empty:
         st.info("No verified accuracy export for this feature bank yet.")
@@ -766,9 +1089,20 @@ def page():
                 st.dataframe(curve_table.round(3), hide_index=True, width="stretch")
         if ENCODERS[encoder] == "simclr" and group == "ProbCover":
             simclr_confirmation(field)
+        if group == "ProbCover":
+            consensus_probcover(ENCODERS[encoder], archive, field)
+            matched_degree_results(ENCODERS[encoder], field)
+            geometry_control_results(ENCODERS[encoder], field, group, preserve_degrees=True)
+            if ENCODERS[encoder] == "byol":
+                npc_two_mask_results(field)
+        if group in ("ProbCover", "MaxHerding"):
+            geometry_control_results(ENCODERS[encoder], field, group)
         if group == "MaxHerding":
             maxherding_geometry_trials(ENCODERS[encoder], field)
+            if field == "one_nn" and ENCODERS[encoder] in ("byol", "imagenet50"):
+                consensus_paper_assessment(ENCODERS[encoder])
         if ENCODERS[encoder] == "imagenet50" and group == "MaxHerding":
+            neighborhood_js_screen(field)
             if field == "one_nn":
                 imagenet_consensus_nn()
             imagenet_density_replication(field)

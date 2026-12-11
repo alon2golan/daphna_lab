@@ -1,0 +1,15 @@
+split,n,reference,budgets,wins,ties,mean_gain_pp
+official_test,2500,maxherding,14,13,0,0.577142857142856
+official_test,2500,uherding,14,14,0,2.1085714285714254
+official_test,2500,probcover,14,14,0,6.51142857142857
+official_test,2500,pc_calibrated,14,14,0,6.51142857142857
+official_test,2500,released_uherding,14,14,0,3.3342857142857105
+official_test,2500,best_prior_four,14,13,0,0.577142857142856
+official_test,2500,best_prior_four_plus_released_u,14,13,0,0.41999999999999865
+heldout_train,6427,maxherding,14,13,0,0.4345506679410513
+heldout_train,6427,uherding,14,14,0,1.9838182666874116
+heldout_train,6427,probcover,14,14,0,8.334259485652048
+heldout_train,6427,pc_calibrated,14,14,0,8.334259485652048
+heldout_train,6427,released_uherding,14,13,0,2.4672697770566123
+heldout_train,6427,best_prior_four,14,13,0,0.42010269176909737
+heldout_train,6427,best_prior_four_plus_released_u,14,12,0,0.31118717908821986

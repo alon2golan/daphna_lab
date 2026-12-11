@@ -1,0 +1,59 @@
+[
+  {
+    "previous_budget": 0,
+    "inner_kept": 0,
+    "outer_kept": 0,
+    "decisions_different": 0,
+    "inner_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "outer_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "previous_budget": 100,
+    "inner_kept": 98,
+    "outer_kept": 95,
+    "decisions_different": 5,
+    "inner_sha": "2730c37d9a61baf115451e5d7753b2a98fe2d133164604e3c25d596bb994032f",
+    "outer_sha": "a4b539ff4649bd7a3b7acee56ca716ee61887730bdf69301d2e3eb4fcf4a5cbe",
+    "equal_mask_second_batch_exact": true
+  },
+  {
+    "previous_budget": 200,
+    "inner_kept": 176,
+    "outer_kept": 187,
+    "decisions_different": 11,
+    "inner_sha": "6c55219661c281f07c7baf49871edf3f14ed7414c4aab532f821ee7ff992dfb2",
+    "outer_sha": "e35a1ebd762a25595e04324b781c4671bce42eddd1fc6e2f2fd38d5342d74453"
+  },
+  {
+    "previous_budget": 300,
+    "inner_kept": 253,
+    "outer_kept": 234,
+    "decisions_different": 21,
+    "inner_sha": "7efd9de157b80d8f487491ef0c6e0e304d892ab86d02d3bab7a92fe41c941185",
+    "outer_sha": "538f4390c33f0f5974f12ac2db361cf7b3e1afdec14b6ede1579d1714521892d"
+  },
+  {
+    "previous_budget": 400,
+    "inner_kept": 301,
+    "outer_kept": 313,
+    "decisions_different": 12,
+    "inner_sha": "c45a496de60df1d52c9736ffc1daf2de2adac7c04a00934b66bbe36618148798",
+    "outer_sha": "3bc9adcf4a8af3b1ddfd00b72b0505e36a753f364b530be1083b6517e74ea396"
+  },
+  {
+    "previous_budget": 500,
+    "inner_kept": 379,
+    "outer_kept": 342,
+    "decisions_different": 37,
+    "inner_sha": "37389293b0288132ad27e2b17b01edd2ea80ada964a83e766c879a2053335af5",
+    "outer_sha": "572690728275a52a7d1a532f193e5a71848f6277d1146151233189e4774964d6"
+  },
+  {
+    "previous_budget": 600,
+    "inner_kept": 440,
+    "outer_kept": 402,
+    "decisions_different": 40,
+    "inner_sha": "6ad08b6ce80290516221eb341635a6efa12e0fd76b4a37087b3f18bd7e8b8940",
+    "outer_sha": "65032763716d33222f1d73a156cde157a75e87215509f59774257d85e57eac7a"
+  }
+]

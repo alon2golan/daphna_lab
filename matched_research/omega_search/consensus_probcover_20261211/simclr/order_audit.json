@@ -1,0 +1,12 @@
+{
+  "bank": "simclr",
+  "features_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "radius": 0.5,
+  "direct_reference_replay": 1400,
+  "original_edges": 116454,
+  "consensus_edges": 240411,
+  "added_self_edges": 0,
+  "order_sha256": "f9954bcec68c8903f3f4f65b3dfeb251e1224fc6cf633248071bdab74e7994c2",
+  "first100_overlap": 28
+}

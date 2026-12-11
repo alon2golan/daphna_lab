@@ -1,0 +1,67 @@
+[
+  {
+    "previous_budget": 0,
+    "inner_kept": 0,
+    "outer_kept": 0,
+    "decisions_different": 0,
+    "inner_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "outer_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "previous_budget": 100,
+    "inner_kept": 96,
+    "outer_kept": 93,
+    "decisions_different": 5,
+    "inner_sha": "e68e8ecf2c08a6dfc597a3d353255ab4f8585ca156a64fab7726a68f20dbb0b6",
+    "outer_sha": "582739631dd9db1794578608c0690046b03fe184ce80d39b765897223ec6a7bc",
+    "equal_mask_second_batch_exact": true
+  },
+  {
+    "previous_budget": 200,
+    "inner_kept": 183,
+    "outer_kept": 174,
+    "decisions_different": 9,
+    "inner_sha": "a3c51946cf46147e8300dcff21ddf3af7f4f35386a4bdbff9259f515a53478b5",
+    "outer_sha": "4f3b5bafceb6f00e95844b419dd7516ed65767cbf0b3cf20c7835c6252cb4764"
+  },
+  {
+    "previous_budget": 300,
+    "inner_kept": 230,
+    "outer_kept": 255,
+    "decisions_different": 27,
+    "inner_sha": "7424ffbddebf6fd85b8dc906436b40bc5bec1e24a8dec0db719a9f5ba48ac4b3",
+    "outer_sha": "5d98f5aeb5177bca6c451d651feddd0efcb46c89d5b033c79ba7a21a15a6bbdf"
+  },
+  {
+    "previous_budget": 400,
+    "inner_kept": 263,
+    "outer_kept": 318,
+    "decisions_different": 55,
+    "inner_sha": "cfaf814cf50c41dd430ea060a0d7e53242a4c2e354e3f9941493b23c9729625b",
+    "outer_sha": "cf8a0e0a5139a275754ec986f3a5d7b18313a060b4f98cccccea07cc7b9eebcb"
+  },
+  {
+    "previous_budget": 500,
+    "inner_kept": 290,
+    "outer_kept": 300,
+    "decisions_different": 20,
+    "inner_sha": "2f716d122bb594938f29b54aefc43939e975da45d0556be21772e8ab7660b793",
+    "outer_sha": "1607be1e51657afb7dc53f48cb97d063a0fb0ae2f4e769591f9591cf875ec776"
+  },
+  {
+    "previous_budget": 600,
+    "inner_kept": 393,
+    "outer_kept": 378,
+    "decisions_different": 17,
+    "inner_sha": "af36f8c46361ef9228821dc967734c6e4bf1967ce54db34654c7fe03e8618488",
+    "outer_sha": "7894afcf5bb3981b999de7eb135c8ad9e87bb1e197da97512f43fb857b42f012"
+  },
+  {
+    "previous_budget": 700,
+    "inner_kept": 503,
+    "outer_kept": 405,
+    "decisions_different": 98,
+    "inner_sha": "837d22f5946fc09f92c2342440195ec557c4d4125ef3fdee92ebe436054b9d81",
+    "outer_sha": "9bdf33acb7696504d1d8bc45adf8df33fd5112342d6aa72a60bb2d7c37d20eff"
+  }
+]

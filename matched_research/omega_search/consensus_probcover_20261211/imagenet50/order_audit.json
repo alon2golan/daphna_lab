@@ -1,0 +1,12 @@
+{
+  "bank": "imagenet50",
+  "features_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "radius": 0.65,
+  "direct_reference_replay": 1400,
+  "original_edges": 351573,
+  "consensus_edges": 1461418,
+  "added_self_edges": 0,
+  "order_sha256": "4395f3d910c4056073edf471bc59cf673b54026d9b4889d768b7ee1861b67bb8",
+  "first100_overlap": 21
+}

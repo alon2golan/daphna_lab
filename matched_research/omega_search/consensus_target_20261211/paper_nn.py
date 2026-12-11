@@ -1,12 +1,12 @@
 """Clean 1NN on both assessment splits with a matched released TypiClust order and NPC context."""
-import csv
+import argparse
 import json
 import numpy as np
 from exploratory_nn import SRC, ROOT, BAL, ARM, REFS, BUDGETS, load_order, neighbors, save
 from validation_nn import digest
 
 
-def score():
+def score(all_controls=False):
     inputs=SRC/"inputs"
     eligible=np.load(inputs/"eligible.npy")
     val=np.load(inputs/"validation.npy")
@@ -26,6 +26,13 @@ def score():
     assert digest(ROOT/"orders/released_typiclust.npz")==tproof["full_verified_order_sha256"]
     paths={ARM:ROOT/"orders"/(ARM+".npz"),"typiclust":ROOT/"orders/released_typiclust.npz",
            "pc_calibrated":BAL/"orders/pc_calibrated.npz",**{m:SRC/"orders/clean"/(m+".npz") for m in (*REFS,"npc")}}
+    if all_controls:
+        released = SRC.parent / "released_u_imagenet_20261211/order.npz"
+        assert digest(released) == "971464cf63c938b2a57cd8f994d9beb1e9faf7fade7a831f28ce85d4c2b18898"
+        paths.update(released_uherding=released, weighted_npc=SRC/"orders/clean/weighted_npc.npz")
+        for path in (released, paths["weighted_npc"]):
+            with np.load(path) as order:
+                np.testing.assert_array_equal(order["known"][:1400],y[order["rows"][:1400]])
     orders={m:load_order(p,eligible) for m,p in paths.items()}
     for m,p in paths.items():
         if m in original["order_sha256"]:
@@ -49,6 +56,11 @@ def score():
     save("npc_original_head",npc_rows)
     results=[]; summaries=[]
     prior=(*REFS,"pc_calibrated","typiclust")
+    refs = {m:(m,) for m in (*prior,"npc")}
+    refs.update(best_with_typiclust=prior, best_with_typiclust_and_npc=(*prior,"npc"))
+    if all_controls:
+        refs.update(released_uherding=("released_uherding",), weighted_npc=("weighted_npc",),
+                    best_all_published=(*prior,"npc","weighted_npc","released_uherding"))
     for split,data,truth in (("official_test",official_x,official_y),("held_out_train",x[val],y[val])):
         readouts={m: y[neighbors(x,data,order)]==truth for m,order in orders.items() if m!="pc_calibrated"}
         readouts["pc_calibrated"]=readouts["probcover"]
@@ -61,8 +73,7 @@ def score():
         for metric,weights in (("overall",np.full(ns,100/ns)),("macro",100/(50*counts[truth]))):
             accur={m:a@weights for m,a in readouts.items()}
             bootstrap={m:(w*weights[np.newaxis,:].astype(np.float32))@a.T.astype(np.float32) for m,a in readouts.items()}
-            for ref in (*prior,"npc","best_with_typiclust","best_with_typiclust_and_npc"):
-                re=(prior if ref=="best_with_typiclust" else (*prior,"npc")) if ref.startswith("best_") else (ref,)
+            for ref, re in refs.items():
                 winner=[max(re,key=lambda m:accur[m][i]) for i in range(14)]
                 best=np.maximum.reduce([accur[m] for m in re])
                 gain=accur[ARM]-best
@@ -73,9 +84,12 @@ def score():
                 for i,b in enumerate(BUDGETS):
                     results.append(dict(split=split,metric=metric,budget=b,reference=ref,winner=winner[i],
                         candidate=accur[ARM][i],reference_accuracy=best[i],gain=gain[i]))
-    save("paper_nn",results)
-    save("paper_summary",summaries)
+    prefix = "paper_all" if all_controls else "paper"
+    save(prefix+"_nn",results)
+    save(prefix+"_summary",summaries)
 
 
 if __name__=="__main__":
-    score()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--all-controls", action="store_true")
+    score(parser.parse_args().all_controls)

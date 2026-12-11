@@ -1,0 +1,114 @@
+[
+  {
+    "budget": 100,
+    "candidate_count": 35000,
+    "bandwidth": 1.0,
+    "temperature": 1.0,
+    "membership_key": "7589ec0e2729c1519c702713831c89fb2d2d3aa16f524c7a0238fe07b31e68f4",
+    "history_sha256": "788ff398546197881126403b816afebd38aba3b26add07a8959b75061c92f15e"
+  },
+  {
+    "budget": 200,
+    "candidate_count": 35000,
+    "bandwidth": 0.7147417664527893,
+    "temperature": 1.0,
+    "membership_key": "aa572a5a63185f12a607697d569d4de4fe935bb847bb33055ffafd5449f436fc",
+    "history_sha256": "b870cebf47c88afe18e5e031d038858b184be35c52864f1879341b5cba5b75e8"
+  },
+  {
+    "budget": 300,
+    "candidate_count": 35000,
+    "bandwidth": 0.5271309614181519,
+    "temperature": 0.5,
+    "membership_key": "be8a980eb06f8fb922653ad803dff2ef5f1013638db9fca90bb84aa7d0fa5ea3",
+    "history_sha256": "25dae216db805000faabe1abdf1f5ccd9a05d041c8c4a0d099f3f1c0cb618754"
+  },
+  {
+    "budget": 400,
+    "candidate_count": 35000,
+    "bandwidth": 0.4985683858394623,
+    "temperature": 0.5,
+    "membership_key": "f255fafd699c367de62f391812b6cb09b2665a3d7a15ebe71100733c498fbbb7",
+    "history_sha256": "b554393a2e828fc7e37a5003e683d7a9c49f39e0f991f40a0c318e8b00097d1f"
+  },
+  {
+    "budget": 500,
+    "candidate_count": 35000,
+    "bandwidth": 0.3744611144065857,
+    "temperature": 0.5,
+    "membership_key": "234d279133dd313146f7b7d3b199fe42ad6d318c0a7ac371bab4a5dfc96fe1e7",
+    "history_sha256": "b0f01aba24e135c06b9019f8d2e510a1d15e282b6084a14778b0901329f33fdc"
+  },
+  {
+    "budget": 600,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "84977aef04fa600529d45d0857ffa8133d27bfdb46028580f72ad4e82d14efcd",
+    "history_sha256": "078d0200f546f980e55150a0da8ae2452fb5c2691ef319d6e7fa5299f601a5c0"
+  },
+  {
+    "budget": 700,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "0824a227c2a59044bcad432fb3ebb103d8cdc0e8f0993136281c734b59ff9033",
+    "history_sha256": "0c2b2ca58019b6e82885122dd7ba775c87f279abef7a40bee02c99c0081244f3"
+  },
+  {
+    "budget": 800,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "05c39680cf00566851c905b88c9b0a24ff9800e930489b5a0c74c41c428960d8",
+    "history_sha256": "5d4b4ba3b0384d7e43f0219bf1dfc7d7b22dd4599e786380764a1eb1cdbdd915"
+  },
+  {
+    "budget": 900,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "b454f18e94f802f41246ddc0a72c3d109e970c83b87aeb43ddc309d49dee5d72",
+    "history_sha256": "de927fbb12f60eb5136568776c576c432803b8ac0d1f6b2832d72c5823764c88"
+  },
+  {
+    "budget": 1000,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "d62ea0221a60bb6be7c3780fcc8b6c8e95b8dc629327cfbda442490448651b1a",
+    "history_sha256": "79d612a0ab4dd0b1bc409f7071a51b2b834259c6d9ce08dd4638010d30473adb"
+  },
+  {
+    "budget": 1100,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "448a3ab8783e1cc97439cb4796d3a40fff73a8bc968487f1a668d7131de762c5",
+    "history_sha256": "91ae0fbcf528fcda710eeabaa93be3bf80dadc2dc24eeb95ee39e2eab8a1ba5b"
+  },
+  {
+    "budget": 1200,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "a6b1654b53e53c281ee4b59c50312ef44cd236ab7a1a3070acb5c6dc99299b15",
+    "history_sha256": "9890008d893ee5e2457763f1678933e8e1ae28c121167502ce6eb7229cf68418"
+  },
+  {
+    "budget": 1300,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 0.5,
+    "membership_key": "02e22eeca5602fc45283f8d3fb3f7ca95cf651449936152a2d0c593f5705430a",
+    "history_sha256": "58c2357cab5b3ff9994c54859b469574bf4e0e233538b791afd0d62248d4fcb4"
+  },
+  {
+    "budget": 1400,
+    "candidate_count": 35000,
+    "bandwidth": 0.37446078658103943,
+    "temperature": 1.0,
+    "membership_key": "f70c9c13df491a90bba25e8ebc5c9a21f248f39a69f18655891a8dcec5f56cc9",
+    "history_sha256": "dc4d5e069cbd81a4e3d2a5c0bdf950a81a8b0cddcd04a954968336db780cb3de"
+  }
+]

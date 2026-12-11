@@ -1,0 +1,7 @@
+bank,condition,budgets,wins,mean_gain,positive,trigger_native
+byol,cifar100n,14,0,-1.0535714285714286,False,False
+byol,clean,14,6,-0.12928571428571428,False,False
+byol,sym20,14,12,0.42571428571428577,True,False
+byol,sym30,14,6,-0.06714285714285714,False,False
+byol,sym40,14,4,-0.34285714285714286,False,False
+byol,sym50,14,12,0.8485714285714286,True,False

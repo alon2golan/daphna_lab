@@ -1,0 +1,23 @@
+{
+  "method": "TypiClust",
+  "source_sha256": "f53ee21251e0d58115a340ba8eb57ca7a1e6b93fcdec0ac14fa13f07d777d229",
+  "loader_sha256": "4f39a05b230490f0d1720c39ac55bd5793461dd039d4e52cf0b521955a69ac79",
+  "seed": 0,
+  "library_default_n_init": 3,
+  "features_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "subset_sha256": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "validation_sha256": "0e6ef6df9cd7c9f1c61f7cc8c0c3364bffa4638d33f5b40d068f7dfba62293aa",
+  "full_verified_order_sha256": "6afe72bc23cfda696a1641703a1851634503d64bb88d5efc47e5880c9e87c9d3",
+  "eligible_count": 57847,
+  "budget": 1400,
+  "batch_size": 100,
+  "max_clusters": 500,
+  "k_nn": 20,
+  "min_cluster_size": 5,
+  "is_scan": false,
+  "backend": "CPU exact FAISS IndexFlatL2",
+  "faiss": "1.9.0",
+  "sklearn": "1.6.1",
+  "pandas": "2.2.3"
+}

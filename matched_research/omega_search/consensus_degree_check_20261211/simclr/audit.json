@@ -1,0 +1,32 @@
+{
+  "bank": "simclr",
+  "radius": 0.5,
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "calibrated_graph_sha256": "93571d37012bb52490557e809414ada18687bf9e32302b982b3e896fcd86b87f",
+  "smoothed_graph_structure_sha256": "d4a64b47fb4d583ccb112f18beef719c8879f580901e7ba189e64335a3bc5e57",
+  "matched_raw_graph_structure_sha256": "1ff2a17deae4a0df9818cbe1de6081e1584a7d882093fa1b234c931bad855a1a",
+  "matched_target_degree_sha256": "8a629c09cfe2a3417d5e57904d6f0e0a17da7719f339e6b348781c28ecdb2bb7",
+  "degrees_identical": true,
+  "targets": 45000,
+  "smoothed_edges": 240411,
+  "matched_raw_edges": 240411,
+  "original_raw_edges": 116454,
+  "common_edges": 219321,
+  "changed_edges_per_arm": 21090,
+  "identical_target_neighborhoods": 33602,
+  "degree_quantiles": [
+    1.0,
+    1.0,
+    1.0,
+    5.0,
+    22.0,
+    50.0,
+    146.0
+  ],
+  "smoothed_added_self": 0,
+  "replayed_calibrated_order_sha256": "fe0ade97991f5ee6bff837f409e11534447dc3b6ecdbaeadce7b00dafdff02c7",
+  "replayed_smooth_order_sha256": "f9954bcec68c8903f3f4f65b3dfeb251e1224fc6cf633248071bdab74e7994c2",
+  "new_order_sha256": "2c7d303dc6ea98b37129ed8bc8871a0e2e8719cf1cd94407614b16f67b3000fc",
+  "verified_replay_budget": 1400
+}

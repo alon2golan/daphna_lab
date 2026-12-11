@@ -49,8 +49,22 @@ for prospective in simclr_curvature_confirmation_20261211 anchor_regret_20261211
 done
 density=matched_research/omega_search/imagenet50_density_confirmation_20261211
 consensus=matched_research/omega_search/consensus_target_20261211/imagenet50
-for item in exploratory_nn.csv exploratory_clean_bootstrap.csv validation_summary.csv validation_nn.csv; do
+for item in exploratory_nn.csv exploratory_clean_bootstrap.csv validation_summary.csv validation_nn.csv paper_summary.csv paper_nn.csv paper_all_summary.csv paper_all_nn.csv; do
     if [[ -f "$consensus/$item" ]]; then rsync -aR "$consensus/$item" "$live_root/"; fi
+done
+for item in neighborhood_js_20261211/{summary,individual_pairs}.csv consensus_1nn_confirmation_20261211/{summary,intervals,paired}.csv {consensus_probcover_fixed_20261211,degree_preserving_probcover_20261211,npc_two_masks_20261211}/{summary,paired}.csv tinyimagenet_consensus_20261211/{full,geometry}_{summary,paired}.csv; do
+    source_file="matched_research/omega_search/$item"
+    if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
+done
+for bank in byol simclr imagenet50; do
+    for item in nearest_rival_coverage_20261211/"$bank"/{one_nn,mlp}_{summary,paired}.csv consensus_degree_check_20261211/"$bank"/{paired_nearest,accuracy}.csv; do
+        source_file="matched_research/omega_search/$item"
+        if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
+    done
+    for metric_file in accuracy.csv nearest.csv; do
+        source_file="matched_research/omega_search/consensus_probcover_20261211/$bank/$metric_file"
+        if [[ -f "$source_file" ]]; then rsync -aR "$source_file" "$live_root/"; fi
+    done
 done
 for geometry_study in consensus_target_20261211 backup_coverage_20261211; do
     for bank in byol simclr imagenet50; do

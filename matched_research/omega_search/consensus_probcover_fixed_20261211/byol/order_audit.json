@@ -1,0 +1,15 @@
+{
+  "bank": "byol",
+  "method": "pc_consensus_target_fixed065",
+  "radius": 0.65,
+  "direct_reference_replay": 1400,
+  "original_edges": 870672,
+  "consensus_edges": 1641562,
+  "added_self_edges": 0,
+  "source_graph_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d",
+  "source_order_sha256": "a65698eb3a3867e584624e6008a6a5c72e8c37667493bae753a0728eb215b093",
+  "order_sha256": "3ce013738e75b1dfd503eeb5abbbbf74fa1d1b2961135e892a4eb62c6537ab61",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "first100_overlap": 33
+}

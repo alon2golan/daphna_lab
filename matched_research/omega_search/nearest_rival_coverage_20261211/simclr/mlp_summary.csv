@@ -1,0 +1,15 @@
+bank,condition,reference,metric,budgets,wins,ties,mean_pp,passes
+simclr,cifar100n,maxherding,mlp,4,3,0,0.732500,True
+simclr,cifar100n,npc,mlp,4,2,0,0.105000,False
+simclr,cifar100n,pc_calibrated,mlp,4,4,0,2.402500,True
+simclr,cifar100n,probcover,mlp,4,3,0,0.472500,False
+simclr,cifar100n,strongest_four,mlp,4,1,0,-0.142500,False
+simclr,cifar100n,uherding,mlp,4,3,0,0.845000,True
+simclr,cifar100n,weighted_npc,mlp,4,3,0,0.505000,True
+simclr,clean,maxherding,mlp,4,1,0,0.197500,False
+simclr,clean,npc,mlp,4,1,0,-0.282500,False
+simclr,clean,pc_calibrated,mlp,4,4,0,3.907500,True
+simclr,clean,probcover,mlp,4,1,0,-0.590000,False
+simclr,clean,strongest_four,mlp,4,1,0,-0.590000,False
+simclr,clean,uherding,mlp,4,2,0,0.360000,False
+simclr,clean,weighted_npc,mlp,4,1,0,-0.380000,False

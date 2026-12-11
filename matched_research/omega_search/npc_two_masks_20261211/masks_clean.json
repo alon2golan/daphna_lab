@@ -1,0 +1,115 @@
+[
+  {
+    "previous_budget": 0,
+    "inner_kept": 0,
+    "outer_kept": 0,
+    "decisions_different": 0,
+    "inner_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "outer_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "previous_budget": 100,
+    "inner_kept": 98,
+    "outer_kept": 97,
+    "decisions_different": 1,
+    "inner_sha": "7d8ce0e1253cdfe01e8d2329e207e719402831ad4c3ceee6e2e04ffca30c10a7",
+    "outer_sha": "2ff4c003ff82419d9be7b62a05cca142793365c478cab520237c0b8e4cf4c356",
+    "equal_mask_second_batch_exact": true
+  },
+  {
+    "previous_budget": 200,
+    "inner_kept": 187,
+    "outer_kept": 153,
+    "decisions_different": 34,
+    "inner_sha": "463b69e8c49a2899aa2d66540c63617083ea83a4a15d504e5fa28d6d62dfa544",
+    "outer_sha": "16a8d3360e9df1ccadeae9865c79da13b6d6fceb29fb076dabd0c5ea9ded6c5c"
+  },
+  {
+    "previous_budget": 300,
+    "inner_kept": 284,
+    "outer_kept": 284,
+    "decisions_different": 2,
+    "inner_sha": "55227b167a6f21e3c5e4547004055527d08a166ef85f458005ce5d1887e02dec",
+    "outer_sha": "40713be6c0bf9a6c797c89092df994c553b60bc4d0654526d629450725082a77"
+  },
+  {
+    "previous_budget": 400,
+    "inner_kept": 320,
+    "outer_kept": 387,
+    "decisions_different": 67,
+    "inner_sha": "8ce614c25d5599bedc31f10e1a2f61b213e3008d87ce265fd05bf8129574eeea",
+    "outer_sha": "842699ae788792167ef6b33b4d3aa00ffff35a5216716249b91ac15614beecba"
+  },
+  {
+    "previous_budget": 500,
+    "inner_kept": 448,
+    "outer_kept": 461,
+    "decisions_different": 13,
+    "inner_sha": "6a984e276bdd8d5353fb909536ec1f56259a51a79eab6e07493f046066d2f2c5",
+    "outer_sha": "8af7c86f1cfc6a6801fd15ce17630ad37b5e503411d1beb5a78eb877c5431c77"
+  },
+  {
+    "previous_budget": 600,
+    "inner_kept": 558,
+    "outer_kept": 532,
+    "decisions_different": 26,
+    "inner_sha": "1482c4615242c7e006d6ab040527e27dc3009056e382b1f25d87b0c6205abd0a",
+    "outer_sha": "85f19b7847615ff9b2a0b9f802415cd0f6113408309f2908870df9a28ee9c0c6"
+  },
+  {
+    "previous_budget": 700,
+    "inner_kept": 607,
+    "outer_kept": 667,
+    "decisions_different": 60,
+    "inner_sha": "c9d54f9cdaad8c984491b7c4ae33e224d1be424b586dcdb706ee064d9eab9c01",
+    "outer_sha": "db6b03a3008bd96a4f413e5924bde89a577160cf7605bf2bf41b950d72ac191d"
+  },
+  {
+    "previous_budget": 800,
+    "inner_kept": 755,
+    "outer_kept": 656,
+    "decisions_different": 99,
+    "inner_sha": "62a6b302e67af7b290cd993466c0de1f057b2df382272e04cce3c2a3e9c0e61d",
+    "outer_sha": "c847f722253dcbaa77226ef75ed2a51d38053e6a77af3c67ae25fd719c5fbacf"
+  },
+  {
+    "previous_budget": 900,
+    "inner_kept": 749,
+    "outer_kept": 687,
+    "decisions_different": 62,
+    "inner_sha": "5c7df4cd2c70ca31c1652da70d1ca1373212cef9792f6b602f9bcab7c39f2615",
+    "outer_sha": "2b160bd5a9defb33928ed32916655dbd6be64f8336d8386b6abc1467e9b85909"
+  },
+  {
+    "previous_budget": 1000,
+    "inner_kept": 792,
+    "outer_kept": 843,
+    "decisions_different": 51,
+    "inner_sha": "cc4188b9d8cc2ca127ec6da46feb9622242ad2c973fe51918180a1fe16c97820",
+    "outer_sha": "716665dc67faa04d30c33d0fcce8c169cbdde75f14645e3ca9fe0b7cdd0991ec"
+  },
+  {
+    "previous_budget": 1100,
+    "inner_kept": 906,
+    "outer_kept": 997,
+    "decisions_different": 91,
+    "inner_sha": "fb4ea3cfe8b16210e0108ace9a71d560487aa0df48cb8313ca6a29ce4438e2ab",
+    "outer_sha": "3acd836f1bfcdcaf5d5a8d1ec8cf9bc895677c0d8889a2e796eda06467ec7701"
+  },
+  {
+    "previous_budget": 1200,
+    "inner_kept": 1054,
+    "outer_kept": 1101,
+    "decisions_different": 47,
+    "inner_sha": "2f4b2f04c2f1a66052a28a72fecbf18775603466225a07230633d8a96b23a6f9",
+    "outer_sha": "ce331a8aa8fe3995aa474d7727173f7a53bfadabc1575677f1e994ebf25b5fa5"
+  },
+  {
+    "previous_budget": 1300,
+    "inner_kept": 1079,
+    "outer_kept": 1132,
+    "decisions_different": 53,
+    "inner_sha": "104ba7ed6b514d8b5c36e3a07de8e1a5c3f9735b653c45e138b244c0cc083f14",
+    "outer_sha": "c0decfddc2ba897e5e83583fee2ccc4c32e916aa44c3737e4a6812a47ae56ca5"
+  }
+]

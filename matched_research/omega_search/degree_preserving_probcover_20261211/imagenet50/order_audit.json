@@ -1,0 +1,16 @@
+{
+  "bank": "imagenet50",
+  "radius": 0.65,
+  "direct_reference_replay": 1400,
+  "targets": 57847,
+  "original_edges": 351573,
+  "candidate_edges": 351573,
+  "targets_with_changed_degree": 0,
+  "changed_representative_edges": 30566,
+  "self_only_targets": 38349,
+  "source_graph_sha256": "c7efa9053017b3e3945e50b2c487aa80c61d1458b352f1decc053de8831e88dc",
+  "source_order_sha256": "0a25b6567eef6b5b40f406b36a4d9483df97c46369f7492465ac4a4e9d0fed94",
+  "order_sha256": "9987dfb450934a5f2ba2a78cde072555af079c4687c61219fb158883dc84aeb1",
+  "raw_degree_vector_sha256": "078df7da7dd04a9ed02134aa506527342a3fc7d6fe5e7c5a5f23bcbdb8e4ec73",
+  "first100_overlap": 68
+}

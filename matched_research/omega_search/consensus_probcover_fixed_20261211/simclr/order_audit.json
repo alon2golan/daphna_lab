@@ -1,0 +1,15 @@
+{
+  "bank": "simclr",
+  "method": "pc_consensus_target_fixed065",
+  "radius": 0.65,
+  "direct_reference_replay": 1400,
+  "original_edges": 502122,
+  "consensus_edges": 1170906,
+  "added_self_edges": 0,
+  "source_graph_sha256": "64ccda9e09a93196e50ab05b02fe77aec723aff4935bd4b30d26f86c25a34fb6",
+  "source_order_sha256": "1617d29746c854c4a32e744821e9afefd9f1edc5aafd6848b64c31fc463882ea",
+  "order_sha256": "a86b64c321b523f5fdbab3ce678ce0bd78ab2423cd000d557ad621c7f232471e",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "first100_overlap": 30
+}

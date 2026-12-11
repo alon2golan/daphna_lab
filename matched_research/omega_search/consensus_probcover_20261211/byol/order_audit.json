@@ -1,0 +1,12 @@
+{
+  "bank": "byol",
+  "features_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "radius": 0.5,
+  "direct_reference_replay": 1400,
+  "original_edges": 246284,
+  "consensus_edges": 488771,
+  "added_self_edges": 0,
+  "order_sha256": "ab9d6ee4cc5a8ce1730077f209d2ff57df9ed64b93157f775748df2f6df5451e",
+  "first100_overlap": 29
+}

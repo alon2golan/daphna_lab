@@ -1,0 +1,11 @@
+{
+  "bank": "byol",
+  "k": 13,
+  "seed": 0,
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "raw_raw_first100_exact": true,
+  "raw_raw_probe_rows": 20,
+  "archived_rbf_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "order_sha256": "ed83fef5b36902c1b9d2193dc6ed1a394d068edfdd4e41bec235df4886aba82b"
+}

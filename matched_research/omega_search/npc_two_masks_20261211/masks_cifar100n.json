@@ -1,0 +1,115 @@
+[
+  {
+    "previous_budget": 0,
+    "inner_kept": 0,
+    "outer_kept": 0,
+    "decisions_different": 0,
+    "inner_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "outer_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "previous_budget": 100,
+    "inner_kept": 100,
+    "outer_kept": 95,
+    "decisions_different": 5,
+    "inner_sha": "c3070d3a4ab8e85de95842b5882c5faadfcad10a63f8176bf5a0f38090db8afe",
+    "outer_sha": "b5b4440b257375f691c766a95c894e902bca0b16c1b433889f14b0e561a9a20f",
+    "equal_mask_second_batch_exact": true
+  },
+  {
+    "previous_budget": 200,
+    "inner_kept": 183,
+    "outer_kept": 188,
+    "decisions_different": 5,
+    "inner_sha": "c5adbf03e51c2885d28405a6f166b2617ba64c1a9750fe2e76fbba9d6f6e16d2",
+    "outer_sha": "f7d7138b6af80ef282dac0c54722020127ca6995c0a03bb0383393aa57937ee3"
+  },
+  {
+    "previous_budget": 300,
+    "inner_kept": 240,
+    "outer_kept": 267,
+    "decisions_different": 29,
+    "inner_sha": "d68bcbcbea5ed9d2ce3d2db772ca4e3bd20702c9173a512a6db559c9ac4eb45e",
+    "outer_sha": "64dd490b87c2f6574c021fad530ec2cbbd7ab1adbf0ab4743284ba7a009e73b7"
+  },
+  {
+    "previous_budget": 400,
+    "inner_kept": 298,
+    "outer_kept": 317,
+    "decisions_different": 19,
+    "inner_sha": "e97f509396521701d9ac4320fe7c11b2450141472a16d4bdd2751b1b02a3b114",
+    "outer_sha": "3954de94129c6e41b16ee3a928d77cba435b7abe02c5c10e9f412c0e5b79b87b"
+  },
+  {
+    "previous_budget": 500,
+    "inner_kept": 361,
+    "outer_kept": 423,
+    "decisions_different": 62,
+    "inner_sha": "1ee96fb7fbc4c404b4f586fe76a7d4caeeeedffced8031a382b1e176cc1c2792",
+    "outer_sha": "9535aeaa8cafbdb124445ab31c519c845e9407b0190d8c5673fd5c86489a2f14"
+  },
+  {
+    "previous_budget": 600,
+    "inner_kept": 458,
+    "outer_kept": 450,
+    "decisions_different": 14,
+    "inner_sha": "e650d504a2119a7f7075ad9be25735ebea9b6e5ba00b605a88cdde14dbd076d5",
+    "outer_sha": "cc077346e80e3ff2afb5097e737b2b8c7d3e333b833785787917809b14ca0126"
+  },
+  {
+    "previous_budget": 700,
+    "inner_kept": 440,
+    "outer_kept": 553,
+    "decisions_different": 113,
+    "inner_sha": "b0c505fd8be59c5aac2753586d784939f2c6f9935580afdab4f476e93f91aa89",
+    "outer_sha": "6f7c9519a8265010dcb97b2bb5d0f472d88f957edcb0752b424310f177597cbc"
+  },
+  {
+    "previous_budget": 800,
+    "inner_kept": 513,
+    "outer_kept": 506,
+    "decisions_different": 17,
+    "inner_sha": "cd7a3349e28a47d5e900c0d204fa64f9b47705c0bbe506f5cd70fe76897ee594",
+    "outer_sha": "ff93d7a52d34ee09c2a2419b2b6950c21247863b172ed94c35b08e6405164f68"
+  },
+  {
+    "previous_budget": 900,
+    "inner_kept": 693,
+    "outer_kept": 647,
+    "decisions_different": 46,
+    "inner_sha": "be5a1d8da147ce6bdd6122f8ea3361a7878f53ba666bb73a1057e2e11abd8f29",
+    "outer_sha": "6c5098082072c64cb1aedafd5206ff7c7910983550bc8b8fc0447168f5092b42"
+  },
+  {
+    "previous_budget": 1000,
+    "inner_kept": 661,
+    "outer_kept": 730,
+    "decisions_different": 69,
+    "inner_sha": "ca0be8e34c9549330e6e410405ae3e85d90e83f9b73d3c97bba6587d385e18fe",
+    "outer_sha": "e84700ee2edc4a19a003bab64c46f076ec5217fde5fb204a9775e43938926bd6"
+  },
+  {
+    "previous_budget": 1100,
+    "inner_kept": 803,
+    "outer_kept": 697,
+    "decisions_different": 106,
+    "inner_sha": "d726c4160a07cc44a0085041d254da00eaaa2fac8dd8972e3ac8faddca8cae60",
+    "outer_sha": "eeb85c0fc97fc80130fcf5e28730b35b8a2505ccfd6c12c3ddb28a0b4872ec0d"
+  },
+  {
+    "previous_budget": 1200,
+    "inner_kept": 766,
+    "outer_kept": 889,
+    "decisions_different": 123,
+    "inner_sha": "9e0948c1d210cbf50fba836c4b5fe62326d4a1f82d715ee45dd112bf568d0ff6",
+    "outer_sha": "deff24fdc10d549462dbe9a4fa6cd4aa6a2b2158e7d9d1f40bfd537b9794273d"
+  },
+  {
+    "previous_budget": 1300,
+    "inner_kept": 846,
+    "outer_kept": 990,
+    "decisions_different": 144,
+    "inner_sha": "cb118cc1704b908577a26df4fdefb2ee9778123469dda43f0e026f94c1d8f44f",
+    "outer_sha": "70edec47a65e98c58447544208e02aa105098387f0bec6338e104ae81a032ec5"
+  }
+]

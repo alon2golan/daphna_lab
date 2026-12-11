@@ -1,0 +1,5 @@
+{
+  "bank": "byol",
+  "native_conditions": [],
+  "criterion": "12/14 strict wins and mean >= 0.50 pp vs best of four"
+}

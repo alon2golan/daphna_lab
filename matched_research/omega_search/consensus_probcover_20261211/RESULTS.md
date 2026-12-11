@@ -1,0 +1,17 @@
+# What target smoothing changed
+
+Start from a paper coverage rule. Keep every candidate image at its original feature vector. Move only the targets toward the mean of their 13 closest unlabeled neighbors. Then apply the original greedy rule. The original 1,400 calibrated ProbCover selections replayed exactly on each bank. The candidate never needed to add a missing self-edge. The full experiment evaluated 238 candidate 1NN checkpoints and 68 native MLP checkpoints.
+
+| Dataset and encoder | Clean 1NN versus calibrated ProbCover | Clean 1NN versus strongest of four | Clean MLP versus calibrated ProbCover | Clean MLP versus strongest of four |
+|---|---:|---:|---:|---:|
+| CIFAR-100 BYOL | 14/14, +2.21 pp | 11/14, +0.05 pp | 4/4, +3.25 pp | 1/4, −1.06 pp |
+| CIFAR-100 SimCLR | 14/14, +2.94 pp | 9/14, −0.33 pp | 4/4, +3.65 pp | 0/4, −0.85 pp |
+| ImageNet50 BYOL | 14/14, +5.63 pp | 5/14, −0.30 pp | 4/4, +6.58 pp | 0/4, −3.99 pp |
+
+Each entry gives strict wins and mean paired gain. The strongest reference can change at every budget. The four are MaxHerding, full-pool classifier U-Herding, fixed .65 ProbCover and calibrated ProbCover. Adding the NPC and Weighted NPC acquisitions with the same evaluation head lowered the CIFAR clean 1NN gaps to −0.18 and −0.34 pp respectively. [Paired accuracies](paired.csv) · [All noise levels and readouts](summary.csv)
+
+**Symmetric noise.** At 20%, 30%, 40% and 50%, the native MLP beat calibrated ProbCover in 16/16 comparisons on each CIFAR encoder. Mean gains were +3.47 pp on BYOL and +3.29 pp on SimCLR. Against the strongest of the four references the same MLP won 0/16 on BYOL and 4/16 on SimCLR. The underlying training seed and the vector for each noise rate were fixed. The complete rankings include official human labels in a separate condition.
+
+**Why the direct gain needs a control.** At the calibrated .50 CIFAR radius, smoothing increased BYOL coverage edges from 246,284 to 488,771 and SimCLR edges from 116,454 to 240,411. A raw control that gives each target the same number of representatives as its smoothed counterpart recovered +2.34 of the BYOL clean 1NN points and +2.47 of the SimCLR points. Changing representative identities at equal counts contributed −0.13 and +0.47 respectively. At the historical .65 radius, unconstrained smoothing lost against plain ProbCover on both CIFAR encoders. [Equal-count ablation](../consensus_degree_check_20261211/PROTOCOL.md) · [Historical .65 comparison](../consensus_probcover_fixed_20261211/RESULTS.md)
+
+**The Gaussian version.** Smoothing the targets in MaxHerding improved clean ImageNet50 cosine 1NN against nearly every budget's best reference. Across eight matched control trajectories including released adaptive U-Herding, TypiClust and both NPC acquisitions, the gap was +0.42 pp (13/14) on 2,500 official test images and +0.31 pp (12/14) on 6,427 separate images. Paired class-stratified 95% test-image intervals were [−0.10, +0.91] and [+0.02, +0.59] conditional on the selected images. Fixed and calibrated ProbCover were identical on ImageNet50. The candidate lost on clean CIFAR-100 BYOL (0/14, −5.29 pp against six controls). The two kernel choices therefore do not establish a family whose members all beat the references across datasets. [Eight-control results](../consensus_target_20261211/imagenet50/paper_all_summary.csv) · [Predeclared CIFAR transfer](../consensus_1nn_confirmation_20261211/RESULTS.md)

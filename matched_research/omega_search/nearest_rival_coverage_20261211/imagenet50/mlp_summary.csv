@@ -1,0 +1,8 @@
+bank,condition,reference,metric,budgets,wins,ties,mean_pp,passes
+imagenet50,clean,maxherding,mlp,4,0,0,-4.650000,False
+imagenet50,clean,npc,mlp,4,4,0,5.570000,True
+imagenet50,clean,pc_calibrated,mlp,4,4,0,5.000000,True
+imagenet50,clean,probcover,mlp,4,4,0,5.000000,True
+imagenet50,clean,strongest_four,mlp,4,0,0,-5.570000,False
+imagenet50,clean,uherding,mlp,4,0,0,-5.570000,False
+imagenet50,clean,weighted_npc,mlp,4,4,0,5.660000,True

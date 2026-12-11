@@ -1,0 +1,16 @@
+{
+  "bank": "simclr",
+  "radius": 0.65,
+  "direct_reference_replay": 1400,
+  "targets": 45000,
+  "original_edges": 502122,
+  "candidate_edges": 502122,
+  "targets_with_changed_degree": 0,
+  "changed_representative_edges": 43556,
+  "self_only_targets": 20233,
+  "source_graph_sha256": "64ccda9e09a93196e50ab05b02fe77aec723aff4935bd4b30d26f86c25a34fb6",
+  "source_order_sha256": "1617d29746c854c4a32e744821e9afefd9f1edc5aafd6848b64c31fc463882ea",
+  "order_sha256": "8641806c8e4b4ae282bacbf323fb7746f7b14c2d07de57926a736c5146ab2173",
+  "raw_degree_vector_sha256": "241c7af474e03f3ba04d5ade8ff6d5773741f7116f2ba8e0f7646621ceee4c2c",
+  "first100_overlap": 66
+}

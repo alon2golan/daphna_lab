@@ -1,0 +1,16 @@
+{
+  "bank": "byol",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "clusters_sha256": "2da1d4874082a3c8f81645482fc568f6311a30332380e826b3da76d17edbe132",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "order_sha256": "7fdec08e1bff03dbba8fafdb8da20d7fe364234b38e10e4c05493df4117a26da",
+  "n": 45000,
+  "edges": 2289695,
+  "floor_min": 0.2708956003189087,
+  "floor_median": 0.5573348999023438,
+  "floor_max": 0.974567174911499,
+  "mixed_positive_edges": 0,
+  "max_first100_replay": 100,
+  "overlap_max_first100": 16
+}

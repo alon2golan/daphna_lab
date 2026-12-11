@@ -1,0 +1,7 @@
+bank,condition,budgets,wins,mean_gain,positive,trigger_native
+simclr,cifar100n,14,14,0.5828571428571429,True,True
+simclr,clean,14,12,0.46714285714285714,True,True
+simclr,sym20,14,14,1.537857142857143,True,True
+simclr,sym30,14,13,1.372142857142857,True,True
+simclr,sym40,14,11,0.7035714285714286,True,True
+simclr,sym50,14,8,0.1207142857142857,True,True
