@@ -63,6 +63,11 @@ Both methods start from zero labels and select their own first 100 images. With 
 
 **ImageNet50 last-batch trial.** Start from U-Herding's labeled images through budget minus 100. For each target, take the observed class $y_a$ of its closest labeled image and its calibrated class probabilities $p$. Add $p_{\max}-p(y_a)$ to its usual U-Herding weight $1-(p_{\max}-p_{\mathrm{second}})$. Freeze that weight for the same Gaussian greedy selection of the final 100 images. Repeat from the original U-Herding history at every tested budget.
 
+**Two MaxHerding trials from zero labeled images.** Both use ordinary labels, the original feature bank for training, and the same native MLP and cosine 1NN. Each changes one step in selection.
+
+1. **Consensus targets.** For each unit feature $z_j$, average its 13 nearest other training features to obtain $m_j$. Set $t_j=(z_j+m_j)/\|z_j+m_j\|$. Use $K_{ij}=\exp(-\|z_i-t_j\|^2)$ in ordinary MaxHerding. Candidates keep their original direction $z_i$. Start with $c_j=0$, choose the image maximizing $\sum_j[K_{ij}-c_j]_+$, and update $c_j\leftarrow\max(c_j,K_{ij})$ after each pick. Here $[x]_+=\max(x,0)$.
+2. **Two representatives.** Use the original Gaussian similarities between raw features. For each target keep its two highest similarities to distinct labeled images, $b_1\ge b_2$, initially zero. Replace the original best similarity $b_1$ in the coverage objective with $(2b_1+b_2)/3$. Select the image maximizing $\sum_j([K_{ij}-b_1(j)]_+ + [K_{ij}-b_2(j)]_+)$. Insert its similarity into each target’s top two and repeat.
+
 ### New ProbCover uncertainty weights
 
 1. Begin with the **released ProbCover first 100**. For target $j$, let $N_j$ contain itself and all neighbors at distance below 0.65. With $L$ the set of images labeled before this batch, compute $H_j=\sum_{t\in N_j}\mathbf1[N_t\cap L=\varnothing]$. This counts still-uncovered targets near $j$.

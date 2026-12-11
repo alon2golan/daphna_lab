@@ -477,6 +477,68 @@ def imagenet_anchor_screen(field):
                      hide_index=True, width="stretch")
 
 
+def maxherding_geometry_trials(bank, field):
+    if bank not in ("byol", "simclr", "imagenet50"):
+        return
+    studies = {"two_representative":"backup_coverage_20261211"}
+    if bank != "byol":
+        studies["consensus_target"] = "consensus_target_20261211"
+    labels = {"consensus_target":"Consensus targets", "two_representative":"Two representatives"}
+    keys = ["bank", "condition", "budget", "seed", "annotation_sha256"]
+    conditions = ["clean", "sym20", "sym30", "sym40", "sym50"] + ([] if bank == "imagenet50" else ["cifar100n"])
+    tables = []
+    for arm, folder in studies.items():
+        path = ui.DATA / folder / bank / "accuracy.csv"
+        if path.is_file():
+            rows = pd.read_csv(path)
+            if (not rows.method.eq(arm).all() or not rows.bank.eq(bank).all() or not rows.seed.eq(0).all()
+                    or not rows.budget.isin(PILOT_BUDGETS).all() or not rows.condition.isin(conditions).all()
+                    or rows[keys + ["membership_key", field]].isna().any().any()):
+                raise ValueError(f"Unexpected {arm} checkpoint for {bank}")
+            if len(rows):
+                tables.append(rows)
+    if not tables:
+        return
+    control_path = ui.DATA / "balanced_coverage_20261211/pilot_accuracy.csv"
+    control = pd.read_csv(control_path) if control_path.is_file() else pd.DataFrame(columns=keys+["method",field])
+    control = control[control.bank.eq(bank) & control.method.isin(BALANCED_REFS) & control.seed.eq(0)
+                      & control.condition.isin(conditions) & control.budget.isin(PILOT_BUDGETS)]
+    candidates = pd.concat(tables)
+    raw = candidates.pivot(index=keys, columns="method", values=field).reindex(columns=list(studies))
+    refs = control.pivot(index=keys, columns="method", values=field).reindex(index=raw.index, columns=list(BALANCED_REFS))
+    wide = raw.join(refs)
+    if wide.index.droplevel("annotation_sha256").has_duplicates:
+        raise ValueError("Geometry trials have different annotation vectors at one budget")
+    strongest = refs.max(axis=1, skipna=False)
+    gains = raw.sub(strongest, axis=0).round(6)
+    if len(tables) == 2 and raw.notna().all(axis=1).any():
+        gains["both"] = gains.min(axis=1, skipna=False)
+    with st.expander("MaxHerding · consensus targets and two representatives"):
+        st.caption("Same training pool and original classifiers at 100, 400, 800 and 1,400 labeled images. "
+                   "Each gain uses the strongest of MaxHerding, classifier U-Herding, fixed-radius ProbCover "
+                   "and calibrated ProbCover at the same budget. The joint gain uses the lower candidate accuracy. "
+                   "Native MLP needs ≥3/4 strict wins and ≥0.50 mean percentage points. Cosine 1NN is secondary.")
+        summary = []
+        for condition in conditions:
+            cond = gains.loc[gains.index.get_level_values("condition") == condition]
+            for arm, values in cond.items():
+                seen = values.dropna()
+                wins = int(seen.gt(0).sum())
+                n = len(seen)
+                status = "Pending" if not n else "Incomplete" if n < 4 else "Complete"
+                if n == 4 and field == "mlp":
+                    status = "Pass" if wins >= 3 and seen.sum().round(6) >= 2 else "Below criterion"
+                summary.append({"Condition": ui.condition_name(condition), "Method": labels.get(arm, "Both simultaneously"),
+                                "Pairs / planned budgets": f"{n}/4", "Wins vs strongest": wins if n else None,
+                                "Mean vs strongest (pp)": seen.mean(), "Result": status})
+        st.dataframe(pd.DataFrame(summary).round(3), hide_index=True, width="stretch")
+        with st.expander("Raw accuracy at each available labeled-image budget"):
+            actual = wide.droplevel(["bank","seed","annotation_sha256"]).reset_index()
+            actual["condition"] = actual.condition.map(ui.condition_name)
+            st.dataframe(actual.rename(columns={"condition":"Condition", "budget":"Budget", **labels, **BALANCED_REFS})
+                         .round(3), hide_index=True, width="stretch")
+
+
 def imagenet_density_replication(field):
     root = ui.DATA / "imagenet50_density_confirmation_20261211"
     if not (root / "accuracy_stage1.csv").is_file() or not (root / "summary_stage1.csv").is_file():
@@ -653,6 +715,8 @@ def page():
                 st.dataframe(curve_table.round(3), hide_index=True, width="stretch")
         if ENCODERS[encoder] == "simclr" and group == "ProbCover":
             simclr_confirmation(field)
+        if group == "MaxHerding":
+            maxherding_geometry_trials(ENCODERS[encoder], field)
         if ENCODERS[encoder] == "imagenet50" and group == "MaxHerding":
             imagenet_density_replication(field)
             imagenet_anchor_screen(field)

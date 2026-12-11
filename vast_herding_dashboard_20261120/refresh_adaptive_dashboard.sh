@@ -48,6 +48,12 @@ for prospective in simclr_curvature_confirmation_20261211 anchor_regret_20261211
     if [[ -f "$paired" ]]; then rsync -aR "$paired" "$live_root/"; fi
 done
 density=matched_research/omega_search/imagenet50_density_confirmation_20261211
+for geometry_study in consensus_target_20261211 backup_coverage_20261211; do
+    for bank in byol simclr imagenet50; do
+        scores="matched_research/omega_search/$geometry_study/$bank/accuracy.csv"
+        if [[ -f "$scores" ]]; then rsync -aR "$scores" "$live_root/"; fi
+    done
+done
 if [[ -f "$density/accuracy_stage1.csv" && -f "$density/summary_stage1.csv" ]]; then
     rsync -aR "$density"/{accuracy_stage1,summary_stage1}.csv "$live_root/"
 fi

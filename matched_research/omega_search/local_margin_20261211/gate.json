@@ -1,0 +1,12 @@
+{
+  "settings_passed": {
+    "clean": false,
+    "sym20": false,
+    "sym30": true,
+    "sym40": false,
+    "sym50": false
+  },
+  "clean_mean_vs_best": -0.14000000000000412,
+  "symmetric_mean_vs_best": 0.07749999999999924,
+  "advance": false
+}
