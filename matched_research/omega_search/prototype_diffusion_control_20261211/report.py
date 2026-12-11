@@ -13,7 +13,8 @@ MATCH = [*KEY,"membership_key","test_count"]
 def readout_inputs(bank):
     if bank == "stl10":
         raw = pd.concat([pd.read_csv(p) for p in (STL/"authors_readouts").glob("heads*.csv")])
-        raw = raw[raw.method.eq("local")].rename(columns={"noise_draw":"draw","accuracy":"local"})
+        raw = raw[raw.method.isin(["local","global"])].rename(columns={"noise_draw":"draw"}).pivot(
+            index=MATCH,columns="method",values="accuracy").reset_index()
         tables = [pd.read_csv(STL/name) for name in ("screen_paired.csv","all_paired.csv") if (STL/name).is_file()]
         panel = pd.concat(tables).rename(columns={"noise_draw":"draw"}).assign(seed=0).drop_duplicates(KEY+["reference"], keep="last")
         return raw, panel[panel.reference.eq("best_available")]
@@ -23,7 +24,8 @@ def readout_inputs(bank):
     panel = pd.read_csv(MAX/"paired.csv").assign(draw=0)
     panel = panel[panel["sample"].eq("official_test") & panel.reference.eq("best_available")]
     new = pd.read_csv(MAX/"confirmation/paired.csv")
-    extra = new[new.reference.isin(["best_available_with_readouts","best_with_imagenet_npc","best_full_native_panel"])].copy()
+    extra = new[new.reference.isin(["best_available_with_readouts","best_with_imagenet_npc","best_full_native_panel",
+                                    "best_full_plus_npc_readouts"])].copy()
     extra = extra.sort_values("reference_accuracy").drop_duplicates(KEY,keep="last")
     return raw, pd.concat([panel,extra])
 
@@ -47,6 +49,12 @@ def report():
         overlap.loc[use_panel,"winning_reference"] = overlap.loc[use_panel,"winning_reference_panel"]
         overlap["delta_pp"] = (overlap.candidate_accuracy-overlap.reference_accuracy).round(6)
         parts.append(overlap.assign(reference="best_including_diffusion")[pair.columns])
+        internal = overlap.merge(raw[MATCH+["global"]],on=MATCH,validate="one_to_one")
+        is_global = internal["global"].gt(internal.reference_accuracy)
+        internal.loc[is_global,"reference_accuracy"] = internal.loc[is_global,"global"]
+        internal.loc[is_global,"winning_reference"] = "global"
+        internal["delta_pp"] = (internal.candidate_accuracy-internal.reference_accuracy).round(6)
+        parts.append(internal.assign(reference="best_with_global_and_diffusion")[pair.columns])
     p = pd.concat(parts)
     p.to_csv(ROOT/"paired.csv",index=False,float_format="%.6f")
     summary = p.groupby(["bank","draw","condition","reference"]).delta_pp.agg(budgets="size",wins=lambda x:x.gt(0).sum(),

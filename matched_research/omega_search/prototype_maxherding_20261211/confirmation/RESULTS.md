@@ -37,7 +37,30 @@ The two CIFAR banks require original Max, both fixed/calibrated ProbCover, relea
 
 ## Additional ImageNet50 NPC native controls
 
-Verified pointwise coverage includes both fresh NPC and Weighted NPC for 4/8 rate/draw scopes. The stricter envelope passes in 4 of those scopes. Individual native scores and the named winning reference are in paired.csv.
+Verified pointwise coverage includes both fresh NPC and Weighted NPC for 8/8 rate/draw scopes. The stricter envelope passes in 8 of those scopes. Individual native scores and the named winning reference are in paired.csv.
+
+## Full native paper panel including TypiClust
+
+Available complete scopes: 24/24. 24 pass. The full comparison also includes the fresh 300-epoch TypiClust classifier on the verified gallery and the original NPC/Weighted NPC training trajectories on every bank. Comparisons appear only where every required external classifier and the three added same-Max-label heads are present.
+
+## Sensitivity to alternate classifiers on NPC purchases
+
+Each NPC acquisition contributes two alternate published-style readouts: 1NN and SimpleShot trained on its AUM-retained points. This adds four controls across original and Weighted NPC. These are alternate classifiers on different purchases, rather than the original NPC trained head. The previously registered native result remains separate.
+
+| Bank | Rate | First draw, gain (wins/4) | Second draw, gain (wins/4) |
+|---|---|---:|---:|
+| byol | sym20 | +2.55 (4/4) | +2.18 (4/4) |
+| byol | sym30 | +2.52 (4/4) | +0.39 (2/4) |
+| byol | sym40 | +0.85 (3/4) | +1.84 (4/4) |
+| byol | sym50 | +0.27 (2/4) | +0.78 (4/4) |
+| imagenet50 | sym20 | +2.47 (4/4) | +1.62 (3/4) |
+| imagenet50 | sym30 | +2.88 (4/4) | +2.94 (4/4) |
+| imagenet50 | sym40 | +2.54 (4/4) | +3.33 (4/4) |
+| imagenet50 | sym50 | +3.50 (4/4) | +2.53 (4/4) |
+| simclr | sym20 | +1.20 (4/4) | +1.29 (4/4) |
+| simclr | sym30 | +0.03 (2/4) | +1.35 (4/4) |
+| simclr | sym40 | +1.14 (4/4) | +1.57 (4/4) |
+| simclr | sym50 | -0.82 (0/4) | +0.78 (4/4) |
 
 ## Conditional test-image uncertainty
 

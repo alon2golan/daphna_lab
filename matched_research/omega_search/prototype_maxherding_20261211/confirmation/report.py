@@ -25,8 +25,9 @@ def add_pair(pairs, name, group, candidate, kind):
         sample="official_test",candidate="maxherding_local",reference=name,comparison=kind))
 
 
-def native_rows(orders, readouts):
-    files = sorted(ROOT.glob("20*/*/native/*.csv"))
+def native_rows(orders, readouts, typiclust_only=False):
+    dirname = "native_typiclust" if typiclust_only else "native"
+    files = sorted(ROOT.glob(f"20*/*/{dirname}/*.csv"))
     if not files:
         return pd.DataFrame()
     raw = pd.concat((pd.read_csv(p) for p in files), ignore_index=True)
@@ -36,7 +37,7 @@ def native_rows(orders, readouts):
     aliased = raw[raw.bank.eq("imagenet50") & raw.method.eq("probcover")].copy()
     aliased["method"] = "pc_calibrated"
     raw = pd.concat((raw, aliased), ignore_index=True)
-    assert set(raw.method)<=set(FIXED)
+    assert set(raw.method)<=({"typiclust"} if typiclust_only else set(FIXED))
     keys = orders.loc[raw.set_index(idx).index, "membership_key"]
     assert np.array_equal(keys,raw.membership_key)
     for (bank, m), group in raw.groupby(["bank","method"]):
@@ -58,6 +59,7 @@ def paper_heads(scores):
             x = group.set_index(KEY)
             assert x.index.isin(scores.index).all() and x.mlp.notna().all()
             scores[m] = x.mlp
+    alternatives = pd.DataFrame(index=scores.index)
     npc = STUDIES/"prototype_fresh_draws_20261211"
     files = list(npc.glob("20*/*/accuracy.csv"))
     files += [p for p in npc.glob("20*/*/partial_accuracy.csv") if not (p.parent/"accuracy.csv").exists()]
@@ -68,6 +70,25 @@ def paper_heads(scores):
             x = group.set_index(KEY)
             assert x.index.isin(scores.index).all() and x.npc_linear.notna().all()
             scores[m+"_original"] = x.npc_linear
+            for head in ("retained_1nn","simple"):
+                alternatives[m+"_"+head] = x[head]
+    extra_files=sorted((ROOT/"image_npc_alts").glob("20*.csv"))
+    if extra_files:
+        raw = pd.concat(pd.read_csv(f) for f in extra_files)
+        assert not raw.duplicated(KEY+["acquisition"]).any() and raw.bank.eq("imagenet50").all()
+        source = STUDIES/"prototype_fresh_imagenet_npc_20261211/exports"
+        cert=pd.concat(pd.read_csv(f) for f in source.glob("20*/*.csv"))
+        cert["acquisition"]=cert.method.str.replace("_original","",regex=False)
+        cert=cert.set_index(KEY+["acquisition"])
+        check=raw.set_index(KEY+["acquisition"])
+        for name in ("membership_key","retained_key","fit_sha256"):
+            assert check[name].equals(cert.loc[check.index,name])
+        for m,group in raw.groupby("acquisition"):
+            values=group.set_index(KEY)
+            for head in ("retained_1nn","simple"):
+                name=m+"_"+head
+                alternatives[name]=values[head].combine_first(alternatives[name])
+    return alternatives
 
 
 def imagenet_npc_scores(a):
@@ -130,7 +151,7 @@ def report():
         raw.to_csv(ROOT/"native.csv",index=False,float_format="%.6f")
         for m, table in raw.groupby("method"):
             scores[m] = table.set_index(KEY).mlp
-    paper_heads(scores)
+    npc_readout = paper_heads(scores)
     pairs = []
     for m in scores:
         kind="same_purchases" if m in ("maxherding","maxherding_one_nn","simple") else "end_to_end"
@@ -160,6 +181,23 @@ def report():
     if not image_npc.empty:
         ix = charged.index.intersection(image_npc.dropna(how="all").index)
         add_pair(stricter,"best_with_imagenet_npc",extended.loc[ix],a.local,"strongest_available")
+    typi = native_rows(keys,a,typiclust_only=True)
+    full_index = charged.index[:0]
+    if not typi.empty:
+        typi.to_csv(ROOT/"typiclust_native.csv",index=False,float_format="%.6f")
+        extended["typiclust_original"]=typi.set_index(KEY).mlp
+        add_pair(stricter,"typiclust_original",extended[["typiclust_original"]],a.local,"end_to_end")
+        required = [*FIXED,"released_uherding","uherding","npc_original","weighted_npc_original",
+            "typiclust_original","wu_weighted_knn","hu_pt_ncm","centered_angular"]
+        if set(required)<=set(extended):
+            full=extended.loc[charged.index].dropna(subset=required)
+            full_index=full.index
+            add_pair(stricter,"best_full_native_panel",full,a.local,"strongest_available")
+            if len(npc_readout.columns)==4:
+                for m in npc_readout:
+                    add_pair(stricter,m,npc_readout[[m]],a.local,"end_to_end")
+                sensitivity=full.join(npc_readout).dropna(subset=npc_readout.columns)
+                add_pair(stricter,"best_full_plus_npc_readouts",sensitivity,a.local,"strongest_available")
     if stricter:out=pd.concat([out,*stricter],ignore_index=True)
     out[cols].to_csv(ROOT/"paired.csv",index=False,float_format="%.6f")
     complete=[]
@@ -177,6 +215,8 @@ def report():
             ss=image_npc.xs((bank,d,c),level=SCOPE)
             four=ss[ss.index.get_level_values("budget").isin(NATIVE)]
             completed_npc=len(four)==4 and four[["npc_original","weighted_npc_original"]].notna().all().all()
+        this_scope=(full_index.get_level_values("bank")==bank)&(full_index.get_level_values("draw")==d)&(full_index.get_level_values("condition")==c)
+        row["all_full_native_panel"]=int(this_scope.sum())==4
         row["image_npc_complete"]=completed_npc if bank=="imagenet50" else None
     avail=pd.DataFrame(complete);avail.to_csv(ROOT/"availability.csv",index=False)
     all_stats=[]
@@ -188,6 +228,7 @@ def report():
         s["passed"]=s.passed.astype("boolean")
         s.loc[s.reference.isin(["best_available","best_available_with_readouts"]) & ~s.all_declared_native,"passed"]=pd.NA
         s.loc[s.reference.eq("best_with_imagenet_npc") & ~(s.all_declared_native & s.image_npc_complete.eq(True)),"passed"]=pd.NA
+        s.loc[s.reference.isin(["best_full_native_panel","best_full_plus_npc_readouts"]) & ~s.all_full_native_panel,"passed"]=pd.NA
         all_stats.append(s)
     summary=pd.concat(all_stats,ignore_index=True)
     summary.to_csv(ROOT/"summary.csv",index=False,float_format="%.6f")
@@ -238,6 +279,18 @@ def write_summary(stats,raw):
     if not extra_npc.empty:
         rows.extend(["","## Additional ImageNet50 NPC native controls","",
               f"Verified pointwise coverage includes both fresh NPC and Weighted NPC for {len(extra_npc)}/8 rate/draw scopes. The stricter envelope passes in {int(extra_npc.passed.sum())} of those scopes. Individual native scores and the named winning reference are in paired.csv."])
+    full=stats[(stats.reference=="best_full_native_panel") & (stats.scope=="native_four") & stats.all_full_native_panel]
+    rows.extend(["","## Full native paper panel including TypiClust","",
+        f"Available complete scopes: {len(full)}/24. {int(full.passed.sum())} pass. The full comparison also includes the fresh 300-epoch TypiClust classifier on the verified gallery and the original NPC/Weighted NPC training trajectories on every bank. Comparisons appear only where every required external classifier and the three added same-Max-label heads are present."])
+    alternate=stats[(stats.reference=="best_full_plus_npc_readouts") & (stats.scope=="native_four") & stats.all_full_native_panel]
+    if not alternate.empty:
+        rows.extend(["","## Sensitivity to alternate classifiers on NPC purchases","",
+            "Each NPC acquisition contributes two alternate published-style readouts: 1NN and SimpleShot trained on its AUM-retained points. This adds four controls across original and Weighted NPC. These are alternate classifiers on different purchases, rather than the original NPC trained head. The previously registered native result remains separate.", "",
+            "| Bank | Rate | First draw, gain (wins/4) | Second draw, gain (wins/4) |","|---|---|---:|---:|"])
+        for (bank,c),g in alternate.groupby(["bank","condition"]):
+            by_draw=g.set_index("draw")
+            values=[f"{by_draw.loc[d,'mean_pp']:+.2f} ({int(by_draw.loc[d,'wins'])}/4)" if d in by_draw.index else "—" for d in (2026121201,2026121202)]
+            rows.append("| "+" | ".join([bank,c,*values])+" |")
     interval_file=ROOT/"test_image_intervals.csv"
     if interval_file.exists():
         intervals=pd.read_csv(interval_file)

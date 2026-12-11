@@ -46,7 +46,7 @@ An eigen-direction with 16 times the residual variance gets half the scale. A gl
 
 ## Class prototypes
 
-**Only step 4 changes.** NPC still buys the same images and runs AUM on the same noisy labels. Replace its final linear classifier with one vector per observed class. Below, $K$ contains the examples kept by AUM, $x$ is one BYOL feature vector and $\mathrm{unit}(v)=v/\|v\|_2$.
+**Only step 4 changes.** NPC selects the same images and runs AUM on the same observed labels. In the authors’ release, a round of 100 images on CIFAR-100 contains one share of 100. On ImageNet50 it contains two shares of 50. AUM sees the first 50 observed labels before NPC selects the second 50. Replace its final linear classifier with one vector per observed class. Below, $K$ contains the examples kept by AUM, $x$ is one BYOL feature vector and $\mathrm{unit}(v)=v/\|v\|_2$.
 
 | Step | Centered angular control | Hellinger + local covariance |
 |---|---|---|
@@ -72,6 +72,8 @@ The square-root dot product measures overlap between two activation distribution
 1. **Select labels using original MaxHerding.** Let $z_i$ be a unit image feature. Set $K_{ij}=\exp(-\|z_i-z_j\|^2)$ and start with $c_j=0$. Choose the available image $i$ maximizing $\sum_j\max(K_{ij}-c_j,0)$. Update $c_j\gets\max(c_j,K_{ij})$. Obtain ordinary labels in batches of 100. Use every observed label.
 2. **Learn a metric from the unlabeled pool.** For each eligible image subtract the average feature of its 13 closest other images, $r_i=z_i-\operatorname{mean}_{k\in N_{13}(i)} z_k$. Set $C=\operatorname{Cov}(r_i)$. The global control uses $C=\operatorname{Cov}(z_i)$. Transform each training or test image to $v_i=\mathrm{unit}((z_i-\bar z)C^{-1/4})$, using training statistics and the same eigenvalue floor in both arms.
 3. **Replace the evaluation classifier.** For each observed class, sum its labeled vectors and normalize, $p_c=\mathrm{unit}(\sum_{i:y_i=c}v_i)$. Predict the class maximizing $v_{\rm test}^{\top}p_c$. The original MaxHerding comparison trains the native 300-epoch MLP on the very same selected images. The local and global prototype comparisons change only the estimate of $C$.
+
+Earlier image-analysis methods estimated noise covariance using differences between nearby pixels. Here the neighbors are other training images in a frozen feature space. The fourth-root scaling and cosine class prototypes define the classifier evaluated in these runs. [Green et al., noise-adjusted image transforms](https://home.cis.rit.edu/~cnspci/references/dip/green1988.pdf) · [Nielsen, neighboring-pixel covariance estimate](https://www2.imm.dtu.dk/pubdb/edoc/imm3088.pdf#page=5)
 
 A direction that varies 16 times as much among neighboring images gets half the weight. The classifier therefore uses directions that stay more consistent among similar images. This intervention changes how labels are used for prediction. The acquisition order is identical at every budget.
 

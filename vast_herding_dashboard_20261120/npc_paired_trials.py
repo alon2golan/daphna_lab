@@ -88,6 +88,7 @@ TRANSFER_NAMES = {
     "both_vs_strongest_npc_and_simpleshot": "Strongest original classifier or SimpleShot on either acquisition",
     "npc_npc_linear": "NPC · original classifier", "weighted_npc_npc_linear": "Weighted NPC · original classifier",
     "npc_simple": "SimpleShot · NPC labels", "weighted_npc_simple": "SimpleShot · Weighted NPC labels",
+    "npc_retained_1nn": "1NN · NPC AUM-kept labels", "weighted_npc_retained_1nn": "1NN · Weighted NPC AUM-kept labels",
     "centered_angular": "Centered cosine prototype", "hu_pt_ncm": "Hu et al. · power-transform prototype",
     "wu_weighted_knn": "Wu et al. · weighted nearest neighbors",
     "min_six_local": "All six selectors · lowest prototype accuracy",
@@ -96,12 +97,14 @@ TRANSFER_NAMES = {
     "best_gallery": "Strongest fixed-gallery 1NN or SimpleShot",
     "best_available_with_readouts": "Strongest native and same-label controls",
     "best_gallery_with_readouts": "Strongest gallery and same-label controls",
-    "best_including_diffusion": "Strongest available, including graph diffusion",
+    "best_including_diffusion": "Strongest reference including graph diffusion",
+    "best_with_global_and_diffusion": "Strongest reference including global covariance and diffusion",
     "frozen_diffusion": "Frozen-feature graph diffusion",
     "loo_metric": "Covariance chosen by leave-one-out agreement",
     "best_fixed_geometry": "Better fixed covariance on this noise curve",
     "typiclust_original": "Released TypiClust · native MLP",
     "best_full_native_panel": "Strongest full native panel and same-label readouts",
+    "best_full_plus_npc_readouts": "Strongest full panel including alternate classifiers on NPC labels",
     "best_with_imagenet_npc": "Strongest native control including fresh ImageNet50 NPC",
 }
 for _selector in ("maxherding","uherding","typiclust","probcover","pc_calibrated","released_uherding"):
@@ -165,10 +168,11 @@ def prototype_transfer(view):
     ref = st.selectbox("Reference", refs, format_func=name)
     shown = block[block.reference.eq(ref)].copy()
     fresh_max = study == "Fresh noise draws · MaxHerding labels"
-    if fresh_max and ref in ("best_available","best_available_with_readouts","best_including_diffusion"):
+    if fresh_max and ref in ("best_available","best_available_with_readouts","best_full_native_panel","best_full_plus_npc_readouts",
+                             "best_including_diffusion","best_with_global_and_diffusion"):
         status = pd.read_csv(studies[study] / "availability.csv")
         status = status[status.bank.eq(bank) & status.draw.eq(draw)].set_index("condition")
-        flag = "all_full_native_panel" if ref == "best_including_diffusion" and "all_full_native_panel" in status else "all_declared_native"
+        flag = "all_declared_native" if ref in ("best_available","best_available_with_readouts") else "all_full_native_panel"
         missing = status[~status[flag]]
         if not missing.empty:
             st.caption("Native reference coverage is still partial for " + ", ".join(missing.index) + ".")
@@ -221,16 +225,19 @@ def prototype_transfer(view):
             **{"Mean gain (pp)": "mean"})
         stats = stats.reindex(choices).rename(index=conditions)
         st.dataframe(stats.round(3), width="stretch")
-        if study == "MaxHerding labels" and graph_file.is_file():
+        if (study == "MaxHerding labels" or fresh_max) and graph_file.is_file():
             with st.expander("Across datasets · 20–50% symmetric noise", expanded=True):
                 broad = pd.read_csv(graph_file)
-                broad = broad[broad.reference.eq("best_including_diffusion") & broad.draw.isin([0,21,22]) &
-                              broad.condition.str.startswith("sym")].copy()
+                broad_ref = "best_with_global_and_diffusion" if ref == "best_with_global_and_diffusion" else "best_including_diffusion"
+                draws = broad.draw.gt(100) if fresh_max else broad.draw.isin([0,21,22])
+                broad = broad[broad.reference.eq(broad_ref) & draws & broad.condition.str.startswith("sym")].copy()
                 broad["Dataset"] = broad.bank.map(banks)
                 broad["Noise"] = broad.condition.map(lambda c: "50%" if c == "sym50" else "20–40%")
                 totals = broad.groupby(["Dataset","Noise"]).delta_pp.agg(
                     Wins=lambda x:x.gt(0).sum(), Comparisons="size", **{"Mean gain (pp)":"mean"})
-                st.caption("Original CIFAR-100 and ImageNet50 draw, two independent STL-10 draws. At each of the 14 budgets compare with the strongest measured control, including graph diffusion. Each dataset uses its own reference panel.")
+                cohort = ("Both fresh annotation draws at 200, 400, 800 and 1,400 labels." if fresh_max else
+                          "Original CIFAR-100 and ImageNet50 draw, two independent STL-10 draws. Budgets run from 100 to 1,400.")
+                st.caption(cohort + " Each budget uses its strongest measured external reference, including graph diffusion. The global-covariance reference option also includes the matched classifier ablation.")
                 st.dataframe(totals.round(2), width="stretch")
         if study == "STL-10 · independent transfer" and (stl / "bootstrap.csv").is_file():
             with st.expander("Uncertainty across the 8,000 test images"):
