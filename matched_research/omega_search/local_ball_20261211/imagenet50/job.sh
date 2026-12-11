@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 p=/cs/labs/daphna/tomn/projects
-w=$p/imagenet50_local_ball_20261211
+w=$(cd "$(dirname "$0")" && pwd)
 src=$p/cifar100_herding_20261119/source
 export PYTHONPATH="$w:$p/imagenet50_covsplit_20261208:$p/cifar100_covsplit_20261208:$p/cifar100_uncertain_uncovered_20261203:$src:$p/vast_followup_20261024/runtime_deps:$p/vast_expanded_20261019/runtime_deps"
 export OPENBLAS_NUM_THREADS=3 MKL_NUM_THREADS=3 OMP_NUM_THREADS=3 PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR="$w/mpl_cache"

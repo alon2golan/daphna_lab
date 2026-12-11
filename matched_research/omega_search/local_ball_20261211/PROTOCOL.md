@@ -30,3 +30,15 @@ The table identifies the first submission for each bank on Phoenix. Use Slurm ac
 | ImageNet50 BYOL | 32906183 | 32906190 | 32906191 | imagenet50_local_ball_20261211 |
 
 Each exporter produces accuracy.csv. The transfer runner includes the matched references in this file. For BYOL and ImageNet50, join the candidate file to the frozen baseline rows from adaptive_coverage/split_20261208/exports/{byol,imagenet50}/accuracy.csv. Use score.py for the direct and joint tests. The archived_screen.csv uses the same code and fixed criterion on twenty past candidates, including the two independent uncertainty placements. Its rows are historical results.
+
+## One-step density votes
+
+Let B(t) be the archived ProbCover ball of radius 0.65 around each eligible image t, including t. Let d_j = |B(j)|. Each t moves one unit of mass to the densest member of B(t); it stays in place if no member has strictly higher degree. Break remaining ties by highest Gaussian similarity to t, then lowest row index. Set ω_j to the number of units received and apply unmodified weighted MaxHerding from an empty set. The weights sum to N, including in a bank with many isolated points. The objective equals ordinary MaxHerding evaluated on target rows replicated according to these counts. Candidate centers remain the entire original pool.
+
+This test follows a retrospective observation at 100 clean labels: on ImageNet50 the original radius graph contained 66% singleton balls, and ProbCover selected 37 classes while MaxHerding selected all 50. On CIFAR-100 SimCLR these figures were 45%, 60 classes and 75 classes. On SimCLR ProbCover nevertheless outperformed MaxHerding at 100 labels. These descriptive statistics motivate redistributing mass locally while retaining every singleton. The proposed acquisition uses no class counts, labels or accuracy measurements. Its full details are in density_vote.py; cold_start.py reads only saved orders to calculate the diagnostic.
+
+## Curvature of center bootstrap uncertainty
+
+Start from the archived radius_outer_bootstrap acquisition. At a batch boundary H_j counts the currently uncovered images in the original radius ball around j. Baseline ω_j = H_j(1+u_j), where u_j is the unchanged nearest-label bootstrap instability estimate in [0,1]. The two candidates replace the parenthesized factor with 2^u or 1+log2(1+u), respectively. Both are increasing and have equal endpoints of 1 and 2. The exponential increases the slope near one, and the log increases the slope near zero. At u = 1/2 the multipliers are 1.4142, 1.5 and 1.5850 for exp, linear and log. All three use the released ProbCover first batch, weighted greedy selection over radius edges, and the same all-labeled-data evaluation.
+
+Require the linear control replay to reproduce the first 200 ordered clean acquisitions on each bank. In addition to the three-reference screen above, compare each curve with the linear method on budgets 200–1,400 (the first batch is identical). Report clean, each noise rate and the human condition separately. Relative gains alone do not establish a win over the external references.
