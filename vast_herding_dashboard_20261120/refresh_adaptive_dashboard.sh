@@ -28,6 +28,18 @@ families=matched_research/omega_search/balanced_coverage_20261211
 if [[ -f "$families/family_ceiling.csv" && -f "$families/family_conditions.csv" ]]; then
     rsync -aR "$families"/{family_ceiling,family_conditions}.csv "$live_root/"
 fi
+if [[ -f "$families/pilot_accuracy.csv" ]]; then
+    rsync -aR "$families/pilot_accuracy.csv" "$live_root/"
+fi
+if [[ -f "$families/pilot_nearest.csv" ]]; then
+    rsync -aR "$families/pilot_nearest.csv" "$live_root/"
+fi
+barlow_study=matched_research/omega_search/barlow_symmetric_confirmation_20261211
+for csv in early_nn gate; do
+    if [[ -f "$barlow_study/$csv.csv" ]]; then
+        rsync -aR "$barlow_study/$csv.csv" "$live_root/"
+    fi
+done
 
 if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/covherding_navigation.patch"

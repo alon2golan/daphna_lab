@@ -26,3 +26,20 @@ The remote root is `/cs/labs/daphna/tomn/projects/covherding_balanced_coverage_2
 | CIFAR-100 BYOL | 32907977 | 32908014 | 32908180 |
 | CIFAR-100 SimCLR | 32907978 | 32908015 | 32908181 |
 | ImageNet50 BYOL | 32907979 | 32908016 | 32908182 |
+
+The additional Barlow confirmation calibrated its paper reference using CPU compute (geometry job 32908449, selector 32908450). The three main geometry jobs also support the same CPU distance calculation when a GPU is unavailable. Their job IDs and dependencies are retained. `snapshot.py` reads only completed native checkpoints, verifies ordered membership, annotations and clean test counts, and `import_pilot.py` pairs each available checkpoint with all three archived references. Missing arms are shown as pending in Streamlit.
+
+| Feature bank | Calibrated radius | Pure balls at calibrated radius | Pure balls at 0.65 |
+|---|---:|---:|---:|
+| CIFAR-100 BYOL | 0.50 | 96.57% | 82.3% |
+| CIFAR-100 SimCLR | 0.50 | 96.55% | 78.0% |
+| ImageNet50 BYOL | 0.65 | 96.92% | 96.9% |
+| CIFAR-100 Barlow Twins | 0.55 | 96.42% | 84.1% |
+
+Purity is defined using k-means pseudo-classes on eligible training images. The full curves and input hashes are in the calibration directory. The ImageNet50 control reuses the original distance graph at its calibrated radius. All three primary banks have a separate cosine 1NN readout on the same selected sets (jobs 32908802, 32908803, and 32908804); only the primary native MLP determines pilot advancement.
+
+All 240 secondary 1NN checkpoints completed. Across the four symmetric rates and four pilot budgets, simultaneous wins over all references were 0/16 on CIFAR-100 BYOL, 0/16 on CIFAR-100 SimCLR and 0/16 on ImageNet50. The weaker family member averaged −5.41, −2.78 and −4.81 accuracy points from the strongest reference respectively. The radius member individually won 2/16, 0/16 and 4/16. The Gaussian member won 0/16 on each bank. All 24 ImageNet50 calibrated reference checkpoints matched the original published-selector histories and archived cosine 1NN accuracies.
+
+For label-independent selection and cosine 1NN, let A be clean accuracy as a fraction and let p be the marginal probability of a symmetric label flip to one of the other C−1 classes. The test image keeps its nearest center regardless of the noise draw. A correct center remains correct with probability 1−p. An incorrect center becomes correct with probability p/(C−1). Hence expected accuracy over noise draws equals (1−p)A+p(1−A)/(C−1). Subtracting two methods' expected accuracies scales their clean difference by 1−pC/(C−1), which is positive throughout the studied rates. This also holds when the dataset has an exactly fixed number of uniformly chosen flips.
+
+On clean labels each candidate fell below the strongest label-independent reference (unit MaxHerding, fixed-radius or calibrated ProbCover) at all four pilot budgets on every primary bank. Therefore neither candidate beats that reference in *expected cosine 1NN accuracy* at any of the 48 symmetric rate–budget–bank cells. This deduction is specific to label-independent acquisition and 1NN. The native MLP and the label-adaptive bootstrap family require empirical replication.

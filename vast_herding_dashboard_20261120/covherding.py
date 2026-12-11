@@ -164,6 +164,130 @@ def research_screen(bank, candidates, field):
     st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
 
 
+BALANCED_ARMS = {"pc_balanced_coverage": "Balanced radius", "gaussian_balanced_coverage": "Balanced Gaussian"}
+BALANCED_REFS = {"pc_calibrated": "Calibrated ProbCover", "probcover": "Fixed 0.65 ProbCover",
+                 "maxherding": "MaxHerding", "uherding": "Classifier U-Herding"}
+PILOT_BUDGETS = (100, 400, 800, 1400)
+
+
+def balanced_pilot(bank, archive, field="mlp"):
+    if bank not in ("byol", "simclr", "imagenet50"):
+        return
+    with st.expander("Calibrated, balanced coverage pilot", expanded=True):
+        evaluation = "Primary native MLP" if field == "mlp" else "Secondary cosine 1NN"
+        st.caption(f"{evaluation} at 100, 400, 800 and 1,400 labels. Each candidate must strictly beat the strongest "
+                   "of fixed 0.65 ProbCover, calibrated ProbCover, full-pool classifier U-Herding and MaxHerding "
+                   "at ≥3/4 budgets, with a mean gain ≥0.50 percentage points. Symmetric noise requires ≥3/4 rates. "
+                   "All nominated members must pass each claimed setting.")
+        file = "pilot_accuracy.csv" if field == "mlp" else "pilot_nearest.csv"
+        if bank == "imagenet50":
+            st.caption("ImageNet50 calibration returned 0.65. The fixed and calibrated ProbCover controls have the same labeled sets at all four budgets.")
+        path = ui.DATA / "balanced_coverage_20261211" / file
+        primary = ["clean", "sym20", "sym30", "sym40", "sym50"]
+        secondary = ["asym40"] + ([] if bank == "imagenet50" else ["cifar100n"])
+        arms = list(BALANCED_ARMS)
+        refs = list(BALANCED_REFS)
+        if not path.is_file():
+            st.info(f"{evaluation} results are pending for this bank.")
+            return
+        pilot = pd.read_csv(path)
+        pilot = pilot.loc[pilot.bank.eq(bank)]
+        measured = pilot.method.value_counts()
+        expected = len(PILOT_BUDGETS) * (len(primary) + len(secondary))
+        st.caption("Verified checkpoints · " + " · ".join(
+            f"{label} {measured.get(method, 0)}/{expected}"
+            for method, label in {"pc_calibrated": BALANCED_REFS["pc_calibrated"], **BALANCED_ARMS}.items()))
+        if not pilot.method.isin(arms).any():
+            st.info(f"{evaluation} results are pending for this bank.")
+            return
+        historical = archive[archive.method.isin(refs) & archive.budget.isin(PILOT_BUDGETS)
+                             & archive.condition.isin(primary + secondary)]
+        data = pd.concat([historical, pilot], ignore_index=True)
+        keys = ["condition", "budget", "seed", "method"]
+        if (not data.method.isin(arms + refs).all() or not data.seed.eq(0).all()
+                or not data.budget.isin(PILOT_BUDGETS).all() or not data.condition.isin(primary + secondary).all()
+                or data[["annotation_sha256", "membership_key", field]].isna().any().any()
+                or data.groupby("condition").annotation_sha256.nunique().gt(1).any()
+                or data.groupby(keys)[[field, "membership_key"]].nunique().gt(1).any().any()):
+            raise ValueError("Inconsistent matched calibrated coverage checkpoints")
+        wide = (data.drop_duplicates(keys).pivot(index=["condition", "budget"], columns="method", values=field)
+                .reindex(columns=arms + refs))
+        choose = st.radio("Pilot conditions", ["Clean and symmetric", "Secondary checks"],
+                          key="cov_balanced_regime", horizontal=True)
+        conditions = primary if choose == "Clean and symmetric" else secondary
+        grid = pd.MultiIndex.from_product([conditions, PILOT_BUDGETS], names=["condition", "budget"])
+        wide = wide.reindex(grid)
+        strongest = wide[refs].max(axis=1, skipna=False)
+        direct = ["pc_calibrated", "maxherding"]
+        worst_label = "Both members at the same budget"
+        summary = []
+        for cond in conditions:
+            deltas = wide.loc[cond, arms].sub(strongest.loc[cond], axis=0).round(6)
+            comparisons = [(arm, deltas[arm], ref) for arm, ref in zip(arms, direct)]
+            comparisons.append((worst_label, deltas.min(axis=1, skipna=False), None))
+            for name, gap, ref in comparisons:
+                paired = gap.dropna()
+                wins = int(paired.gt(0).sum())
+                row = {"Condition": ui.condition_name(cond), "Member": BALANCED_ARMS.get(name, name),
+                       "Paired budgets": f"{len(paired)}/4", "Wins vs all four": wins if len(paired) else None,
+                       "Mean vs best (pp)": paired.mean()}
+                if ref:
+                    diffs = (wide.loc[cond, name] - wide.loc[cond, ref]).round(6).dropna()
+                    row.update({"Direct control": BALANCED_REFS[ref], "Pairs vs direct": f"{len(diffs)}/4",
+                                "Wins vs direct": int(diffs.gt(0).sum()) if len(diffs) else None,
+                                "Mean vs direct (pp)": diffs.mean()})
+                row["Result"] = ("Pending" if len(paired)<4 else "Pass" if wins>=3 and paired.sum().round(6)>=2
+                                 else "Below criterion")
+                summary.append(row)
+        outcomes = pd.DataFrame(summary)
+        if choose == "Clean and symmetric":
+            symmetric = outcomes[outcomes.Condition.ne(ui.condition_name("clean"))]
+            parts = []
+            for member, rows in symmetric.groupby("Member", sort=False):
+                measured = int(rows.Result.ne("Pending").sum())
+                passed = int(rows.Result.eq("Pass").sum())
+                parts.append(f"{member}: {passed} passed, {measured}/4 rates complete")
+            st.caption("Symmetric 20–50% · " + " · ".join(parts))
+        st.dataframe(outcomes.round(3), hide_index=True, width="stretch")
+        st.caption("The both-members row compares the lower of the two accuracies with the strongest reference "
+                   "at each budget. A joint win requires both members to win at that budget.")
+        with st.expander(f"{evaluation} accuracy at each budget"):
+            st.dataframe(wide.rename(columns={**BALANCED_ARMS, **BALANCED_REFS}).reset_index()
+                         .rename(columns={"condition":"Condition","budget":"Budget"}), hide_index=True, width="stretch")
+
+
+def barlow_replication(field):
+    root = ui.DATA / "barlow_symmetric_confirmation_20261211"
+    with st.expander("Barlow Twins · independent symmetric-noise draws"):
+        if field == "mlp":
+            path = root / "gate.csv"
+            if not path.exists():
+                st.info("The native MLP replication is pending. Choose 1NN for results on the saved selections.")
+                return
+            st.dataframe(pd.read_csv(path), hide_index=True, width="stretch")
+            return
+        path = root / "early_nn.csv"
+        if not path.is_file():
+            st.info("The secondary 1NN readout is pending.")
+            return
+        data = pd.read_csv(path)
+        refs = ["maxherding", "probcover", "pc_calibrated"]
+        if data.query("draw > 0 and method == 'uherding'").shape[0] == 32:
+            refs.append("uherding")
+        label = "MaxHerding, fixed-radius and calibrated ProbCover"
+        label += ", and classifier U-Herding" if "uherding" in refs else ". Classifier U-Herding is pending"
+        st.caption(f"Across all draws, compare the weaker of the two hybrid methods with the strongest of {label}. "
+                   "Budgets are 100, 400, 800 and 1,400. Draw 0 is the original experiment.")
+        table = []
+        for (draw, c), block in data[data.condition.str.startswith("sym")].groupby(["draw","condition"]):
+            wide = block.pivot(index=["budget","annotation_sha256"],columns="method",values="one_nn")
+            delta = (wide[["inner_bootstrap_support","outer_bootstrap_support"]].min(axis=1,skipna=False)
+                     - wide[refs].max(axis=1,skipna=False)).round(6).dropna()
+            table.append({"Noise draw":draw, "Condition":ui.condition_name(c), "Paired budgets":len(delta),
+                          "Both win":int(delta.gt(0).sum()), "Mean gap (pp)":round(delta.mean(),3)})
+        st.dataframe(pd.DataFrame(table),hide_index=True,width="stretch")
+
+
 def family_screen(bank):
     folder = ui.DATA / "balanced_coverage_20261211"
     paths = [folder / name for name in ("family_ceiling.csv", "family_conditions.csv")]
@@ -200,6 +324,11 @@ def family_screen(bank):
                             for complete, passed in zip(detail.complete, detail.passed)]
         st.dataframe(detail[["Variant", "Condition", *headings, "Result"]].rename(columns=headings).round(3),
                      hide_index=True, width="stretch")
+        if bank == "barlow" and regime == "symmetric" and family == "hybrid":
+            st.caption("In the original Barlow draw, the center and neighbor bootstrap variants bought labels "
+                       "with 1.98 and 1.62 percentage points fewer errors at 40% symmetric noise, respectively, "
+                       "and 1.50 and 1.26 points fewer at 50%. Each comparison uses the reference with the highest "
+                       "MLP accuracy at that budget. This association comes from a single annotation draw.")
         choices = detail.method.drop_duplicates().tolist()
         defaults = [m for m in choices if "bootstrap" in m]
         members = st.multiselect("Variants that must win at the same budget", choices, default=defaults,
@@ -278,6 +407,9 @@ def page():
     if view == "Pseudocode":
         group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
         document = Path(__file__).with_name("COVHERDING.md").read_text()
+        document, balanced_title, balanced_doc = document.partition("### Calibrated, balanced coverage")
+        with st.expander("Calibrated, balanced coverage pilot", expanded=True):
+            st.markdown(balanced_title + balanced_doc)
         original, max_title, new = document.partition("### New MaxHerding weights")
         max_steps, pc_title, pc_steps = new.partition("### New ProbCover uncertainty weights")
         if group=="Original comparisons":
@@ -314,6 +446,7 @@ def page():
             keep = common | data.method.isin(["probcover", "npc", "weighted_npc"]) | data.method.str.startswith("radius_")
         else:
             keep = common | data.method.isin(["maxherding", "uherding",*group_methods]) | data.method.str.startswith("gaussian_")
+    archive = data
     data = data.loc[keep].copy()
     choices = [name for method,name in NAMES.items() if method in set(data.method)]
     selected = st.multiselect("Methods to show", choices, default=choices, key=f"cov_methods_{group}")
@@ -325,6 +458,9 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        balanced_pilot(ENCODERS[encoder], archive, field)
+        if ENCODERS[encoder] == "barlow":
+            barlow_replication(field)
         if field == "mlp":
             family_screen(ENCODERS[encoder])
         if group == "ProbCover" and metric == "1NN":

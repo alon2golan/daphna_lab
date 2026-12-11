@@ -37,7 +37,7 @@ def source(bank):
         graph = sparse.load_npz(old)
         k = 50
     else:
-        root = P / ("cifar100_grid_fill_20261201" if bank == "byol" else "cifar100_covsplit_20261208/simclr")
+        root = P / ("cifar100_grid_fill_20261201" if bank == "byol" else f"cifar100_covsplit_20261208/{bank}")
         provenance = json.loads((root / "inputs/provenance.json").read_text())
         features = Path(provenance["files"]["train.features"])
         expected = provenance["sha256"]["train.features"]
@@ -68,7 +68,9 @@ def source(bank):
     return features, expected, eligible, old, graph.astype(bool).tocsr(), k
 
 
-def run(bank):
+def run(bank, device="auto"):
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
     dest = CAMP / bank
     dest.mkdir(exist_ok=True, parents=True)
     features, feature_sha, ids_file, reference, archived, k = source(bank)
@@ -93,7 +95,7 @@ def run(bank):
     shutil.copyfile(ids_file, dest / "eligible.npy")
     print("k-means complete", model.n_iter_, flush=True)
     torch.backends.cuda.matmul.allow_tf32 = False
-    z = torch.as_tensor(x, device="cuda")
+    z = torch.as_tensor(x, device=device)
     pseudo = torch.as_tensor(labels, device=z.device)
     dmin = np.empty(len(x), dtype=np.float32)
     old_mismatch = 0
@@ -138,7 +140,7 @@ def run(bank):
         purity_curve=[dict(radius=v,pure_count=c,purity=c/len(x)) for v,c in zip(GRID,counts)],
         distance="strict Euclidean < radius on L2-normalized float32 eligible train features, torch.cdist, TF32 disabled",
         kmeans=dict(**options, sklearn_version=sklearn.__version__, iterations=int(model.n_iter_), inertia=float(model.inertia_)),
-        torch_version=torch.__version__, gpu=torch.cuda.get_device_name(), block_rows=BLOCK,
+        torch_version=torch.__version__, device=device, gpu=torch.cuda.get_device_name() if device=="cuda" else None, block_rows=BLOCK,
         features_path=str(features), feature_sha256=feature_sha, eligible_sha256=sha(dest/"eligible.npy"),
         clusters_sha256=sha(dest/"clusters.npy"), graph_sha256=sha(dest/"graph.npz"), edges=graph.nnz,
         reference_065=dict(path=str(reference), sha256=sha(reference), edges=archived.nnz, differing_edges=old_mismatch,
@@ -151,5 +153,7 @@ def run(bank):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("bank", choices=("byol","simclr","imagenet50"))
-    run(parser.parse_args().bank)
+    parser.add_argument("bank", choices=("byol","simclr","imagenet50","barlow"))
+    parser.add_argument("--device", choices=("auto","cpu","cuda"), default="auto")
+    args = parser.parse_args()
+    run(args.bank, args.device)

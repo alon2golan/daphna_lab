@@ -38,7 +38,7 @@ def selectors():
     return pc, published, namespace["select_samples"]
 
 
-def run(bank):
+def run(bank, control_only=False):
     from scipy.sparse import load_npz
 
     root = CAMPAIGN / bank
@@ -58,7 +58,10 @@ def run(bank):
     target = root / "orders"
     target.mkdir(exist_ok=True)
     control = None
-    for arm, scoring in (("pc_calibrated", None), ("pc_balanced_coverage", balanced)):
+    arms = [("pc_calibrated", None)]
+    if not control_only:
+        arms.append(("pc_balanced_coverage", balanced))
+    for arm, scoring in arms:
         selected = np.empty(0, dtype=int)
         for b in range(100,1401,100):
             picks = pc.query(published, scoring, edges, selected, clusters)
@@ -72,11 +75,16 @@ def run(bank):
         else:
             assert control[0] == selected[0]
         pc.save_npz(target / f"{arm}.npz", local=selected, rows=eligible[selected])
+    if control_only:
+        print(json.dumps(dict(bank=bank, calibrated_source=PIN, selected=len(control))), flush=True)
+        return
     changed = {b: int(len(np.setdiff1d(selected[:b],control[:b]))) for b in (100,400,800,1400)}
     print(json.dumps(dict(bank=bank, calibrated_source=PIN, changed_images=changed)), flush=True)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("bank", choices=["byol","simclr","imagenet50"])
-    run(cli.parse_args().bank)
+    cli.add_argument("bank", choices=["byol","simclr","imagenet50","barlow"])
+    cli.add_argument("--control-only", action="store_true")
+    args = cli.parse_args()
+    run(args.bank, args.control_only)

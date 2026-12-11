@@ -1,0 +1,146 @@
+{
+  "bank": "imagenet50",
+  "n": 57847,
+  "radius": 0.65,
+  "delta": 0.65,
+  "purity_target": 0.95,
+  "realized_purity": 0.9691600255847321,
+  "purity_curve": [
+    {
+      "radius": 0.0,
+      "pure_count": 57847,
+      "purity": 1.0
+    },
+    {
+      "radius": 0.05,
+      "pure_count": 57847,
+      "purity": 1.0
+    },
+    {
+      "radius": 0.1,
+      "pure_count": 57847,
+      "purity": 1.0
+    },
+    {
+      "radius": 0.15,
+      "pure_count": 57847,
+      "purity": 1.0
+    },
+    {
+      "radius": 0.2,
+      "pure_count": 57847,
+      "purity": 1.0
+    },
+    {
+      "radius": 0.25,
+      "pure_count": 57845,
+      "purity": 0.999965426037651
+    },
+    {
+      "radius": 0.3,
+      "pure_count": 57845,
+      "purity": 0.999965426037651
+    },
+    {
+      "radius": 0.35,
+      "pure_count": 57843,
+      "purity": 0.9999308520753021
+    },
+    {
+      "radius": 0.4,
+      "pure_count": 57843,
+      "purity": 0.9999308520753021
+    },
+    {
+      "radius": 0.45,
+      "pure_count": 57822,
+      "purity": 0.999567825470638
+    },
+    {
+      "radius": 0.5,
+      "pure_count": 57771,
+      "purity": 0.9986861894307397
+    },
+    {
+      "radius": 0.55,
+      "pure_count": 57660,
+      "purity": 0.9967673345203727
+    },
+    {
+      "radius": 0.6,
+      "pure_count": 57204,
+      "purity": 0.9888844711048109
+    },
+    {
+      "radius": 0.65,
+      "pure_count": 56063,
+      "purity": 0.9691600255847321
+    },
+    {
+      "radius": 0.7,
+      "pure_count": 53368,
+      "purity": 0.9225716113195153
+    },
+    {
+      "radius": 0.75,
+      "pure_count": 47676,
+      "purity": 0.8241741144743894
+    },
+    {
+      "radius": 0.8,
+      "pure_count": 37799,
+      "purity": 0.653430601414075
+    },
+    {
+      "radius": 0.85,
+      "pure_count": 23829,
+      "purity": 0.41193147440662436
+    },
+    {
+      "radius": 0.9,
+      "pure_count": 10011,
+      "purity": 0.17305996853769426
+    },
+    {
+      "radius": 0.95,
+      "pure_count": 2456,
+      "purity": 0.042456825764516745
+    },
+    {
+      "radius": 1.0,
+      "pure_count": 327,
+      "purity": 0.0056528428440541425
+    }
+  ],
+  "distance": "strict Euclidean < radius on L2-normalized float32 eligible train features, torch.cdist, TF32 disabled",
+  "kmeans": {
+    "n_clusters": 50,
+    "init": "k-means++",
+    "n_init": 1,
+    "random_state": 0,
+    "algorithm": "lloyd",
+    "max_iter": 300,
+    "tol": 0.0001,
+    "sklearn_version": "1.6.1",
+    "iterations": 45,
+    "inertia": 29505.298828125
+  },
+  "torch_version": "2.6.0+cu124",
+  "device": "cpu",
+  "gpu": null,
+  "block_rows": 128,
+  "features_path": "/cs/labs/daphna/tomn/projects/imagenet50_covsplit_20261208/inputs/bank/train_features.npy",
+  "feature_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "clusters_sha256": "2a4f9f5ef49f5c118edbbeeac7a010a82ecacc9105dd15663d5099b26b1e4bad",
+  "graph_sha256": "ce1a339a5c96c76d053277bfc5088e8f424f90aba4946e0d344e2f9ce7949e56",
+  "edges": 351573,
+  "reference_065": {
+    "path": "/cs/labs/daphna/tomn/projects/imagenet50_covsplit_20261208/geometry/radius.npz",
+    "sha256": "c7efa9053017b3e3945e50b2c487aa80c61d1458b352f1decc053de8831e88dc",
+    "edges": 351573,
+    "differing_edges": 4,
+    "max_threshold_distance_error": 8.940696716308594e-07,
+    "reused": true
+  }
+}

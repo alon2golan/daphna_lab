@@ -1,0 +1,50 @@
+[
+  {
+    "draw": 1,
+    "condition": "sym20",
+    "flips": 10000,
+    "annotation_sha256": "4144ab750ce831fc7fe143cacaa4c59d595718090df59f0971163402dd2d2f23"
+  },
+  {
+    "draw": 1,
+    "condition": "sym30",
+    "flips": 15000,
+    "annotation_sha256": "073a0f743c95afe77851ad7d56fcb57fd9c7afe4ff55e3991e9e8fcc2f9ad28e"
+  },
+  {
+    "draw": 1,
+    "condition": "sym40",
+    "flips": 20000,
+    "annotation_sha256": "305a8e9c0c686c11e6cefd8ffb0541ffea026dfd81d320bc9f908c8f9de790af"
+  },
+  {
+    "draw": 1,
+    "condition": "sym50",
+    "flips": 25000,
+    "annotation_sha256": "beae2f34794fedb0348b8124c23b000429e8a174226bd1249517dabedf4ed7a0"
+  },
+  {
+    "draw": 2,
+    "condition": "sym20",
+    "flips": 10000,
+    "annotation_sha256": "4d3ed8e58e827741a0f01274682ca7a54a92b949284263ba9c72bb1119817f0d"
+  },
+  {
+    "draw": 2,
+    "condition": "sym30",
+    "flips": 15000,
+    "annotation_sha256": "583d9e7faef1db0d26e64d830c03cbbf07e4d2533c7484173a85a84f2d7021bf"
+  },
+  {
+    "draw": 2,
+    "condition": "sym40",
+    "flips": 20000,
+    "annotation_sha256": "bffe8f716ed8779365ab449c13204cb911581b5ee9adb95e946940139d004fe8"
+  },
+  {
+    "draw": 2,
+    "condition": "sym50",
+    "flips": 25000,
+    "annotation_sha256": "83e0757cfba812956c6ec0ad55b3af4003c0f7505ae21c37888c6bdf84a337de"
+  }
+]

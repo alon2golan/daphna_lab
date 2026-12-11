@@ -64,6 +64,16 @@ def readout(bank):
                 assert len(ids) == len(np.unique(ids)) == 1400
                 histories[c, shape] = ids, y
                 np.testing.assert_array_equal(ids[:100], histories[c, "linear"][0][:100])
+    correct = nearest_counts(train, test, truth, histories)
+    for (c, shape), counts in correct.items():
+        ids = histories[c, shape][0]
+        base = histories[c, "linear"][0]
+        for b, count in zip(BUDGETS, counts):
+            yield (bank, c, shape, b, len(np.setdiff1d(ids[:b], base[:b])),
+                   digests[c], count, len(test), 100.0 * count / len(test))
+
+
+def nearest_counts(train, test, truth, histories):
     # Reuse the dot product of a test item with a selected center across conditions.
     centers = np.unique(np.concatenate([ids for ids, _ in histories.values()]))
     x = unit(train[centers])
@@ -85,12 +95,7 @@ def readout(bank):
                 prediction[better] = y[b-100 + row[better]]
                 best[better] = score[better]
                 correct[key][step] += np.count_nonzero(prediction == actual)
-    for (c, shape), counts in correct.items():
-        ids = histories[c, shape][0]
-        base = histories[c, "linear"][0]
-        for b, count in zip(BUDGETS, counts):
-            yield (bank, c, shape, b, len(np.setdiff1d(ids[:b], base[:b])),
-                   digests[c], count, len(test), 100.0 * count / len(test))
+    return correct
 
 
 if __name__ == "__main__":

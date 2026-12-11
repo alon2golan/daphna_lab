@@ -9,6 +9,7 @@ cd "$src"
 case "${2:-radius}" in
     radius) runner=select_order.py ;;
     gaussian) runner=gaussian_order.py ;;
+    control) exec "$p/daphna_lab/.venv-vast/bin/python" "$root/select_order.py" "$1" --control-only ;;
     *) exit 2 ;;
 esac
 exec "$p/daphna_lab/.venv-vast/bin/python" "$root/$runner" "$1"

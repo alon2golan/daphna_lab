@@ -1,0 +1,15 @@
+draw_verification=32908559 calibrated_attachment=32908560
+draw=1 geometry fit=32908561
+draw=1 bootstrap order=32908562
+draw=1 bootstrap fit=32908563
+draw=1 margin order=32908564
+draw=1 margin fit=32908565
+draw=1 calibrated fit=32908566
+draw=2 geometry fit=32908567
+draw=2 bootstrap order=32908568
+draw=2 bootstrap fit=32908569
+draw=2 margin order=32908570
+draw=2 margin fit=32908571
+draw=2 calibrated fit=32908572
+three_reference_export=32908573 four_reference_export=32908574
+early_three_reference_cosine=32908777 final_four_reference_cosine=32908912
