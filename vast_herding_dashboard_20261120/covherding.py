@@ -57,6 +57,18 @@ VARIANTS = {"count": "plain", "inner_bootstrap": "neighbors · bootstrap", "oute
             "inner_lc5": "neighbors · 5-NN", "outer_lc5": "center · 5-NN"}
 NAMES = {**ARMS, **{f"{f}_{v}": f"{family} · {variant}" for f, family in FAMILIES.items()
                     for v, variant in VARIANTS.items()}}
+NEW_METHODS = {
+    "local_ball": "MaxHerding · local ball",
+    "density_vote": "MaxHerding · density vote",
+    "radius_outer_bootstrap_exp": "Radius · center bootstrap · exponential",
+    "radius_outer_bootstrap_log": "Radius · center bootstrap · logarithmic",
+}
+NAMES.update(NEW_METHODS)
+STYLES.update({NEW_METHODS[m]: style for m, style in zip(NEW_METHODS, [
+    ("#174F8C", "solid", "star"), ("#A33D5C", "solid", "hexagon"),
+    ("#92392C", "solid", "triangle-up"), ("#5D337D", "solid", "triangle-down")])})
+NEW_STUDY = "local_ball_20261211"
+GROUPS = ["Original comparisons", "ProbCover", "MaxHerding"]
 
 FAMILY_COLORS = {"gaussian": "#375A9E", "radius": "#A5511F", "hybrid": "#307E54", "literal": "#8A549E"}
 PLACEMENT_MARKERS = {"count": "square", "inner_bootstrap": "circle", "outer_bootstrap": "diamond",
@@ -78,13 +90,21 @@ def encoder_results(encoder):
     elif encoder == "barlow":
         archived = pd.read_csv(base / "barlow_transfer/accuracy.csv")
         frames.append(archived[archived.method.isin(ARMS)])
+    candidates = ui.DATA / NEW_STUDY / "candidate_accuracy.csv"
+    if candidates.is_file():
+        rows = pd.read_csv(candidates)
+        rows = rows.loc[rows.bank.eq(encoder)].drop(columns="bank")
+        if (not rows.method.isin(NEW_METHODS).all() or not rows.budget.isin(range(100,1401,100)).all()
+                or not rows.seed.eq(0).all() or rows[["annotation_sha256","membership_key","mlp","one_nn"]].isna().any().any()):
+            raise ValueError("Unexpected candidate checkpoint")
+        frames.append(rows)
     if not frames:
         return pd.DataFrame()
     frame = pd.concat(frames, ignore_index=True)
     keys = ["method", "condition", "budget", "seed"]
     if frame.groupby(["condition","seed"]).annotation_sha256.nunique().gt(1).any():
         raise ValueError("Mismatched annotation vectors")
-    if frame.groupby(keys)[["mlp","one_nn"]].nunique().gt(1).any().any():
+    if frame.groupby(keys)[["mlp","one_nn","membership_key"]].nunique().gt(1).any().any():
         raise ValueError("Conflicting archived checkpoint")
     return frame.groupby(keys, as_index=False, sort=False).first()
 
@@ -96,7 +116,10 @@ def matched_summary(data):
         family, _, variant = method.partition("_")
         original_refs = {"uncovered_support": ["maxherding", "probcover", "npc"],
                          "inner_bootstrap_support": ["uncovered_support", "maxherding"],
-                         "outer_bootstrap_support": ["uncovered_support", "maxherding"]}
+                         "outer_bootstrap_support": ["uncovered_support", "maxherding"],
+                         "local_ball": ["maxherding"], "density_vote": ["maxherding"],
+                         "radius_outer_bootstrap_exp": ["radius_outer_bootstrap"],
+                         "radius_outer_bootstrap_log": ["radius_outer_bootstrap"]}
         if family not in FAMILIES and method not in original_refs:
             continue
         reference = "probcover" if family == "radius" else "maxherding"
@@ -108,7 +131,8 @@ def matched_summary(data):
             refs.append(placement+"_bootstrap_support" if family == "hybrid" else method.replace("lc5","bootstrap"))
         refs = original_refs.get(method, refs) + ["maxherding", "uherding", "probcover", "npc"]
         for ref in dict.fromkeys(refs):
-            pair = data[(data.method==method)&(data.budget>100)].merge(data[data.method==ref], on=keys, validate="one_to_one")
+            changed_first = method in ("local_ball", "density_vote")
+            pair = data[(data.method==method)&(data.budget >= (100 if changed_first else 200))].merge(data[data.method==ref], on=keys, validate="one_to_one")
             for metric in ("mlp","one_nn"):
                 delta = (pair[metric+"_x"]-pair[metric+"_y"]).round(6).dropna()
                 if len(delta):
@@ -117,6 +141,27 @@ def matched_summary(data):
                                  round(delta.mean(),2), int((wins>.5).sum()), len(wins)])
     return pd.DataFrame(rows, columns=["Method","Reference","Evaluation","Paired budgets × conditions","Wins",
                                        "Mean gain (pp)","Conditions winning most available budgets","Paired conditions"])
+
+
+def research_screen(bank, candidates, field):
+    path = ui.DATA / NEW_STUDY / "candidate_screen.csv"
+    if not candidates or not path.is_file():
+        return
+    scores = pd.read_csv(path)
+    rows = scores[scores.bank.eq(bank) & scores.metric.eq(field) & scores.method.isin(candidates)].copy()
+    if rows.empty:
+        return
+    rows["Result"] = ["Incomplete" if n < 14 else "Pass" if passed else "Below criterion"
+                      for n, passed in zip(rows.paired, rows.passed)]
+    labels = {"method":"Method", "condition":"Condition", "paired":"Paired budgets",
+              "joint_wins":"Wins vs all three", "mean_joint_pp":"Mean vs best reference (pp)", "Result":"Result",
+              "linear_paired":"Pairs vs linear", "linear_wins":"Wins vs linear", "linear_pp":"Mean vs linear (pp)"}
+    rows["method"] = rows.method.map(NAMES)
+    rows["condition"] = rows.condition.map(ui.condition_name)
+    columns = [c for c in labels if c in rows and rows[c].notna().any()]
+    st.subheader("New methods at 100–1,400 labels")
+    st.caption("At each budget, the candidate must beat MaxHerding, full-pool U-Herding and ProbCover simultaneously. A condition passes with at least 12/14 strict wins and a mean gain of at least 0.50 points over the strongest reference at each budget. Curvature comparisons with the linear weight use the 13 budgets after the shared first 100.")
+    st.dataframe(rows[columns].rename(columns=labels).round(3), hide_index=True, width="stretch")
 
 
 def uncertainty_comparison(data, metric):
@@ -151,7 +196,16 @@ def page():
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
                                 default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":
-        st.markdown(Path(__file__).with_name("COVHERDING.md").read_text())
+        group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
+        document = Path(__file__).with_name("COVHERDING.md").read_text()
+        original, max_title, new = document.partition("### New MaxHerding weights")
+        max_steps, pc_title, pc_steps = new.partition("### New ProbCover uncertainty weights")
+        if group=="Original comparisons":
+            st.markdown(original)
+        else:
+            st.markdown(max_title+max_steps if group=="MaxHerding" else pc_title+pc_steps)
+            with st.expander("Original methods and references"):
+                st.markdown(original)
         return
     encoder = st.selectbox("Dataset and feature bank", list(ENCODERS))
     data = encoder_results(ENCODERS[encoder])
@@ -160,20 +214,26 @@ def page():
         return
     imagenet = ENCODERS[encoder] == "imagenet50"
     expected = 4500 if imagenet else 5000
-    st.caption(f"{len(data):,} of {expected:,} planned checkpoints verified · 25 methods · seed 0.")
-    if imagenet and len(data) == 4495:
+    original_count = int((~data.method.isin(NEW_METHODS)).sum())
+    st.caption(f"Original study · {original_count:,}/{expected:,} checkpoints · 25 methods · 100–2,000 labels.")
+    if imagenet and original_count == 4495:
         st.caption("All evaluation jobs finished. At 50% asymmetric noise, Netta NPC’s AUM filter retained zero labels at budget 1,600. Its last available accuracy is at 1,500 labels.")
-    group = st.radio("Comparison group", ["Original comparisons", "ProbCover", "MaxHerding"],
-                     horizontal=True, key="cov_group")
+    group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
     mixed = {"uncovered_support", "inner_bootstrap_support", "outer_bootstrap_support"}
     if group == "Original comparisons":
         keep = data.method.isin(ARMS)
     else:
+        group_methods = (["radius_outer_bootstrap_exp","radius_outer_bootstrap_log"] if group=="ProbCover"
+                         else ["local_ball","density_vote"])
+        target = 14*(9 if imagenet else 10)
+        counts = data.method.value_counts()
+        st.caption("New study · 100–1,400 labels · seed 0 · "+" · ".join(
+            f"{NAMES[m]} {counts.get(m,0)}/{target}" for m in group_methods))
         common = data.method.isin(mixed) | data.method.str.startswith(("hybrid_", "literal_"))
         if group == "ProbCover":
             keep = common | data.method.isin(["probcover", "npc", "weighted_npc"]) | data.method.str.startswith("radius_")
         else:
-            keep = common | data.method.isin(["maxherding", "uherding"]) | data.method.str.startswith("gaussian_")
+            keep = common | data.method.isin(["maxherding", "uherding",*group_methods]) | data.method.str.startswith("gaussian_")
     data = data.loc[keep].copy()
     choices = [name for method,name in NAMES.items() if method in set(data.method)]
     selected = st.multiselect("Methods to show", choices, default=choices, key=f"cov_methods_{group}")
@@ -185,12 +245,13 @@ def page():
     with scorecard:
         metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True)
         field = "mlp" if metric == "MLP" else "one_nn"
+        research_screen(ENCODERS[encoder], [m for m in NEW_METHODS if NAMES[m] in selected], field)
         comparison = uncertainty_comparison(data, field)
         if not comparison.empty:
             st.subheader("5-NN vs bootstrap and plain weighting")
             st.dataframe(comparison, hide_index=True)
         st.subheader("Matched results across noise settings")
-        st.caption("Comparisons use paired budgets from 200 to 2,000 labels.")
+        st.caption("Original comparisons cover 200–2,000 labels. Local ball and density vote cover 100–1,400 because their weights also change the first batch. Curvature comparisons cover 200–1,400 after the shared first batch.")
         summary = matched_summary(data)
         st.dataframe(summary[summary.Evaluation.eq(field)], hide_index=True)
         budget = st.selectbox("Accuracy at label budget", sorted(data.budget.unique(), reverse=True))

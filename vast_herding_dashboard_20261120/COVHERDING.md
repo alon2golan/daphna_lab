@@ -1,5 +1,7 @@
 ### How the five herding methods choose a batch of 100
 
+The four new methods at 100–1,400 labels are described under **New MaxHerding weights** and **New ProbCover uncertainty weights** below.
+
 1. Map each of the 45,000 eligible images to its unit-length BYOL vector $z_j$. Consider every unlabeled image as a candidate for labeling. The five herding methods start with the same 100 images, selected by steps 3–4 with unit weights.
 2. For subsequent batches, let $L$ be all images that have already been labeled. Give each target image $j$ the weight in the table below. Freeze those weights for this batch.
 3. Measure similarity by $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$, with bandwidth 1. Set $c_j$ to the largest similarity between $j$ and any labeled image, or zero if there are none.
@@ -52,3 +54,18 @@ Each batch starts with a target weight for each image. To compute the plain weig
 **Neighbors** multiply each contribution by \(1+u_t\) before summing. **Center** multiplies the completed sum by \(1+u_j\). **Plain** uses the sum directly. We recompute target weights once per batch. The selector updates coverage as it chooses each image.
 
 **5-NN uncertainty** uses the five nearest labeled images. If the most frequent class appears three times, uncertainty is \(1-3/5=0.4\). The matched bootstrap variant uses the resampling probability described above. Comparing the two at the same placement isolates the uncertainty change.
+
+### New MaxHerding weights
+
+Both methods start from zero labels and select their own first 100 images. With $N$ eligible training images, compute $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$ from unit-length features. Initially set the best similarity $c_j=0$ for each target. Published MaxHerding assigns $\omega_j=1$. **Only $\omega_j$ changes** below.
+
+1. **Local ball.** At the start of a batch ending at budget $B$, let $k=\min(N-1,\lceil N/B\rceil)$. Let $T_j$ be target $j$’s similarity to its $k$th nearest *other* training image. Set $\omega_j=\mathbf1[c_j<T_j]/\max(1-T_j,\epsilon)$, where $\epsilon$ is machine precision. Use unit weights if every weight is zero. Freeze until the next batch. For $T_j=0.80$ and $c_j=0.70$, the weight is 5. If $c_j=0.82$, it is zero.
+2. **Density vote.** Compute one fixed weight vector before selecting any images. Target $t$ considers itself and the images within distance 0.65. Define $d_t$ as their count. If the greatest neighbor count strictly exceeds $d_t$, send $t$’s one vote to the neighbor with that greatest count. Choose the closest among ties, then the lowest eligible row index. Otherwise $t$ votes for itself. Set $\omega_j$ equal to the votes received by $j$. Every target votes once, so $\sum_j\omega_j=N$.
+3. **Shared selection and evaluation.** With either weight vector, choose the available image $i$ maximizing $\sum_j\omega_j\max(0,K_{ij}-c_j)$, breaking score ties by eligible row order. Update $c_j\leftarrow\max(c_j,K_{ij})$ after each choice. Obtain the labels of the 100 selected images. At each budget through 1,400 report the same MLP and cosine 1NN trained on all labeled images on clean test labels.
+
+### New ProbCover uncertainty weights
+
+1. Begin with the **released ProbCover first 100**. For target $j$, let $N_j$ contain itself and all neighbors at distance below 0.65. With $L$ the set of images labeled before this batch, compute $H_j=\sum_{t\in N_j}\mathbf1[N_t\cap L=\varnothing]$. This counts still-uncovered targets near $j$.
+2. Rank the $m$ labeled images by similarity to $j$. Set the nearest one aside. Draw $m$ times with replacement from the other $m-1$. Let $u_j$ be the exact probability that the nearest drawn label disagrees with the original nearest label. The matched linear center-bootstrap rule assigns $\omega_j=H_j(1+u_j)$.
+3. **Change only the uncertainty multiplier.** The exponential rule sets $\omega_j=H_j\,2^{u_j}$. The logarithmic rule sets $\omega_j=H_j[1+\log_2(1+u_j)]$. At $H_j=2$ and $u_j=0.5$, the linear, exponential and logarithmic weights are 3, 2.83 and 3.17. All three multipliers equal 1 at $u=0$ and 2 at $u=1$.
+4. Freeze the weights for the batch, using unit weights if all vanish. For each available image $i$, sum $\omega_j$ for every still-uncovered $j\in N_i$. Select the highest score using the released tie rule and mark the selected ball covered immediately. After 100 choices, obtain their labels, recompute $H,u$ and repeat. Use the same MLP and cosine 1NN trained on all labeled images for evaluation. Direct comparisons to the linear rule start at 200 labels.
