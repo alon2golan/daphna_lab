@@ -76,6 +76,10 @@ Both methods start from zero labels and select their own first 100 images. With 
 
 **Expected change in a class mean.** Use the original calibrated U-Herding classifier to obtain $p_j(c)$ for each eligible image. Let $n_c$ be the number of observed labels in class $c$ and $m_c$ their mean unit feature; use the zero vector when $n_c=0$. If image $j$ receives label $c$, its class mean moves by $(z_j-m_c)/(n_c+1)$. Replace the original margin weight with $\omega_j=\sum_c p_j(c)\|z_j-m_c\|^2/(n_c+1)^2$. The count-only ablation drops the squared-distance factor. Use ordinary U-Herding’s Gaussian marginal, feedback, and classifiers in all subsequent steps.
 
+### Prototype boundary distance as a target weight
+
+Use the original MaxHerding kernel and the original first 100 labels. At each later round, give each observed class a unit prototype in the 13-neighbor residual-covariance feature space. For each target $v_j$, let $a$ be its nearest prototype by cosine. Its distance to the nearest decision boundary is $d_j=\min_{c\ne a}v_j^\top(p_a-p_c)/\|p_a-p_c\|$. The numerator is the lead of class $a$ over rival $c$. Dividing by the length of the separating normal gives the smallest movement that would make those classes tie. The target weight is the fraction of eligible images with a greater distance, counting a tied distance as half a vote. For example, a target closer to its boundary than 90% of the pool has weight about 0.90. Fit the prototypes using only labels available before the batch. Select 100 images using the unchanged greedy sum of weighted kernel improvements. Compare the original 300-epoch MLP on both arms and separately compare the identical local prototype classifier on both arms.
+
 ### New ProbCover uncertainty weights
 
 **Matched target change in ProbCover and MaxHerding.**

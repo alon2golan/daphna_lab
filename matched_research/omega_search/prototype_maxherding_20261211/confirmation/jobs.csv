@@ -6,3 +6,4 @@ all,native_array,32910426
 all,native_missing_checkpoint_recovery,32910507
 all,three_additional_classifier_controls_missing_output_parent,32910621
 all,three_additional_classifier_controls_recovered,32910670
+all,paired_test_image_bootstrap,32910799

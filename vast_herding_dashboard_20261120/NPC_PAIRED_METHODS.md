@@ -80,6 +80,8 @@ A direction that varies 16 times as much among neighboring images gets half the 
 **Same classifier across selectors.** First run each acquisition with its own ordinary labels. Apply steps 2 and 3 above to its labeled images. To test a family, take the lowest prototype accuracy among its members at each budget, then subtract the highest accuracy among the reference methods at that same budget. A positive result means every tested family member won that cell.
 
 
+**Choosing the covariance from the observed labels.** For each of the two covariance choices, hide labeled image $i$'s label and form each class prototype from the other labeled images. Predict $i$ and count how many hidden observations are predicted correctly. Choose local covariance only if its count exceeds the global count. Use the winner with all labeled images to predict each test image. For example, if the two counts are 61 and 57 at a budget of 100, choose the geometry with 61 agreements. Under independent uniform symmetric corruption below chance level, differences in expected agreement with a hidden noisy label preserve the sign of differences in agreement with its true label. The procedure uses the observed labels only.
+
 ## Rival-margin recentering
 
 **Only the final predictor changes from released NPC.** Compare three decisions on the same retained examples.

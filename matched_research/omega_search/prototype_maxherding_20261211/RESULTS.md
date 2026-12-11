@@ -40,3 +40,9 @@ Local covariance improves mean accuracy on ImageNet50 and CIFAR BYOL. On SimCLR,
 On Tiny ImageNet the original screening pool of all five raw 1NN acquisition references plus same-label SimpleShot gives only +0.435 pp on clean (12/14) and +0.22 to +0.31 at the four noise rates (11/14 each). No scope advanced to the native MLP. The stronger headline also includes the three additional same-label heads. Official and held-out Tiny results are separated in the CSV.
 
 Fresh synthetic draw results, equal-order checks, and the separate four-budget native comparison are in `confirmation/`. Fixed clean and human rows are measured once.
+
+## Relationship to earlier metric learning
+
+Relevant Component Analysis learns a distance by whitening pooled within-group covariance, using equivalence constraints. Daphna Weinshall coauthored that work. Neighborhood Preserving Embedding learns a projection from the reconstruction error of each image given its neighbors. Both establish prior art for reducing the influence of nuisance directions. [Bar-Hillel et al., JMLR 2005](https://www.jmlr.org/papers/volume6/bar-hillel05a/bar-hillel05a.pdf) · [He et al., ICCV 2005](https://doi.org/10.1109/ICCV.2005.167)
+
+The recipe tested here estimates one residual per eligible image from its 13 unlabelled neighbors, applies a full-dimensional inverse fourth-root covariance map, and fits cosine means to the labels already bought. The experiment establishes the behavior of that combination. It does not establish priority for residual covariance, whitening, or prototype classification.

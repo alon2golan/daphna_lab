@@ -1,0 +1,13 @@
+bank,method,reference,paired_cells,wins,ties,mean_gain_pp
+byol,released_uherding,native MLP,32,32,0,8.685937499999998
+byol,released_uherding,global prototype,112,112,0,1.7849999999999995
+byol,uherding,native MLP,32,32,0,8.93625
+byol,uherding,global prototype,112,112,0,1.8470535714285712
+imagenet50,released_uherding,native MLP,32,32,0,9.446250000000003
+imagenet50,released_uherding,global prototype,112,111,0,3.9917857142857147
+imagenet50,uherding,native MLP,32,32,0,8.249999999999998
+imagenet50,uherding,global prototype,112,112,0,3.891071428571429
+simclr,released_uherding,native MLP,32,32,0,6.124062500000001
+simclr,released_uherding,global prototype,112,53,1,-0.045357142857142936
+simclr,uherding,native MLP,32,32,0,6.490312499999998
+simclr,uherding,global prototype,112,33,1,-0.3817857142857136

@@ -12,6 +12,8 @@ METHODS = ["maxherding","uherding","released_uherding","typiclust","probcover","
 def report():
     primary = pd.read_csv(ROOT.parent/"prototype_maxherding_20261211/paired.csv")
     primary = primary[primary["sample"].eq("official_test") & primary.reference.eq("best_available")]
+    extra_file = ROOT.parent/"prototype_diffusion_control_20261211/paired.csv"
+    graph = pd.read_csv(extra_file) if extra_file.is_file() else None
     published = pd.read_csv(ROOT.parent/"prototype_paper_controls_20261211/accuracy.csv")
     parts = []
     for bank, n in [("byol",84),("simclr",84),("imagenet50",70)]:
@@ -42,6 +44,12 @@ def report():
         add("min_six_local","best_available",scores.min(axis=1),ceiling.reference_accuracy,ceiling.winning_reference)
         add("min_two_herding_local","best_available",scores[["maxherding","uherding"]].min(axis=1),
             ceiling.reference_accuracy,ceiling.winning_reference)
+        if graph is not None:
+            strict = graph[graph.bank.eq(bank) & graph.draw.eq(0) & graph.reference.eq("best_including_diffusion")].set_index(KEY).reindex(scores.index)
+            if strict.reference_accuracy.notna().all():
+                assessed = scores.assign(min_six=scores.min(axis=1),min_two_herding=scores[["maxherding","uherding"]].min(axis=1))
+                for method in assessed:
+                    add(method+"_local","best_including_diffusion",assessed[method],strict.reference_accuracy,strict.winning_reference)
     paired = pd.concat(parts, ignore_index=True)
     paired.to_csv(ROOT/"paired.csv", index=False, float_format="%.6f")
     summary = paired.groupby(["bank","candidate","reference","condition"]).delta_pp.agg(

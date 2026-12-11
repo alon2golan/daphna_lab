@@ -11,3 +11,11 @@ For each bank, draw, and rate, require ≥3/4 strict wins and ≥0.50 pp mean ag
 ### Additional published readout controls
 
 Added after the original 14-budget gallery screen, before scoring these three heads on either fresh draw. Replay the exact original classifier-control implementations for Wu weighted cosine kNN (k ≤ 200, temperature 0.07), Hu inductive PT+NCM, and centered angular prototypes. Retain the original screen and native gate. Separately report the stricter pointwise envelope including these three same-Max-label controls, with the same numerical pass criteria. Require exact annotation, purchased IDs, observations, budget, classifier seed and test counts for every comparison.
+
+### Test-image interval
+
+Secondary retrospective uncertainty on the three core test banks. Use the exact observed fresh predictions for both draws, all fourteen budgets, and the fixed scopes symmetric 20/30/40%, 50%, and 20/30/40/50%. Compare local with global and same-purchase SimpleShot. Reduce the paired accuracy differences to six values per test image, then sample test images with replacement independently within true test class. Use the same resampled images for every head, budget and draw within a bank. Report percentile 95% intervals from 10,000 draws, seed 2026121107. Condition on the trained models, noise draws and feature bank. All prediction vectors stay on the compute node.
+
+### Expanded native paper panel
+
+After completion of the original native gate, add the original native 300-epoch classifier on the previously verified TypiClust purchases for each bank, draw, rate and native budget. Preserve the registered result. Report the stricter best_full_native_panel, which additionally requires the three same-Max-label heads and the separate fresh ImageNet50 NPC and Weighted NPC classifiers. Use all fourteen original published TypiClust acquisition rounds already stored and the same four fitted checkpoints (200, 400, 800, 1,400). No new acquisition, extra parameter, change of classifier, or selection based on the new scores.

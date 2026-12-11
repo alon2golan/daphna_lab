@@ -98,11 +98,13 @@ def prepare(bank):
         print(bank,d,len(records),'exact noise and cheap readouts',flush=True)
 
 
-def fit(index):
+def fit(index, typiclust_only=False):
     from native import worker
     from snapshot_io import use_copied_inputs
     import grid
     tasks=[(bank,d,c,m) for d in DRAWS for c in RATES for bank in BANKS for m in CORE if not(bank=='imagenet50' and m=='pc_calibrated')]
+    if typiclust_only:
+        tasks=[(bank,d,c,"typiclust") for d in DRAWS for c in RATES for bank in BANKS]
     bank,d,c,m=tasks[index];root=ROOT/str(d)/bank;meta=t.read(root/'manifest.json');sha=meta['annotations'][c];noise=Path(meta['noise_paths'][c]);assert t.sha(noise)==sha
     src=P/'imagenet50_covsplit_20261208' if bank=='imagenet50' else P/'cifar100_covsplit_20261208'/bank
     elig=np.load(root/'inputs/eligible.npy');assert len(elig)==len(np.unique(elig))
@@ -132,9 +134,9 @@ def fit(index):
             result.append(dict(bank=bank,draw=d,method=m,condition=c,budget=b,seed=0,annotation_sha256=sha,membership_key=key,mlp=r['classifier_accuracy_percent'],one_nn=r['accuracy_1nn_percent'],test_count=10000))
     assert [int(r['budget']) for r in result]==list(CHECK)
     for r,b in zip(result,CHECK):assert r['membership_key']==membership(rows[:b],known[:b]) and r['annotation_sha256']==sha
-    out=root/'native';out.mkdir(exist_ok=True);write_csv(out/f'{c}_{m}.csv',result)
+    out=root/('native_typiclust' if typiclust_only else 'native');out.mkdir(exist_ok=True);write_csv(out/f'{c}_{m}.csv',result)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['prepare','fit']);p.add_argument('argument');a=p.parse_args()
-    prepare(a.argument) if a.stage=='prepare' else fit(int(a.argument))
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['prepare','fit','typiclust']);p.add_argument('argument');a=p.parse_args()
+    prepare(a.argument) if a.stage=='prepare' else fit(int(a.argument),typiclust_only=a.stage=="typiclust")

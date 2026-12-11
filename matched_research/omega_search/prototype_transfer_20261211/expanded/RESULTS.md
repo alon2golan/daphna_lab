@@ -1,0 +1,7 @@
+# NPC prototypes against the expanded reference set
+
+Each NPC variant keeps its own genuine acquisitions, official AUM mask and ordinary noisy labels. We replace its final classifier with the same portable local prototype. At each budget we take the strongest measured reference, including frozen graph diffusion, native classifiers and available same-label classifier controls. Strict wins compare unrounded paired accuracies. [Raw paired results](paired.csv) · [Per-rate and per-draw scores](summary.csv)
+
+At 50% symmetric noise on the original draw, ordinary NPC with the new classifier beat that expanded reference in 12/14 budgets on CIFAR-100 BYOL (+2.91 accuracy points) and 13/14 on CIFAR-100 SimCLR (+1.90). Taking the lower accuracy of ordinary and Weighted NPC still won 11/14 (+1.43) and 12/14 (+1.38). The ordinary NPC version lost all 14 ImageNet50 budgets at this noise rate (−45.45). Its reference AUM filter removed most of the labeled examples. The MaxHerding version, which used all observed labels, won 13/14 there (+1.67).
+
+The original-CIFAR improvement at 50% is an exploratory candidate. On fresh CIFAR-100 SimCLR the ordinary NPC candidate won 4/4 on the first draw and 2/4 on the second against the expanded controls. The separate direct comparison to its own released NPC classifier passed on both encoders at every noise rate and budget on both draws. Classification gains depend on which reference is used. [Fresh within-NPC comparisons](../../prototype_fresh_draws_20261211/RESULTS.md)

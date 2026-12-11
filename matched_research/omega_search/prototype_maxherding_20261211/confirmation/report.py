@@ -70,6 +70,20 @@ def paper_heads(scores):
             scores[m+"_original"] = x.npc_linear
 
 
+def imagenet_npc_scores(a):
+    source = STUDIES/"prototype_fresh_imagenet_npc_20261211/exports"
+    files = sorted(source.glob("20*/*.csv"))
+    if not files:
+        return pd.DataFrame(index=a.index)
+    raw = pd.concat([pd.read_csv(p) for p in files],ignore_index=True)
+    assert raw.bank.eq("imagenet50").all() and set(raw.method)<={"npc_original","weighted_npc_original"}
+    assert not raw.duplicated(KEY+["method"]).any()
+    for name in ("membership_key","retained_key","fit_sha256"):
+        assert raw[name].str.fullmatch("[a-f0-9]{64}").all()
+    assert raw.set_index(KEY).index.isin(a.index).all() and raw.mlp.between(0,100).all()
+    return raw.pivot(index=KEY,columns="method",values="mlp").reindex(a.index)
+
+
 def fresh_control_heads(a):
     frames = []
     for path in sorted((ROOT/"readout_controls").glob("20*/*/accuracy.csv")):
@@ -137,6 +151,15 @@ def report():
         add_pair(stricter,"best_gallery_with_readouts",cheap.join(heads).loc[idx],a.local,"strongest_available")
         ix = charged.index.intersection(idx)
         add_pair(stricter,"best_available_with_readouts",strict.loc[ix],a.local,"strongest_available")
+    image_npc = imagenet_npc_scores(a)
+    for m in image_npc:
+        add_pair(stricter,m,image_npc[[m]],a.local,"end_to_end")
+    extended = strict.copy()
+    for m in image_npc:
+        extended[m] = image_npc[m].combine_first(extended[m]) if m in extended else image_npc[m]
+    if not image_npc.empty:
+        ix = charged.index.intersection(image_npc.dropna(how="all").index)
+        add_pair(stricter,"best_with_imagenet_npc",extended.loc[ix],a.local,"strongest_available")
     if stricter:out=pd.concat([out,*stricter],ignore_index=True)
     out[cols].to_csv(ROOT/"paired.csv",index=False,float_format="%.6f")
     complete=[]
@@ -147,6 +170,14 @@ def report():
             all_declared_native=all(count(m)==4 for m in expected),native_expected=" ".join(expected),
             native_available=" ".join(m for m in expected if count(m)==4),
             missing_or_partial=" ".join(f"{m}={count(m)}/4" for m in expected if count(m)<4)))
+    for row in complete:
+        bank,d,c=row["bank"],row["draw"],row["condition"]
+        completed_npc = False
+        if bank=="imagenet50" and {"npc_original","weighted_npc_original"}<=set(image_npc):
+            ss=image_npc.xs((bank,d,c),level=SCOPE)
+            four=ss[ss.index.get_level_values("budget").isin(NATIVE)]
+            completed_npc=len(four)==4 and four[["npc_original","weighted_npc_original"]].notna().all().all()
+        row["image_npc_complete"]=completed_npc if bank=="imagenet50" else None
     avail=pd.DataFrame(complete);avail.to_csv(ROOT/"availability.csv",index=False)
     all_stats=[]
     for name,budgets,wins in [("100_1400",range(100,1401,100),12),("native_four",NATIVE,3)]:
@@ -156,10 +187,28 @@ def report():
         s["scope"]=name;s["passed"]=s.wins.ge(wins) & s.mean_pp.round(6).ge(.5)
         s["passed"]=s.passed.astype("boolean")
         s.loc[s.reference.isin(["best_available","best_available_with_readouts"]) & ~s.all_declared_native,"passed"]=pd.NA
+        s.loc[s.reference.eq("best_with_imagenet_npc") & ~(s.all_declared_native & s.image_npc_complete.eq(True)),"passed"]=pd.NA
         all_stats.append(s)
     summary=pd.concat(all_stats,ignore_index=True)
     summary.to_csv(ROOT/"summary.csv",index=False,float_format="%.6f")
+    write_intervals(out)
     write_summary(summary,raw)
+
+
+def write_intervals(out):
+    files=sorted((ROOT/"test_intervals").glob("*.csv"))
+    if not files:
+        return
+    merged=pd.concat((pd.read_csv(p) for p in files),ignore_index=True)
+    assert not merged.duplicated(["bank","rates","reference"]).any()
+    assert merged.groupby("bank").size().eq(6).all() and merged.bootstrap_replicates.eq(10000).all()
+    scopes={"sym20_40":["sym20","sym30","sym40"],"sym50":["sym50"],"sym20_50":DOMAINS}
+    for row in merged.itertuples():
+        contrast=out[(out.bank==row.bank)&(out.reference==row.reference)&out.condition.isin(scopes[row.rates])]
+        assert len(contrast)==row.comparisons==2*14*len(scopes[row.rates])
+        np.testing.assert_allclose(contrast.delta_pp.mean(),row.mean_pp,atol=1e-6,rtol=0)
+        assert row.lo95_pp<=row.mean_pp<=row.hi95_pp
+    merged.to_csv(ROOT/"test_image_intervals.csv",index=False,float_format="%.6f")
 
 
 def write_summary(stats,raw):
@@ -183,8 +232,25 @@ def write_summary(stats,raw):
         for bank,g in tighter.groupby("bank"):
             rows.append(f"| {bank} | {int(g.passed.sum())}/{len(g)} | {g.mean_pp.min():+.2f} to {g.mean_pp.max():+.2f} |")
         native_strict=stats[(stats.reference=="best_available_with_readouts") & (stats.scope=="native_four") & stats.all_declared_native]
-        rows+=["",f"Fully paired stricter native comparisons available for {len(native_strict)}/24 draw/condition scopes. Per-scope results use the separate reference best_available_with_readouts in summary.csv."]
-    rows.extend(["","The two CIFAR banks require original Max, both fixed/calibrated ProbCover, released adaptive U, full-pool U, original NPC and Weighted NPC at each native checkpoint for a completed gate. ImageNet50 requires both U variants, Max and both ProbCover policies; none of the fresh ImageNet50 NPC/Weighted NPC acquisitions was measured. The per-budget file retains the current partial envelope and names its winning control. Availability and the explicit matched local-minus-global ablation are in the accompanying CSVs. Fixed splits and one classifier seed limit inference to annotation-draw robustness."])
+        rows+=["",f"Fully paired stricter native comparisons available for {len(native_strict)}/24 draw/condition scopes. Among completed scopes, {int(native_strict.passed.sum())} pass and {int(native_strict.wins.sum())}/{4*len(native_strict)} native-budget differences favor the local classifier. Per-scope results use the separate reference best_available_with_readouts in summary.csv."]
+    rows.extend(["","The two CIFAR banks require original Max, both fixed/calibrated ProbCover, released adaptive U, full-pool U, original NPC and Weighted NPC at each native checkpoint for a completed gate. ImageNet50 requires both U variants, Max and both ProbCover policies; the later ImageNet50 original NPC/Weighted NPC native controls enter the separate best_with_imagenet_npc coverage check as their verified scores arrive. The per-budget file retains the current partial envelope and names its winning control. Availability and the explicit matched local-minus-global ablation are in the accompanying CSVs. Fixed splits and one classifier seed limit inference to annotation-draw robustness."])
+    extra_npc=stats[(stats.reference=="best_with_imagenet_npc") & (stats.scope=="native_four") & stats.passed.notna()]
+    if not extra_npc.empty:
+        rows.extend(["","## Additional ImageNet50 NPC native controls","",
+              f"Verified pointwise coverage includes both fresh NPC and Weighted NPC for {len(extra_npc)}/8 rate/draw scopes. The stricter envelope passes in {int(extra_npc.passed.sum())} of those scopes. Individual native scores and the named winning reference are in paired.csv."])
+    interval_file=ROOT/"test_image_intervals.csv"
+    if interval_file.exists():
+        intervals=pd.read_csv(interval_file)
+        rows.extend(["","## Conditional test-image uncertainty","",
+            "Differences on symmetric 20–40%, averaged over fourteen budgets and both fresh draws. Each class-stratified resample keeps every outcome for the same test image together.", "",
+            "| Bank | Local minus global, pp (95% interval) | Local minus SimpleShot, pp (95% interval) |","|---|---:|---:|"])
+        for bank,g in intervals[intervals.rates.eq("sym20_40")].groupby("bank"):
+            v=g.set_index("reference")
+            vals=[]
+            for m in ["global","simple"]:
+                row=v.loc[m];vals.append(f"{row.mean_pp:+.2f} [{row.lo95_pp:+.2f}, {row.hi95_pp:+.2f}]")
+            rows.append("| "+" | ".join([bank,*vals])+" |")
+        rows+=["","The CSV also reports 50% separately and the combined 20–50% range. These intervals describe test-image variation conditional on the particular two draws and trained models."]
     (ROOT/"RESULTS.md").write_text("\n".join(rows)+"\n")
 
 

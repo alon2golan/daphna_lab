@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+p=/cs/labs/daphna/tomn/projects
+base=$p/cifar_matched_npc_20261127
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+export TMPDIR="$(mktemp -d /dev/shm/inpc.XXXXXXXX)"
+export MPLCONFIGDIR="$TMPDIR"
+export PYTHONPATH="$base/source:$base/active_learning_with_label_noise-733651bb0943a96392895103eb2ffc4e99a7c7d1/deep-al:$base/runtime_deps:$p/vast_followup_20261024/runtime_deps:$p/vast_expanded_20261019/runtime_deps"
+exec "$p/daphna_lab/.venv-vast/bin/python" -u run.py "$@"

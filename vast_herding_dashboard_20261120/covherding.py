@@ -776,6 +776,28 @@ def geometry_control_results(bank, field, group, preserve_degrees=False):
 
 
 def prototype_acquisition_checks(bank, field):
+    path = ui.DATA / "prototype_boundary_omega_20261211" / "paired.csv"
+    if path.is_file():
+        pairs = pd.read_csv(path)
+        scope = pairs[pairs.bank.eq(bank)]
+        if not scope.empty:
+            with st.expander("MaxHerding · distance to a class boundary"):
+                heads = [h for h in (field, "local") if h in set(scope["head"])]
+                head = st.selectbox("Evaluation classifier for the boundary weight", heads,
+                                    format_func=lambda h:{"local":"Same local prototype on every selector",
+                                                         "mlp":"Same 300-epoch MLP","one_nn":"Same cosine 1NN"}[h])
+                scope = scope[scope["head"].eq(head)]
+                ref = st.selectbox("Boundary weight reference", sorted(scope.reference.unique(),key=lambda r:(r!="strongest",r)),
+                                   format_func=lambda r:"Strongest selector at each budget" if r=="strongest" else NAMES.get(r,r))
+                scope = scope[scope.reference.eq(ref)].copy()
+                scope["Condition"] = scope.condition.map(ui.condition_name)
+                totals = scope.groupby("Condition").delta_pp.agg(Budgets="count",Wins=lambda x:x.gt(0).sum(),
+                                                                  **{"Mean gain (pp)":"mean"})
+                st.dataframe(totals.round(3), width="stretch")
+                st.dataframe(scope[["Condition","budget","candidate_accuracy","winning_reference","reference_accuracy","delta_pp"]]
+                             .rename(columns={"budget":"Labeled images","candidate_accuracy":"Candidate (%)",
+                                              "winning_reference":"Reference","reference_accuracy":"Reference (%)","delta_pp":"Gain (pp)"})
+                             .round(3), hide_index=True, width="stretch")
     folder = ui.DATA / "residual_metric_herding_20261211" / bank
     scores = folder / ("paired.csv" if field == "one_nn" else "native_paired.csv")
     if scores.is_file():

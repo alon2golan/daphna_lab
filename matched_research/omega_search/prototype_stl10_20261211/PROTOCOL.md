@@ -13,3 +13,7 @@ The independent upstream replay uses BorealisAI/uherding commit 75299cd2acaba2a4
 ## Source audit and correction
 
 Before accepting the first paired table, the authors' stock float32 GPU implementation returned a different trajectory than our accelerated evaluator. The two agreed through 200 acquisitions and shared 1,377 of their 1,400 final images. The original code's saved 1,400 indices define the primary order. Rescore the candidate, global, SimpleShot, cosine 1NN and MaxHerding's 300-epoch MLP on this same sequence. Archive the accelerated acquisitions for audit only. Other references run their own acquisition algorithms. The two draws, budgets and gate were fixed before this correction.
+
+## Test-image uncertainty
+
+Following the completed noisy test, estimate 95% percentile intervals for the frozen local-minus-SimpleShot and local-minus-global contrasts. Recompute every per-image prediction and verify all 224 aggregate differences against the completed table. Resample the 800 official test images per class with replacement, 10,000 times, seed 20261211. Share each draw across all budgets, noise realizations, noise rates, and methods. Give each of the 14 budgets and two annotation draws equal weight. Report the four individual rates and pooled 20–40% and 20–50% contrasts. These intervals describe test-image sampling only, conditional on these feature maps, selection, labels and fits. They do not estimate between-dataset, training seed or annotation-draw uncertainty. All data used here are the same official test images already scored.
