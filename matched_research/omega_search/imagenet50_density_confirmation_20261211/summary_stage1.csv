@@ -1,0 +1,5 @@
+noise_draw,condition,wins,budgets,mean_pp,passes
+2026121101,sym20,1,4,-1.18,False
+2026121101,sym30,1,4,-2.51,False
+2026121102,sym20,3,4,1.6899999999999997,True
+2026121102,sym30,3,4,3.1,True
