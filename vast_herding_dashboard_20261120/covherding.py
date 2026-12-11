@@ -200,6 +200,24 @@ def family_screen(bank):
                             for complete, passed in zip(detail.complete, detail.passed)]
         st.dataframe(detail[["Variant", "Condition", *headings, "Result"]].rename(columns=headings).round(3),
                      hide_index=True, width="stretch")
+        choices = detail.method.drop_duplicates().tolist()
+        defaults = [m for m in choices if "bootstrap" in m]
+        members = st.multiselect("Variants that must win at the same budget", choices, default=defaults,
+                                 format_func=NAMES.get, key=f"cov_joint_members_{family}")
+        if members:
+            source = ui.DATA / "adaptive_coverage/split_20261208/exports" / bank / "accuracy.csv"
+            raw = pd.read_csv(source)
+            references = ["probcover", "maxherding", "uherding"]
+            paired = raw.loc[raw.condition.isin(detail.condition) & raw.budget.between(100,1400) & raw.seed.eq(0)]
+            table = paired.pivot(index=["condition","budget","annotation_sha256"], columns="method", values="mlp")
+            table = table[members + references].dropna()
+            gap = (table[members].min(axis=1) - table[references].max(axis=1)).round(6)
+            shared = gap.groupby(level="condition").agg(
+                budgets="size", wins=lambda x:int(x.gt(0).sum()), mean="mean")
+            shared.index = shared.index.map(ui.condition_name)
+            st.caption("Each budget compares the lowest accuracy among the chosen variants with the highest accuracy among the three references. Every variant must win for the budget to count.")
+            st.dataframe(shared.rename(columns={"budgets":"Paired budgets", "wins":"All variants win",
+                         "mean":"Mean gap (pp)"}).round(3), width="stretch")
 
 
 def curve_readout(bank, selected):

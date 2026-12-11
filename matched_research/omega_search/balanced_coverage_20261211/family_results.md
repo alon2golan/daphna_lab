@@ -10,6 +10,8 @@ Every cell uses the original MLP trained on every labeled image with seed 0. At 
 | CIFAR-100 Barlow Twins · original hybrid, neighbor bootstrap | 3/14, −0.52 | 4/14, −0.32 | **12/14, +1.61** | **12/14, +1.07** |
 | CIFAR-100 SimCLR · radius, center bootstrap | **12/14, +0.72** | 8/14, +0.25 | 9/14, +0.38 | 6/14, +0.04 |
 
+Requiring the two Barlow hybrid variants to win **at the same budget** gives 3/14 (−0.52 pp), 4/14 (−0.32), 12/14 (+1.58), and 12/14 (+1.01) as the symmetric noise rate goes from 20% to 50%. Each difference uses the lower accuracy of the two variants and the higher accuracy of the three references at that budget. On ImageNet50 the same two members jointly win 0, 0, 0 and 1 of 14, respectively. In the CovHerding MLP Scorecard, the control labeled “Variants that must win at the same budget” computes this comparison for any nominated family members.
+
 The two Barlow hybrid methods both pass at 40% and 50%. SimCLR radius center bootstrap also passes on fixed human labels (13/14, +1.24). No candidate passes at 30% symmetric noise on any bank. Among the three primary banks (CIFAR-100 BYOL, CIFAR-100 SimCLR and ImageNet50 BYOL), the SimCLR 20% result is the only passing symmetric case. These are findings from one classifier seed and one draw for each synthetic setting, across nested budgets.
 
 ### How far could within-family choice get?
