@@ -55,7 +55,7 @@ def report():
         assert fits["sample"].eq("official_test").all() and fits.test_count.eq(10000).all()
         rows=rows.merge(fits[KEY+["mlp","one_nn"]],on=KEY,how="left",validate="one_to_one",suffixes=("","_native"))
         valid=rows.mlp.notna()
-        assert valid.sum()==len(fits) and (rows.one_nn-rows.one_nn_native)[valid].abs().le(.020001).all()
+        assert valid.sum()==len(fits) and (rows.one_nn-rows.one_nn_native)[valid].abs().lt(1e-5).all()
     else:
         rows["mlp"]=float("nan")
     for h in HEADS:

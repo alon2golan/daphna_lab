@@ -3,9 +3,15 @@ from pathlib import Path
 import hashlib
 import importlib.util
 import sys
-from weights import ARMS, check, project
+
 
 HERE=Path(__file__).resolve().parent
+# The original study imports a different top-level 'weights'. Keep our
+# formula private and the original study's import path unmodified.
+_spec=importlib.util.spec_from_file_location("conditional_margin",HERE/'weights.py')
+_formula=importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_formula)
+ARMS,check,project=_formula.ARMS,_formula.check,_formula.project
 PARENT=HERE.parent/'class_mass_transport_20261212'
 EVALUATOR=HERE.parent/'graph_variance_weight_20261211/evaluate.py'
 
@@ -21,8 +27,13 @@ def verify():
 def main(bank,idx,scope='screen'):
     verify()
     assert bank in ('byol','simclr','imagenet50') and scope in ('screen','full')
-    sys.path.insert(0,str(PARENT))
+    sys.path[:]=[str(PARENT)]+[v for v in sys.path if Path(v).resolve()!=HERE]
     import run_mass as base
+    from weights import target_weights
+    assert callable(target_weights)
+    if scope=='screen' and str(idx)=='check':
+        print('Import paths and parent pins checked')
+        return
     base.ROOT,base.ARMS,base.check,base.project=HERE,ARMS,check,project
     # Leave the source order alone for the ImageNet50 loader, which omits the last human condition.
     base.t.CASES=base.CASES

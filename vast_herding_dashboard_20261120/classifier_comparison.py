@@ -151,6 +151,15 @@ def page():
 - **U-Herding** uses classifier uncertainty with the full eligible pool and fixed Gaussian bandwidth 1. The two prototype curves change the final predictions only.
 - **95% purity** uses feature clustering on the eligible training images. The historical setting uses 0.65. The radius selector changes only the ProbCover panel. Each chart shows measured budgets only. All means compare budgets with five values.
 ''')
+        st.markdown(r"""
+**What differs between the two prototypes?** Let $z_i$ be an image's unit feature vector. Let $\mu$ be the training mean and $m_i$ the mean of its 13 nearest other training images. Only the choice of $C$ changes.
+
+$$C_{\rm local}=\operatorname{Cov}(z_i-m_i), \qquad C_{\rm global}=\operatorname{Cov}(z_i)$$
+
+Both transform each original feature into the unit vector along $C^{-1/4}(z_i-\mu)$. Both sum the fitted vectors for each class, normalize the sum and return the class with the largest cosine similarity. The 13 neighbors estimate variation. They never vote on the test image's class.
+
+[Chen et al.](https://doi.org/10.1016/j.phpro.2012.02.289) used related neighbor scatter. [Mukundan et al.](https://arxiv.org/pdf/1811.11147#page=5) describe fractional whitening. [Qi et al.](https://arxiv.org/pdf/1712.07136#page=5) describe normalized class averages. These plots test the combination on fixed labeled sets.
+""")
     with st.expander('Accuracy by budget'):
         shown=pd.concat(table,ignore_index=True)
         if shown.empty:

@@ -132,6 +132,28 @@ def compare(data,refs):
     return pd.concat(pairs,ignore_index=True)
 
 
+def full_plain(data,refs):
+    """Separate dashboard results from the matched four-budget weight screen."""
+    raw=data[data.method.eq("unit_tuned")].dropna(subset=["mlp"])
+    controls=refs[refs.method.isin(PAPERS)].pivot(index=KEY,columns="method",values="mlp")
+    controls["best_three"]=controls[CORE].max(axis=1,skipna=False)
+    controls["best_eight"]=controls[PAPERS].max(axis=1,skipna=False)
+    panel=raw.merge(controls.reset_index(),on=KEY,validate="one_to_one")
+    assert len(panel)==len(raw)
+    stats={"cells":("budget","size"),"mean_mlp":("mlp","mean")}
+    for ref in ("probcover","pc_calibrated","best_three","best_eight"):
+        assert panel[ref].notna().all()
+        col="gain_vs_"+ref+"_pp"
+        panel[col]=(panel.mlp-panel[ref]).round(6)
+        stats[col]=(col,"mean")
+        stats["wins_vs_"+ref]=(col,lambda s:(s>0).sum())
+        stats["ties_vs_"+ref]=(col,lambda s:(s==0).sum())
+    write(panel.sort_values(KEY),ROOT/"plain_mlp.csv")
+    summary=panel.groupby(["bank","radius","condition"]).agg(**stats).reset_index()
+    summary["complete"]=summary.cells.eq(14)
+    write(summary,ROOT/"plain_conditions.csv")
+
+
 def main():
     refs=pd.read_csv(source.ARCHIVE/"accuracy.csv")
     data=pd.concat([collect(b,refs) for b in ("byol","simclr","imagenet50")],ignore_index=True)
@@ -139,6 +161,7 @@ def main():
     first=data[data.budget.eq(100)].groupby(KEY)
     assert first.membership_key.nunique().eq(1).all() and first.one_nn.nunique().eq(1).all()
     assert first.mlp.nunique().le(1).all()
+    full_plain(data,refs)
     pairs=compare(data,refs)
     pairs["regime"]=pairs.condition.str.replace(r"^(a?sym)\d+$",r"\1",regex=True)
     write(data,ROOT/"accuracy.csv")

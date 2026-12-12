@@ -29,30 +29,30 @@ Entries show strict wins out of paired measurements and the mean test accuracy d
 | CIFAR-100 MoCo | 211/224, +0.99 | 224/224, +8.75 | 224/224, +6.52 | 223/224, +5.53 |
 | ImageNet50 BYOL | 224/224, +4.24 | 224/224, +8.19 | 224/224, +7.24 | 172/224, +3.01 |
 | STL-10 SimCLR | 157/336, +0.43 | 336/336, +18.57 | 336/336, +9.73 | 336/336, +9.30 |
-| Tiny ImageNet BYOL | 21/168, -0.49 | 37/37, +2.92⁎ | 37/37, +1.83⁎ | 37/37, +2.28⁎ |
+| Tiny ImageNet BYOL | 21/168, -0.49 | 168/168, +2.48 | 145/168, +1.40 | 160/168, +1.89 |
 
 ## Asymmetric noise 20–50%
 
 | Dataset and encoder | Local vs global | Local vs MLP | Local vs strongest standard | Global vs strongest standard |
 |---|---:|---:|---:|---:|
-| CIFAR-100 BYOL | 206/224, +0.82 | 168/182, +5.24⁎ | 167/182, +4.62⁎ | 162/182, +3.80⁎ |
-| CIFAR-100 SimCLR | 55/224, -0.26 | 166/182, +3.09⁎ | 147/182, +2.18⁎ | 149/182, +2.46⁎ |
-| CIFAR-100 Barlow Twins | 180/224, +0.61 | 182/202, +5.08⁎ | 180/202, +4.42⁎ | 176/202, +3.86⁎ |
-| CIFAR-100 MoCo | 193/224, +0.57 | 178/182, +6.48⁎ | 173/182, +4.99⁎ | 172/182, +4.39⁎ |
-| ImageNet50 BYOL | 222/224, +2.98 | 195/195, +7.40⁎ | 195/195, +6.72⁎ | 160/195, +3.53⁎ |
+| CIFAR-100 BYOL | 206/224, +0.82 | 210/224, +5.04 | 209/224, +4.35 | 200/224, +3.53 |
+| CIFAR-100 SimCLR | 55/224, -0.26 | 205/222, +3.07⁎ | 183/222, +2.16⁎ | 183/222, +2.42⁎ |
+| CIFAR-100 Barlow Twins | 180/224, +0.61 | 204/224, +4.89 | 201/224, +4.14 | 190/224, +3.53 |
+| CIFAR-100 MoCo | 193/224, +0.57 | 212/224, +5.95 | 207/224, +4.54 | 205/224, +3.96 |
+| ImageNet50 BYOL | 222/224, +2.98 | 218/224, +6.58 | 217/221, +6.01⁎ | 165/221, +3.00⁎ |
 
 ## CIFAR-100N human annotations
 
 | Dataset and encoder | Local vs global | Local vs MLP | Local vs strongest standard | Global vs strongest standard |
 |---|---:|---:|---:|---:|
-| CIFAR-100 BYOL | 56/56, +1.16 | 42/42, +9.28⁎ | 42/42, +7.22⁎ | 42/42, +5.93⁎ |
-| CIFAR-100 SimCLR | 18/56, -0.27 | 42/42, +5.31⁎ | 42/42, +3.89⁎ | 42/42, +4.10⁎ |
-| CIFAR-100 Barlow Twins | 52/56, +0.76 | 42/42, +8.02⁎ | 42/42, +7.13⁎ | 42/42, +6.53⁎ |
-| CIFAR-100 MoCo | 52/56, +0.75 | 42/42, +8.95⁎ | 42/42, +6.55⁎ | 42/42, +5.77⁎ |
+| CIFAR-100 BYOL | 56/56, +1.16 | 54/54, +8.53⁎ | 54/54, +6.57⁎ | 54/54, +5.38⁎ |
+| CIFAR-100 SimCLR | 18/56, -0.27 | 48/48, +5.09⁎ | 48/48, +3.68⁎ | 48/48, +3.86⁎ |
+| CIFAR-100 Barlow Twins | 52/56, +0.76 | 56/56, +7.25 | 56/56, +6.19 | 56/56, +5.42 |
+| CIFAR-100 MoCo | 52/56, +0.75 | 49/49, +8.50⁎ | 49/49, +6.22⁎ | 49/49, +5.42⁎ |
 
 ## Measured coverage
 
-Across all budgets and radius choices there are 6,085 rows. The MLP has 5,279 measurements and 5,279 rows have all five readouts. Eight rows cannot support strict 5NN. See [coverage](coverage.csv) and [retained counts](npc/strict_5nn_exclusions.csv).
+Across all budgets and radius choices there are 6,085 rows. The MLP has 5,915 measurements and 5,907 rows have all five readouts. Eight rows cannot support strict 5NN. See [coverage](coverage.csv) and [retained counts](npc/strict_5nn_exclusions.csv).
 
 CIFAR-100 uses seed zero and the four encoders. The official CIFAR-100N fine-label vector is fixed in original training order. The full clean training vector is checked before eligible rows are applied. The CIFAR test set stays clean. ImageNet50 uses BYOL and seed zero. The two supplementary datasets have clean and symmetric histories only. STL-10 has two synthetic draws. Tiny ImageNet uses the official validation set as the clean assessment set. Only STL-10 uses the fixed final MLP epoch. The other banks use a disjoint clean validation split for MLP checkpoint selection.
 

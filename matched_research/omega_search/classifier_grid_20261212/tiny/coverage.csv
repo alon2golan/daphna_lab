@@ -1,5 +1,5 @@
 method,local,global,one_nn,mlp,five_nn
-maxherding,70,70,70,33,70
-pc_calibrated,70,70,70,18,70
-probcover,70,70,70,21,70
-uherding,70,70,70,28,70
+maxherding,70,70,70,70,70
+pc_calibrated,70,70,70,70,70
+probcover,70,70,70,70,70
+uherding,70,70,70,70,70

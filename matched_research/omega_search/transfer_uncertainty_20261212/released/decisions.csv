@@ -5,8 +5,8 @@ imagenet50,symmetric,sym30,False,False
 imagenet50,symmetric,sym40,False,False
 imagenet50,symmetric,sym50,False,False
 imagenet50,asymmetric,asym20,False,False
-imagenet50,asymmetric,asym30,,
-imagenet50,asymmetric,asym40,,
+imagenet50,asymmetric,asym30,False,False
+imagenet50,asymmetric,asym40,False,False
 imagenet50,asymmetric,asym50,,
 byol,clean,clean,False,False
 byol,symmetric,sym20,False,False
@@ -26,5 +26,5 @@ simclr,symmetric,sym50,False,False
 simclr,asymmetric,asym20,False,False
 simclr,asymmetric,asym30,False,False
 simclr,asymmetric,asym40,False,False
-simclr,asymmetric,asym50,,
+simclr,asymmetric,asym50,False,False
 simclr,human,cifar100n,False,False

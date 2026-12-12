@@ -21,11 +21,29 @@ ImageNet50 shared voting improves the observed noisy results. The expected advan
 
 ## Original MLP
 
-The MLP comparisons use 100, 400, 800 and 1,400 labels. The fully available SimCLR clean results are 3/4 wins (+0.62 pp, one tie) for shared voting and 0/4 (−0.86 pp, one tie) for delegated voting vs plain ProbCover. [Each condition and observed checkpoint count](conditions.csv) · [Per-regime summaries](regimes.csv) · [Paired deltas](paired.csv) · [Measured scores](accuracy.csv)
+The MLP comparisons use 100, 400, 800 and 1,400 labels. All 36 clean checkpoints finished. Shared voting won every comparison after the common first 100 labels against its direct parent on SimCLR and ImageNet50. It lost all three on BYOL. On ImageNet50 its gains over plain 0.85 were +1.72, +0.36 and +0.04 pp at 400, 800 and 1,400. The improvement on that bank is concentrated at 400 labels.
+
+| Clean labels | Shared vs tuned plain | Delegated vs tuned plain | Shared vs best five |
+|---|---:|---:|---:|
+| CIFAR-100 BYOL 0.60 | 0/4, −0.48 | 0/4, −1.63 | 0/4, −1.17 |
+| CIFAR-100 SimCLR 0.65 | 3/4, +0.62 | 0/4, −0.86 | 3/4, +0.62 |
+| ImageNet50 BYOL 0.85 | 3/4, +0.53 | 2/4, +0.17 | 0/4, −0.68 |
+
+The five-way comparison takes the highest score at each budget among the tuned, historical and calibrated ProbCover orders, MaxHerding and classifier U-Herding. Some of those orders coincide. [Each condition and observed checkpoint count](conditions.csv) · [Per-regime summaries](regimes.csv) · [Paired deltas](paired.csv) · [Measured scores](accuracy.csv)
 
 For the plain classifier on clean labels, changing the ImageNet50 radius from 0.65 to 0.85 won all four MLP comparisons (+9.40 pp). The same tuned order trailed the strongest of historical ProbCover, MaxHerding and classifier U-Herding by 1.17 pp, with a win at 100 labels only. On BYOL, 0.60 vs 0.65 won two of four MLP comparisons (−0.46 pp). SimCLR kept the historical radius.
 
 The full grid requires 348 MLP checkpoints at the four screening budgets. Each complete clean or human comparison contains four paired checkpoints. A complete synthetic family contains 16. SimCLR retains all available historical MLP measurements in its native files, including additional budgets. Only four enter each screening comparison.
+
+### All 14 budgets for plain ProbCover
+
+This separate extension evaluates how the 1NN-selected radius transfers to the MLP. All 42 clean checkpoints finished. [Each MLP checkpoint](plain_mlp.csv) · [Per-condition summary with a completeness flag](plain_conditions.csv)
+
+| Clean labels | Mean MLP accuracy | vs 0.65 | vs paper calibration | vs strongest three |
+|---|---:|---:|---:|---:|
+| CIFAR-100 BYOL 0.60 | 55.215% | 7/14, −0.23 | 14/14, +2.98 | 7/14, −0.23 |
+| CIFAR-100 SimCLR 0.65 | 45.192% | 14 ties | 14/14, +4.07 | 0/14, −0.07 |
+| ImageNet50 BYOL 0.85 | 81.400% | 14/14, +9.27 | 14/14, +9.27 | 2/14, −0.88 |
 
 ## Reproduction
 

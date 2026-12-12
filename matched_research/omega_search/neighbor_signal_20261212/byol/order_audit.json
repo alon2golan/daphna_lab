@@ -1,0 +1,289 @@
+{
+  "bank": "byol",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d",
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "classes": 100,
+  "n": 45000,
+  "arms": {
+    "unit_max": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0
+        },
+        {
+          "budget": 200,
+          "different": 0
+        },
+        {
+          "budget": 300,
+          "different": 0
+        },
+        {
+          "budget": 400,
+          "different": 0
+        },
+        {
+          "budget": 500,
+          "different": 0
+        },
+        {
+          "budget": 600,
+          "different": 0
+        },
+        {
+          "budget": 700,
+          "different": 0
+        },
+        {
+          "budget": 800,
+          "different": 0
+        },
+        {
+          "budget": 900,
+          "different": 0
+        },
+        {
+          "budget": 1000,
+          "different": 0
+        },
+        {
+          "budget": 1100,
+          "different": 0
+        },
+        {
+          "budget": 1200,
+          "different": 0
+        },
+        {
+          "budget": 1300,
+          "different": 0
+        },
+        {
+          "budget": 1400,
+          "different": 0
+        }
+      ],
+      "order_sha256": "3ec151ee748e5eeb4b5fd8624cf5f034978792468698f78cc8bc13855af9a735"
+    },
+    "neighbor_signal": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 67
+        },
+        {
+          "budget": 200,
+          "different": 113
+        },
+        {
+          "budget": 300,
+          "different": 158
+        },
+        {
+          "budget": 400,
+          "different": 207
+        },
+        {
+          "budget": 500,
+          "different": 251
+        },
+        {
+          "budget": 600,
+          "different": 290
+        },
+        {
+          "budget": 700,
+          "different": 331
+        },
+        {
+          "budget": 800,
+          "different": 390
+        },
+        {
+          "budget": 900,
+          "different": 439
+        },
+        {
+          "budget": 1000,
+          "different": 491
+        },
+        {
+          "budget": 1100,
+          "different": 540
+        },
+        {
+          "budget": 1200,
+          "different": 579
+        },
+        {
+          "budget": 1300,
+          "different": 635
+        },
+        {
+          "budget": 1400,
+          "different": 686
+        }
+      ],
+      "order_sha256": "20ee0147d6600912b6abcaba3ec70794fba58810c029a2f2c0b05c297f8be215"
+    },
+    "neighbor_global": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 48
+        },
+        {
+          "budget": 200,
+          "different": 98
+        },
+        {
+          "budget": 300,
+          "different": 142
+        },
+        {
+          "budget": 400,
+          "different": 185
+        },
+        {
+          "budget": 500,
+          "different": 219
+        },
+        {
+          "budget": 600,
+          "different": 250
+        },
+        {
+          "budget": 700,
+          "different": 297
+        },
+        {
+          "budget": 800,
+          "different": 338
+        },
+        {
+          "budget": 900,
+          "different": 378
+        },
+        {
+          "budget": 1000,
+          "different": 419
+        },
+        {
+          "budget": 1100,
+          "different": 444
+        },
+        {
+          "budget": 1200,
+          "different": 480
+        },
+        {
+          "budget": 1300,
+          "different": 521
+        },
+        {
+          "budget": 1400,
+          "different": 559
+        }
+      ],
+      "order_sha256": "a639bee69a66f26d22c2cae54016ce07411bb79fe3d28ac787dec78150d35982"
+    },
+    "self_signal": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 59
+        },
+        {
+          "budget": 200,
+          "different": 106
+        },
+        {
+          "budget": 300,
+          "different": 151
+        },
+        {
+          "budget": 400,
+          "different": 192
+        },
+        {
+          "budget": 500,
+          "different": 226
+        },
+        {
+          "budget": 600,
+          "different": 263
+        },
+        {
+          "budget": 700,
+          "different": 299
+        },
+        {
+          "budget": 800,
+          "different": 349
+        },
+        {
+          "budget": 900,
+          "different": 391
+        },
+        {
+          "budget": 1000,
+          "different": 436
+        },
+        {
+          "budget": 1100,
+          "different": 463
+        },
+        {
+          "budget": 1200,
+          "different": 505
+        },
+        {
+          "budget": 1300,
+          "different": 548
+        },
+        {
+          "budget": 1400,
+          "different": 599
+        }
+      ],
+      "order_sha256": "42c0beac3b9530ca056e396e879ffa7e019fa2e9c8b6fc63cf8a0ea436fdfc08"
+    }
+  },
+  "weight_proof": {
+    "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+    "feature_sha256": "024214a373665aa76bdb1b5e4d94744d7d1a4080b158ebbafbf4d03c9879fb10",
+    "n": 45000,
+    "neighbor_hash": "20c0bcd6db46ff70ef629df9e1914da7954ff05abbbee24e8aab7f64e989f16f",
+    "weights_sha256": "937f3214cd9747bb7ea087054ffdd8f813bac5d01f8f43650eea1f191f048098",
+    "quantiles": {
+      "neighbor_signal": [
+        0.07559592643743646,
+        0.19089863488933936,
+        0.8896380726321595,
+        1.9508862605148867,
+        5.027328860578255
+      ],
+      "neighbor_global": [
+        0.24242757729288902,
+        0.4972077358624184,
+        0.9635018103642565,
+        1.5336130132427028,
+        2.963205796439837
+      ],
+      "self_signal": [
+        0.2848889710826931,
+        0.47241531679681376,
+        0.8943990095528664,
+        1.6630625185763168,
+        4.3511466599193325
+      ]
+    }
+  }
+}

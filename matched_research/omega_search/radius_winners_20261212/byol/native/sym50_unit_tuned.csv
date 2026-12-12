@@ -1,0 +1,2 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+byol,unit_tuned,sym50,100,0,f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175,3feae2a63484eadd5285226df9cddb8a839379b93582f372ba0f9a9b4c936ef5,19.33,10000,native 300-epoch

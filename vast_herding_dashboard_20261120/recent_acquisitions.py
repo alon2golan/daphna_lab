@@ -246,8 +246,9 @@ def render(root: Path, condition_name):
     bank = l.selectbox("Feature bank",banks,format_func=names,key="cov_recent_bank")
     rows = rows[rows.bank.eq(bank)]
     candidates = [k for k in NAMES if k in set(rows.candidate)]
-    radius_panel = study in ("ProbCover · 95% purity radius", "ProbCover · exploratory radius")
-    suffix = "_"+STUDIES[study][0] if radius_panel else ""
+    own_default = study in ("ProbCover · 95% purity radius", "ProbCover · exploratory radius",
+                            "Neighborhood signal in MaxHerding", "Background-adjusted classifier margin")
+    suffix = "_"+STUDIES[study][0] if own_default else ""
     candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method"+suffix)
     rows = rows[rows.candidate.eq(candidate)]
     l, r = st.columns(2)
