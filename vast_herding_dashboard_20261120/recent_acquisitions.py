@@ -6,6 +6,9 @@ import streamlit as st
 
 
 STUDIES = {
+    "Shared coverage in ProbCover": ("shared_replacements_20261212", ("original/paired.csv",)),
+    "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
+    "Local dimension": ("inverse_dimension_20261212", ("paired.csv",)),
     "Provisional neighborhood agreement": ("provisional_agreement_20261212", ("paired.csv", "confirmation/paired.csv")),
     "Neighborhood agreement inside Netta’s NPC": ("npc_region_agreement_20261212", ("paired.csv",)),
     "Neighborhood agreement with a shared classifier": ("agreement_common_classifier_20261212", ("paired.csv",)),
@@ -18,6 +21,9 @@ STUDIES = {
     "Angular neighborhood error": ("semantic_task_error_20261212", ("cifar/paired.csv", "stl/paired.csv")),
 }
 NAMES = {
+    "shared_pc":"Shared-coverage ProbCover", "independent_pc":"Independent-center control",
+    "threshold_max":"MaxHerding with a shared threshold", "count_max":"MaxHerding with shared centers",
+    "ild_max":"MaxHerding with inverse local dimension", "ild_pc":"ProbCover with inverse local dimension",
     "learned_blend":"Learned mixture", "half_blend":"Fixed 50/50 mixture",
     "agreement_pc":"ProbCover with neighborhood agreement", "agreement_max":"MaxHerding with neighborhood agreement",
     "agreement_npc":"NPC with neighborhood agreement", "paired_npc":"Matched original NPC",
@@ -52,7 +58,35 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study == "Uncertainty a label can resolve nearby":
+    if study == "Shared coverage in ProbCover":
+        st.markdown(r"""
+**The single change is how much an uncovered image votes.** Two nearby targets deserve more weight if the same new center could cover both.
+
+1. Start from the same frozen unit features. Construct a ball around every image containing all images at Euclidean distance below $0.65$. Select the first 100 exactly as ProbCover does. Label them once.
+2. At the start of each new batch, let $I_j$ be the set of still available images whose ball could newly cover target $j$. For a covered target this set is empty. Find the 13 closest **other training images** $N_j$ to $j$, regardless of label status or ball radius.
+3. Plain ProbCover gives every uncovered target weight 1. **Replace that weight** with
+$$\omega_j=\frac{1}{13}\sum_{t\in N_j}\frac{|I_j\cap I_t|}{|I_j|}.$$
+   Use zero for an empty set. Imagine choosing a center that covers $j$ at random. The weight is the probability that it also newly covers a random neighbor of $j$. The independent-center control picks the center from all remaining candidates, so it averages $|I_t|/(N-|L|)$ instead.
+4. If $I_j=\{A,B\}$ and two illustrative neighbors have sets $\{A\}$ and $\{A,B\}$, the vote is $(1/2+2/2)/2=0.75$.
+5. Pick the center with the largest sum of votes from still-uncovered targets in its ball. Drop newly covered targets immediately. Keep the weights fixed for 100 choices, falling back to ordinary counts if all gains vanish. Label the batch once, recompute the weights and repeat. Fit the same 300-epoch MLP on **all** selected labels for every arm. The second evaluation uses raw 1NN.
+
+**Actual selection 101 on CIFAR-100 SimCLR.** Both runs have exactly the same first 100 images. Image 1568 covers 28 new targets worth 13.73 votes. Image 30993 covers 23 new targets worth 21.78 votes. Plain ProbCover selects 1568 and shared coverage selects 30993. At budget 400, the sets have 246 images in common and each contains 154 images absent from the other.
+""")
+    elif study == "Shared thresholds in MaxHerding":
+        st.markdown(r"""
+1. Take the ordinary first 100 MaxHerding images. Write $K_{ij}=\exp(-\|z_i-z_j\|^2)$ and $C_j=\max_{a\in L}K_{aj}$. A candidate $i$ improves a target $j$ at thresholds in $(C_j,K_{ij}]$, with length $[K_{ij}-C_j]_+$.
+2. **Replace the unit weight.** Draw a center and threshold uniformly over this available area for $j$. The weight is the probability of covering a random one of the 13 closest other training images $t$ at that same threshold.
+$$\omega_j=\frac{\sum_{t\in N_j}\sum_i [\min(K_{ij},K_{it})-\max(C_j,C_t)]_+}{13\sum_i [K_{ij}-C_j]_+}.$$
+3. With a single center and neighbor, intervals $(0.4,0.8]$ and $(0.6,0.9]$ have overlap $0.2$ and weight $0.2/0.4=0.5$. The count control only asks if that center helps both, giving 1. Use zero for no remaining gain.
+4. Freeze the weights for 100 choices. Maximize $\sum_j \omega_j[K_{ij}-C_j]_+$ and update coverage after each pick. Label all 100 once. The original 300-epoch classifier and 1NN train on all selected labels.
+""")
+    elif study == "Local dimension":
+        st.markdown(r"""
+1. Measure distances from each eligible image $j$ to its 13 closest other training images. Denote the sorted nonzero distances by $d_1,\dots,d_{13}$.
+2. **Replace each unit vote** by $\omega_j=\frac1{12}\sum_{r=1}^{12}\log(d_{13}/d_r)$. Under a local power law this estimates the inverse of the dimension. It favors neighborhoods with low estimated dimension. If every inner distance is half the outer distance, the weight is $\log 2$.
+3. Keep those weights fixed throughout acquisition. ProbCover sums them over newly covered targets. MaxHerding multiplies each target's positive gain in Gaussian similarity by its weight. Update coverage after every selection, label batches of 100 and evaluate all labels with the same original MLP and 1NN.
+""")
+    elif study == "Uncertainty a label can resolve nearby":
         st.markdown(r"""
 1. Start with the original parent's first 100 labeled images. Train its calibrated acquisition classifier using the labels seen so far. Let $p_j(c)$ be its probability of class $c$ for training image $j$. For each image, find its 13 closest other eligible training images.
 2. For each neighbor $t$, calculate its uncertainty $e_t=1-\max_c p_t(c)$ and how much its class probabilities differ from $j$'s, $d_{jt}=\frac12\sum_c\lvert p_t(c)-p_j(c)\rvert$. **Give target $j$ weight $\omega_j=\frac1{13}\sum_t\max(0,e_t-d_{jt})$.** This estimates how much the neighbor could gain by copying $j$'s label if their labels agree as often as those probabilities allow.

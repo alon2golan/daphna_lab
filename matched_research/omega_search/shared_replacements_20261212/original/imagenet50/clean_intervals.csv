@@ -1,0 +1,4 @@
+bank,candidate,reference,cells,required,test_images,resamples,seed,mean_pp,lo95_pp,hi95_pp
+imagenet50,shared_pc,probcover,7,14,2500,10000,2026121107,,,
+imagenet50,shared_pc,independent_pc,14,14,2500,10000,2026121107,1.2285714285714286,0.9542857142857141,1.5028571428571427
+imagenet50,shared_pc,best_three,0,14,2500,10000,2026121107,,,

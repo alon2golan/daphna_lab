@@ -1,0 +1,3 @@
+bank,selection,method,image_id,newly_covered,weighted_gain,tied_at_best
+simclr,101,unit,1568,28,13.730537763693615,10
+simclr,101,shared_pc,30993,23,21.782278289343505,2

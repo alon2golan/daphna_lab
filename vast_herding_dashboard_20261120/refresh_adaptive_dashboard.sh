@@ -16,14 +16,14 @@ if [[ -s "$app/dec12_scores.csv" ]]; then
     for module in dec12_comparison.py dec12_tab.py; do
         if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
     done
-    rsync -aR "$app"/{dec12_comparison.py,dec12_tab.py,dec12_scores.csv} "$live_root/"
+    rsync -aR "$app"/{dec12_comparison.py,dec12_tab.py,dec12_scores.csv,dec12_selection.csv} "$live_root/"
 fi
 for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.py recent_acquisitions.py npc_paired_trials.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
-for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,npc_region_agreement_20261212,agreement_common_classifier_20261212,directional_label_weight_20261212,directional_label_weight_20261212/fresh_simclr,local_learning_progress_20261212/fresh_simclr,transfer_uncertainty_20261212/fresh_simclr,semantic_task_error_20261212/{cifar,stl},hierarchy_coverage_20261212/{simclr,imagenet50,local_cifar},peer_margin_20261212/{original,fresh_simclr}}/paired.csv matched_research/omega_search/local_learning_progress_20261212/acquisition_pairs.csv; do
+for study_file in matched_research/omega_search/{shared_replacements_20261212/original,shared_threshold_20261212,inverse_dimension_20261212,learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,npc_region_agreement_20261212,agreement_common_classifier_20261212,directional_label_weight_20261212,directional_label_weight_20261212/fresh_simclr,local_learning_progress_20261212/fresh_simclr,transfer_uncertainty_20261212/fresh_simclr,semantic_task_error_20261212/{cifar,stl},hierarchy_coverage_20261212/{simclr,imagenet50,local_cifar},peer_margin_20261212/{original,fresh_simclr}}/paired.csv matched_research/omega_search/local_learning_progress_20261212/acquisition_pairs.csv; do
     if [[ -s "$study_file" ]]; then rsync -aR "$study_file" "$live_root/"; fi
 done
 prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv

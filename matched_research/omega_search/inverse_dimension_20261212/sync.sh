@@ -7,5 +7,6 @@ rsync -at --partial-dir=.part -e "ssh -o BatchMode=yes -o ConnectTimeout=10 -S /
     --include='/*/' --include='/*/orders/' --include='/*/native/' \
     --include='/*/*.id' --include='/*/orders/ild_*.npz' --include='/*/native/*.csv' \
     --include='/*/order_audit.json' --include='/*/evaluation_manifest.json' \
-    --include='/*/candidate_nn.csv' --include='/class_coverage.csv' --exclude='*' "$remote" ./
+    --include='/*/candidate_nn.csv' --include='/class_coverage.csv' --include='/paired_test_intervals.csv' \
+    --exclude='*' "$remote" ./
 python3 -B study.py report

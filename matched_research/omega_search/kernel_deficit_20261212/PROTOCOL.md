@@ -1,0 +1,18 @@
+# Does a labeled set represent each training target better than a random subset?
+
+Frozen before selections or scores. Shared coverage can improve a fixed ball yet still lose to MaxHerding on ImageNet50. A different target weight uses all currently labeled images. All labels are acquired normally and retained. The new score does not require annotations to rank images.
+
+Use the eligible unit training features and their original Gaussian similarity $K_{ij}=\exp(-\|z_i-z_j\|^2)$ for this diagnostic, even inside the binary ProbCover selector. Let $A_{ij}=K_{ij}-\frac{1}{N}\sum_tK_{it}$. Removing each center's average similarity prevents a center that is close to everything from making every target look overrepresented.
+
+For each target $j$, compute the mean $\mu_j$ and population variance $V_j$ of column $A_{:j}$ over the entire training pool. For $m$ labeled images $L$, let
+
+$$d_j=\mu_j-\operatorname{mean}_{i\in L} A_{ij},\quad v_j=\frac{N-m}{m(N-1)}V_j,\qquad
+\omega_j=1+\frac{d_j |d_j|}{d_j^2+v_j}.$$
+
+Use unit weights at the empty start and for constant columns. A target whose labeled representation is two sampling standard deviations below the pool mean gets weight $1+4/5=1.8$. The opposite case gets 0.2. A matched sign-reversed control replaces + by −. For a simple random subset without replacement of size $m$, the mean has variance $v_j$. If $d_j>0$, the one-sided variance bound gives probability at least $d_j^2/(d_j^2+v_j)$ that a random subset scores above the current labeled mean. Apply the reflected bound for $d_j<0$. This is a comparison with a hypothetical random subset. It does not assume the active selections are random or imply a bound on accuracy.
+
+Every batch freezes these weights and selects the next 100 images by the parent's unmodified greedy gain $\sum_j \omega_j[K_{ij}-C_j]_+$, updating coverage $C_j$ immediately. For ProbCover the gain uses its original radius indicator at 0.65. The Gaussian above only computes the vote. Replay 1,400 unit selections and the cold start exactly. Compare selection sets, including set differences independent of order.
+
+Test original CIFAR-100 SimCLR/BYOL and ImageNet50 BYOL. Match the seed, budget, original annotator, known labels and readout per arm. Check the complete CIFAR-100 training labels against the official clean vector before using the fixed human fine labels. Use original clean test labels. First run 1NN every 100 through 1,400 for clean, symmetric and asymmetric 20/30/40/50%, and separately CIFAR-100N. Pilot compute gate for the original MLP is at least 7/14 strict wins with positive average against the strongest three on clean or at three synthetic rates in one family. Run the full parent, candidate and sign controls for qualifying banks on the 100/400/800/1,400 MLP screen in every condition. An entire MLP curve requires at least three wins and +0.50 pp mean at those four budgets and a positive difference against the sign control. The final cross-bank requirement stays unchanged. A failed 1NN gate is inconclusive for the MLP.
+
+The centered difference is related to the [kernel two-sample witness](https://www.jmlr.org/papers/v13/gretton12a.html). The [one-sided variance bound](https://ai.stanford.edu/~gwthomas/notes/concentration.html) supplies a weight with no fitted bandwidth or exponent. This is a scalar vote inside the existing [MaxHerding](https://www.ecva.net/papers/eccv_2024/papers_ECCV/html/11051_ECCV_2024_paper.php) and [ProbCover](https://arxiv.org/abs/2205.11320) objectives. Direct optimization of distribution matching is a separate family, including the existing [DAEM controls](../published_2026_controls_20261212/PROTOCOL.md).

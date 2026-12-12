@@ -1,0 +1,4 @@
+bank,candidate,reference,cells,required,test_images,resamples,seed,mean_pp,lo95_pp,hi95_pp
+byol,shared_pc,probcover,0,14,10000,10000,2026121107,,,
+byol,shared_pc,independent_pc,13,14,10000,10000,2026121107,,,
+byol,shared_pc,best_three,0,14,10000,10000,2026121107,,,

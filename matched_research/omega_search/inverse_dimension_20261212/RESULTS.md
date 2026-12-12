@@ -1,0 +1,34 @@
+# Inverse-dimension target voting
+
+The geometry-only weight improves some parent methods. No arm clears the three-reference comparison for clean cosine 1NN on any feature bank.
+
+## Secondary evaluation with cosine 1NN
+
+All six unit-weight replays match the original 1,400 choices in order. The six new orders generated 812 paired checkpoints. Entries below show strict wins at 14 budgets and mean test-accuracy gain in percentage points. The strongest of three is the better accuracy at each budget among MaxHerding, classifier U-Herding and ProbCover. The eight-control comparison adds released U-Herding, calibrated ProbCover, TypiClust and the two original NPC variants.
+
+| Clean labels | New target vote in | vs own parent | vs strongest of three | vs strongest of eight |
+|---|---|---:|---:|---:|
+| CIFAR-100 SimCLR | MaxHerding | 14/14, +1.15 | 5/14, −0.10 | 2/14, −0.21 |
+| CIFAR-100 BYOL | MaxHerding | 13/14, +0.29 | 0/14, −4.74 | 0/14, −5.24 |
+| ImageNet50 BYOL | MaxHerding | 3/14, −0.33 | 3/14, −0.33 | 2/14, −0.49 |
+| CIFAR-100 SimCLR | ProbCover | 0/14, −0.41 | 0/14, −0.41 | 0/14, −0.53 |
+| CIFAR-100 BYOL | ProbCover | 2/14, −0.43 | 2/14, −0.43 | 2/14, −0.93 |
+| ImageNet50 BYOL | ProbCover | 12/14, +1.30 | 0/14, −4.63 | 0/14, −4.79 |
+
+The largest improvement over MaxHerding was on SimCLR. With symmetric 20–50% noise it won 52/56 cells (+0.94 pp) over MaxHerding and 15/56 (−0.34 pp) over the strongest three. With asymmetric 20–50% the same comparisons were 55/56 (+1.57 pp) and 20/56 (−0.17 pp). On fixed human CIFAR-100N they were 10/14 (+1.03 pp) and 8/14 (+0.42 pp).
+
+**What would repeat under fresh symmetric noise?** For fixed label-independent orders and 1NN, a clean correct prediction survives a uniform wrong-label rate η with probability 1−η. A wrong one becomes correct with probability η/(C−1). Thus E[Δη] = (1−ηC/(C−1)) Δclean for two fixed orders. On SimCLR the expected gain averaged over the four rates is +0.74 pp vs MaxHerding and −0.06 pp vs ProbCover. This identity applies to fixed pairs. It cannot predict the MLP, a label-dependent selector, or the strongest reference chosen after observing each noisy draw.
+
+On clean SimCLR the paired 95% test-image interval for weighted MaxHerding is [+0.66, +1.63] pp vs MaxHerding and [−0.63, +0.44] vs ProbCover. For each test image, average the paired difference in correctness over the 14 budgets first. Compute the standard error of the equal-class average from within-class variances and report the mean ±1.96 SE. These descriptive intervals condition on the two fixed training orders, use one seed and omit training variation and selection among methods. [All intervals](paired_test_intervals.csv)
+
+The weights altered class balance. At 1,400 labels the effective class count, 1/Σ p² from labeled class fractions, dropped from 93.2 to 84.6 on SimCLR MaxHerding. ImageNet50 ProbCover increased from 35.6 to 42.3, while ImageNet50 MaxHerding reached 49.2. These are post-selection summaries and played no role in choosing images. [Candidate counts](class_coverage.csv) · [Parent counts](../graph_variance_weight_20261211/class_coverage.csv)
+
+## Primary evaluation with the original MLP
+
+All 232 original 300-epoch classifier checkpoints were submitted. The [four-budget checks](conditions.csv) update as the fits finish. A complete screen needs four budget pairs for each of 58 arm–bank–annotation combinations. Evaluate each combination separately using the [frozen criteria](PROTOCOL.md). The [paired scores](paired.csv) and [regime summaries](summary.csv) keep 1NN and the MLP separate.
+
+## Reproduction
+
+The Phoenix directory is `/cs/labs/daphna/tomn/projects/inverse_dimension_20261212`. Original jobs were 32915353–54 (SimCLR), 32915355–56 (BYOL), and 32915357–58 (ImageNet50). The odd jobs created both orders and checked the annotations. Each following even job trains the original classifier, with one active task per bank. Within each condition, the even index is ProbCover and the odd index is MaxHerding. Conditions start with clean, followed by CIFAR-100N on CIFAR only, symmetric 20/30/40/50%, then asymmetric 20/30/40/50%.
+
+Run `bash sync.sh` locally to refresh the compact results. Run `python -B diagnose.py` in the remote study directory with the lab environment to recreate the paired class and test-image checks. The study needs only the existing frozen training and test banks, selectors and archived evaluation code.

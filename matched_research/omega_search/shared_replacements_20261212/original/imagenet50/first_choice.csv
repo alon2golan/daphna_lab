@@ -1,0 +1,3 @@
+bank,selection,method,image_id,newly_covered,weighted_gain,tied_at_best
+imagenet50,101,unit,18470,21,5.191353600885632,7
+imagenet50,101,shared_pc,34262,20,11.63496702914719,1

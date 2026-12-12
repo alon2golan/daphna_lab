@@ -24,23 +24,33 @@ METHODS = {
     "probcover": ("ProbCover", "#35B9DA", "cross"),
     "npc_original": ("Netta’s NPC", "#DC3D61", "x"),
 }
+SELECTION_METHODS = {
+    "shared_pc": ("Shared-coverage ProbCover", "#0072B2", "circle"),
+    "independent_pc": ("Independent-center control", "#B454B4", "diamond"),
+    **{k: METHODS[k] for k in ("maxherding", "uherding", "probcover")},
+}
 CASES = ["clean", *[f"{prefix}{rate}" for prefix in ("sym", "asym") for rate in (20,30,40,50)], "cifar100n"]
 
 
-def figure(rows):
+def figure(rows, methods=METHODS):
     ordered = rows.sort_values("budget")
     plot = go.Figure()
     gray = METHODS["maxherding"][1]
-    for key, (name, color, shape) in METHODS.items():
+    for key, (name, color, shape) in methods.items():
         if ordered[key].isna().all():
             continue
         delta = (ordered[key] - ordered.maxherding).round(6)
+        fields = [key]
+        hover = "%{y:+.2f} pp · %{customdata[0]:.2f}%"
+        if key == "shared_pc":
+            fields.append("changed_images")
+            hover += " · %{customdata[1]:,.0f} different images vs ProbCover"
         plot.add_trace(go.Scatter(
-            name=name, x=ordered.budget, y=delta, customdata=ordered[[key]],
+            name=name, x=ordered.budget, y=delta, customdata=ordered[fields],
             mode="lines+markers" if len(ordered)>1 else "markers", connectgaps=False,
             line=dict(color=color, width=2.5 if key == "maxherding" else 2),
             marker=dict(symbol=shape, size=8 if len(ordered)>1 else 12, color=color),
-            hovertemplate=("%{y:+.2f} pp · %{customdata[0]:.2f}%<extra>"+name+"</extra>"),
+            hovertemplate=hover+"<extra>"+name+"</extra>",
         ))
     budgets = ordered.budget.tolist()
     ticks = budgets if len(budgets) <= 10 else [
@@ -59,11 +69,19 @@ def figure(rows):
 
 def page():
     st.title("12.12 temp tab")
-    data = pd.read_csv(Path(__file__).with_name("dec12_scores.csv"))
+    selection = st.toggle("Acquisition only · same classifier", value=st.query_params.get("selection") == "1",
+                          key="dec12_selection_only")
+    methods = SELECTION_METHODS if selection else METHODS
+    data = pd.read_csv(Path(__file__).with_name("dec12_selection.csv" if selection else "dec12_scores.csv"))
+    if selection:
+        data["draw"] = 0
     left, middle, right = st.columns(3)
-    dataset = left.selectbox("Dataset", list(BANKS))
+    dataset = left.selectbox("Dataset", [d for d, f in BANKS.items() if set(f).intersection(data.bank)])
     features = BANKS[dataset]
-    bank = middle.selectbox("Features", [k for k in features if k in set(data.bank)], format_func=features.get)
+    banks = [k for k in features if k in set(data.bank)]
+    if selection and "simclr" in banks:
+        banks.sort(key=lambda k: k != "simclr")
+    bank = middle.selectbox("Features", banks, format_func=features.get)
     data = data[data.bank.eq(bank)]
     condition = right.selectbox("Label condition", [c for c in CASES if c in set(data.condition)],
                                 format_func=condition_name)
@@ -79,15 +97,24 @@ def page():
                                   format_func=lambda n: "All measured budgets" if n==0 else f"{n:,}")
     if budget:
         data = data[data.budget.eq(budget)]
+    if selection:
+        last = data.loc[data.budget.idxmax()]
+        gain = data.shared_pc - data[["maxherding", "uherding", "probcover"]].max(axis=1)
+        st.markdown(f"**Shared-coverage ProbCover** beats the strongest of the three baselines "
+                    f"at **{gain.gt(0).sum()}/{len(gain)}** measured budgets "
+                    f"({gain.eq(0).sum()} tied, **{gain.mean():+.2f} pp** on average).")
+        st.caption(f"At {last.budget:,} labels, {last.changed_images:,} selected images differ from "
+                   f"plain ProbCover. All methods train the same 300-epoch MLP on all their labeled images. "
+                   "Hover for counts at each budget.")
     st.caption("MaxHerding is zero. A gain of +1 pp means one percentage point higher accuracy at the same budget.")
-    st.plotly_chart(figure(data), width="stretch", key="dec12_vs_maxherding")
-    missing = [name for key,(name,_,_) in METHODS.items() if data[key].isna().all()]
+    st.plotly_chart(figure(data, methods), width="stretch", key=f"dec12_vs_maxherding_{selection}")
+    missing = [name for key,(name,_,_) in methods.items() if data[key].isna().all()]
     if missing:
         st.caption("Unavailable for this selection — " + ", ".join(missing))
-    partial = [f"{name} ({data[key].count()}/{len(data)})" for key,(name,_,_) in METHODS.items()
+    partial = [f"{name} ({data[key].count()}/{len(data)})" for key,(name,_,_) in methods.items()
                if 0 < data[key].count() < len(data)]
     if partial:
         st.caption("Partial budget coverage — " + ", ".join(partial))
-    if data.npc_replay_differs.eq(True).any():
+    if not selection and data.npc_replay_differs.eq(True).any():
         st.caption("Netta’s NPC uses the archived original run. The rerun selected different images at "
                    f"{data.npc_replay_differs.eq(True).sum()} of these budgets.")

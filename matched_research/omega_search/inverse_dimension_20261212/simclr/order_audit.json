@@ -26,6 +26,16 @@
         "1400": 810
       },
       "order_sha256": "c9331e7e3cad24aaec1e31faafe140980d5007be20df546a1ef421644e62bac4"
+    },
+    "ild_max": {
+      "unit_replay": 1400,
+      "overlap": {
+        "100": 41,
+        "400": 156,
+        "800": 328,
+        "1400": 630
+      },
+      "order_sha256": "91bea0a4a89c40a7009eb3618393114a442d9fec763b542f05f1a2d31a565feb"
     }
   }
 }
