@@ -1,0 +1,73 @@
+regime,method,reference,metric,comparisons,wins,ties,mean_pp
+Clean,jackknife,best_three,mlp,4,0,0,-3.550000
+Clean,jackknife,best_three,one_nn,14,0,0,-4.487143
+Clean,jackknife,maxherding,mlp,4,0,1,-2.777500
+Clean,jackknife,maxherding,one_nn,14,0,1,-3.245714
+Clean,jackknife,probcover,mlp,4,0,0,-3.550000
+Clean,jackknife,probcover,one_nn,14,0,0,-4.487143
+Clean,jackknife,prototype_margin,mlp,4,0,1,-2.967500
+Clean,jackknife,prototype_margin,one_nn,14,1,1,-3.353571
+Clean,jackknife,uherding,mlp,4,0,1,-2.750000
+Clean,jackknife,uherding,one_nn,14,0,1,-2.947857
+Clean,prototype_margin,best_three,mlp,4,1,0,-0.582500
+Clean,prototype_margin,best_three,one_nn,14,0,0,-1.133571
+Clean,prototype_margin,maxherding,mlp,4,2,1,0.190000
+Clean,prototype_margin,maxherding,one_nn,14,10,1,0.107857
+Clean,prototype_margin,probcover,mlp,4,1,0,-0.582500
+Clean,prototype_margin,probcover,one_nn,14,0,0,-1.133571
+Clean,prototype_margin,uherding,mlp,4,3,1,0.217500
+Clean,prototype_margin,uherding,one_nn,14,12,1,0.405714
+Symmetric 20–50%,jackknife,best_three,mlp,16,0,0,-3.662500
+Symmetric 20–50%,jackknife,best_three,one_nn,56,17,1,-0.837679
+Symmetric 20–50%,jackknife,maxherding,mlp,16,1,4,-2.278750
+Symmetric 20–50%,jackknife,maxherding,one_nn,56,27,4,0.153929
+Symmetric 20–50%,jackknife,probcover,mlp,16,0,0,-3.633125
+Symmetric 20–50%,jackknife,probcover,one_nn,56,22,0,-0.713214
+Symmetric 20–50%,jackknife,prototype_margin,mlp,16,0,4,-2.390000
+Symmetric 20–50%,jackknife,prototype_margin,one_nn,56,24,4,-0.288036
+Symmetric 20–50%,jackknife,uherding,mlp,16,0,4,-2.135625
+Symmetric 20–50%,jackknife,uherding,one_nn,56,22,4,-0.338571
+Symmetric 20–50%,prototype_margin,best_three,mlp,16,2,0,-1.272500
+Symmetric 20–50%,prototype_margin,best_three,one_nn,56,16,1,-0.549643
+Symmetric 20–50%,prototype_margin,maxherding,mlp,16,9,4,0.111250
+Symmetric 20–50%,prototype_margin,maxherding,one_nn,56,49,4,0.441964
+Symmetric 20–50%,prototype_margin,probcover,mlp,16,2,0,-1.243125
+Symmetric 20–50%,prototype_margin,probcover,one_nn,56,22,0,-0.425179
+Symmetric 20–50%,prototype_margin,uherding,mlp,16,9,4,0.254375
+Symmetric 20–50%,prototype_margin,uherding,one_nn,56,25,4,-0.050536
+Asymmetric 20–50%,jackknife,best_three,mlp,16,0,0,-3.231250
+Asymmetric 20–50%,jackknife,best_three,one_nn,56,0,0,-2.429464
+Asymmetric 20–50%,jackknife,maxherding,mlp,16,2,4,-0.908750
+Asymmetric 20–50%,jackknife,maxherding,one_nn,56,0,4,-1.168571
+Asymmetric 20–50%,jackknife,probcover,mlp,16,0,0,-3.231250
+Asymmetric 20–50%,jackknife,probcover,one_nn,56,0,0,-2.405714
+Asymmetric 20–50%,jackknife,prototype_margin,mlp,16,2,4,-0.954375
+Asymmetric 20–50%,jackknife,prototype_margin,one_nn,56,0,4,-1.121250
+Asymmetric 20–50%,jackknife,uherding,mlp,16,0,4,-1.536875
+Asymmetric 20–50%,jackknife,uherding,one_nn,56,0,4,-1.658393
+Asymmetric 20–50%,prototype_margin,best_three,mlp,16,0,0,-2.276875
+Asymmetric 20–50%,prototype_margin,best_three,one_nn,56,2,0,-1.308214
+Asymmetric 20–50%,prototype_margin,maxherding,mlp,16,6,4,0.045625
+Asymmetric 20–50%,prototype_margin,maxherding,one_nn,56,24,6,-0.047321
+Asymmetric 20–50%,prototype_margin,probcover,mlp,16,0,0,-2.276875
+Asymmetric 20–50%,prototype_margin,probcover,one_nn,56,3,0,-1.284464
+Asymmetric 20–50%,prototype_margin,uherding,mlp,16,3,4,-0.582500
+Asymmetric 20–50%,prototype_margin,uherding,one_nn,56,7,4,-0.537143
+CIFAR-100N,jackknife,best_three,mlp,4,0,0,-3.685000
+CIFAR-100N,jackknife,best_three,one_nn,14,0,0,-2.572143
+CIFAR-100N,jackknife,maxherding,mlp,4,0,1,-2.640000
+CIFAR-100N,jackknife,maxherding,one_nn,14,0,1,-1.917143
+CIFAR-100N,jackknife,probcover,mlp,4,0,0,-2.692500
+CIFAR-100N,jackknife,probcover,one_nn,14,0,0,-2.381429
+CIFAR-100N,jackknife,prototype_margin,mlp,4,0,1,-2.637500
+CIFAR-100N,jackknife,prototype_margin,one_nn,14,0,1,-2.010714
+CIFAR-100N,jackknife,uherding,mlp,4,0,1,-2.840000
+CIFAR-100N,jackknife,uherding,one_nn,14,0,1,-1.904286
+CIFAR-100N,prototype_margin,best_three,mlp,4,0,0,-1.047500
+CIFAR-100N,prototype_margin,best_three,one_nn,14,0,0,-0.561429
+CIFAR-100N,prototype_margin,maxherding,mlp,4,1,1,-0.002500
+CIFAR-100N,prototype_margin,maxherding,one_nn,14,7,1,0.093571
+CIFAR-100N,prototype_margin,probcover,mlp,4,3,0,-0.055000
+CIFAR-100N,prototype_margin,probcover,one_nn,14,2,0,-0.370714
+CIFAR-100N,prototype_margin,uherding,mlp,4,1,1,-0.202500
+CIFAR-100N,prototype_margin,uherding,one_nn,14,8,1,0.106429

@@ -36,23 +36,27 @@ Let $z$ be a unit image feature and $m_{13}(z)$ the mean of its 13 nearest other
 | ImageNet50 BYOL | 31/32, +2.73 | **28/32, +1.29** | **28/32, +1.16** |
 | All three | **94/96, +2.14** | **66/96, +0.67** | **51/96, +0.19** |
 
+At 20–40% symmetric noise, the local classifier beat the expanded external panel on **all three feature banks at the same time** in 33/42 original rate–budget cells. At 500–1,400 labels this rose to **29/30**, with a mean gain of **+1.11** on the weakest bank at each cell. On two new draws the corresponding higher-budget result was **11/12, +0.80** at 800 and 1,400 labels. Across all four fresh budgets it was **13/24, +0.01**. The 500-label cutoff was examined after the original results. On fresh data, requiring both the local and global classifiers to win on all three banks at the two higher budgets gave **4/12**.
+
 **Clean and human labels.** On the original clean data, MaxHerding with local prototypes beat the expanded references on CIFAR-100 BYOL **12/14, +1.13** and SimCLR **11/14, +0.47**. Clean ImageNet50 scored **5/14, −0.73**, and STL-10 **1/4, −1.83**. On official CIFAR-100N, the two CIFAR encoders scored **12/14, +0.995** and **11/14, +0.60**.
 
-**Asymmetric 20–50% noise.** The same local prototype used the original MaxHerding image order on one archived annotation draw. The seven controls are the original MaxHerding, classifier U-Herding, fixed ProbCover, NPC, Weighted NPC, and SimpleShot and raw 1NN on MaxHerding's own labels. The wider comparison adds released U-Herding, calibrated ProbCover, TypiClust and 1NN on the labels retained by each NPC variant. Across all three banks, the four common budgets with all twelve controls are 100, 400, 800 and 1,400.
+**Asymmetric 20–50% noise.** The same local prototype used the original MaxHerding image order on one archived annotation draw. The seven controls are the original MaxHerding, classifier U-Herding, fixed ProbCover, NPC, Weighted NPC, and SimpleShot and raw 1NN on MaxHerding's own labels. The wider comparison adds released U-Herding, calibrated ProbCover, TypiClust and 1NN on the labels retained by each NPC variant. All twelve controls now cover the same fourteen budgets on every bank.
 
-| Dataset and features | Best of seven, all 14 budgets | Best of twelve, four common budgets | Global prototype alone, all 14 budgets |
+| Dataset and features | Best of seven, all 14 budgets | Best of twelve, all 14 budgets | Global prototype alone, all 14 budgets |
 |---|---:|---:|---:|
-| CIFAR-100 BYOL | **47/56, +1.94** | 10/16, +0.59 | 54/56, +0.96 |
-| CIFAR-100 SimCLR | **44/56, +1.73** | 8/16, +0.31 | 14/56, −0.32 |
-| ImageNet50 BYOL | **56/56, +4.11** | **14/16, +3.77** | **56/56, +2.72** |
+| CIFAR-100 BYOL | **47/56, +1.94** | 37/56, +0.91 | 54/56, +0.96 |
+| CIFAR-100 SimCLR | **44/56, +1.73** | 33/56, +0.90 | 14/56, −0.32 |
+| ImageNet50 BYOL | **56/56, +4.11** | **52/56, +3.63** | **56/56, +2.72** |
 
-At 50% asymmetric noise the seven-control means were **−0.67** on CIFAR BYOL, **−0.53** on SimCLR and **+2.77** on ImageNet50. The symmetric expanded panel above includes graph diffusion. Its asymmetric scores await collection and are excluded from this table.
+**The complete asymmetric comparison changes the conclusion.** All six classifier-control jobs and the final 80 released U-Herding fits finished. Each of the 14 budgets at all four rates now includes every external reference, including frozen graph diffusion, weighted kNN, prototype controls, the AUM-retained label readouts and all published acquisition MLPs. Local prototypes beat the strongest reference **29/56, −0.03** on CIFAR BYOL, **25/56, −0.64** on CIFAR SimCLR and **30/56, +0.29** on ImageNet50 BYOL. ImageNet50 won **23/28, +1.48** at 20–30% noise and **7/28, −0.91** at 40–50%.
 
 On an independent CIFAR-100 SimCLR annotation draw over the same 45,000 eligible images, local prototypes won **12/16, +1.55** on asymmetric 20–50% vs the strongest of the three original MLPs. Adding graph diffusion, SimpleShot and 1NN on the identical MaxHerding labels gave **5/16, −0.78**. Requiring a win over the matched global prototype as well gave **0/16, −1.22**. The corresponding symmetric results were **14/16, +4.14**, **11/16, +0.39** and **2/16, −0.65**. All methods in this independent evaluation used the same reconstructed SimCLR features and clean test images.
 
 A one-component test subtracted the total labeled feature sum divided by the number of classes $C$ from each class sum before normalizing the prototype. Under independently and uniformly flipped labels, the expected centered class sum is a positive multiple of its clean value for noise below $(C-1)/C$. On the fresh SimCLR draw the actual accuracy gain over local prototypes was **+0.038** on symmetric noise and **+0.008** on asymmetric noise. Neither gain justifies an additional component.
 
 **Transfer to U-Herding.** At 20–40% symmetric noise, the lower accuracy of the MaxHerding and full-pool classifier U-Herding versions beat the expanded references in **34/42** on CIFAR BYOL, **35/42** on SimCLR and **35/42** on ImageNet50. On the two fresh draws these joint counts were **14/24, +0.51**, **16/24, +0.37** and **19/24, +0.86**. The two-selector subgroup was chosen after examining six selectors.
+
+**Winning on all three feature banks at the same budget.** With the standard local classifier after MaxHerding, at 20–40% symmetric noise and 500–1,400 labels the local classifier beat the expanded external references on all three banks at **29/30** original budget–rate settings. On the two fresh draws the corresponding count was **11/12** at 800 and 1,400 labels. The average gain at the weakest bank was **+1.11** and **+0.80** points, respectively. Requiring both the local and global prototype to beat the external references on every bank yielded **16/30** and **4/12**. At clean labels, the fixed local classifier won on all three banks at **3/14** original budgets. The budget cutoff is a retrospective subgroup.
 
 ### Acquisition changes with the original evaluator
 
@@ -87,12 +91,18 @@ With raw cosine 1NN at all 14 budgets, graph-weighted ProbCover beat the stronge
 
 **Relative density.** Downweighting locally isolated targets improved Gaussian MaxHerding on fresh CIFAR-100 SimCLR at every asymmetric checkpoint. Plain ProbCover was stronger. Using the same relative-density weight inside ProbCover lost all **16/16** asymmetric comparisons against its own parent (mean **−1.11**). On STL-10 SimCLR at symmetric 20–50%, weighted MaxHerding scored **3/32, −3.26** and weighted ProbCover **0/32, −4.59** against the three core methods. All 152 native classifier and 532 raw 1NN checkpoints finished.
 
+1. For each unlabeled training image $j$, find its 13 nearest other training images $N_j$ in unit-feature Euclidean distance. Let $r_t$ be the distance from $t$ to its thirteenth neighbor.
+2. Compute $d_j=1/\operatorname{mean}_{t\in N_j}\max(\lVert z_j-z_t\rVert,r_t)$ and $\omega_j=d_j/\operatorname{mean}_{t\in N_j}d_t$. A target with density 2 among neighbors averaging 4 contributes half a vote. The original methods give every target one vote.
+3. Start with zero labels. MaxHerding chooses the candidate $i$ maximizing $\sum_j\omega_j[K_{ij}-a_j]_+$, where $a_j$ is the best Gaussian similarity to a previously selected image. ProbCover sums the same weights over newly covered targets in the candidate's radius-0.65 ball. Update coverage after each choice, obtain labels in batches of 100 and train the same original MLP in both arms.
+
 Two additional target weights were evaluated on independent 5,000-image CIFAR-100 and STL-10 SimCLR pools. At symmetric 20–50%, with two annotation draws and the original MLP at four budgets:
 
 | Target weight in Gaussian MaxHerding | CIFAR vs strongest Max/U/ProbCover | STL vs strongest Max/U/ProbCover |
 |---|---:|---:|
 | Normalize each graph coordinate to unit length before computing its variance reduction | 13/32, −0.31 | 0/32, −3.64 |
 | Local label uncertainty divided by local evidence, $(1-\sum_c p_c^2)/(n+2)$, with $n$ labeled neighbors | 6/32, −1.16 | 2/32, −2.08 |
+
+**Prototype-deletion weighting.** Fit one class prototype from the labeled examples of each observed class. For every target $j$, count the labeled examples whose removal would change its prototype prediction: $\omega_j=\sum_{i\in L}\mathbf1[f_{L\setminus\{i\}}(j)\ne f_L(j)]$. Replace the unit weight in raw MaxHerding with that count. On full-pool CIFAR-100 SimCLR, it won **0/40** original-MLP comparisons against the strongest MaxHerding, U-Herding and ProbCover reference. The means were **−3.55** on clean data, **−3.66** on symmetric noise, **−3.23** on asymmetric noise and **−3.69** on official CIFAR-100N. Zero weights left 58% of clean targets without a vote after 1,300 labels.
 
 ### Supporting results
 
@@ -103,3 +113,5 @@ Two additional target weights were evaluated on independent 5,000-image CIFAR-10
 - [Uncovered-neighbor versus stronger controls](graph_variance_weight_20261211/archive_fixed_methods.csv) · [All acquisition curves by bank](adaptive_coverage/split_20261208/exports) · [Independent full-pool SimCLR classifier scores](graph_variance_weight_20261211/portable_full/native.csv)
 - [Asymmetric prototype results and control definitions](prototype_asymmetric_20261211/RESULTS.md) · [Every paired asymmetric budget](prototype_asymmetric_20261211/paired.csv) · [Class-discovery experiment](discovery_mass_20261211/paired.csv)
 - [Relative-density target weights](relative_density_weight_20261212/RESULTS.md) · [Fresh SimCLR prototypes](prototype_asymmetric_20261211/fresh_simclr/RESULTS.md) · [Centered class sums](prototype_asymmetric_20261211/fresh_simclr/centered_labels/RESULTS.md)
+- [Simultaneous wins on all feature banks](prototype_family_20261212/summary.csv)
+- [Deletion weights and the matched prototype-margin control](prototype_jackknife_20261212/RESULTS.md)

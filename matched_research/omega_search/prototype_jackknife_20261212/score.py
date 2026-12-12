@@ -1,5 +1,4 @@
 """Run identical native and nearest-neighbor evaluators on each independent order."""
-import csv
 import json
 import sys
 import time

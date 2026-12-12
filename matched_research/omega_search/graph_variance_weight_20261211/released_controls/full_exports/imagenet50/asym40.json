@@ -1,0 +1,27 @@
+{
+  "bank": "imagenet50",
+  "condition": "asym40",
+  "order_sha256": "1f9ab20e998007a51909f0bba7967b852d41fd0cf19b729d544bafd4784e6920",
+  "original_14_readouts_sha256": "b4882a1df24b4f36c800e9e5ff7466aed767614adb8cf79a0b7af606b5d125fe",
+  "original_four_native_sha256": "1c57092476b6898ef5a8d1cfd4662ca8915d1fc739f77809ac12cfed2c7f97d2",
+  "filled_native_sha256": "30d15ddf6a4fd8d91f6ed613215fe888bac24bbf7ca16de6236393dd1e989771",
+  "reused_native": [
+    100,
+    400,
+    800,
+    1400
+  ],
+  "full_export_sha256": "e35603896e3cca51e3aca2371695a555832407782cf864153a42803cbebcdbf4",
+  "added_native": [
+    200,
+    300,
+    500,
+    600,
+    700,
+    900,
+    1000,
+    1100,
+    1200,
+    1300
+  ]
+}

@@ -1,9 +1,9 @@
 """Extend each finished adaptive U order from four native checkpoints to all fourteen."""
 import argparse
 import csv
+import fcntl
 import json
 from pathlib import Path
-import shutil
 
 from control import ASYM,BUDGETS,HEAD,METHOD,ROOT,bindings,digest,write_csv
 
@@ -18,8 +18,16 @@ def link(dst,src):
 
 
 def run(bank,index):
-    controls,_,_=bindings()
     case=ASYM[index]
+    locks=FULL/'locks'
+    locks.mkdir(parents=True,exist_ok=True)
+    with (locks/f'{bank}_{case}.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        extend(bank,case)
+
+
+def extend(bank,case):
+    controls,_,_=bindings()
     old=ROOT/bank
     new=FULL/bank
     new.mkdir(parents=True,exist_ok=True)
@@ -33,7 +41,23 @@ def run(bank,index):
     previous={int(row['budget']):row for row in csv.DictReader(original.open())}
     assert set(previous)==set(HEAD)
     target.parent.mkdir(exist_ok=True)
-    if not target.exists(): shutil.copy2(original,target)
+    expected={int(r['budget']):r for r in csv.DictReader((ROOT/'exports'/bank/(case+'.csv')).open())}
+    # The published fitter rewrites its file in priority order. Preserve the union
+    # before a restart so even a second interruption cannot erase completed scores.
+    snapshot=new/'resume'/(case+'.csv')
+    saved=dict(previous)
+    for file in (snapshot,target):
+        if not file.is_file():continue
+        for r in csv.DictReader(file.open()):
+            b=int(r['budget'])
+            assert r['bank']==bank and r['condition']==case and r['method']==METHOD and r['seed']=='0'
+            assert r['membership_key']==expected[b]['membership_key'] and r['annotation_sha256']==audit['annotation_sha256']
+            assert 0<=float(r['mlp'])<=100
+            if b in saved:assert r==saved[b]
+            saved[b]=r
+    protected=[saved[b] for b in sorted(saved)]
+    write_csv(snapshot,protected)
+    write_csv(target,protected)
     controls.ROOT=FULL
     controls.fit(bank,case,METHOD)
     heads={int(row['budget']):row for row in csv.DictReader(target.open())}
@@ -52,9 +76,12 @@ def run(bank,index):
         row['mlp']=fit['mlp'];row['native_provenance']=fit['provenance']
     path=ROOT/'full_exports'/bank/(case+'.csv')
     write_csv(path,rows)
-    path.with_suffix('.json').write_text(json.dumps(dict(order_sha256=audit['order_sha256'],original_14_readouts_sha256=digest(prior),
+    receipt=path.with_suffix('.json')
+    tmp=receipt.with_suffix('.json.pending')
+    tmp.write_text(json.dumps(dict(bank=bank,condition=case,order_sha256=audit['order_sha256'],original_14_readouts_sha256=digest(prior),
         original_four_native_sha256=original_hash,filled_native_sha256=digest(target),reused_native=list(HEAD),
-        added_native=[b for b in BUDGETS if b not in HEAD]),indent=2)+'\n')
+        full_export_sha256=digest(path),added_native=[b for b in BUDGETS if b not in HEAD]),indent=2)+'\n')
+    tmp.replace(receipt)
     print(bank,case,'ten added native checkpoints; previous four and all 14 raw 1NN cells verified')
 
 

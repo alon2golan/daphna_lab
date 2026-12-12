@@ -1,0 +1,27 @@
+{
+  "bank": "simclr",
+  "condition": "asym20",
+  "order_sha256": "d6a25ed5ba31259bb05ce90ebf02a8ea82dfdcab30be7d44ca54821147783ad0",
+  "original_14_readouts_sha256": "08761d2fe095e1f1ea33a1e905452b23b781e61b01a849507dc6a8cb98bbf459",
+  "original_four_native_sha256": "ad86b8f9b2d85f62448171d4b0668b47bb51e732eb1eeb02a93d579ed3c92ec6",
+  "filled_native_sha256": "aa56b53b644588676ff776d65a784774514ca971d138641ed611e60378b640ec",
+  "reused_native": [
+    100,
+    400,
+    800,
+    1400
+  ],
+  "full_export_sha256": "acdbf80d72b6fccf2de8185ef1c96349450c50e20c920187dcd334a4b216f1b6",
+  "added_native": [
+    200,
+    300,
+    500,
+    600,
+    700,
+    900,
+    1000,
+    1100,
+    1200,
+    1300
+  ]
+}

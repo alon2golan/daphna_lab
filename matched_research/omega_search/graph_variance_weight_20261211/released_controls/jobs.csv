@@ -5,3 +5,5 @@ simclr,generic GPU recovery,32911274,32911275,,worker exited before producing hi
 imagenet50,generic GPU recovery,32911276,32911277,,worker exited before producing history
 simclr,verified physical A10,32911350,32911351,,completed
 imagenet50,verified physical A10,32911352,32911370,,completed
+simclr,all fourteen native budgets,,32913171,,all four array tasks completed with exit code zero on December 12
+imagenet50,all fourteen native budgets,,32913172,,all four array tasks completed with exit code zero on December 12

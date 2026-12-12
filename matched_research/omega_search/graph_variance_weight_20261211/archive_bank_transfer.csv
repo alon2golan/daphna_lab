@@ -1,4 +1,7 @@
 test_bank,panel,regime,method,training_bank_floor,budgets,wins,mean_pp
+byol,six,asymmetric,gaussian_outer_lc5,-1.642857,56,11,-1.944464
+simclr,six,asymmetric,gaussian_inner_lc5,-1.850000,56,4,-1.554464
+imagenet50,six,asymmetric,radius_outer_bootstrap,-0.374821,56,0,-7.041429
 byol,six,clean,gaussian_outer_lc5,-1.405714,14,0,-2.456429
 simclr,six,clean,gaussian_outer_lc5,-2.456429,14,3,-0.669286
 imagenet50,six,clean,radius_inner_lc5,0.026429,14,0,-8.597143

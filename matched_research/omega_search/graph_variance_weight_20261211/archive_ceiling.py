@@ -24,7 +24,7 @@ def scope(condition):
 
 
 def compute():
-    refs = pd.read_csv(ROOT / "archive_native.csv")
+    refs = pd.read_csv(ROOT / "accuracy.csv")
     results = []
     curves = []
     for bank in BANKS:

@@ -82,7 +82,7 @@ def inputs():
     return train, np.load(DATA / "test.npy", mmap_mode="r"), truth, eligible, order, observations
 
 
-def geometry(train, test):
+def geometry(train, test, output=ROOT / "geometry.json"):
     CACHE.mkdir(exist_ok=True)
     frozen = CACHE / "frozen"
     if not frozen.exists():
@@ -95,11 +95,11 @@ def geometry(train, test):
     replay = json.loads((PORTABLE / "feature_replay.json").read_text())
     audit = dict(eligible=len(train), test_count=len(test), neighbors=13, neighbor_sha256=near_hash,
                  source_sha256=transfer.PINS, local_bank_replay=replay)
-    (ROOT / "geometry.json").write_text(json.dumps(audit, indent=2) + "\n")
+    output.write_text(json.dumps(audit, indent=2) + "\n")
     return functions["predict"], banks
 
 
-def intervals(truth, paired):
+def intervals(truth, paired, *, output=ROOT / "test_intervals.csv", reference="global"):
     names = []
     values = []
     for name, cases in [("clean", ["clean"]), ("cifar100n", ["cifar100n"]),
@@ -119,13 +119,13 @@ def intervals(truth, paired):
         replicates += weights @ local
     replicates *= 100/len(truth)
     radii = np.quantile(replicates, [0.025, 0.975], axis=0)
-    output = []
+    records = []
     means = 100*values.mean(axis=0)
     for i, (name, scope, size) in enumerate(names):
-        output.append(dict(regime=name, scope=scope, comparisons=size, reference="global",
+        records.append(dict(regime=name, scope=scope, comparisons=size, reference=reference,
                            mean_pp=means[i], lo95_pp=radii[0,i], hi95_pp=radii[1,i],
                            test_images=len(truth), replicates=draws, seed=2026121208))
-    store(ROOT / "test_intervals.csv", output)
+    store(output, records)
 
 
 def run():

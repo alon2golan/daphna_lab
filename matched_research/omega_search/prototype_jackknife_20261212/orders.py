@@ -1,5 +1,4 @@
 """Exact single-deletion instability of class prototypes as Gaussian coverage weights."""
-import argparse
 import hashlib
 import json
 from pathlib import Path
