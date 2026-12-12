@@ -1,0 +1,15 @@
+byol clean chance_pc
+simclr clean chance_pc
+byol clean joint_pc
+simclr clean joint_pc
+byol clean margin_pc
+simclr clean margin_pc
+imagenet50 clean chance_pc
+imagenet50 clean joint_pc
+imagenet50 clean margin_pc
+byol cifar100n chance_pc
+simclr cifar100n chance_pc
+byol cifar100n joint_pc
+simclr cifar100n joint_pc
+byol cifar100n margin_pc
+simclr cifar100n margin_pc

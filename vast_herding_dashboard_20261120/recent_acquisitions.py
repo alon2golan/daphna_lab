@@ -11,6 +11,8 @@ STUDIES = {
     "ProbCover · exploratory radius": ("radius_winners_20261212", ("paired.csv",)),
     "Neighborhood signal in MaxHerding": ("neighbor_signal_20261212", ("paired.csv",)),
     "Background-adjusted classifier margin": ("chance_margin_20261212", ("paired.csv",)),
+    "Prototype regret in acquisition": ("prototype_regret_20261212", ("paired.csv",)),
+    "Adjusted margin across selectors": ("coverage_margin_20261212", ("paired.csv",)),
     "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
     "Isolated images in ProbCover": ("selection_pilot_20261212", ("paired.csv",)),
     "Underrepresented targets": ("kernel_deficit_20261212", ("paired.csv",)),
@@ -27,6 +29,11 @@ STUDIES = {
     "Angular neighborhood error": ("semantic_task_error_20261212", ("cifar/paired.csv", "stl/paired.csv")),
 }
 NAMES = {
+    "chance_pc":"ProbCover · adjusted margin", "margin_pc":"ProbCover · ordinary margin",
+    "joint_pc":"ProbCover · shared coverage times adjusted margin",
+    "released_chance":"Released U-Herding · adjusted margin", "paired_margin":"Released U-Herding · paired original margin",
+    "regret_pc":"ProbCover · prototype regret", "regret_max":"U-Herding · prototype regret",
+    "total_pc":"ProbCover · total disagreement", "total_max":"U-Herding · total disagreement",
     "neighbor_signal":"MaxHerding · neighborhood signal", "neighbor_global":"Control · global covariance",
     "self_signal":"Control · single image", "chance_margin":"Background-adjusted margin",
     "pair_margin":"Top-two margin", "uherding_replay":"Replayed classifier U-Herding",
@@ -78,7 +85,35 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study == "Neighborhood signal in MaxHerding":
+    if study == "Adjusted margin across selectors":
+        st.markdown(r"""
+**Does one uncertainty weight improve the original selectors?**
+
+1. Select and label the parent's ordinary first 100. Fit U-Herding's acquisition MLP on this arm's own labeled images. Sort its calibrated probabilities $p_1\ge p_2\ge\dots$ for each training image.
+2. Original ProbCover weights every uncovered target equally. Original U-Herding uses $1-p_1+p_2$. **Instead subtract the mean of the remaining probabilities** $r=\operatorname{mean}(p_3,\ldots,p_C)$ from the top two and renormalize their margin.
+
+$$u=\frac{2(p_2-r)}{p_1+p_2-2r}$$
+
+   Use 1 for a flat distribution. With $(0.6,0.3,0.05,0.05)$ we obtain $r=0.05$ and $u=0.625$. Mixing each probability halfway with a uniform prediction leaves $u$ unchanged. The ordinary uncertainty changes from 0.70 to 0.85.
+3. The primary variant uses $\omega_j=u_j$. A separate ProbCover variant uses $\omega_j=u_jS_j$. For $S_j$ draw one of the 13 nearest other training images and one center that can newly cover $j$, uniformly and independently. $S_j$ is the probability that this center can also newly cover that neighbor. Use zero for a covered target.
+4. Keep weights fixed for 100 selections. ProbCover sums them over newly covered images in the original 0.65 ball. Released U-Herding keeps the authors' sampled candidates and adaptive bandwidth and maximizes $\sum_j\omega_j[K_{ij}-c_j]_+$. Update coverage immediately after each selection. Label the full batch once.
+5. Test on all labeled images with the original MLP and raw 1NN. Compare the joint vote with each individual factor. The released run has its own unchanged replay. Each comparison uses matched data and annotation hashes.
+""")
+    elif study == "Prototype regret in acquisition":
+        st.markdown(r"""
+**The prototype helps choose labels. All curves keep the original evaluation classifier.**
+
+1. Start with the ordinary parent's first 100 images. ProbCover uses its historical radius 0.65 here. Full-pool U-Herding starts with unit-weight MaxHerding. Both label the first batch once.
+2. Train U-Herding's calibrated acquisition MLP on this arm's current labeled images. Its probabilities for target $j$ are $p_j$. Separately use a predictor trained on the same labels. For unit raw features $z_j$, compute $C=\operatorname{Cov}(z_j-\bar z_{N_j})$ from the 13 nearest other training images $N_j$. Transform $z_j$ to the unit vector along $C^{-1/4}(z_j-\bar z)$. Average transformed labeled images of each class and normalize. Predict the class of each training image by cosine to these averages.
+3. Let $q_j(c)$ be the fraction of the 13 neighbors predicted to be class $c$. These are model predictions. None of their hidden labels enter the vote.
+4. **Change only the weight.** ProbCover uses one. U-Herding uses one minus the gap between its top two probabilities. The control gives $\omega_j=1-p_j^\top q_j$. The candidate subtracts the disagreement even the best single class would have with the votes.
+
+$$\omega_j=\max_c q_j(c)-p_j^\top q_j$$
+
+   For illustration, take $p=(0.95,0.05)$ and ten votes split $q=(0.1,0.9)$. Total disagreement is 0.86. The best single answer still disagrees with 0.10 of the votes, so the remaining regret is 0.76. A 50–50 split gives zero regret in this two-class case.
+5. Choose each new image $i$ maximizing $\sum_j\omega_j[K_{ij}-c_j]_+$, where $c_j$ is the best coverage from any selected image. Use the original binary ball or raw Gaussian kernel with bandwidth one. Update coverage immediately, keep the weights fixed for 100 selections, label the batch and repeat. Evaluate each method with the unchanged raw-feature MLP and 1NN on its own labels.
+""")
+    elif study == "Neighborhood signal in MaxHerding":
         st.markdown(r"""
 1. Normalize every eligible training feature $z_j$ and compute their average $\mu$. Let $m_j$ be the mean of its 13 closest other eligible images by cosine similarity.
 2. Compute one covariance $C=\operatorname{Cov}(z_j-m_j)$ over the training pool. Floor each eigenvalue at one millionth of their mean.
@@ -247,7 +282,8 @@ def render(root: Path, condition_name):
     rows = rows[rows.bank.eq(bank)]
     candidates = [k for k in NAMES if k in set(rows.candidate)]
     own_default = study in ("ProbCover · 95% purity radius", "ProbCover · exploratory radius",
-                            "Neighborhood signal in MaxHerding", "Background-adjusted classifier margin")
+                            "Neighborhood signal in MaxHerding", "Background-adjusted classifier margin",
+                            "Prototype regret in acquisition", "Adjusted margin across selectors")
     suffix = "_"+STUDIES[study][0] if own_default else ""
     candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method"+suffix)
     rows = rows[rows.candidate.eq(candidate)]
@@ -258,6 +294,12 @@ def render(root: Path, condition_name):
         first_ref = "maxherding"
     if study == "Background-adjusted classifier margin":
         first_ref = "uherding_replay"
+    if study == "Prototype regret in acquisition":
+        first_ref = "probcover" if candidate.endswith("_pc") else "uherding"
+        st.caption("The prototype affects selection only. The MLP screen uses 100, 400, 800 and 1,400 labels. The first 100 are shared with the parent.")
+    if study == "Adjusted margin across selectors":
+        first_ref = "probcover" if candidate.endswith("_pc") else "paired_margin"
+        st.caption("The MLP screen uses 100, 400, 800 and 1,400 labels. The 1NN curve uses all 14 budgets. Only measured results appear.")
     if study == "ProbCover · 95% purity radius":
         first_ref = "pc_calibrated"
         st.caption(f"95% purity radius · {0.65 if bank=='imagenet50' else 0.50:.2f} for both arms.")

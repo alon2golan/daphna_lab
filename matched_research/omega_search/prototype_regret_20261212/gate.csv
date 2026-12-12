@@ -1,0 +1,9 @@
+bank,condition,candidate,wins,cells,gap_to_three,gap_to_total,gate
+byol,cifar100n,regret_pc,2,4,0.702500,0.535000,fail
+byol,clean,regret_max,1,4,-1.645000,0.730000,fail
+byol,clean,regret_pc,3,4,0.475000,0.057500,fail
+imagenet50,clean,regret_max,1,4,0.090000,-0.220000,fail
+imagenet50,clean,regret_pc,0,4,-5.820000,0.330000,fail
+simclr,cifar100n,regret_pc,1,4,-0.450000,-0.870000,fail
+simclr,clean,regret_max,2,4,-0.117500,0.777500,fail
+simclr,clean,regret_pc,2,4,0.125000,-0.072500,fail
