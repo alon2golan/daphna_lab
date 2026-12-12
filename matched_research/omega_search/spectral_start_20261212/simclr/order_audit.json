@@ -1,0 +1,34 @@
+{
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "arms": {
+    "unit": {
+      "order_sha256": "62bfb55c15a9366cfab366a971f10aa4a1bfddf1e9ee8b6df0593fe442326767",
+      "unit_replay": 1400,
+      "parent": "probcover",
+      "same_first_batch": true,
+      "fallbacks": 0
+    },
+    "shared_pc": {
+      "order_sha256": "4b15f4d07c5de7977f3ebab4704af670e530c428ba4e14e202dcc881283e79a1",
+      "unit_replay": 1400,
+      "parent": "shared_pc",
+      "same_first_batch": true,
+      "fallbacks": 0
+    },
+    "seed_pc": {
+      "order_sha256": "69786106cf703cefa9b7c9db287bd36858ccd67a0a34dc4df8a7b2cf8380e2c3",
+      "unit_replay": 1400,
+      "parent": "probcover",
+      "same_first_batch": false,
+      "fallbacks": 0
+    },
+    "seed_shared_pc": {
+      "order_sha256": "52a537f1e3d1101c687ac43d6250bd2f2d29af020f1650bfb734d527409bcbbd",
+      "unit_replay": 1400,
+      "parent": "shared_pc",
+      "same_first_batch": false,
+      "fallbacks": 0
+    }
+  },
+  "seed_sha256": "bd19dde4abe6d4e352929897d1554ebb8f199fc8f980355117a12abb051ef875"
+}

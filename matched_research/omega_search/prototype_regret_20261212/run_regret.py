@@ -41,7 +41,7 @@ def geometry(bank,src,view,eligible,scope,external=None):
     nn=np.load(near)
     assert nn.shape==(len(eligible),13) and not (nn==np.arange(len(nn))[:,None]).any()
     embed=None
-    if external is None:
+    if external is None or getattr(external,'needs_teacher',False):
         proto=P/'prototype_maxherding_20261211'/bank/'geometry' if bank=='imagenet50' else P/'prototype_transfer_20261211/confirmation'/bank/'geometry'
         assert t.sha(proto/'local_train.npy')==t.read(proto/'manifest.json')['files']['local_train.npy']
         embed=np.load(proto/'local_train.npy',mmap_mode='r')
@@ -49,6 +49,8 @@ def geometry(bank,src,view,eligible,scope,external=None):
     if scope=='max':
         cache=P/'cifar100_broadcast_margin_20261129/sparse/cache' if bank=='byol' else src/'geometry/cache'
         state=Continuation(cache)
+        if external is not None:
+            external.setup_max(state,nn)
         np.testing.assert_array_equal(np.load(cache/'first.npy'),ids)
         def select(hist,w,old):
             control=base.raw_state(state).query(old)[0]
@@ -78,7 +80,7 @@ def acquire(bank,case,arm,external=None):
     _,src,view,eligible,ann,observed,truth=t.archive(bank)
     raw=np.load(view/'train_features.npy',mmap_mode='r')
     unit=worker.a.unit_features(raw)
-    pred=t.original(False)['predict'] if external is None else None
+    pred=t.original(False)['predict'] if external is None or getattr(external,'needs_teacher',False) else None
     base.use_copied_inputs(worker.evaluate.inputs)
     cfg=grid.config() if bank=='imagenet50' else worker.load_data(src,worker.checked_plan(src))[2]
     assert (cfg.RNG_SEED,cfg.OPTIM.MAX_EPOCH,cfg.MODEL.NUM_CLASSES)==(0,300,50 if bank=='imagenet50' else 100)
@@ -114,6 +116,8 @@ def acquire(bank,case,arm,external=None):
                 teacher=pred(embed,embed,ids,known)
                 w,mode=score(p,teacher[nn],arm)
                 diagnostics={'mean_vote_share':float(mode.mean())}
+            elif getattr(external,'needs_teacher',False):
+                w,diagnostics=external.score(p,margin,ids,arm,pred(embed,embed,ids,known)[nn])
             else:
                 w,diagnostics=external.score(p,margin,ids,arm)
             unused=np.ones(len(w),bool)

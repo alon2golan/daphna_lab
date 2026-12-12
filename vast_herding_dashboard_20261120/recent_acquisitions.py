@@ -13,6 +13,8 @@ STUDIES = {
     "Background-adjusted classifier margin": ("chance_margin_20261212", ("paired.csv",)),
     "Prototype regret in acquisition": ("prototype_regret_20261212", ("paired.csv",)),
     "Adjusted margin across selectors": ("coverage_margin_20261212", ("paired.csv",)),
+    "One weight across both kernels": ("co_coverage_20261212", ("paired.csv",)),
+    "Changing only the first 100 images": ("spectral_start_20261212", ("paired.csv",)),
     "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
     "Isolated images in ProbCover": ("selection_pilot_20261212", ("paired.csv",)),
     "Underrepresented targets": ("kernel_deficit_20261212", ("paired.csv",)),
@@ -29,6 +31,14 @@ STUDIES = {
     "Angular neighborhood error": ("semantic_task_error_20261212", ("cifar/paired.csv", "stl/paired.csv")),
 }
 NAMES = {
+    "joint_max":"MaxHerding · shared coverage times adjusted margin",
+    "rawjoint_pc":"ProbCover · shared coverage times ordinary margin",
+    "rawjoint_max":"MaxHerding · shared coverage times ordinary margin",
+    "cross_pc":"ProbCover · shared coverage times prototype regret",
+    "cross_max":"MaxHerding · shared coverage times prototype regret",
+    "seed_shared_pc":"Spectral first batch → shared ProbCover",
+    "seed_pc":"Spectral first batch → plain ProbCover",
+    "spectral_direct":"Spectral design at every budget",
     "chance_pc":"ProbCover · adjusted margin", "margin_pc":"ProbCover · ordinary margin",
     "joint_pc":"ProbCover · shared coverage times adjusted margin",
     "released_chance":"Released U-Herding · adjusted margin", "paired_margin":"Released U-Herding · paired original margin",
@@ -85,7 +95,29 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study == "Adjusted margin across selectors":
+    if study == "Changing only the first 100 images":
+        st.markdown(r"""
+**Does a better first batch help later?** Only the first 100 images change relative to each method's own parent.
+
+1. Build a graph connecting each training image to its 50 closest training neighbors. Use the top $C$ eigenvectors of the symmetric normalized graph, where $C$ is the number of classes. Scale their rows $\phi_i$ by $\sqrt{N/C}$, where $N$ is the training pool size.
+2. Start with $A=I$. Choose the remaining image with the largest $\|A^{-1}\phi_i\|^2/(1+\phi_i^\top A^{-1}\phi_i)$. Update $A\leftarrow A+\phi_i\phi_i^\top$. This score is the reduction in the trace of $A^{-1}$, a measure of remaining uncertainty about the graph directions.
+3. Repeat until 100 images are selected. Label them once. Mark all training images within the original ProbCover radius of 0.65 as covered by these selections.
+4. **Plain continuation** gives every uncovered image one vote. **Shared continuation** gives target $j$ the probability that a randomly chosen center covering it also newly covers a random one of its 13 nearest other training neighbors. Recompute the weights once per batch. Select the center with most remaining votes and update coverage after each choice.
+5. Label each new 100 once. Evaluate all labeled images with the original MLP and cosine 1NN. The score at 100 was already known, so read the separate results from 200 onward.
+""")
+    elif study == "One weight across both kernels":
+        st.markdown(r"""
+**One change to the target weight.** The idea is to favor an uncertain target when improving it can help its neighbors too.
+
+1. Label each parent's usual first 100. ProbCover uses $K_{ij}=1$ inside the original radius of 0.65 and 0 outside. MaxHerding uses $K_{ij}=\exp(-\|z_i-z_j\|^2)$ on unit features. Write $c_j=\max_{i\text{ selected}}K_{ij}$.
+2. At the start of each batch use the 13 nearest other training images $N_j$. For each target compute
+$$S_j=\frac{\sum_{t\in N_j}\sum_i[\min(K_{ij},K_{it})-\max(c_j,c_t)]_+}{13\sum_i[K_{ij}-c_j]_+}.$$
+   Use zero for an empty denominator. Here $[a]_+=\max(a,0)$. Imagine picking a center and a similarity level that would improve $j$. $S_j$ is the probability that the same choice improves a random neighbor. For example, overlapping improvement intervals $(0.4,0.8]$ and $(0.6,0.9]$ share half the first interval. In ProbCover this is the fraction of common new centers.
+3. Train the original acquisition classifier on the labeled images. For each training target sort its probabilities into $p_1\ge p_2\ge \dots$ and let $r$ be the average of all except the top two.
+4. **Adjusted** sets $\omega_j=S_j\,2(p_2-r)/(p_1+p_2-2r)$, using $S_j$ on a full tie. **Ordinary** sets $\omega_j=S_j(1-p_1+p_2)$. **Prototype regret** sets $\omega_j=S_j(\max_c q_c-\sum_c p_c q_c)$, where $q_c$ is the fraction of the 13 neighbors predicted as class $c$ by local prototypes. Match probabilities by class before multiplying. The prototype classifier only helps with selection.
+5. Freeze these weights for 100 selections. Choose the available $i$ maximizing $\sum_j\omega_j[K_{ij}-c_j]_+$, updating each $c_j$ after every selection. Label the next 100 once. Evaluate with the original raw-feature MLP and cosine 1NN.
+""")
+    elif study == "Adjusted margin across selectors":
         st.markdown(r"""
 **Does one uncertainty weight improve the original selectors?**
 
@@ -283,7 +315,8 @@ def render(root: Path, condition_name):
     candidates = [k for k in NAMES if k in set(rows.candidate)]
     own_default = study in ("ProbCover · 95% purity radius", "ProbCover · exploratory radius",
                             "Neighborhood signal in MaxHerding", "Background-adjusted classifier margin",
-                            "Prototype regret in acquisition", "Adjusted margin across selectors")
+                            "Prototype regret in acquisition", "Adjusted margin across selectors",
+                            "One weight across both kernels", "Changing only the first 100 images")
     suffix = "_"+STUDIES[study][0] if own_default else ""
     candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method"+suffix)
     rows = rows[rows.candidate.eq(candidate)]
@@ -300,6 +333,12 @@ def render(root: Path, condition_name):
     if study == "Adjusted margin across selectors":
         first_ref = "probcover" if candidate.endswith("_pc") else "paired_margin"
         st.caption("The MLP screen uses 100, 400, 800 and 1,400 labels. The 1NN curve uses all 14 budgets. Only measured results appear.")
+    if study == "One weight across both kernels":
+        first_ref = "probcover" if candidate.endswith("_pc") else "uherding"
+        st.caption("The first 100 are unchanged. Compare with the single factors to check what the product adds. Each kernel keeps its original geometry.")
+    if study == "Changing only the first 100 images":
+        first_ref = "shared_pc" if candidate == "seed_shared_pc" else "probcover"
+        st.caption("The gain at 100 was already known before this test. Check the later budgets separately.")
     if study == "ProbCover · 95% purity radius":
         first_ref = "pc_calibrated"
         st.caption(f"95% purity radius · {0.65 if bank=='imagenet50' else 0.50:.2f} for both arms.")
@@ -333,6 +372,10 @@ def render(root: Path, condition_name):
             raise ValueError("Multiple scores for the same displayed budget")
         st.caption(f"{int(block.delta_pp.gt(0).sum())}/{len(block)} wins · {block.delta_pp.mean():+.2f} pp mean gain")
         frame = block.set_index("budget").rename_axis("Labeled images")
+        if study == "Changing only the first 100 images":
+            later = block[block.budget.gt(100)]
+            if len(later):
+                st.caption(f"After the first batch · {later.delta_pp.gt(0).sum()}/{len(later)} wins · {later.delta_pp.mean():+.2f} pp mean gain")
         if output == "Figures":
             if view == "Accuracy":
                 st.line_chart(frame[["candidate_accuracy","reference_accuracy"]].rename(

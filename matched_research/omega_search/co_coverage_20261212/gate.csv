@@ -1,0 +1,11 @@
+bank,condition,candidate,reference,cells,wins,ties,mean_pp,screen_pass
+byol,cifar100n,joint_pc,best_three,4,2,1,0.177500,False
+byol,clean,joint_pc,best_three,4,2,1,0.235000,False
+imagenet50,clean,joint_max,best_three,3,1,1,-0.093333,False
+imagenet50,clean,joint_pc,best_three,4,0,0,-5.750000,False
+simclr,cifar100n,joint_pc,best_three,4,2,1,0.622500,False
+simclr,clean,cross_pc,best_three,1,0,1,0.000000,False
+simclr,clean,joint_pc,best_three,4,3,1,0.922500,True
+simclr,sym20,joint_pc,best_three,4,2,1,0.610000,False
+simclr,sym30,joint_pc,best_three,4,3,0,0.005000,False
+simclr,sym40,joint_pc,best_three,4,2,0,0.272500,False

@@ -41,5 +41,7 @@ def verify(study):
     print('Verified',study,tests,'clean trajectories and both display modes')
 
 
-for study in ['Prototype regret in acquisition','Adjusted margin across selectors']:
-    verify(study)
+for study in ['Prototype regret in acquisition','Adjusted margin across selectors',
+              'Changing only the first 100 images','One weight across both kernels']:
+    if recent.files(LIB,study):
+        verify(study)

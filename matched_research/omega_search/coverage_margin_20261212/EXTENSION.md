@@ -1,0 +1,11 @@
+# Follow-up to the original four budgets
+
+The joint vote on clean SimCLR reached 3/4 with a first-batch tie, +0.9225 pp vs best three and +0.8125 pp vs eight. Against shared coverage alone it was +0.30 and against the adjusted margin alone +0.6425. On BYOL its +0.235 was insufficient. The separate prototype regret arm on BYOL missed the four-point rule but won 12 of the first 13 measured budgets (including the initial tie in the denominator), with the 1,300-label result still unavailable at this decision. These are two different weights. Keep both arms on both CIFAR feature banks and evaluate all 14 clean budgets before interpreting cross-feature evidence. Pair the official human histories through the same budgets. Keep all previously scored cases as they are.
+
+- For the additional ten, use existing orders only. The 100, 400, 800 and 1,400 checkpoints already informed this comparison. Report the ten separately.
+- Carry the stronger observed clean arm for each CIFAR bank through the four primary native budgets under all eight synthetic conditions. The pre-existing full-pool U-Herding adjusted margin has the same settings on ImageNet50. Report symmetric and asymmetric conditions separately, and report the full matched synthetic hash with every point. Do not describe these post-hoc choices as a single rule.
+- Use the original study's code, labels, fixed radius and membership verification throughout. No new classifier is used in evaluation. Retraining the same models with additional seeds on fixed sets is needed to quantify robustness of promising gains.
+
+## Additional ablations
+
+The shared spectral start reached 3/4 on both CIFAR banks. The change affected the already known 100-label point. Over the other three, the gain was +0.64 pp on BYOL and +0.92 on SimCLR. Both were 2/3. Fit the remaining budgets of the original and shared continuations of this start on clean and official human annotations. Also score all budgets of ordinary margin ProbCover in both settings. The clean BYOL four-point screen gave +0.48 and the SimCLR screen gave +0.0625. This is a control for the adjusted margin and its product, regardless of which looks stronger. Use only the already acquired labels.

@@ -1,0 +1,14 @@
+{
+  "mode": "released_chance",
+  "input": 0,
+  "reference_prefix": true,
+  "archived_classifier": false,
+  "candidate_sha256": "95f32e7d168e414c523575cc9899c406e23975c4242264d05406a5b57cf98cef",
+  "bandwidth": 1.0,
+  "temperature": 1.0,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": true,
+  "next_archive_overlap": 100,
+  "shared_released_start": true
+}
