@@ -8,7 +8,8 @@
 | **NPC + local prototypes** | Apply the same classifier to exactly the labels Netta's NPC keeps after AUM filtering. | Original NPC classifier; same labels with global covariance. | Two new 20–50% symmetric draws: **112/112, +7.42** vs NPC on CIFAR BYOL and **112/112, +4.51** on SimCLR. Local vs global contributed **+0.82** and **−0.18**, respectively. |
 | **Two-mask NPC** | Score each target by $(O_j^{outer}+O_j^{inner})/2$, averaging the uncovered indicators from NPC's two AUM masks. | Original NPC with its original classifier; strongest of NPC, Weighted NPC and ProbCover with AUM. | CIFAR BYOL, symmetric 20–50%: **46/56, +0.82** vs NPC; **35/56, +0.21** vs the strongest of three. |
 | **Uncovered-neighbor MaxHerding** | $\omega_j=H_j$, the count of still-uncovered images in $j$'s radius ball. | MaxHerding; the best of MaxHerding, classifier U-Herding and ProbCover. | CIFAR BYOL, symmetric 20–50%: **42/56, +1.48** vs MaxHerding and **10/56, −1.38** vs the best of three. |
-| **Graph-weighted ProbCover** | A target's vote is the reduction in graph-model variance from observing it. | Plain ProbCover and both herding baselines, same original MLP. | CIFAR SimCLR, symmetric 20–50%: **14/16, +0.55** vs the best of three. On fresh annotations it scored **6/16, −0.17** against the same three. |
+| **Relative-density MaxHerding** | $\omega_j=d_j/\operatorname{mean}_{t\in N_{13}(j)}d_t$. Here $d_j$ is the local reachability density used in the Local Outlier Factor. | MaxHerding and the strongest of the three core methods, same MLP. | Fresh CIFAR SimCLR, asymmetric 20–50%: **16/16, +0.77** vs MaxHerding, **0/16, −1.55** vs the strongest. On symmetric noise the latter score was **3/16, −1.36**. |
+| **Graph-weighted ProbCover** | $\omega_j=\lVert A^{-1}\phi_j\rVert^2/(1+\phi_j^\top A^{-1}\phi_j)$, the reduction in graph-model variance from observing target $j$. | Plain ProbCover and both herding baselines, same original MLP. | CIFAR SimCLR, symmetric 20–50%: **14/16, +0.55** vs the best of three. On fresh annotations it scored **6/16, −0.17** against the same three. |
 
 ### Detailed comparisons
 
@@ -49,6 +50,8 @@ At 50% asymmetric noise the seven-control means were **−0.67** on CIFAR BYOL, 
 
 On an independent CIFAR-100 SimCLR annotation draw over the same 45,000 eligible images, local prototypes won **12/16, +1.55** on asymmetric 20–50% vs the strongest of the three original MLPs. Adding graph diffusion, SimpleShot and 1NN on the identical MaxHerding labels gave **5/16, −0.78**. Requiring a win over the matched global prototype as well gave **0/16, −1.22**. The corresponding symmetric results were **14/16, +4.14**, **11/16, +0.39** and **2/16, −0.65**. All methods in this independent evaluation used the same reconstructed SimCLR features and clean test images.
 
+A one-component test subtracted the total labeled feature sum divided by the number of classes $C$ from each class sum before normalizing the prototype. Under independently and uniformly flipped labels, the expected centered class sum is a positive multiple of its clean value for noise below $(C-1)/C$. On the fresh SimCLR draw the actual accuracy gain over local prototypes was **+0.038** on symmetric noise and **+0.008** on asymmetric noise. Neither gain justifies an additional component.
+
 **Transfer to U-Herding.** At 20–40% symmetric noise, the lower accuracy of the MaxHerding and full-pool classifier U-Herding versions beat the expanded references in **34/42** on CIFAR BYOL, **35/42** on SimCLR and **35/42** on ImageNet50. On the two fresh draws these joint counts were **14/24, +0.51**, **16/24, +0.37** and **19/24, +0.86**. The two-selector subgroup was chosen after examining six selectors.
 
 ### Acquisition changes with the original evaluator
@@ -82,6 +85,15 @@ With raw cosine 1NN at all 14 budgets, graph-weighted ProbCover beat the stronge
 
 **Class-discovery weighting.** On fresh full-pool CIFAR-100 SimCLR we tested $\omega_j=1+s_j/13$, where $s_j$ counts how many of the 13 nearest labeled images have an observed class seen only once in the entire labeled set. Use unit weights after all classes appear. Across 20–50% symmetric noise it won **5/16, +0.05** vs its MaxHerding parent and **2/16, −1.33** vs the three core references. At 400 labels it found the same number of true classes as ordinary MaxHerding in five of six conditions and one fewer in the sixth. On clean ImageNet50 the original first 100 already represented all 50 classes, giving identical selections throughout.
 
+**Relative density.** Downweighting locally isolated targets improved Gaussian MaxHerding on fresh CIFAR-100 SimCLR at every asymmetric checkpoint. Plain ProbCover was stronger. Using the same relative-density weight inside ProbCover lost all **16/16** asymmetric comparisons against its own parent (mean **−1.11**). On STL-10 SimCLR at symmetric 20–50%, weighted MaxHerding scored **3/32, −3.26** and weighted ProbCover **0/32, −4.59** against the three core methods. All 152 native classifier and 532 raw 1NN checkpoints finished.
+
+Two additional target weights were evaluated on independent 5,000-image CIFAR-100 and STL-10 SimCLR pools. At symmetric 20–50%, with two annotation draws and the original MLP at four budgets:
+
+| Target weight in Gaussian MaxHerding | CIFAR vs strongest Max/U/ProbCover | STL vs strongest Max/U/ProbCover |
+|---|---:|---:|
+| Normalize each graph coordinate to unit length before computing its variance reduction | 13/32, −0.31 | 0/32, −3.64 |
+| Local label uncertainty divided by local evidence, $(1-\sum_c p_c^2)/(n+2)$, with $n$ labeled neighbors | 6/32, −1.16 | 2/32, −2.08 |
+
 ### Supporting results
 
 - [MaxHerding prototype formulas and original/fresh comparisons](prototype_maxherding_20261211/CONCLUSIONS.md) · [Per-budget expanded comparisons](prototype_diffusion_control_20261211/paired.csv) · [Matched global and published controls](prototype_maxherding_20261211/confirmation/paired.csv) · [STL-10](prototype_stl10_20261211/RESULTS.md)
@@ -90,3 +102,4 @@ With raw cosine 1NN at all 14 budgets, graph-weighted ProbCover beat the stronge
 - [Original CovHerding and replications](balanced_coverage_20261211/family_results.md) · [Linear and nonlinear SimCLR confirmation](simclr_curvature_confirmation_20261211/gate.csv) · [Graph-variance budget-level pairs](graph_variance_weight_20261211/paired.csv)
 - [Uncovered-neighbor versus stronger controls](graph_variance_weight_20261211/archive_fixed_methods.csv) · [All acquisition curves by bank](adaptive_coverage/split_20261208/exports) · [Independent full-pool SimCLR classifier scores](graph_variance_weight_20261211/portable_full/native.csv)
 - [Asymmetric prototype results and control definitions](prototype_asymmetric_20261211/RESULTS.md) · [Every paired asymmetric budget](prototype_asymmetric_20261211/paired.csv) · [Class-discovery experiment](discovery_mass_20261211/paired.csv)
+- [Relative-density target weights](relative_density_weight_20261212/RESULTS.md) · [Fresh SimCLR prototypes](prototype_asymmetric_20261211/fresh_simclr/RESULTS.md) · [Centered class sums](prototype_asymmetric_20261211/fresh_simclr/centered_labels/RESULTS.md)

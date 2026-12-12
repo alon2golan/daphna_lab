@@ -1047,6 +1047,42 @@ def tiny_imagenet_results(view, stage):
         }).round(3),width="stretch")
 
 
+def shortlist_budget_table(rows, refs):
+    gains = rows.pivot(index="budget", columns="reference", values="delta_pp")
+    table = rows.drop_duplicates("budget").set_index("budget")[["candidate_accuracy"]].rename(
+        columns={"candidate_accuracy": "Accuracy (%)"})
+    table = table.join(gains[[r for r in refs if r in gains]].rename(columns=refs))
+    st.dataframe(table.sort_index().rename_axis("Labeled images").reset_index().round(2),
+                 hide_index=True, width="stretch")
+
+
+def relative_density_pairs(folder):
+    names = {"cifar": "CIFAR-100 · SimCLR", "stl": "STL-10 · SimCLR"}
+    methods = {"relative_maxherding": "Weighted MaxHerding", "relative_probcover": "Weighted ProbCover"}
+    metrics = {"mlp": "Original MLP", "one_nn": "1NN"}
+    left, right = st.columns(2)
+    bank = left.selectbox("Dataset and features", list(names), format_func=names.get, key="cov_density_bank")
+    method = right.selectbox("Acquisition", list(methods), format_func=methods.get, key="cov_density_method")
+    metric = st.radio("Classifier", list(metrics), format_func=metrics.get, horizontal=True, key="cov_density_metric")
+    path = folder / bank / "paired.csv"
+    pairs = pd.read_csv(path)
+    rows = pairs[pairs.candidate.eq(method) & pairs.metric.eq(metric)]
+    cases = ["clean", *(f"sym{r}" for r in (20,30,40,50)), *(f"asym{r}" for r in (20,30,40,50)), "cifar100n"]
+    case = st.selectbox("Label condition", [c for c in cases if c in set(rows.condition)],
+                        format_func=ui.condition_name, key="cov_density_condition")
+    rows = rows[rows.condition.eq(case)]
+    draws = sorted(rows.draw.unique())
+    if len(draws) > 1:
+        draw = st.selectbox("Annotation draw", draws, key="cov_density_draw")
+        rows = rows[rows.draw.eq(draw)]
+    shortlist_budget_table(rows, {"maxherding": "vs MaxHerding", "uherding": "vs U-Herding",
+                                  "probcover": "vs ProbCover", "strongest_three": "vs strongest of three"})
+    st.caption("All reference classifiers use the same feature bank, seed and noise draw. "
+               "Gains are accuracy percentage points at that label budget.")
+    st.download_button("Download paired acquisition results", path.read_bytes(),
+                       file_name=f"relative_density_{bank}.csv", mime="text/csv", key="cov_density_csv")
+
+
 def prototype_shortlist_pairs():
     path = ui.DATA / "prototype_asymmetric_20261211" / "overview.csv"
     if not path.is_file():
@@ -1079,12 +1115,7 @@ def prototype_shortlist_pairs():
             "best_core_native": "vs MaxHerding, U-Herding, ProbCover",
             "diffusion": "vs graph diffusion", "external_with_diffusion": "vs six external controls",
             "all_with_diffusion": "vs six controls and global prototype"}
-    gains = rows.pivot(index="budget", columns="reference", values="delta_pp")
-    table = rows.drop_duplicates("budget").set_index("budget")[["candidate_accuracy"]].rename(
-        columns={"candidate_accuracy": "Accuracy (%)"})
-    table = table.join(gains[[r for r in refs if r in gains]].rename(columns=refs))
-    st.dataframe(table.sort_index().rename_axis("Labeled images").reset_index().round(2),
-                 hide_index=True, width="stretch")
+    shortlist_budget_table(rows, refs)
     st.caption("Gains are test-accuracy percentage points. Each comparison uses the strongest included "
                "reference at that budget. The expanded symmetric-study controls include graph diffusion. "
                "An empty cell means a reference evaluation is still missing.")
@@ -1106,7 +1137,14 @@ def page():
             with short:
                 st.markdown(overview)
             with budgets:
-                prototype_shortlist_pairs()
+                density = ui.DATA / "relative_density_weight_20261212"
+                has_density = all((density / bank / "paired.csv").is_file() for bank in ("cifar", "stl"))
+                study = st.radio("Study", ["Class prototypes", "Relative-density weighting"],
+                                 horizontal=True, key="cov_shortlist_study") if has_density else "Class prototypes"
+                if study == "Class prototypes":
+                    prototype_shortlist_pairs()
+                else:
+                    relative_density_pairs(density)
             with full:
                 st.markdown(detail)
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],

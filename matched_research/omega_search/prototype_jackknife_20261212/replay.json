@@ -1,0 +1,9 @@
+{
+  "parent_order_sha256": "f21fd2fa8fe5546fdd9808af6f51f92b7ed274b81281f39e55f2f2fb2854bf2e",
+  "raw_stock_first_batch": 100,
+  "additional_unit_selections": 1300,
+  "inspected_all_rounds": true,
+  "formula_matches_brute_force": true,
+  "eligible": 45000,
+  "test": 10000
+}
