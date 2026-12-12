@@ -1051,13 +1051,20 @@ def prototype_shortlist_pairs():
     path = ui.DATA / "prototype_asymmetric_20261211" / "overview.csv"
     if not path.is_file():
         return
-    pairs = pd.read_csv(path)
     st.markdown("**Local prototypes after MaxHerding, by label budget**")
     banks = {"byol": "CIFAR-100 · BYOL", "simclr": "CIFAR-100 · SimCLR", "imagenet50": "ImageNet50 · BYOL"}
+    fresh_path = path.parent / "fresh_simclr" / "paired.csv"
+    if fresh_path.is_file():
+        banks["simclr_fresh"] = "CIFAR-100 · SimCLR · independent noise draw"
     left, right = st.columns(2)
     bank = left.selectbox("Prototype dataset and features", list(banks), format_func=banks.get,
                           key="cov_prototype_pairs_bank")
-    rows = pairs[pairs.bank.eq(bank)]
+    if bank == "simclr_fresh":
+        path = fresh_path
+        rows = pd.read_csv(path)
+    else:
+        pairs = pd.read_csv(path)
+        rows = pairs[pairs.bank.eq(bank)]
     conditions = ["clean", "sym20", "sym30", "sym40", "sym50", "asym20", "asym30", "asym40", "asym50"]
     if bank != "imagenet50":
         conditions.append("cifar100n")
@@ -1068,9 +1075,12 @@ def prototype_shortlist_pairs():
             "best_seven": "vs seven controls", "best_wider": "vs twelve controls",
             "best_including_diffusion": "vs expanded symmetric-study controls",
             "best_with_diffusion": "vs controls with diffusion",
-            "complete_external": "vs all external controls"}
+            "complete_external": "vs all external controls",
+            "best_core_native": "vs MaxHerding, U-Herding, ProbCover",
+            "diffusion": "vs graph diffusion", "external_with_diffusion": "vs six external controls",
+            "all_with_diffusion": "vs six controls and global prototype"}
     gains = rows.pivot(index="budget", columns="reference", values="delta_pp")
-    table = rows[rows.reference.eq("maxherding")].set_index("budget")[["candidate_accuracy"]].rename(
+    table = rows.drop_duplicates("budget").set_index("budget")[["candidate_accuracy"]].rename(
         columns={"candidate_accuracy": "Accuracy (%)"})
     table = table.join(gains[[r for r in refs if r in gains]].rename(columns=refs))
     st.dataframe(table.sort_index().rename_axis("Labeled images").reset_index().round(2),
@@ -1078,6 +1088,9 @@ def prototype_shortlist_pairs():
     st.caption("Gains are test-accuracy percentage points. Each comparison uses the strongest included "
                "reference at that budget. The expanded symmetric-study controls include graph diffusion. "
                "An empty cell means a reference evaluation is still missing.")
+    if bank == "simclr_fresh":
+        st.caption("The six external controls on the independent draw are the original MaxHerding, U-Herding "
+                   "and ProbCover MLPs, plus SimpleShot, 1NN and graph diffusion on the same MaxHerding labels.")
     st.download_button("Download paired prototype results", path.read_bytes(),
                        file_name="maxherding_prototype_pairs.csv", mime="text/csv", key="cov_prototype_pairs_csv")
 

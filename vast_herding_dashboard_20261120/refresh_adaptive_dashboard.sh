@@ -19,6 +19,8 @@ rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_varian
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
 prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv
 if [[ -f "$prototype_pairs" ]]; then rsync -aR "$prototype_pairs" "$live_root/"; fi
+fresh_proto=matched_research/omega_search/prototype_asymmetric_20261211/fresh_simclr/paired.csv
+if [[ -f "$fresh_proto" ]]; then rsync -aR "$fresh_proto" "$live_root/"; fi
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 new_study=matched_research/omega_search/local_ball_20261211
 if [[ -f "$new_study/candidate_accuracy.csv" && -f "$new_study/candidate_screen.csv" ]]; then

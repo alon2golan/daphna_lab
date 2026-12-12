@@ -47,9 +47,13 @@ Let $z$ be a unit image feature and $m_{13}(z)$ the mean of its 13 nearest other
 
 At 50% asymmetric noise the seven-control means were **−0.67** on CIFAR BYOL, **−0.53** on SimCLR and **+2.77** on ImageNet50. The symmetric expanded panel above includes graph diffusion. Its asymmetric scores await collection and are excluded from this table.
 
+On an independent CIFAR-100 SimCLR annotation draw over the same 45,000 eligible images, local prototypes won **12/16, +1.55** on asymmetric 20–50% vs the strongest of the three original MLPs. Adding graph diffusion, SimpleShot and 1NN on the identical MaxHerding labels gave **5/16, −0.78**. Requiring a win over the matched global prototype as well gave **0/16, −1.22**. The corresponding symmetric results were **14/16, +4.14**, **11/16, +0.39** and **2/16, −0.65**. All methods in this independent evaluation used the same reconstructed SimCLR features and clean test images.
+
 **Transfer to U-Herding.** At 20–40% symmetric noise, the lower accuracy of the MaxHerding and full-pool classifier U-Herding versions beat the expanded references in **34/42** on CIFAR BYOL, **35/42** on SimCLR and **35/42** on ImageNet50. On the two fresh draws these joint counts were **14/24, +0.51**, **16/24, +0.37** and **19/24, +0.86**. The two-selector subgroup was chosen after examining six selectors.
 
 ### Acquisition changes with the original evaluator
+
+Across the original 20–50% symmetric-noise curves, plain ProbCover had the highest MLP accuracy among the three core references at **48/56** budgets on each CIFAR encoder. Classifier U-Herding reached the highest accuracy at **48/56** ImageNet50 budgets. These counts include ties.
 
 | Method | Formula and direct reference | Strongest finding | Replication or stronger comparison |
 |---|---|---|---|

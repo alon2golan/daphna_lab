@@ -1,0 +1,27 @@
+{
+  "eligible": 45000,
+  "test_count": 10000,
+  "neighbors": 13,
+  "neighbor_sha256": "1cd02d6ba47887ddfe5d11127c755fb30590aefcb6f7db6baab149897aa14920",
+  "source_sha256": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "local_bank_replay": {
+    "train": {
+      "rows": 192,
+      "min_cosine": 0.9999999999965874,
+      "mean_cosine": 0.9999999999988417,
+      "max_abs_difference": 3.5762786865234375e-06,
+      "rms_difference": 1.520160731910432e-07
+    },
+    "test": {
+      "rows": 192,
+      "min_cosine": 0.9999999999966915,
+      "mean_cosine": 0.9999999999986896,
+      "max_abs_difference": 2.6226043701171875e-06,
+      "rms_difference": 1.4665319410300153e-07
+    }
+  }
+}

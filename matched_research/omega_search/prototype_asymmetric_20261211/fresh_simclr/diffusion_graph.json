@@ -1,0 +1,10 @@
+{
+  "code": "e2eeefe69a016971639c63205d8781ed3067b10980df70acf4b364f435869c74",
+  "device": "cpu",
+  "degree": 50,
+  "graph_entries": 3307408,
+  "files": {
+    "graph.npz": "eb30c9ffcd54338687c6d85ac454ef1d6d22b8685bd16ce4f44c32ca6a8fe9bf",
+    "test_nearest.npz": "0a92b27cb3e9ddebb5f75514f73956bdeca754a74076015ca322b8824cc33c49"
+  }
+}

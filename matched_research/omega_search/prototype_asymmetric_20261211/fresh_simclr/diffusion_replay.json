@@ -1,0 +1,6 @@
+{
+  "scope": "float64 SciPy versus stock float32 CPU tensor CG",
+  "condition": "clean",
+  "budget": 100,
+  "max_abs_difference": 5.213540221760127e-08
+}

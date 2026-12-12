@@ -18,4 +18,8 @@ Each cell is strict wins over the pointwise best of seven and mean accuracy gain
 
 All three jobs reproduced the original clean scores. Both CIFAR jobs also reproduced the official fixed human-label condition. The four classifiers matched at every one of the 70 shared checkpoints. Graph diffusion and additional classifier jobs were submitted on Phoenix. The tables above use verified local results. Their reference sets are named explicitly.
 
+### Independent CIFAR-100 SimCLR check
+
+On a fresh synthetic annotation draw with the same eligible training images and a reconstructed SimCLR feature bank, the local prototype beat the strongest MaxHerding, U-Herding and ProbCover MLP in **12/16 asymmetric comparisons, +1.55 pp**. Including SimpleShot, raw 1NN and graph diffusion on the identical MaxHerding labels gave **5/16, −0.78**. The corresponding symmetric comparisons were **14/16, +4.14** and **11/16, +0.39**. Across all 56 asymmetric budget–rate cells the mean local-minus-global difference was **−0.45 pp** with a class-stratified paired test-image interval of **[−0.62, −0.29]**. The interval holds the chosen images and annotation draw fixed. [Independent method, scores and controls](fresh_simclr/RESULTS.md)
+
 [Frozen protocol](PROTOCOL.md) · [Full scorecard](summary.csv) · [Each budget and the strongest reference at that budget](paired.csv)
