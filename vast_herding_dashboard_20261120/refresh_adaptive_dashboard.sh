@@ -17,7 +17,7 @@ for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.p
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
-for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,semantic_task_error_20261212/{cifar,stl}}/paired.csv; do
+for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,npc_region_agreement_20261212,directional_label_weight_20261212,directional_label_weight_20261212/fresh_simclr,semantic_task_error_20261212/{cifar,stl},hierarchy_coverage_20261212/{simclr,imagenet50,local_cifar},peer_margin_20261212/{original,fresh_simclr}}/paired.csv; do
     if [[ -s "$study_file" ]]; then rsync -aR "$study_file" "$live_root/"; fi
 done
 prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv

@@ -1,0 +1,16 @@
+bank,condition,identical_ordered_prefixes,identical_memberships,budgets,min_next_batch_overlap,max_native_accuracy_gap_pp
+byol,asym20,13,14,14,100,0.000000
+byol,asym30,13,14,14,100,0.000000
+byol,asym40,13,14,14,100,0.000000
+byol,asym50,13,14,14,100,0.000000
+byol,clean,13,14,14,100,0.000000
+byol,sym20,13,14,14,100,0.000000
+byol,sym30,13,14,14,100,0.000000
+byol,sym40,13,14,14,100,0.000000
+byol,sym50,13,14,14,100,0.000000
+imagenet50,clean,13,14,14,100,0.000000
+imagenet50,sym20,13,14,14,100,0.000000
+imagenet50,sym30,13,14,14,100,0.000000
+simclr,clean,13,14,14,100,0.000000
+simclr,sym20,13,14,14,100,0.000000
+simclr,sym30,9,9,14,40,0.360000

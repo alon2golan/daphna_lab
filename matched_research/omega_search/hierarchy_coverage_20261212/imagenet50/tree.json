@@ -1,0 +1,12 @@
+{
+  "bank": "imagenet50",
+  "features": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "classes": 50,
+  "n": 57847,
+  "splits": {
+    "converged": 1398,
+    "iteration_limit": 1
+  },
+  "tree_sha256": "e61e641ab6313904b1281a7871ef8f68b234b350ed1b6d684472061fe55c4c57"
+}

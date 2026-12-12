@@ -1,0 +1,37 @@
+[
+  {
+    "labeled_before": 0,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
+  },
+  {
+    "labeled_before": 100,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
+  },
+  {
+    "labeled_before": 200,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
+  },
+  {
+    "labeled_before": 300,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
+  },
+  {
+    "labeled_before": 400,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
+  }
+]

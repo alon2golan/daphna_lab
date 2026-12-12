@@ -1,0 +1,12 @@
+{
+  "bank": "simclr",
+  "tree_sha256": "c461bfb41be9c0009b0f322553532f360bcdc4cce92a23f36eb6710b3889c9d4",
+  "unit_parent_order_files": {
+    "maxherding": "7703a6bc57867b8bff5bb6c8629a68fce7c39c7bb0d44a98d56930a091f2d65e",
+    "probcover": "f4ceb5ae7e6772ad8c485a9fbf18ea966e20b42e90132974fb6ad295dab14553"
+  },
+  "native": 200,
+  "one_nn": 560,
+  "paired_sha256": "cc3852a9c474b78beb0cf2b09ab2576e8005f66446bdf49b0a90c75b67821a94",
+  "source": "7ba0b9a81c3dba81bde2c6e861c75578f210429045a3ff70254fa0a5ac4a7bbd"
+}

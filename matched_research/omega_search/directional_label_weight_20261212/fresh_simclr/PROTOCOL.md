@@ -1,0 +1,5 @@
+# Independent CIFAR-100 SimCLR annotation draw
+
+Frozen before measuring the candidate. Use the same 45,000 eligible images and the archived independent synthetic draw 2026121203. Confirm all input hashes and the full CIFAR-100N clean-vector alignment before subsetting. Use the original clean test set. On clean, symmetric and asymmetric 20/30/40/50% and the separate fixed human observations, run both parent objectives with the directional label weight and its label-permuted ablation. The shared first 100 labels come from each respective parent. Every real batch contains exactly 100 new annotations.
+
+Use the original 300-epoch classifier at 100, 400, 800 and 1,400 labels and cosine 1NN at every 100 labels. Count ties as zero wins. Prespecify the same gate as the main study, at least three of four strict wins and +0.50 percentage points over the strongest core control, on clean or at three of four symmetric rates. Report the ablation and any additional complete published controls separately. This is a new annotation draw on the same examples, not a new dataset or an independent clean split.

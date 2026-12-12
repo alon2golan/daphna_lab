@@ -1,0 +1,75 @@
+[
+  {
+    "bank": "cifar",
+    "draw": 0,
+    "tested": [
+      "cifar100n",
+      "clean"
+    ],
+    "qualified": [],
+    "advancement_condition": "clean",
+    "criteria_status": "failed",
+    "advance": false
+  },
+  {
+    "bank": "cifar",
+    "draw": 2026121203,
+    "tested": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "qualified": [],
+    "advancement_condition": "at least three symmetric rates",
+    "criteria_status": "failed",
+    "advance": false
+  },
+  {
+    "bank": "stl",
+    "draw": -1,
+    "tested": [
+      "clean"
+    ],
+    "qualified": [],
+    "advancement_condition": "clean",
+    "criteria_status": "failed",
+    "advance": false
+  },
+  {
+    "bank": "stl",
+    "draw": 21,
+    "tested": [
+      "asym20",
+      "asym30",
+      "asym40",
+      "asym50",
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "qualified": [],
+    "advancement_condition": "at least three symmetric rates",
+    "criteria_status": "failed",
+    "advance": false
+  },
+  {
+    "bank": "stl",
+    "draw": 22,
+    "tested": [
+      "asym20",
+      "asym30",
+      "asym40",
+      "asym50",
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "qualified": [],
+    "advancement_condition": "at least three symmetric rates",
+    "criteria_status": "failed",
+    "advance": false
+  }
+]

@@ -1,0 +1,8 @@
+bank,stage,job_id
+imagenet50,certify,32913548
+imagenet50,acquire,32913549
+imagenet50,native,32913550
+imagenet50,geometry,32913654
+simclr,certify,32913551
+simclr,acquire,32913552
+simclr,native,32913553

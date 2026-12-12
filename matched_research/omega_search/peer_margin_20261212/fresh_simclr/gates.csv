@@ -1,0 +1,11 @@
+condition,mechanism,published_comparison,passed
+clean,False,False,False
+sym20,True,False,False
+sym30,True,False,False
+sym40,False,False,False
+sym50,False,False,False
+cifar100n,False,False,False
+asym20,False,False,False
+asym30,True,False,False
+asym40,False,False,False
+asym50,False,False,False

@@ -1,0 +1,21 @@
+{
+  "bank": "stl",
+  "input_training_images": 5000,
+  "eligible": 5000,
+  "canonical_rows_replayed": 5000,
+  "max_abs_difference": 0.0,
+  "min_canonical_cosine": 0.9999999999999996,
+  "canonical_flipped_cosine_quantiles": [
+    0.962134599685669,
+    0.987705796957016,
+    0.9937143921852112,
+    0.9970895528793335,
+    0.9992029666900635
+  ],
+  "flipped_sha256": "eb97c0e9ca159942bb10af51f3cf504305971d0113cbe1335d5d286be3e98f7a",
+  "canonical_sha256": "c31f24ff624b46650ad74cf982ccdf0621e7b2f05b9aa429de4614b8c0ebee65",
+  "encoder_sha256": "ab69004cbe0fd00fb6e9f6f72f16f3b99d92b79185d9a5a205974e5e4e8fa625",
+  "device": "cpu",
+  "transform": "torch.flip pixel width (-1) prior to identical normalization",
+  "test_rows_extracted": 0
+}

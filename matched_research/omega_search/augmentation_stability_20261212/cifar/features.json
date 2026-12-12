@@ -1,0 +1,21 @@
+{
+  "bank": "cifar",
+  "input_training_images": 50000,
+  "eligible": 45000,
+  "canonical_rows_replayed": 50000,
+  "max_abs_difference": 0.0,
+  "min_canonical_cosine": 0.9999999999999994,
+  "canonical_flipped_cosine_quantiles": [
+    0.9035069942474365,
+    0.9714509010314941,
+    0.9849667549133301,
+    0.9938730299472809,
+    0.9997041821479797
+  ],
+  "flipped_sha256": "ebad33338b437b585bec62b2c10d456e2de1d5be25745643b6cc93e70875fa99",
+  "canonical_sha256": "1a1c9a9da0da6d7991d79f1a8f066fbda052c6b592af98daef3d45378719c2ae",
+  "encoder_sha256": "8bc7074fa2f224c0224db32eff379e4b27a1a716f324d3716beeeaa139ff7344",
+  "device": "mps",
+  "transform": "torch.flip pixel width (-1) prior to identical normalization",
+  "test_rows_extracted": 0
+}

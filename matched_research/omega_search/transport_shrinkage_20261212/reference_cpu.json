@@ -1,0 +1,11 @@
+{
+  "sha256": "1a5bbc73fb1d7beb76a29121adcb3ba7cb0da94f7852ed80ae5dde176486840c",
+  "upstream_commit": "4ee7cc6e196c52b62c6c1115d895d5f149aa753e",
+  "device": "cpu",
+  "qr_api": "torch.linalg.qr(reduced)",
+  "iterations": 20,
+  "max_squared_distance_error": 8.344650268554688e-07,
+  "max_final_transport_error": 1.1622905731201172e-06,
+  "exact_argmax_count": 75,
+  "all_singleton_check": true
+}

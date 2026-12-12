@@ -1,0 +1,145 @@
+family,scope,method,reference,metric,comparisons,wins,ties,mean_pp
+Clean,all,rescue_peer,best_three,mlp,4,0,0,-0.710000
+Clean,all,rescue_peer,best_three,one_nn,14,0,0,-1.330000
+Clean,all,rescue_peer,maxherding,mlp,4,2,1,0.062500
+Clean,all,rescue_peer,maxherding,one_nn,14,3,2,-0.088571
+Clean,all,rescue_peer,probcover,mlp,4,0,0,-0.710000
+Clean,all,rescue_peer,probcover,one_nn,14,0,0,-1.330000
+Clean,all,rescue_peer,uherding,mlp,4,2,2,0.090000
+Clean,all,rescue_peer,uherding,one_nn,14,10,1,0.209286
+Clean,all,signed_peer,best_three,mlp,4,0,0,-0.820000
+Clean,all,signed_peer,best_three,one_nn,14,0,0,-1.560000
+Clean,all,signed_peer,maxherding,mlp,4,1,1,-0.047500
+Clean,all,signed_peer,maxherding,one_nn,14,0,1,-0.318571
+Clean,all,signed_peer,probcover,mlp,4,0,0,-0.820000
+Clean,all,signed_peer,probcover,one_nn,14,0,0,-1.560000
+Clean,all,signed_peer,rescue_peer,mlp,4,1,1,-0.110000
+Clean,all,signed_peer,rescue_peer,one_nn,14,1,1,-0.230000
+Clean,all,signed_peer,uherding,mlp,4,2,1,-0.020000
+Clean,all,signed_peer,uherding,one_nn,14,6,2,-0.020714
+Clean,after100,rescue_peer,best_three,mlp,3,0,0,-0.320000
+Clean,after100,rescue_peer,best_three,one_nn,13,0,0,-1.306923
+Clean,after100,rescue_peer,maxherding,mlp,3,2,0,0.083333
+Clean,after100,rescue_peer,maxherding,one_nn,13,3,1,-0.095385
+Clean,after100,rescue_peer,probcover,mlp,3,0,0,-0.320000
+Clean,after100,rescue_peer,probcover,one_nn,13,0,0,-1.306923
+Clean,after100,rescue_peer,uherding,mlp,3,2,1,0.120000
+Clean,after100,rescue_peer,uherding,one_nn,13,10,0,0.225385
+Clean,after100,signed_peer,best_three,mlp,3,0,0,-0.466667
+Clean,after100,signed_peer,best_three,one_nn,13,0,0,-1.554615
+Clean,after100,signed_peer,maxherding,mlp,3,1,0,-0.063333
+Clean,after100,signed_peer,maxherding,one_nn,13,0,0,-0.343077
+Clean,after100,signed_peer,probcover,mlp,3,0,0,-0.466667
+Clean,after100,signed_peer,probcover,one_nn,13,0,0,-1.554615
+Clean,after100,signed_peer,rescue_peer,mlp,3,1,0,-0.146667
+Clean,after100,signed_peer,rescue_peer,one_nn,13,1,0,-0.247692
+Clean,after100,signed_peer,uherding,mlp,3,2,0,-0.026667
+Clean,after100,signed_peer,uherding,one_nn,13,6,1,-0.022308
+Symmetric 20–50%,all,rescue_peer,best_three,mlp,16,2,0,-1.382500
+Symmetric 20–50%,all,rescue_peer,best_three,one_nn,56,9,1,-0.455893
+Symmetric 20–50%,all,rescue_peer,maxherding,mlp,16,5,4,0.001250
+Symmetric 20–50%,all,rescue_peer,maxherding,one_nn,56,47,5,0.535714
+Symmetric 20–50%,all,rescue_peer,probcover,mlp,16,2,0,-1.353125
+Symmetric 20–50%,all,rescue_peer,probcover,one_nn,56,18,0,-0.331429
+Symmetric 20–50%,all,rescue_peer,uherding,mlp,16,9,4,0.144375
+Symmetric 20–50%,all,rescue_peer,uherding,one_nn,56,26,5,0.043214
+Symmetric 20–50%,all,signed_peer,best_three,mlp,16,1,0,-1.349375
+Symmetric 20–50%,all,signed_peer,best_three,one_nn,56,12,1,-0.567143
+Symmetric 20–50%,all,signed_peer,maxherding,mlp,16,5,4,0.034375
+Symmetric 20–50%,all,signed_peer,maxherding,one_nn,56,41,4,0.424464
+Symmetric 20–50%,all,signed_peer,probcover,mlp,16,2,0,-1.320000
+Symmetric 20–50%,all,signed_peer,probcover,one_nn,56,19,0,-0.442679
+Symmetric 20–50%,all,signed_peer,rescue_peer,mlp,16,5,4,0.033125
+Symmetric 20–50%,all,signed_peer,rescue_peer,one_nn,56,19,5,-0.111250
+Symmetric 20–50%,all,signed_peer,uherding,mlp,16,9,4,0.177500
+Symmetric 20–50%,all,signed_peer,uherding,one_nn,56,21,4,-0.068036
+Symmetric 20–50%,after100,rescue_peer,best_three,mlp,12,2,0,-1.126667
+Symmetric 20–50%,after100,rescue_peer,best_three,one_nn,52,9,0,-0.378462
+Symmetric 20–50%,after100,rescue_peer,maxherding,mlp,12,5,0,0.001667
+Symmetric 20–50%,after100,rescue_peer,maxherding,one_nn,52,47,1,0.576923
+Symmetric 20–50%,after100,rescue_peer,probcover,mlp,12,2,0,-1.087500
+Symmetric 20–50%,after100,rescue_peer,probcover,one_nn,52,17,0,-0.249038
+Symmetric 20–50%,after100,rescue_peer,uherding,mlp,12,9,0,0.192500
+Symmetric 20–50%,after100,rescue_peer,uherding,one_nn,52,26,1,0.046538
+Symmetric 20–50%,after100,signed_peer,best_three,mlp,12,1,0,-1.082500
+Symmetric 20–50%,after100,signed_peer,best_three,one_nn,52,12,0,-0.498269
+Symmetric 20–50%,after100,signed_peer,maxherding,mlp,12,5,0,0.045833
+Symmetric 20–50%,after100,signed_peer,maxherding,one_nn,52,41,0,0.457115
+Symmetric 20–50%,after100,signed_peer,probcover,mlp,12,2,0,-1.043333
+Symmetric 20–50%,after100,signed_peer,probcover,one_nn,52,18,0,-0.368846
+Symmetric 20–50%,after100,signed_peer,rescue_peer,mlp,12,5,0,0.044167
+Symmetric 20–50%,after100,signed_peer,rescue_peer,one_nn,52,19,1,-0.119808
+Symmetric 20–50%,after100,signed_peer,uherding,mlp,12,9,0,0.236667
+Symmetric 20–50%,after100,signed_peer,uherding,one_nn,52,21,0,-0.073269
+Asymmetric 20–50%,all,rescue_peer,best_three,mlp,16,1,0,-1.719375
+Asymmetric 20–50%,all,rescue_peer,best_three,one_nn,56,6,0,-0.695536
+Asymmetric 20–50%,all,rescue_peer,maxherding,mlp,16,11,4,0.603125
+Asymmetric 20–50%,all,rescue_peer,maxherding,one_nn,56,45,4,0.565357
+Asymmetric 20–50%,all,rescue_peer,probcover,mlp,16,1,0,-1.719375
+Asymmetric 20–50%,all,rescue_peer,probcover,one_nn,56,7,0,-0.671786
+Asymmetric 20–50%,all,rescue_peer,uherding,mlp,16,6,4,-0.025000
+Asymmetric 20–50%,all,rescue_peer,uherding,one_nn,56,27,4,0.075536
+Asymmetric 20–50%,all,signed_peer,best_three,mlp,16,0,0,-1.675000
+Asymmetric 20–50%,all,signed_peer,best_three,one_nn,56,10,0,-0.569107
+Asymmetric 20–50%,all,signed_peer,maxherding,mlp,16,11,4,0.647500
+Asymmetric 20–50%,all,signed_peer,maxherding,one_nn,56,47,4,0.691786
+Asymmetric 20–50%,all,signed_peer,probcover,mlp,16,0,0,-1.675000
+Asymmetric 20–50%,all,signed_peer,probcover,one_nn,56,10,0,-0.545357
+Asymmetric 20–50%,all,signed_peer,rescue_peer,mlp,16,5,4,0.044375
+Asymmetric 20–50%,all,signed_peer,rescue_peer,one_nn,56,31,5,0.126429
+Asymmetric 20–50%,all,signed_peer,uherding,mlp,16,6,4,0.019375
+Asymmetric 20–50%,all,signed_peer,uherding,one_nn,56,34,4,0.201964
+Asymmetric 20–50%,after100,rescue_peer,best_three,mlp,12,1,0,-1.658333
+Asymmetric 20–50%,after100,rescue_peer,best_three,one_nn,52,6,0,-0.587692
+Asymmetric 20–50%,after100,rescue_peer,maxherding,mlp,12,11,0,0.804167
+Asymmetric 20–50%,after100,rescue_peer,maxherding,one_nn,52,45,0,0.608846
+Asymmetric 20–50%,after100,rescue_peer,probcover,mlp,12,1,0,-1.658333
+Asymmetric 20–50%,after100,rescue_peer,probcover,one_nn,52,7,0,-0.562115
+Asymmetric 20–50%,after100,rescue_peer,uherding,mlp,12,6,0,-0.033333
+Asymmetric 20–50%,after100,rescue_peer,uherding,one_nn,52,27,0,0.081346
+Asymmetric 20–50%,after100,signed_peer,best_three,mlp,12,0,0,-1.599167
+Asymmetric 20–50%,after100,signed_peer,best_three,one_nn,52,10,0,-0.451538
+Asymmetric 20–50%,after100,signed_peer,maxherding,mlp,12,11,0,0.863333
+Asymmetric 20–50%,after100,signed_peer,maxherding,one_nn,52,47,0,0.745000
+Asymmetric 20–50%,after100,signed_peer,probcover,mlp,12,0,0,-1.599167
+Asymmetric 20–50%,after100,signed_peer,probcover,one_nn,52,10,0,-0.425962
+Asymmetric 20–50%,after100,signed_peer,rescue_peer,mlp,12,5,0,0.059167
+Asymmetric 20–50%,after100,signed_peer,rescue_peer,one_nn,52,31,1,0.136154
+Asymmetric 20–50%,after100,signed_peer,uherding,mlp,12,6,0,0.025833
+Asymmetric 20–50%,after100,signed_peer,uherding,one_nn,52,34,0,0.217500
+CIFAR-100N,all,rescue_peer,best_three,mlp,4,1,0,-0.842500
+CIFAR-100N,all,rescue_peer,best_three,one_nn,14,0,0,-0.795000
+CIFAR-100N,all,rescue_peer,maxherding,mlp,4,2,1,0.202500
+CIFAR-100N,all,rescue_peer,maxherding,one_nn,14,3,1,-0.140000
+CIFAR-100N,all,rescue_peer,probcover,mlp,4,3,0,0.150000
+CIFAR-100N,all,rescue_peer,probcover,one_nn,14,2,0,-0.604286
+CIFAR-100N,all,rescue_peer,uherding,mlp,4,2,1,0.002500
+CIFAR-100N,all,rescue_peer,uherding,one_nn,14,5,1,-0.127143
+CIFAR-100N,all,signed_peer,best_three,mlp,4,1,0,-0.902500
+CIFAR-100N,all,signed_peer,best_three,one_nn,14,0,0,-0.995000
+CIFAR-100N,all,signed_peer,maxherding,mlp,4,2,1,0.142500
+CIFAR-100N,all,signed_peer,maxherding,one_nn,14,3,1,-0.340000
+CIFAR-100N,all,signed_peer,probcover,mlp,4,3,0,0.090000
+CIFAR-100N,all,signed_peer,probcover,one_nn,14,1,0,-0.804286
+CIFAR-100N,all,signed_peer,rescue_peer,mlp,4,1,1,-0.060000
+CIFAR-100N,all,signed_peer,rescue_peer,one_nn,14,3,1,-0.200000
+CIFAR-100N,all,signed_peer,uherding,mlp,4,2,1,-0.057500
+CIFAR-100N,all,signed_peer,uherding,one_nn,14,3,1,-0.327143
+CIFAR-100N,after100,rescue_peer,best_three,mlp,3,1,0,-0.210000
+CIFAR-100N,after100,rescue_peer,best_three,one_nn,13,0,0,-0.632308
+CIFAR-100N,after100,rescue_peer,maxherding,mlp,3,2,0,0.270000
+CIFAR-100N,after100,rescue_peer,maxherding,one_nn,13,3,0,-0.150769
+CIFAR-100N,after100,rescue_peer,probcover,mlp,3,3,0,1.113333
+CIFAR-100N,after100,rescue_peer,probcover,one_nn,13,2,0,-0.426923
+CIFAR-100N,after100,rescue_peer,uherding,mlp,3,2,0,0.003333
+CIFAR-100N,after100,rescue_peer,uherding,one_nn,13,5,0,-0.136923
+CIFAR-100N,after100,signed_peer,best_three,mlp,3,1,0,-0.290000
+CIFAR-100N,after100,signed_peer,best_three,one_nn,13,0,0,-0.847692
+CIFAR-100N,after100,signed_peer,maxherding,mlp,3,2,0,0.190000
+CIFAR-100N,after100,signed_peer,maxherding,one_nn,13,3,0,-0.366154
+CIFAR-100N,after100,signed_peer,probcover,mlp,3,3,0,1.033333
+CIFAR-100N,after100,signed_peer,probcover,one_nn,13,1,0,-0.642308
+CIFAR-100N,after100,signed_peer,rescue_peer,mlp,3,1,0,-0.080000
+CIFAR-100N,after100,signed_peer,rescue_peer,one_nn,13,3,0,-0.215385
+CIFAR-100N,after100,signed_peer,uherding,mlp,3,2,0,-0.076667
+CIFAR-100N,after100,signed_peer,uherding,one_nn,13,3,0,-0.352308

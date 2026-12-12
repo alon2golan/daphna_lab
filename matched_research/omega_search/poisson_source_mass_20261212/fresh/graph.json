@@ -1,0 +1,11 @@
+{
+  "bank": "fresh",
+  "train": 45000,
+  "test": 10000,
+  "directed_neighbors_after_self": 9,
+  "components": 1,
+  "graph_entries": 625552,
+  "authors_sha256": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54",
+  "graph_sha256": "fa30dcf486d74bd34728506f4a7995d58a4b67a718cdde2b1b3efff8897307ef",
+  "extension_sha256": "cadf92f63542dc5dbf13f3e0e1011f3ca56d6e7a01b2fc9acf234ea948abca46"
+}

@@ -1,0 +1,5 @@
+# What is published
+
+Calder et al. place centered class labels at labeled graph vertices and explicitly allow reweighting a class’s source through a shared class multiplier. Here the multiplier is an individual anchor’s Voronoi cell size, so two anchors with the same observed class can have different strengths. We keep their final classifier class multipliers frozen. [Poisson learning, ICML 2020](https://proceedings.mlr.press/v119/calder20a.html).
+
+Miller and Calder use Poisson reweighting to define a graph-Laplacian **acquisition** function. Here the selected labels are fixed and only the classifier’s source changes. Nearest-neighbor assignment for covariate-shift mass is established in the broader literature. The prospective study tests this combination without claiming to have invented Voronoi weighting, Poisson learning or data-dependent graph source strengths in general. [Poisson-reweighted Laplacian uncertainty sampling](https://epubs.siam.org/doi/full/10.1137/22M1531981) · [Nearest neighbor sampling for covariate shift adaptation](https://www.jmlr.org/papers/v25/24-0890.html).

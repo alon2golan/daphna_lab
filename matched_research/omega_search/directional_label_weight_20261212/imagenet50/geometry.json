@@ -1,0 +1,16 @@
+{
+  "bank": "imagenet50",
+  "feature_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "ball_sha256": "c7efa9053017b3e3945e50b2c487aa80c61d1458b352f1decc053de8831e88dc",
+  "kernel_sha256": "db88b0df5597073d953f1d72a7375c11a4d3b63aa8bb613854d340f650593516",
+  "classes": 50,
+  "n": 57847,
+  "radius": 0.65,
+  "kernel": "/cs/labs/daphna/tomn/projects/imagenet50_covsplit_20261208/geometry/rbf.npy",
+  "saved": {
+    "positive_edges.npz": "f311b2b03b6f70ea43a07d82d329487c5cb5b89ad42223f091ff3de27713c13a",
+    "ball_edges.npy": "a7f5b1df483148b282dbe946660730d98b3d574c218cf3fe293b040accba9762",
+    "starts.npz": "7008d90aa2ca698d65dd6609262efe6a47957da5c9e5c903a9a9afc05155b986"
+  }
+}

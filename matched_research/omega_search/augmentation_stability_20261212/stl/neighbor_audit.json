@@ -1,0 +1,107 @@
+{
+  "method": "neighbor",
+  "geometry": "canonical-only fixed-radius ProbCover",
+  "eligible": 5000,
+  "baseline_replay": null,
+  "order_sha256": "858f9cc3472ba3e83b8bc82fe313078ff3dec46d96be9235678c77d2b3fdd8da",
+  "trace": [
+    {
+      "budget": 100,
+      "mean_weight": 0.4935142857142858,
+      "stable_fraction": 0.0218,
+      "proposal_overlap": 76,
+      "unit_prefix_overlap": 76
+    },
+    {
+      "budget": 200,
+      "mean_weight": 0.43018571428571434,
+      "stable_fraction": 0.0112,
+      "proposal_overlap": 48,
+      "unit_prefix_overlap": 129
+    },
+    {
+      "budget": 300,
+      "mean_weight": 0.38335714285714284,
+      "stable_fraction": 0.0012,
+      "proposal_overlap": 50,
+      "unit_prefix_overlap": 195
+    },
+    {
+      "budget": 400,
+      "mean_weight": 0.35215714285714284,
+      "stable_fraction": 0.0002,
+      "proposal_overlap": 35,
+      "unit_prefix_overlap": 251
+    },
+    {
+      "budget": 500,
+      "mean_weight": 0.33081428571428567,
+      "stable_fraction": 0.0002,
+      "proposal_overlap": 41,
+      "unit_prefix_overlap": 340
+    },
+    {
+      "budget": 600,
+      "mean_weight": 0.3150428571428572,
+      "stable_fraction": 0.0002,
+      "proposal_overlap": 34,
+      "unit_prefix_overlap": 395
+    },
+    {
+      "budget": 700,
+      "mean_weight": 0.3017285714285714,
+      "stable_fraction": 0.0002,
+      "proposal_overlap": 20,
+      "unit_prefix_overlap": 427
+    },
+    {
+      "budget": 800,
+      "mean_weight": 0.2897571428571428,
+      "stable_fraction": 0.0002,
+      "proposal_overlap": 6,
+      "unit_prefix_overlap": 458
+    },
+    {
+      "budget": 900,
+      "mean_weight": 0.27964285714285714,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 24,
+      "unit_prefix_overlap": 502
+    },
+    {
+      "budget": 1000,
+      "mean_weight": 0.27244285714285715,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 21,
+      "unit_prefix_overlap": 591
+    },
+    {
+      "budget": 1100,
+      "mean_weight": 0.2658857142857143,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 9,
+      "unit_prefix_overlap": 636
+    },
+    {
+      "budget": 1200,
+      "mean_weight": 0.26022857142857136,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 5,
+      "unit_prefix_overlap": 682
+    },
+    {
+      "budget": 1300,
+      "mean_weight": 0.25434285714285715,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 21,
+      "unit_prefix_overlap": 795
+    },
+    {
+      "budget": 1400,
+      "mean_weight": 0.24895714285714285,
+      "stable_fraction": 0.0,
+      "proposal_overlap": 5,
+      "unit_prefix_overlap": 920
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "parent": "maxherding",
+  "one_nn_replays": 140,
+  "original_evaluator_sha256": "9286d9f853fa15b75eb79875519d78ee8469046c4c3b2988b96348dd0a38f92a",
+  "original_manifest_sha256": "b580c966997868f473665de4e8b1a25b73122b26ff4f432f4385f08fc71dfbac",
+  "original_reference_nn_sha256": "da3892ef2b21af03b3c4d47066415a2f7e4d23a8d1f5464633de918d248d4549",
+  "annotations": {
+    "clean": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/clean_observed.npy",
+      "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b"
+    ],
+    "sym20": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym20_observed.npy",
+      "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92"
+    ],
+    "sym30": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym30_observed.npy",
+      "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6"
+    ],
+    "sym40": [
+      "/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/sym40_observed.npy",
+      "7cb22e80510bebd845a85fc9dccc18ea3e38a528e8bcf6306b665d510074c52b"
+    ],
+    "sym50": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym50_observed.npy",
+      "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175"
+    ],
+    "asym20": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym20_observed.npy",
+      "a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136"
+    ],
+    "asym30": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym30_observed.npy",
+      "31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6"
+    ],
+    "asym40": [
+      "/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/asym40_observed.npy",
+      "c82aa511731ee0fff3c17acdf9c2946e53a21b7dc35810c00a426eec6d961fe6"
+    ],
+    "asym50": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym50_observed.npy",
+      "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63"
+    ],
+    "cifar100n": [
+      "/cs/labs/daphna/tomn/projects/cifar100n_expansion_20261129/inputs/human.npy",
+      "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+    ]
+  }
+}

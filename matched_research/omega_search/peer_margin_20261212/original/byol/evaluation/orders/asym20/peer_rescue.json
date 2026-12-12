@@ -1,0 +1,106 @@
+[
+  {
+    "before": 100,
+    "temperature": 32.0,
+    "used_archive": true,
+    "disagreement": 0.43133333333333335,
+    "matched_archive_prefix": true,
+    "original_next_batch_overlap": 100
+  },
+  {
+    "before": 200,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.49333333333333335,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 89
+  },
+  {
+    "before": 300,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.468,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 72
+  },
+  {
+    "before": 400,
+    "temperature": 2.0,
+    "used_archive": false,
+    "disagreement": 0.40042222222222223,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 50
+  },
+  {
+    "before": 500,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.41573333333333334,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 36
+  },
+  {
+    "before": 600,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.40855555555555556,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 29
+  },
+  {
+    "before": 700,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.4087777777777778,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 19
+  },
+  {
+    "before": 800,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.40395555555555557,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 17
+  },
+  {
+    "before": 900,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.40515555555555555,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 16
+  },
+  {
+    "before": 1000,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.3953777777777778,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 19
+  },
+  {
+    "before": 1100,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.37553333333333333,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 14
+  },
+  {
+    "before": 1200,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.3814,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 16
+  },
+  {
+    "before": 1300,
+    "temperature": 1.0,
+    "used_archive": false,
+    "disagreement": 0.3866,
+    "matched_archive_prefix": false,
+    "original_next_batch_overlap": 16
+  }
+]

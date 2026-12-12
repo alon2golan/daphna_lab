@@ -1,0 +1,12 @@
+{
+  "bank": "imagenet50",
+  "tree_sha256": "e61e641ab6313904b1281a7871ef8f68b234b350ed1b6d684472061fe55c4c57",
+  "unit_parent_order_files": {
+    "maxherding": "78fa81ac1b94c58e5acdc15d014ba2d93ff9fb8eca36b1e501e39fd14b179b26",
+    "probcover": "215d1e844893ff2c4858119773967fb2ac754367d6e8901dc11e3569850e0807"
+  },
+  "native": 184,
+  "one_nn": 504,
+  "paired_sha256": "059ba1b76443c13ef696a2c931945e935f38c66776a97d5bdf35b4ea6660f8ab",
+  "source": "7ba0b9a81c3dba81bde2c6e861c75578f210429045a3ff70254fa0a5ac4a7bbd"
+}

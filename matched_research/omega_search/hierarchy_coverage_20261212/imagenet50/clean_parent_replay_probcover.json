@@ -1,0 +1,100 @@
+{
+  "100": {
+    "membership": "ab1617abac5773792e1371bea122ae9222e21e4591109bb7acd619002abced3f",
+    "original": 53.44,
+    "replay": 53.44,
+    "exact": true,
+    "prediction_sha256": "e8662ecb99f4243b745cfcb4ffbf6e5d5ede668df7d62f31405faa7d6faae68f"
+  },
+  "200": {
+    "membership": "0193141af77a7f724109b74ffa5497940d0b3ff63c094575537a7863892643cc",
+    "original": 62.24,
+    "replay": 62.239999999999995,
+    "exact": true,
+    "prediction_sha256": "5996e9b70b13c3e0aa89bce923153b5a94d58dd906e4423a579962fef47e8bb3"
+  },
+  "300": {
+    "membership": "1959f8accd7ed14157315b5063a7044e808b570d6fbc0fb41236129cc0107030",
+    "original": 65.48,
+    "replay": 65.56,
+    "exact": false,
+    "prediction_sha256": "d4c30b487d7d4808fd3436a44998324cb006f7cd1b21b28a650a153067d4d1df"
+  },
+  "400": {
+    "membership": "8123015d7ead64b900cabbe4bba1de8f80f2276a41414648e55c1ae8dd15fcd0",
+    "original": 71.2,
+    "replay": 71.04,
+    "exact": false,
+    "prediction_sha256": "89683d7ac0804c553fc0890a75c1836cce83b5e3535e6bb3fe09aef5edda5077"
+  },
+  "500": {
+    "membership": "685539e68793984a4e6865f68655f96bec97c35fb6fa5568d8e78d62a017c826",
+    "original": 70.92,
+    "replay": 71.0,
+    "exact": false,
+    "prediction_sha256": "1e94c591a452ab7212a7968d20ae02576fb883e839c0fc722a590be5dca7b1c3"
+  },
+  "600": {
+    "membership": "380cdf2a3741ee2b38a10aca1020ff4f6a1decd124d2ec0ffbd79316fe6080a7",
+    "original": 72.24,
+    "replay": 72.24000000000001,
+    "exact": true,
+    "prediction_sha256": "d574eb7a43fb70e44f1727bf5b6737511d4f82e0c3011ab9c760f64618725e8c"
+  },
+  "700": {
+    "membership": "2219740704ee63fce4c0495e27849389278dd8714dd8e2afee721804eafa2b3a",
+    "original": 73.16,
+    "replay": 73.2,
+    "exact": false,
+    "prediction_sha256": "98f7df48b5e22db9cfd8afc637865c34652b523b82b5d59cc3e6b8e0274c937f"
+  },
+  "800": {
+    "membership": "eaa1d18337744fe5956935800d0f3bb26b3403c556be5067d344fca89062855d",
+    "original": 75.28,
+    "replay": 75.28,
+    "exact": true,
+    "prediction_sha256": "607906815c5b646286312f32fbbc81daed3ce463af1251bd774a3f7947ba1f40"
+  },
+  "900": {
+    "membership": "d33183153aba03fc0572ec97a23809c475080e692e006cbcc9bd89618be905ed",
+    "original": 75.96,
+    "replay": 75.96000000000001,
+    "exact": true,
+    "prediction_sha256": "3d58556813095cca48e0ad6f1e18cb13c952e89386ad5f90802e78605d35b85c"
+  },
+  "1000": {
+    "membership": "2bdf55007944cff3b234c282c8667130cda65365b98baa1be63eda4eb03ee86e",
+    "original": 77.2,
+    "replay": 77.2,
+    "exact": true,
+    "prediction_sha256": "0b6d53bce187525e4e246652efc07b9fb93969d99bfb748c89f5d8aa91929509"
+  },
+  "1100": {
+    "membership": "8ad32bd0356bb67a1a4b71c81b4346ab8ebf0c4e43e8584d2ff3227a8af6dea5",
+    "original": 78.2,
+    "replay": 77.88000000000001,
+    "exact": false,
+    "prediction_sha256": "12f461247a722e60399ca915dc21b9adc715c4880c0661f9d938e25550e76e30"
+  },
+  "1200": {
+    "membership": "0343e4e62c4d1408bfce0848968f97a4c55c0fccb698740a06869fe59f408aba",
+    "original": 77.92,
+    "replay": 77.96,
+    "exact": false,
+    "prediction_sha256": "72a12dc8dcce0afa49afacccea2880183c5852be3c5372b5267b99d6b89dd16d"
+  },
+  "1300": {
+    "membership": "370cf68862761328903a6ab65ad3db46eb66813777ac265b3c2ab1c5ea7f964b",
+    "original": 78.52,
+    "replay": 78.56,
+    "exact": false,
+    "prediction_sha256": "d4a99f3603478e410a54a20c21ab386a6d94a5cd0454abe7a2381e8105f0c48e"
+  },
+  "1400": {
+    "membership": "b2c2a8395cad7b16dc5d0cd2ec4e0c9ba7c69c9a9d39d0ad590cb0752b39c909",
+    "original": 78.12,
+    "replay": 78.12,
+    "exact": true,
+    "prediction_sha256": "f4917f4b8aa73df0a890ab7bbcd09d819a28fd5bd0763d92ba46091cf8320dcb"
+  }
+}

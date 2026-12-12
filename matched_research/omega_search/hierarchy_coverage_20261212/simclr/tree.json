@@ -1,0 +1,11 @@
+{
+  "bank": "simclr",
+  "features": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "classes": 100,
+  "n": 45000,
+  "splits": {
+    "converged": 1399
+  },
+  "tree_sha256": "c461bfb41be9c0009b0f322553532f360bcdc4cce92a23f36eb6710b3889c9d4"
+}

@@ -1,0 +1,47 @@
+{
+  "bank": "imagenet50",
+  "condition": "sym30",
+  "budget": 100,
+  "seed": 0,
+  "membership_key": "2aa9414cb5cd4e6135567694113c20809f9f43940dea69784657b7417d24d7c8",
+  "annotation_sha256": "92bb3a43ec9961da0eca0502b18d7bd756c21e908842e9626d3156e83a9f1e7b",
+  "test_count": 2500,
+  "results": {
+    "parent": {
+      "pooled_variance": 0.8824869990348816,
+      "represented_classes": 45,
+      "transport_iterations": 49,
+      "max_row_error": 9.5367431640625e-07,
+      "max_relative_col_error": 2.384185791015625e-07,
+      "mean_fraction": 0.9982719421386719,
+      "accuracy": 38.64
+    },
+    "half": {
+      "pooled_variance": 0.8824869990348816,
+      "represented_classes": 45,
+      "transport_iterations": 49,
+      "max_row_error": 2.2649765014648438e-06,
+      "max_relative_col_error": 2.384185791015625e-07,
+      "mean_fraction": 0.5,
+      "accuracy": 55.84
+    },
+    "three_quarters": {
+      "pooled_variance": 0.8824869990348816,
+      "represented_classes": 45,
+      "transport_iterations": 50,
+      "max_row_error": 1.7881393432617188e-06,
+      "max_relative_col_error": 1.1920928955078125e-07,
+      "mean_fraction": 0.75,
+      "accuracy": 52.0
+    },
+    "reliability": {
+      "pooled_variance": 0.8824869990348816,
+      "represented_classes": 45,
+      "transport_iterations": 50,
+      "max_row_error": 9.5367431640625e-07,
+      "max_relative_col_error": 1.7881393432617188e-07,
+      "mean_fraction": 0.9461731314659119,
+      "accuracy": 42.36
+    }
+  }
+}

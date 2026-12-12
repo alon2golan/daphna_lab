@@ -1,0 +1,13 @@
+# Related acquisition rules
+
+Hao and colleagues already used first- and second-order information together to decide whether to ask for the label of an incoming item in online active learning. Any claim here concerns the particular batch target-weight substitution in the released U-Herding selector. [Second-order Online Active Learning and Its Applications](https://ink.library.smu.edu.sg/sis_research/4132/)
+
+Orhan and Tastan's DBALEVS is a particularly close precedent for combining leverage and a kernel in batch active learning. It estimates leverage separately from each predicted class's kernel matrix. Its greedy gain rewards the candidate's own leverage and penalizes its similarity to the points already selected. Here the labeled hidden-feature covariance sets a leverage for each *target*; the candidate's gain sums the existing U-Herding Gaussian coverage improvements against those weighted targets. [DBALEVS, algorithms 4–5](https://arxiv.org/pdf/1812.02497)
+
+BAIT designs neural active-learning batches using Fisher information of the last layer. Our formula uses a Gaussian linear variance calculation on the unit input vector of the final layer, followed by the released classifier's existing top-two ambiguity and Gaussian batch selection. The exact posterior-variance interpretation is for that fixed linear Gaussian auxiliary model in each round. [BAIT](https://proceedings.neurips.cc/paper/2021/hash/4afe044911ed2c247005912512ace23b-Abstract.html) · [Released U-Herding](https://proceedings.iclr.cc/paper_files/paper/2025/hash/0302fb83c62991efbccf0a003e4f5a92-Abstract-Conference.html)
+
+## Why multiply ambiguity and variance
+
+Consider an auxiliary model that perturbs each calibrated class logit by an independent Gaussian error with variance $v$. Let $p$ be the softmax prediction before perturbation. Expanding the BALD entropy difference to first order in $v$ gives $I(Y;\epsilon)=\tfrac12 v(1-\sum_c p_c^2)+O(v^2)$ in nats. The softmax Jacobian is $J=\operatorname{diag}(p)-pp^\top$, and $\operatorname{tr}(J)=1-\sum_c p_c^2$. This derivation interprets the tested product using an auxiliary model. The empirical study uses its frozen top-two weighting. [BALD entropy difference, equation 2](https://mlg.eng.cam.ac.uk/pub/pdf/HouHusGha11a.pdf)
+
+Write $a=1-p_1+p_2$ for the released top-two ambiguity and $G=1-\sum_c p_c^2$. Since $p_2\le1-p_1$ and $p_1^2\le\sum_c p_c^2\le p_1$, one has $a/2\le G\le 2a$ for every multiclass prediction. Thus our $a\ell$ target weight tracks $G\ell$ within a factor of two when $v=\ell$. This bound is on each target's score. Empirical gains still depend on which coverage changes those weights induce.

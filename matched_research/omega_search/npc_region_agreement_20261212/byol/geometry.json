@@ -1,0 +1,12 @@
+{
+  "bank": "byol",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d",
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "kernel": "/cs/labs/daphna/tomn/projects/vast_js_ablation_20261102/study/geometry/rbf.npy",
+  "neighbors_sha256": "9596aab84159cd19467093d47064f5ce85a0f9a4eb5523790606a16d4315bec4"
+}

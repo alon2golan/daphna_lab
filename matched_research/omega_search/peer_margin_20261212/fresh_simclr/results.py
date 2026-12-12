@@ -75,7 +75,12 @@ def main():
         text.append("| "+" | ".join([scope,value(scope,"uherding"),value(scope,"best_three"),
             value(scope,"rescue_peer"),value(scope,"best_three",scope="all")])+" |")
     passes=[g["condition"] for g in gates if g["passed"]]
-    text+=["",f"{len(passes)} of ten settings passed both native criteria. "+("Qualifying conditions were "+", ".join(passes)+"." if passes else ""),
+    cohorts=pd.read_csv(ROOT/"retrospective_cohorts.csv")
+    subset=cohorts[(cohorts.method=="signed_peer")&(cohorts.input_labels==800)&(cohorts.scope=="eligible_unlabeled")&cohorts.disagreement&cohorts.condition.str.startswith("sym")]
+    assert len(subset)==4
+    observed=subset["count"].sum()
+    text+=["",f"{len(passes)} of ten settings passed both native criteria."+(" Qualifying conditions were "+", ".join(passes)+"." if passes else ""),
+           "",f"Across the four symmetric-noise rates at 800 labels, the graph predicted the correct class on {100*subset.peer_correct.sum()/observed:.1f}% of currently unlabeled images where graph and classifier disagreed. The classifier was correct on {100*subset.student_correct.sum()/observed:.1f}%, and both missed the true class on {100*subset.neither_correct.sum()/observed:.1f}%. This diagnostic joins clean benchmark labels only after selection. [Cohort counts](retrospective_cohorts.csv)",
            "","[Preregistered formulas and gate](../PROTOCOL.md) · [Paired budget results](paired.csv) · [All and changed budgets, both metrics](regimes.csv) · [Per-condition decisions](gates.csv) · [Order verification](order_hashes.csv) · [Peer and student diagnostics](run_diagnostics.csv)"]
     (ROOT/"RESULTS.md").write_text("\n".join(text)+"\n")
     print("\n".join(text),flush=True)

@@ -1,0 +1,7 @@
+{
+  "parent": "probcover",
+  "clean_parent_replay": 33.42,
+  "order_sha256": "3d554ee04aa43792c7bf1f122e2d2ed1dc32f22689490c5a71c66ffabd1f58a1",
+  "reference_rows": 140,
+  "native_rows": 40
+}

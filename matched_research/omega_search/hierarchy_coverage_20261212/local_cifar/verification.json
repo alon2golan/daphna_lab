@@ -1,0 +1,15 @@
+{
+  "bank": "local_cifar",
+  "tree_sha256": "c461bfb41be9c0009b0f322553532f360bcdc4cce92a23f36eb6710b3889c9d4",
+  "unit_parent_order_files": {
+    "maxherding": "f21fd2fa8fe5546fdd9808af6f51f92b7ed274b81281f39e55f2f2fb2854bf2e",
+    "probcover": "c1d602f35077637b84090bdc82b6a5a001251c139931d436124b9d68ed01919d"
+  },
+  "native": 160,
+  "one_nn": 560,
+  "paired_sha256": "01061145f036a764fa590eb6f06d293d883ca1c4463f2aeb79cd4cda58a10d5e",
+  "source": {
+    "native.csv": "482d7d8bd68b6c75ec65dd0b122b79dea386abecc4ffc2020ac7cd7faf902a18",
+    "nearest.csv": "7d8c20909396ab4c90097eb4fe71cb33c9d747c41b71d5db5baf9832796363ef"
+  }
+}
