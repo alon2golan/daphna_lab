@@ -8,4 +8,5 @@ imagenet50,sym30,4,0,-4.940000,0.480000,False
 simclr,cifar100n,4,1,-1.290000,-0.905000,False
 simclr,clean,4,0,-0.860000,-0.690000,False
 simclr,sym20,4,0,-1.112500,-0.182500,False
-simclr,sym30,4,0,-1.655000,,False
+simclr,sym30,4,0,-1.655000,-0.370000,False
+simclr,sym40,3,0,-1.416667,,False

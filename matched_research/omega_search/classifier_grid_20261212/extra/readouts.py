@@ -26,7 +26,8 @@ def prefixes(train,test,ids):
     sim=np.concatenate([block @ train[ids].T for block in np.array_split(test,5)])
     k=np.empty((len(test),0),dtype=int)
     out={}
-    for b in BUDGETS:
+    assert len(ids)>0 and len(ids)%100==0
+    for b in range(100,len(ids)+1,100):
         candidates=np.column_stack((k,np.broadcast_to(np.arange(b-100,b),(len(test),100))))
         scores=np.take_along_axis(sim,candidates,axis=1)
         ix=np.argsort(-scores,axis=1,kind="stable")[:,:5]
@@ -49,7 +50,7 @@ def archive(bank):
     sys.path.insert(0,str(P/"prototype_maxherding_20261211"))
     from maxhead import membership,t
     assert t.sha(Path(t.__file__))=="92ee881a1aa1f05554a4666ca63fcf0e63b681bb392d6c1a38837b6adbd5dde7"
-    assert bank in ("barlow","moco")
+    assert bank in ("barlow","moco","byol","simclr")
     t.CASES=CASES
     _,src,view,eligible,ann,obs,truth=t.archive(bank)
     return t,membership,src,view,eligible,ann,obs,truth

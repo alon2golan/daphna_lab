@@ -1,0 +1,4 @@
+{
+  "native_conditions": ["clean", "sym20", "sym30", "sym40", "sym50"],
+  "purpose": "Measure every available selector and label condition for the new downstream classifier comparison."
+}

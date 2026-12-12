@@ -12,13 +12,14 @@ BANKS = {
     'CIFAR-100': {'byol':'BYOL','simclr':'SimCLR','barlow':'Barlow Twins','moco':'MoCo'},
     'ImageNet50': {'imagenet50':'BYOL'},
     'STL-10': {'stl10':'SimCLR'},
+    'Tiny ImageNet': {'tinyimagenet':'BYOL'},
 }
 CASES = {'clean':'Clean', **{f'{k}{r}': f'{title} {r}%' for k,title in
          [('sym','Symmetric'),('asym','Asymmetric')] for r in (20,30,40,50)}, 'cifar100n':'CIFAR-100N · human'}
 AL = {'probcover':'ProbCover','npc':'Netta’s NPC','maxherding':'MaxHerding','uherding':'U-Herding'}
 STYLES = {
     'local': ('Local neighbors','#1479E7','circle'),
-    'global': ('Global covariance','#F08316','diamond'),
+    'global': ('Global neighbors','#F08316','diamond'),
     'one_nn': ('1NN','#A457D6','triangle-up'),
     'mlp': ('MLP','#069C78','square'),
     'five_nn': ('5NN','#DB4164','cross'),
@@ -65,6 +66,7 @@ def plot(block, separate=False, compact=False):
         pad=max((hi-lo)*.06,1.)
         fig.update_yaxes(range=[max(lo-pad,0),min(hi+pad,100)])
         fig.update_xaxes(title_text='Label budget',row=5,col=1)
+        fig.update_yaxes(title_text='Test accuracy',row=3,col=1)
     else:
         fig.update_xaxes(title_text='Label budget')
         fig.update_yaxes(title_text='Test accuracy')
@@ -72,19 +74,19 @@ def plot(block, separate=False, compact=False):
 
 
 def panel(method, d, separate, compact):
-    title=AL[method]
+    title=AL[method]+(' · δ = 0.65' if method=='npc' and len(d) else '')
     if method=='probcover' and len(d):
         title+=f' · δ = {d.radius.iloc[0]:.2f}'
     st.subheader(title,anchor=False)
     if d.empty:
-        st.caption('No released NPC configuration for STL-10.' if method=='npc' and st.session_state.get('heads_dataset')=='STL-10'
+        st.caption('No archived NPC selection for this dataset.' if method=='npc' and st.session_state.get('heads_dataset') in ('STL-10','Tiny ImageNet')
                    else 'No paired classifier measurements available yet.')
         return
     complete=d.dropna(subset=list(STYLES))
     if len(complete):
         leaders=complete[list(STYLES)].mean().sort_values(ascending=False)
         gain=(complete.local-complete['global']).round(6)
-        st.caption(f'{STYLES[leaders.index[0]][0]} leads at {leaders.iloc[0]:.2f}% mean over {len(complete)} shared budgets. '
+        st.caption(f'Highest mean over {len(complete)} shared budgets · {STYLES[leaders.index[0]][0]} {leaders.iloc[0]:.2f}%. '
                    f'Local vs global {gain.mean():+.2f} pp · {gain.gt(0).sum()}/{len(gain)} wins.')
     else:
         st.caption('The five-way mean will appear once all classifiers have a common budget.')
@@ -92,13 +94,18 @@ def panel(method, d, separate, compact):
     gaps=[f'{style[0]} {d[k].count()}/{len(d)}' for k,style in STYLES.items() if d[k].isna().any()]
     if gaps:
         st.caption('Partial measurements · '+' · '.join(gaps))
+    if method=='npc' and d.fitted_count.lt(5).any():
+        st.caption('5NN needs five labeled images. AUM kept fewer than five at the missing points.')
     if method=='npc' and d.budget.max()<2000:
-        st.caption(f'Last available NPC budget is {int(d.budget.max()):,} labels for this setting.')
+        if d.bank.eq('imagenet50').all() and d.condition.eq('asym50').all():
+            st.caption('The original NPC run stopped at 1,500 labels. AUM retained zero images at 1,600.')
+        else:
+            st.caption(f'Last available NPC budget is {int(d.budget.max()):,} labels for this setting.')
 
 
 def page():
     st.title('Classifier comparison')
-    st.caption('Each panel reuses one selection history. The five curves differ only in how the labeled images classify the clean test set.')
+    st.caption('Within each panel all five classifiers use the same labeled images. The x-axis is the label budget and the y-axis is clean test accuracy.')
     data=pd.read_csv(SOURCE)
     c1,c2,c3=st.columns(3)
     dataset=c1.selectbox('Dataset',[d for d,features in BANKS.items() if set(features)&set(data.bank)],key='heads_dataset')
@@ -120,7 +127,10 @@ def page():
     if pc=='pc_tuned' and selected in ('all','probcover'):
         st.caption('Exploratory only. The radius maximized mean clean test 1NN over 100–1,400 labels. The test set influenced this choice.')
     used=list(AL) if selected=='all' else [selected]
-    separate=st.toggle('Five separate graphs',value=False,key='heads_separate')
+    separate=st.toggle('Five separate graphs',value=True,key='heads_separate')
+    if selected=='all' and bank in ('stl10','tinyimagenet'):
+        used.remove('npc')
+        st.caption('STL-10 has no released NPC configuration. Its archive contains clean labels and two symmetric noise draws.' if bank=='stl10' else 'Tiny ImageNet has clean and symmetric runs through 1,400 labels. No NPC selection was archived. The official validation set serves as the clean test set.')
     table=[]
     for i,method in enumerate(used):
         if selected=='all' and i%2==0:
@@ -134,13 +144,18 @@ def page():
             panel(method,block,separate,False)
     with st.expander('How to read the curves'):
         st.markdown('''
-- **Local neighbors** builds one feature transform using how each training image differs from its 13 closest other training images. **Global covariance** builds it from the whole training pool directly. Both predict with the closest class prototype by cosine similarity.
+- **Local neighbors** builds one feature transform using how each training image differs from its 13 closest other training images. **Global neighbors** uses the covariance of the training features themselves. There is no neighbor search in the global version. Both predict with the closest class prototype by cosine similarity.
 - **1NN** returns the closest labeled image’s class. **5NN** returns the most frequent class among the five closest labeled images. The nearest member of a tied class breaks ties. The earlier five-neighbor uncertainty score used this same vote distribution during selection.
-- **MLP** is the common 300-epoch neural classifier. Each panel uses exactly the same observed labels for all five classifiers. **NPC** uses the subset kept by AUM. Hover over a point to see how many labels were retained. The original NPC linear classifier is separate from the MLP.
+- **MLP** trains for 300 epochs on the same observed labels. Its checkpoint uses a separate clean validation set on CIFAR-100 and ImageNet50. STL-10 uses the final epoch. The prototype classifiers use the full unlabeled training pool to estimate their transforms.
+- **Netta’s NPC** keeps its original radius 0.65. All five curves use the current subset kept by AUM. Hover to see how many labels were retained. The original NPC classifier is linear. Its accuracy appears separately in the table.
+- **U-Herding** uses classifier uncertainty with the full eligible pool and fixed Gaussian bandwidth 1. The two prototype curves change the final predictions only.
 - **95% purity** uses feature clustering on the eligible training images. The historical setting uses 0.65. The radius selector changes only the ProbCover panel. Each chart shows measured budgets only. All means compare budgets with five values.
 ''')
     with st.expander('Accuracy by budget'):
         shown=pd.concat(table,ignore_index=True)
+        if shown.empty:
+            st.caption('No paired scores for this selection.')
+            return
         cols=['acquisition','budget','fitted_count',*STYLES]
         if shown.npc_linear.notna().any():
             cols.append('npc_linear')

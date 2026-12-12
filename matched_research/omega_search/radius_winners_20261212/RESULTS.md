@@ -9,13 +9,15 @@ The first 100 labels are identical within each bank. Entries show strict wins at
 | Bank and radius | Target weight | Clean | Symmetric | Asymmetric | CIFAR-100N |
 |---|---|---:|---:|---:|---:|
 | CIFAR-100 BYOL 0.60 | Shared | 0/14, −0.55 | 2/56, −1.25 | 6/56, −0.46 | 0/14, −0.86 |
-| CIFAR-100 BYOL 0.60 | Delegated | 0/14, −3.40 | 0/56, −2.34 | 0/56, −2.68 | 0/14, −2.28 |
+| CIFAR-100 BYOL 0.60 | Delegated | 0/14, −3.39 | 0/56, −2.34 | 0/56, −2.67 | 0/14, −2.28 |
 | CIFAR-100 SimCLR 0.65 | Shared | 8/14, +0.37 | 21/56, −0.004 | 24/56, +0.16 | 4/14, −0.05 |
 | CIFAR-100 SimCLR 0.65 | Delegated | 2/14, −1.15 | 8/56, −0.94 | 12/56, −0.63 | 2/14, −0.83 |
-| ImageNet50 BYOL 0.85 | Shared | 2/14, −0.45 | 37/56, +0.66 | 41/56, +0.81 | — |
+| ImageNet50 BYOL 0.85 | Shared | 2/14, −0.47 | 37/56, +0.63 | 41/56, +0.78 | — |
 | ImageNet50 BYOL 0.85 | Delegated | 5/14, −0.11 | 22/56, −0.09 | 26/56, +0.04 | — |
 
-ImageNet50 shared voting improves the observed noisy results. The expected advantage over repeated uniform symmetric draws is negative. For any two fixed, annotation-independent orders and 1NN, a correct nearest label stays correct with probability 1−η. An incorrect one becomes correct with probability η/(C−1). Thus E[Δη] = (1−ηC/(C−1))Δclean, giving an expected gap of about −0.29 pp averaged over the four rates for this pair. This identity does not apply to the trained MLP.
+ImageNet50 shared voting improves the observed noisy results. The expected advantage over repeated uniform symmetric draws is negative. For any two fixed, annotation-independent orders and 1NN, a correct nearest label stays correct with probability 1−η. An incorrect one becomes correct with probability η/(C−1). Thus E[Δη] = (1−ηC/(C−1))Δclean, giving an expected gap of about −0.30 pp averaged over the four rates for this pair. This identity does not apply to the trained MLP.
+
+**Numerical check.** The table uses the Phoenix scorer throughout. The local Mac replay matched all plain scores. The weighted runs differ on one test image for delegated BYOL and one for shared ImageNet50. Each discrepancy picks between the two nearest labeled examples, separated by at most 0.00000114 in cosine similarity when recomputed in double precision. Every other test image agrees. The maximum checkpoint deviations are 0.01 pp and 0.04 pp respectively. [Predictions that differ](near_ties.csv)
 
 ## Original MLP
 

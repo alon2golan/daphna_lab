@@ -29,6 +29,7 @@ def run():
     for method in ALL:
         src=path/('authors_readouts' if method=='maxherding' else 'readouts')
         frames=[pd.read_csv(p) for stage in ('screen','expand') for p in src.glob(f'{method}_{stage}_*.csv')]
+        frames.extend(pd.read_csv(p) for p in (HERE/'supplemental'/src.name).glob(f'{method}_fill_clean.csv'))
         data=pd.concat(frames,ignore_index=True)
         assert data.seed.eq(0).all() and data.test_count.eq(len(truth)).all()
         table=data.pivot(index=['condition','noise_draw','annotation_sha256','membership_key','budget'],

@@ -8,11 +8,11 @@ from readouts import HERE, BUDGETS, archive, write
 JOBS=("clean","cifar100n","sym20","sym30","sym40","sym50","asym20","asym30","asym40","asym50")
 
 
-def fit(bank,case):
+def fit(bank,case,output=HERE,budgets=BUDGETS):
     t,membership,src,_,eligible,ann,observed,_=archive(bank)
     from native import worker
     from snapshot_io import use_copied_inputs
-    out=HERE/bank
+    out=output/bank
     calibration=t.read(out/"calibration.json")
     assert calibration["order_sha256"]==t.sha(out/"pc_calibrated.npz")
     if calibration["radius"]==.65:
@@ -48,7 +48,7 @@ def fit(bank,case):
     if target.is_file():
         with target.open() as f:
             done={int(r["budget"]):r for r in csv.DictReader(f)}
-    for b in BUDGETS:
+    for b in budgets:
         chosen,y=rows[:b],labels[:b]
         key=worker.study.membership_key(chosen,y)
         assert key==membership(chosen,y)

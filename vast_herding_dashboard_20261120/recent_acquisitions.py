@@ -7,6 +7,8 @@ import streamlit as st
 
 STUDIES = {
     "Shared coverage in ProbCover": ("shared_replacements_20261212", ("original/paired.csv",)),
+    "ProbCover · 95% purity radius": ("matched_radius_20261212", ("paired.csv",)),
+    "ProbCover · exploratory radius": ("radius_winners_20261212", ("paired.csv",)),
     "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
     "Isolated images in ProbCover": ("selection_pilot_20261212", ("paired.csv",)),
     "Underrepresented targets": ("kernel_deficit_20261212", ("paired.csv",)),
@@ -23,6 +25,12 @@ STUDIES = {
     "Angular neighborhood error": ("semantic_task_error_20261212", ("cifar/paired.csv", "stl/paired.csv")),
 }
 NAMES = {
+    "shared_cal":"Shared coverage", "delegate_cal":"Votes from isolated images",
+    "shared_tuned":"Shared coverage", "delegate_tuned":"Votes from isolated images",
+    "unit_tuned":"Plain ProbCover at the exploratory radius",
+    "best_four":"Best of MaxHerding, U-Herding and both ProbCover radii",
+    "best_five":"Best of MaxHerding, U-Herding and three ProbCover radii",
+    "best_nine":"Best of eight paper controls and tuned ProbCover",
     "shared_pc":"Shared-coverage ProbCover", "independent_pc":"Independent-center control",
     "threshold_max":"MaxHerding with a shared threshold", "count_max":"MaxHerding with shared centers",
     "delegate_pc":"ProbCover with votes from isolated images", "any_peer_pc":"Any uncovered neighbor can receive a vote",
@@ -63,7 +71,15 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study == "Shared coverage in ProbCover":
+    if study in ("ProbCover · 95% purity radius","ProbCover · exploratory radius"):
+        st.markdown(r"""
+1. Fix one radius per feature bank, before comparing any weights. The **95% purity** setting uses the largest radius where at least 95% of balls contain just one k-means cluster. It gives 0.50 for both CIFAR encoders and 0.65 for ImageNet50. The **exploratory** setting maximizes plain ProbCover's mean clean test 1NN accuracy from 100 to 1,400 labels. It gives 0.60 for CIFAR-100 BYOL, 0.65 for SimCLR and 0.85 for ImageNet50 BYOL. This uses test labels and cannot confirm generalization.
+2. Each arm selects the same 100 images from zero labels with ordinary ProbCover. For later batches define $I_j$ as the set of available centers whose ball would newly cover $j$. Let $N_j$ contain the 13 closest other eligible training images.
+3. **Plain ProbCover** gives one vote to each uncovered image. **Shared coverage** replaces this with $\frac{1}{13}\sum_{t\in N_j}|I_j\cap I_t|/|I_j|$, or zero for empty $I_j$. A center drawn uniformly from $I_j$ is more useful if it also covers nearby targets.
+4. **Votes from isolated images** starts from plain ProbCover. When only image $j$ can cover itself, split its one vote equally among uncovered members of $N_j$ that have another possible center. If there are none, keep the vote at $j$. Two recipients each get half an extra vote.
+5. Maximize the sum of the chosen votes over newly covered targets in the original ball, update coverage after each selection, and recompute weights every 100 images. Label the chosen 100 exactly once. Train the same original MLP and cosine 1NN on all labeled images.
+""")
+    elif study == "Shared coverage in ProbCover":
         st.markdown(r"""
 **The single change is how much an uncovered image votes.** Two nearby targets deserve more weight if the same new center could cover both.
 
@@ -192,6 +208,8 @@ def render(root: Path, condition_name):
             part["bank"] = path.parent.name if path.parent.name in {"stl","simclr","imagenet50"} else "fresh_simclr"
         if "draw" not in part:
             part["draw"] = 0
+        if "winning_reference" not in part:
+            part["winning_reference"] = part.reference
         mapping={"strongest_three":"best_three", "strongest_paper":"best_six", "signed_peer":"peer_signed", "rescue_peer":"peer_rescue"}
         for field in ["candidate","reference","winning_reference"]:
             part[field] = part[field].replace(mapping)
@@ -206,13 +224,21 @@ def render(root: Path, condition_name):
     bank = l.selectbox("Feature bank",banks,format_func=names,key="cov_recent_bank")
     rows = rows[rows.bank.eq(bank)]
     candidates = [k for k in NAMES if k in set(rows.candidate)]
-    candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method")
+    radius_panel = study in ("ProbCover · 95% purity radius", "ProbCover · exploratory radius")
+    suffix = "_"+STUDIES[study][0] if radius_panel else ""
+    candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method"+suffix)
     rows = rows[rows.candidate.eq(candidate)]
     l, r = st.columns(2)
     shared = study == "Neighborhood agreement with a shared classifier"
     first_ref = "best_six_shared" if shared else ("paired_npc" if candidate == "agreement_npc" else "best_three")
+    if study == "ProbCover · 95% purity radius":
+        first_ref = "pc_calibrated"
+        st.caption(f"95% purity radius · {0.65 if bank=='imagenet50' else 0.50:.2f} for both arms.")
+    if study == "ProbCover · exploratory radius":
+        first_ref = "unit_tuned"
+        st.caption(f"Radius {rows.radius.iloc[0]:.2f} in both arms. Chosen on clean test 1NN. Exploratory comparison only.")
     references = [k for k in (first_ref,"best_three","best_eight",*NAMES) if k in set(rows.reference)]
-    ref = l.selectbox("Paired reference",list(dict.fromkeys(references)),format_func=names,key="cov_recent_reference")
+    ref = l.selectbox("Paired reference",list(dict.fromkeys(references)),format_func=names,key="cov_recent_reference"+suffix)
     rows = rows[rows.reference.eq(ref)]
     conditions = ["clean",*(f"sym{i}" for i in (20,30,40,50)),*(f"asym{i}" for i in (20,30,40,50)),"cifar100n"]
     case = r.selectbox("Label condition", [c for c in conditions if c in set(rows.condition)],

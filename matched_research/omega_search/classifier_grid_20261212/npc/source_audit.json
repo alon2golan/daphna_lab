@@ -1,0 +1,35 @@
+{
+  "code_sha256": {
+    "cifar100_herding_20261119/source/deep_al/vast_noisy/submission20261019/training.py": "ba78150e85fef7a2f6aee8fb1346417328d9af60aad1678a3fd42ca5499a11e0",
+    "cifar100_herding_20261119/source/deep_al/vast_noisy/submission20261019/reference/src/model.py": "f984929a96b7f5f277347e174fc93213c76407eed09cbdb3f3845b1bf2b0d9fb",
+    "cifar100_herding_20261119/source/deep_al/vast_noisy/submission20261019/reference/src/data.py": "2388b4050bab7d2efbfc221bda07eedf41d3a2c71ac846811cd91b4cd757d407",
+    "cifar100_herding_20261119/source/deep_al/vast_noisy/submission20261019/membership.py": "5350aef66f211b4a713de3365d5c3f7f86876f4677a61c9ee8fcd765df2076e2",
+    "cifar_matched_npc_20261127/active_learning_with_label_noise-733651bb0943a96392895103eb2ffc4e99a7c7d1/deep-al/pycls/core/builders.py": "8ab6b6e1e017747bc1531d5c966f7f4e8187940415c8f6c5ef9b207b3f2399da",
+    "cifar_matched_npc_20261127/active_learning_with_label_noise-733651bb0943a96392895103eb2ffc4e99a7c7d1/deep-al/tools/train_al.py": "feb97fcf09b88bac47bfc3d6ec2b3422c7e16017db83248000f4ed2dea016685"
+  },
+  "byol": {
+    "archived_linear_exact": 200,
+    "archived_one_nn_exact": 200,
+    "one_nn_max_delta_pp": 0.0
+  },
+  "simclr": {
+    "archived_linear_exact": 200,
+    "archived_one_nn_exact": 200,
+    "one_nn_max_delta_pp": 0.0
+  },
+  "imagenet50": {
+    "asym50_last_valid": 1500,
+    "asym50_1600_predicted_noise_fraction": 1.0,
+    "released_log_sha256": "3e2a0c286cd24a80ce7cf743a691248cab7c22926611c04f9e8c42839b60f1c5"
+  },
+  "barlow": {
+    "archived_linear_exact": 200,
+    "archived_one_nn_exact": 200,
+    "one_nn_max_delta_pp": 0.0
+  },
+  "moco": {
+    "archived_linear_exact": 200,
+    "archived_one_nn_exact": 200,
+    "one_nn_max_delta_pp": 0.0
+  }
+}

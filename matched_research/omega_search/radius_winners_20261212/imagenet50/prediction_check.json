@@ -1,0 +1,11 @@
+{
+  "bank": "imagenet50",
+  "paired": 378,
+  "max_gap_pp": 0.04000000000000625,
+  "local_sha256": "9ac73f035b31ea75a7cdf33deea6a6a62d8bdd49c6ac4c301fdf6ddca84adfa8",
+  "remote_sha256": "7c33cdd94e35aa8830ffde3c729709b709667dcfb9ad55285bc738e2c5bd7dd7",
+  "differences": 72,
+  "affected_images": 1,
+  "feature_dimension": 2048,
+  "max_cosine_gap": 1.137521118632634e-06
+}

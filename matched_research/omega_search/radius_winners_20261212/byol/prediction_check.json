@@ -1,0 +1,11 @@
+{
+  "bank": "byol",
+  "paired": 420,
+  "max_gap_pp": 0.010000000000005116,
+  "local_sha256": "d122569623a842f4fb62a88302aebad45e434fb4e5ba8841979d318afdf195a7",
+  "remote_sha256": "271d56eece6d323c91e04a3c3a4b75eb174159bb758de97dba2b84a9894ad053",
+  "differences": 70,
+  "affected_images": 1,
+  "feature_dimension": 512,
+  "max_cosine_gap": 1.8899911857772622e-08
+}

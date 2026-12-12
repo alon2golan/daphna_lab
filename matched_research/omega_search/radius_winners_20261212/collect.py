@@ -92,7 +92,13 @@ def collect(bank,refs):
         remote=pd.read_csv(out/"candidate_nn.csv")
         replay=frame.merge(remote,on=JOIN,validate="one_to_one")
         assert len(frame)==len(remote)==len(replay)
-        np.testing.assert_allclose(replay.one_nn_x,replay.one_nn_y,rtol=0,atol=1e-5)
+        if not np.allclose(replay.one_nn_x,replay.one_nn_y,rtol=0,atol=1e-5):
+            certificate=json.loads((out/"prediction_check.json").read_text())
+            assert certificate["local_sha256"]==source.digest(out/"local_nn.csv")
+            assert certificate["remote_sha256"]==source.digest(out/"candidate_nn.csv")
+            eps=certificate["feature_dimension"]*np.finfo(np.float32).eps/2
+            assert certificate["max_cosine_gap"]<2*eps/(1-eps) and certificate["paired"]==len(frame)
+        frame=replay.drop(columns="one_nn_x").rename(columns={"one_nn_y":"one_nn"})
     files=sorted((out/"native").glob("*.csv"))
     if files:
         native=pd.concat([pd.read_csv(f) for f in files],ignore_index=True)

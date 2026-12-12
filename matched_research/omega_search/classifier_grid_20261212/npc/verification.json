@@ -1,0 +1,109 @@
+{
+  "byol": {
+    "total": 200,
+    "mlp": 67,
+    "strict_five_nn": 200,
+    "minimum_retained": 93,
+    "prior_matches": {
+      "prototypes": {
+        "n": 84,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0,
+          "local": 0.0,
+          "global": 0.0
+        }
+      },
+      "asymmetric": {
+        "n": 84,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "local": 0.0
+        }
+      },
+      "original": {
+        "n": 140,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0
+        }
+      }
+    }
+  },
+  "simclr": {
+    "total": 200,
+    "mlp": 67,
+    "strict_five_nn": 200,
+    "minimum_retained": 86,
+    "prior_matches": {
+      "prototypes": {
+        "n": 84,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0,
+          "local": 0.0,
+          "global": 0.0
+        }
+      },
+      "asymmetric": {
+        "n": 84,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "local": 0.0
+        }
+      },
+      "original": {
+        "n": 140,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0
+        }
+      }
+    }
+  },
+  "imagenet50": {
+    "total": 175,
+    "mlp": 77,
+    "strict_five_nn": 167,
+    "minimum_retained": 1,
+    "prior_matches": {
+      "prototypes": {
+        "n": 70,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0,
+          "local": 0.0,
+          "global": 0.0
+        }
+      },
+      "asymmetric": {
+        "n": 70,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "local": 0.0
+        }
+      },
+      "original": {
+        "n": 126,
+        "max_absolute_difference_pp": {
+          "npc_linear": 0.0,
+          "one_nn": 0.0
+        }
+      }
+    }
+  },
+  "barlow": {
+    "total": 200,
+    "mlp": 85,
+    "strict_five_nn": 200,
+    "minimum_retained": 17,
+    "prior_matches": {}
+  },
+  "moco": {
+    "total": 200,
+    "mlp": 71,
+    "strict_five_nn": 200,
+    "minimum_retained": 89,
+    "prior_matches": {}
+  }
+}

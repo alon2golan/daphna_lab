@@ -1,0 +1,32 @@
+{
+  "neighbor_hash": "849090954ab4cccda84a32e012ea69e16cb9aed570fdd3d7da8f1a1bdb70523c",
+  "geometry_reused": false,
+  "archived_neighbor_file_sha256": "242be2456d294ed68d602cf262ee15863bd8dd3d5817fd49582ce0e55aa30124",
+  "targets_at_changed_neighbor_boundary": 13,
+  "max_cosine_boundary_gap": 4.677547675857596e-07,
+  "bank": "tinyimagenet",
+  "annotations": {
+    "clean": "fd297be84d7737ab295f758c1e5829a00e5015a983c7f2de51e2baafa6dc6e79",
+    "sym20": "0b6d203676faf6326468adea84a9b09fdf21708264534ab304a4c2d8413b7a8e",
+    "sym30": "ae1acfbf1d060f2afaaaff81c1c53d5d10c0ddba6f81be39f177227d151b9515",
+    "sym40": "6032a39a429c8ce8ef920408207738b1c0c64c71e4c69cf475a083bb4963976f",
+    "sym50": "c3d1543d0e9d0fbc387c676430130859eac956070f286a869f50dd66b70a28ad"
+  },
+  "eligible_count": 90000,
+  "test_count": 10000,
+  "protocol": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "order_hashes": {
+    "maxherding": "a309f96e3264e56dd7d420bd70aa46204b9ab8e07bff9588da65fc80fc2050a6",
+    "uherding_clean": "83385eeebbc86001b9970a7b4dd7dfa3bcb6fff8050a859af7ac61f2fff6a05c",
+    "uherding_sym20": "2caf4a29f1edf4e40c4704d28e712089675271f5f79d4fc13c74e76be8aae11e",
+    "uherding_sym30": "ab08541c7b03b1e32181e23e69121a4893ef3870f3a0048fe968662c9572a4e2",
+    "uherding_sym40": "d9e9f8d3e8564e5cdaf37fd21d4118539c98ed2114e8a695550972c275547bda",
+    "uherding_sym50": "88f85a291a1e271dcca512b4600634611cc151ce6286570ab70e67e5a2e2e775",
+    "probcover": "1982d95b956cacd18df80604624c5bb51517f99fa9c2af80208f8dd8c0f490ee",
+    "pc_calibrated": "42f233032663ed0fe3f70562e281a71149113d74ffff6cf13300688540066e7e"
+  }
+}
