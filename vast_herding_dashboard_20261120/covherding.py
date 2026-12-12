@@ -1047,13 +1047,55 @@ def tiny_imagenet_results(view, stage):
         }).round(3),width="stretch")
 
 
+def prototype_shortlist_pairs():
+    path = ui.DATA / "prototype_asymmetric_20261211" / "overview.csv"
+    if not path.is_file():
+        return
+    pairs = pd.read_csv(path)
+    st.markdown("**Local prototypes after MaxHerding, by label budget**")
+    banks = {"byol": "CIFAR-100 · BYOL", "simclr": "CIFAR-100 · SimCLR", "imagenet50": "ImageNet50 · BYOL"}
+    left, right = st.columns(2)
+    bank = left.selectbox("Prototype dataset and features", list(banks), format_func=banks.get,
+                          key="cov_prototype_pairs_bank")
+    rows = pairs[pairs.bank.eq(bank)]
+    conditions = ["clean", "sym20", "sym30", "sym40", "sym50", "asym20", "asym30", "asym40", "asym50"]
+    if bank != "imagenet50":
+        conditions.append("cifar100n")
+    case = right.selectbox("Prototype label condition", conditions, format_func=ui.condition_name,
+                           key="cov_prototype_pairs_noise")
+    rows = rows[rows.condition.eq(case)]
+    refs = {"maxherding": "vs MaxHerding MLP", "global": "vs global prototype",
+            "best_seven": "vs seven controls", "best_wider": "vs twelve controls",
+            "best_including_diffusion": "vs expanded symmetric-study controls",
+            "best_with_diffusion": "vs controls with diffusion",
+            "complete_external": "vs all external controls"}
+    gains = rows.pivot(index="budget", columns="reference", values="delta_pp")
+    table = rows[rows.reference.eq("maxherding")].set_index("budget")[["candidate_accuracy"]].rename(
+        columns={"candidate_accuracy": "Accuracy (%)"})
+    table = table.join(gains[[r for r in refs if r in gains]].rename(columns=refs))
+    st.dataframe(table.sort_index().rename_axis("Labeled images").reset_index().round(2),
+                 hide_index=True, width="stretch")
+    st.caption("Gains are test-accuracy percentage points. Each comparison uses the strongest included "
+               "reference at that budget. The expanded symmetric-study controls include graph diffusion. "
+               "An empty cell means a reference evaluation is still missing.")
+    st.download_button("Download paired prototype results", path.read_bytes(),
+                       file_name="maxherding_prototype_pairs.csv", mime="text/csv", key="cov_prototype_pairs_csv")
+
+
 def page():
     st.title("CovHerding")
     shortlist = ui.DATA / "SHORTLIST_20261211.md"
     if shortlist.is_file():
         with st.expander("Best methods so far"):
             narrative = shortlist.read_text().partition("### Supporting results")[0]
-            st.markdown(narrative.partition("\n")[2])
+            overview, _, detail = narrative.partition("\n")[2].partition("### Detailed comparisons")
+            short, budgets, full = st.tabs(["Summary", "By label budget", "Full comparisons"])
+            with short:
+                st.markdown(overview)
+            with budgets:
+                prototype_shortlist_pairs()
+            with full:
+                st.markdown(detail)
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
                                 default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":

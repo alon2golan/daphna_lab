@@ -185,6 +185,28 @@ def run():
     if pairs.empty:lines.extend(["","No candidate checkpoint is available for comparison. Accuracy gains and promotion decisions remain unmeasured."])
     if not pairs.empty:
         numeric=summary[(summary.reference=="core_max_u_pc")&(summary.metric=="mlp")&(summary.scope=="native_four")&summary.passed.notna()]
+        lines.extend(["","## How often did the weight help?","",
+            "Counts below give conditions meeting the stated win and mean-gain thresholds out of all conditions with a complete comparison. Means give equal weight to each checkpoint and each completed condition.","",
+            "| Candidate | Original parent, native | Core, native | Six paper policies, native | Core, 1NN |",
+            "|---|---:|---:|---:|---:|"])
+        complete=summary[summary.passed.notna()]
+        def aggregate(arm,reference,metric,scope):
+            values=complete[(complete.candidate==arm)&(complete.reference==reference)&(complete.metric==metric)&(complete.scope==scope)]
+            if values.empty:return "—"
+            return f"{int(values.passed.sum())}/{len(values)} ({values.mean_pp.mean():+.2f} pp)"
+        for arm in ARMS:
+            parent={"spectral_max":"maxherding","spectral_pc":"probcover"}.get(arm)
+            row=[arm,aggregate(arm,parent,"mlp","native_four"),aggregate(arm,"core_max_u_pc","mlp","native_four"),
+                aggregate(arm,"strongest_paper","mlp","native_four"),aggregate(arm,"core_max_u_pc","one_nn","100_1400")]
+            lines.append("| "+" | ".join(row)+" |")
+        lines+=["","### Previous additive weights on CIFAR-100 BYOL","",
+            "| Candidate versus its earlier additive version | Native settings passing threshold | Mean native gain | Native strict wins |",
+            "|---|---:|---:|---:|"]
+        for arm,parent in (("spectral_max","additive_maxherding"),("spectral_pc","additive_probcover")):
+            group=complete[(complete.bank=="byol")&(complete.candidate==arm)&(complete.reference==parent)&
+                (complete.metric=="mlp")&(complete.scope=="native_four")]
+            if not group.empty:
+                lines.append(f"| {arm} | {int(group.passed.sum())}/{len(group)} | {group.mean_pp.mean():+.2f} pp | {int(group.wins.sum())}/{int(group.budgets.sum())} |")
         lines.extend(["","## Four native checkpoints by condition","",
             "Each entry is mean accuracy gain in percentage points against the strongest core reference at that budget, followed by strict wins out of four. Blank scopes are awaiting a complete four-budget pair.","",
             "| Bank | Candidate | Clean | Symmetric 20 / 30 / 40 / 50% | Asymmetric 20 / 30 / 40 / 50% | CIFAR-100N |",

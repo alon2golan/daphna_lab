@@ -1,0 +1,16 @@
+{
+  "geometry_manifest_sha256": "5334181909b6435b843fd2853a2d465b5a708e94c121bbb72360e7502d935473",
+  "bank": "imagenet50",
+  "eligible": 57847,
+  "acquisition": "archived raw MaxHerding",
+  "acquired": 1400,
+  "global_order_sha256": "50d8463f8faf823735e401098c007ae1a7b30f618c6ab7582b49f8ee8d63b44f",
+  "labels": "all purchased",
+  "annotations": {
+    "clean": "0f84d22ef9392ca8bd1f1a85d2c08e2ec28d43352699912861fa9379016f0f36",
+    "asym20": "4351a36441e0942e23acddb177f451d9d5ce27aa757519302200b35760c10813",
+    "asym30": "5e78533183433af5a9970b14f6c48155cf6de18a6d9aaee884c4bfd07d19fa6b",
+    "asym40": "e4c9487c751b921b73c48d5afa0bef6a9a023d3dbd19e8cf4e3c0b263d4bed18",
+    "asym50": "24f6c2a05004275c3b470b71aef2ab055987328eb1b8a5b1d5c6fff308c9f1c0"
+  }
+}

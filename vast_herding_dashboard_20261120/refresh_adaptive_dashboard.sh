@@ -17,6 +17,8 @@ for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.p
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
+prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv
+if [[ -f "$prototype_pairs" ]]; then rsync -aR "$prototype_pairs" "$live_root/"; fi
 rsync -a --include='*/' --include='*.csv' --include='PROTOCOL.md' --include='graphs.json' --include='geometry.json' --exclude='*' "$study/" "$live_root/$study/"
 new_study=matched_research/omega_search/local_ball_20261211
 if [[ -f "$new_study/candidate_accuracy.csv" && -f "$new_study/candidate_screen.csv" ]]; then

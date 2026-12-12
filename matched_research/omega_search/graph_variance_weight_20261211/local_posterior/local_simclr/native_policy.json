@@ -1,0 +1,15 @@
+{
+  "device": "cpu",
+  "torch_version": "2.15.0",
+  "intra_op_threads": 2,
+  "inter_op_threads": 10,
+  "epochs": 300,
+  "arms": [
+    "posterior_local",
+    "posterior_cluster",
+    "posterior_count",
+    "posterior_unit"
+  ],
+  "data_loader_workers": 0,
+  "seed": 0
+}
