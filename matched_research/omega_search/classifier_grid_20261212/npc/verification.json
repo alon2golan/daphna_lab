@@ -1,7 +1,7 @@
 {
   "byol": {
     "total": 200,
-    "mlp": 195,
+    "mlp": 200,
     "strict_five_nn": 200,
     "minimum_retained": 93,
     "prior_matches": {
@@ -32,7 +32,7 @@
   },
   "simclr": {
     "total": 200,
-    "mlp": 184,
+    "mlp": 200,
     "strict_five_nn": 200,
     "minimum_retained": 86,
     "prior_matches": {
@@ -101,7 +101,7 @@
   },
   "moco": {
     "total": 200,
-    "mlp": 186,
+    "mlp": 200,
     "strict_five_nn": 200,
     "minimum_retained": 89,
     "prior_matches": {}

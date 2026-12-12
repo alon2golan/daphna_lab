@@ -159,6 +159,8 @@ $$C_{\rm local}=\operatorname{Cov}(z_i-m_i), \qquad C_{\rm global}=\operatorname
 Both transform each original feature into the unit vector along $C^{-1/4}(z_i-\mu)$. Both sum the fitted vectors for each class, normalize the sum and return the class with the largest cosine similarity. The 13 neighbors estimate variation. They never vote on the test image's class.
 
 [Chen et al.](https://doi.org/10.1016/j.phpro.2012.02.289) used related neighbor scatter. [Mukundan et al.](https://arxiv.org/pdf/1811.11147#page=5) describe fractional whitening. [Qi et al.](https://arxiv.org/pdf/1712.07136#page=5) describe normalized class averages. These plots test the combination on fixed labeled sets.
+
+**Separate check on MaxHerding labels.** Local gained 1.70 percentage points over global and 0.08 over a version using Chen-style neighbor scatter. We changed only the matrix estimate, keeping the same classifier. The second comparison tests one part of Chen's method. The averages cover two extra symmetric noise draws at 20–50%, 100–1,400 labels, CIFAR-100 BYOL and SimCLR, and ImageNet50 BYOL. Global led local on SimCLR by 0.35 points.
 """)
     with st.expander('Accuracy by budget'):
         shown=pd.concat(table,ignore_index=True)

@@ -31,9 +31,27 @@ The MLP comparisons use 100, 400, 800 and 1,400 labels. All 36 clean checkpoints
 
 The five-way comparison takes the highest score at each budget among the tuned, historical and calibrated ProbCover orders, MaxHerding and classifier U-Herding. Some of those orders coincide. [Each condition and observed checkpoint count](conditions.csv) · [Per-regime summaries](regimes.csv) · [Paired deltas](paired.csv) · [Measured scores](accuracy.csv)
 
+Under symmetric noise, neither change wins most comparisons against its plain parent on any bank. The apparent ImageNet50 advantage of shared voting in 1NN disappears with the MLP.
+
+| Symmetric 20–50% | Shared vs tuned plain | Delegated vs tuned plain |
+|---|---:|---:|
+| CIFAR-100 BYOL 0.60 | 0/16, −1.17 | 0/16, −1.66 |
+| CIFAR-100 SimCLR 0.65 | 7/16, +0.008 | 0/16, −1.32 |
+| ImageNet50 BYOL 0.85 | 0/16, −1.64 | 4/16, −0.30 |
+
 For the plain classifier on clean labels, changing the ImageNet50 radius from 0.65 to 0.85 won all four MLP comparisons (+9.40 pp). The same tuned order trailed the strongest of historical ProbCover, MaxHerding and classifier U-Herding by 1.17 pp, with a win at 100 labels only. On BYOL, 0.60 vs 0.65 won two of four MLP comparisons (−0.46 pp). SimCLR kept the historical radius.
 
-The full grid requires 348 MLP checkpoints at the four screening budgets. Each complete clean or human comparison contains four paired checkpoints. A complete synthetic family contains 16. SimCLR retains all available historical MLP measurements in its native files, including additional budgets. Only four enter each screening comparison.
+All 348 MLP screening checkpoints finished. Each clean or human comparison contains four paired checkpoints. A synthetic family contains 16. SimCLR retains all available historical MLP measurements in its native files, including additional budgets. Only four enter each screening comparison.
+
+| Other labels | Shared vs tuned plain | Delegated vs tuned plain |
+|---|---:|---:|
+| CIFAR-100 BYOL asymmetric | 6/16, −0.09 | 1/16, −1.27 |
+| CIFAR-100 SimCLR asymmetric | 6/16, +0.05 | 2/16, −0.57 |
+| ImageNet50 BYOL asymmetric | 9/16, +0.74 | 8/16, +0.35 |
+| CIFAR-100N BYOL | 1/4, −0.20 | 2/4, +0.17 |
+| CIFAR-100N SimCLR | 2/4, +0.11 | 1/4, −0.68 |
+
+The highest four-budget gain is shared voting at ImageNet50 asymmetric 30% (+1.97 pp vs plain 0.85). Across all four asymmetric rates that arm wins 3/16 and averages −1.04 pp against the strongest five. Only one of 58 method–bank–condition combinations reaches three strict wins and +0.50 pp mean against those five, shared voting on clean SimCLR. None reaches that standard after adding released U-Herding, TypiClust, NPC and Weighted NPC.
 
 ### All 14 budgets for plain ProbCover
 

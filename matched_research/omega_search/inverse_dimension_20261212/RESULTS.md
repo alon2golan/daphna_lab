@@ -17,7 +17,18 @@ All 24 clean MLP checkpoints finished at 100, 400, 800 and 1,400 labels. The Sim
 
 On the official fixed human CIFAR-100N annotations, weighted MaxHerding won 4/4 (+0.95 pp) vs MaxHerding on BYOL and 2/4 (+0.83 pp) on SimCLR. Against the strongest three these became 1/4 (−0.74 pp) and 2/4 (−0.045 pp). Weighted ProbCover lost to the strongest three at all eight human-label checkpoints.
 
-All 232 original 300-epoch classifier checkpoints were submitted. The [four-budget checks](conditions.csv) update as the fits finish. A complete screen needs four budget pairs for each of 58 arm–bank–annotation combinations. Evaluate each combination separately using the [frozen criteria](PROTOCOL.md). The [paired scores](paired.csv) and [regime summaries](summary.csv) keep 1NN and the MLP separate.
+All 232 original 300-epoch classifier checkpoints and 60 additional fits finished. The [four-budget checks](conditions.csv) cover 58 arm, bank and annotation combinations. The [frozen criteria](PROTOCOL.md) concern each condition separately. The [paired scores](paired.csv) and [regime summaries](summary.csv) keep 1NN and the MLP separate.
+
+For each of the six follow-ups, the table includes the original four budgets and ten additional budgets on the same labeled history. Each entry gives strict wins and the mean difference in accuracy in percentage points. Only weighted ProbCover on SimCLR under 40% asymmetric noise reached 12 wins and a half point against the three main references. This gain weakened against the eight and did not transfer to BYOL.
+
+| Data | Parent selector | vs strongest of three | vs strongest of eight |
+|---|---|---:|---:|
+| CIFAR-100 SimCLR, asymmetric 40% | ProbCover | 12/14, +0.84 | 10/14, +0.41 |
+| CIFAR-100 BYOL, asymmetric 40% | ProbCover | 6/14, +0.05 | 4/14, −0.31 |
+| CIFAR-100 SimCLR, asymmetric 40% | MaxHerding | 10/14, +0.47 | 7/14, +0.04 |
+| CIFAR-100N SimCLR, human | ProbCover | 2/14, −1.19 | 0/14, −1.71 |
+| CIFAR-100N BYOL, human | ProbCover | 1/14, −1.11 | 1/14, −2.03 |
+| CIFAR-100N SimCLR, human | MaxHerding | 8/14, +0.24 | 5/14, −0.28 |
 
 ## Secondary evaluation with cosine 1NN
 

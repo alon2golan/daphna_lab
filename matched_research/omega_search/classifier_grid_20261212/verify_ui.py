@@ -17,7 +17,9 @@ def check():
     data=pd.read_csv(app.SOURCE)
     assert set(data.bank)=={k for mapping in app.BANKS.values() for k in mapping}
     assert not data.duplicated(['bank','condition','draw','budget','method']).any()
-    assert data.loc[data.fitted_count.lt(5),'five_nn'].isna().all()
+    assert data.five_nn.isna().equals(data.fitted_count.lt(5))
+    assert data[['local','global','one_nn','mlp']].notna().all().all()
+    assert len(data)==6085 and data.five_nn.count()==6077
     assert data.npc_linear.notna().equals(data.method.eq('npc'))
     assert data.loc[data.method.eq('npc') & data.mlp.notna(),'mlp'].ne(data.npc_linear).any()
     n=0
@@ -52,6 +54,7 @@ def check():
             assert len(p['data'])==5
             assert ('yaxis5' in p['layout'])==split
     page(4)
+    assert any('Chen-style' in m.value for m in a.markdown)
     assert a.selectbox(key='heads_condition').value=='clean'
     for b in ['simclr','barlow','moco','byol']:
         a.selectbox(key='heads_bank').set_value(b).run()

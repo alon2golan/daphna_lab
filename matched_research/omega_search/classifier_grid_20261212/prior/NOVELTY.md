@@ -38,6 +38,18 @@ For identical neighbors and up to an overall scale, the older uncentered scatter
 
 ## Does the distinction matter?
 
+**Test of the exact classifier shown in Streamlit.** On the original symmetric noise draw, the app's local classifier averaged +1.75 pp over global but only +0.06 pp over a version using Chen-style scatter. I repeated the test on two other archived annotation draws. Each uses the same MaxHerding order, the same fitted labels and the original −1/4 exponent in both arms. These 336 pairs cover three feature banks, symmetric noise at 20%, 30%, 40% and 50%, and 14 budgets from 100 through 1,400. Each cell gives strict wins and mean accuracy gain in percentage points.
+
+| App local compared with | CIFAR-100 BYOL | CIFAR-100 SimCLR | ImageNet50 BYOL | Overall |
+|---|---:|---:|---:|---:|
+| App global | 112/112, +1.78 | 36/112, −0.35 | 112/112, +3.65 | 260/336, +1.70 |
+| Same directed neighbors, uncentered scatter | 17/112, −0.04 | 38/112, −0.01 | 33/112, −0.02 | 88/336, −0.02 |
+| Reciprocal uncentered scatter inspired by Chen et al. | 94/112, +0.15 | 68/112, +0.03 | 76/112, +0.06 | 238/336, +0.08 |
+
+The older scatter recovers almost all the average advantage over global covariance. The case for a new covariance estimator is weak. SimCLR even favors global on average. [Scores on each draw](original_replications.csv)
+
+### Separate test of whitening strength
+
 A separate ablation fixed the raw MaxHerding labels and changed only the classifier transform. On the original 168 symmetric-noise comparisons, full local whitening (−1/2) beat the app's local (−1/4) at 148 and gained 0.70 percentage points. We kept the new exponent fixed and checked two previously archived independent annotation draws. The following comparisons use 100–1,400 labels, four symmetric noise rates from 20% to 50%, and both additional draws. Each cell reports strict wins / paired cases and mean change in percentage points.
 
 | Full local whitening compared with | CIFAR-100 BYOL | CIFAR-100 SimCLR | ImageNet50 BYOL | Overall |

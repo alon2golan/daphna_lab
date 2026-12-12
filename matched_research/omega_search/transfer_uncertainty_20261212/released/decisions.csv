@@ -7,7 +7,7 @@ imagenet50,symmetric,sym50,False,False
 imagenet50,asymmetric,asym20,False,False
 imagenet50,asymmetric,asym30,False,False
 imagenet50,asymmetric,asym40,False,False
-imagenet50,asymmetric,asym50,,
+imagenet50,asymmetric,asym50,False,False
 byol,clean,clean,False,False
 byol,symmetric,sym20,False,False
 byol,symmetric,sym30,False,False

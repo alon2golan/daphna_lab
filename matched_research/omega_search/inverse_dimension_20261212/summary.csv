@@ -6,7 +6,7 @@ ild_max,best_eight,mlp,byol,sym,16,3,-2.448750
 ild_max,best_eight,mlp,imagenet50,asym,16,1,-3.030000
 ild_max,best_eight,mlp,imagenet50,clean,4,0,-2.060000
 ild_max,best_eight,mlp,imagenet50,sym,16,0,-2.845000
-ild_max,best_eight,mlp,simclr,asym,22,6,-0.620909
+ild_max,best_eight,mlp,simclr,asym,26,9,-0.448846
 ild_max,best_eight,mlp,simclr,cifar100n,14,5,-0.277857
 ild_max,best_eight,mlp,simclr,clean,4,1,-0.170000
 ild_max,best_eight,mlp,simclr,sym,16,3,-1.749375
@@ -28,7 +28,7 @@ ild_max,best_three,mlp,byol,sym,16,3,-1.463750
 ild_max,best_three,mlp,imagenet50,asym,16,2,-1.722500
 ild_max,best_three,mlp,imagenet50,clean,4,0,-1.370000
 ild_max,best_three,mlp,imagenet50,sym,16,0,-2.272500
-ild_max,best_three,mlp,simclr,asym,22,11,-0.033182
+ild_max,best_three,mlp,simclr,asym,26,14,0.048462
 ild_max,best_three,mlp,simclr,cifar100n,14,8,0.242143
 ild_max,best_three,mlp,simclr,clean,4,1,-0.060000
 ild_max,best_three,mlp,simclr,sym,16,6,-0.325625
@@ -50,7 +50,7 @@ ild_max,maxherding,mlp,byol,sym,16,14,1.131250
 ild_max,maxherding,mlp,imagenet50,asym,16,5,-1.027500
 ild_max,maxherding,mlp,imagenet50,clean,4,1,-0.450000
 ild_max,maxherding,mlp,imagenet50,sym,16,1,-1.362500
-ild_max,maxherding,mlp,simclr,asym,22,21,1.372273
+ild_max,maxherding,mlp,simclr,asym,26,25,1.316923
 ild_max,maxherding,mlp,simclr,cifar100n,14,9,0.585000
 ild_max,maxherding,mlp,simclr,clean,4,3,0.727500
 ild_max,maxherding,mlp,simclr,sym,16,13,0.915000
@@ -72,7 +72,7 @@ ild_max,npc_original,mlp,byol,sym,16,4,-1.669375
 ild_max,npc_original,mlp,imagenet50,asym,16,16,34.012500
 ild_max,npc_original,mlp,imagenet50,clean,4,4,13.490000
 ild_max,npc_original,mlp,imagenet50,sym,16,16,25.430000
-ild_max,npc_original,mlp,simclr,asym,22,13,1.166364
+ild_max,npc_original,mlp,simclr,asym,26,17,1.174615
 ild_max,npc_original,mlp,simclr,cifar100n,14,5,0.963571
 ild_max,npc_original,mlp,simclr,clean,4,4,2.695000
 ild_max,npc_original,mlp,simclr,sym,16,5,-0.826250
@@ -94,7 +94,7 @@ ild_max,pc_calibrated,mlp,byol,sym,16,16,3.822500
 ild_max,pc_calibrated,mlp,imagenet50,asym,16,16,6.230000
 ild_max,pc_calibrated,mlp,imagenet50,clean,4,4,9.200000
 ild_max,pc_calibrated,mlp,imagenet50,sym,16,16,5.682500
-ild_max,pc_calibrated,mlp,simclr,asym,22,19,1.991364
+ild_max,pc_calibrated,mlp,simclr,asym,26,23,1.984231
 ild_max,pc_calibrated,mlp,simclr,cifar100n,14,14,2.077143
 ild_max,pc_calibrated,mlp,simclr,clean,4,4,4.437500
 ild_max,pc_calibrated,mlp,simclr,sym,16,16,4.026250
@@ -116,7 +116,7 @@ ild_max,probcover,mlp,byol,sym,16,4,-1.289375
 ild_max,probcover,mlp,imagenet50,asym,16,16,6.230000
 ild_max,probcover,mlp,imagenet50,clean,4,4,9.200000
 ild_max,probcover,mlp,imagenet50,sym,16,16,5.682500
-ild_max,probcover,mlp,simclr,asym,22,12,0.161364
+ild_max,probcover,mlp,simclr,asym,26,15,0.213077
 ild_max,probcover,mlp,simclr,cifar100n,14,11,1.034286
 ild_max,probcover,mlp,simclr,clean,4,1,-0.060000
 ild_max,probcover,mlp,simclr,sym,16,6,-0.180000
@@ -138,7 +138,7 @@ ild_max,released_uherding,mlp,byol,sym,16,13,1.756875
 ild_max,released_uherding,mlp,imagenet50,asym,16,3,-2.675000
 ild_max,released_uherding,mlp,imagenet50,clean,4,0,-2.060000
 ild_max,released_uherding,mlp,imagenet50,sym,16,0,-2.430000
-ild_max,released_uherding,mlp,simclr,asym,22,17,1.540455
+ild_max,released_uherding,mlp,simclr,asym,26,21,1.893077
 ild_max,released_uherding,mlp,simclr,cifar100n,14,9,0.877857
 ild_max,released_uherding,mlp,simclr,clean,4,3,0.837500
 ild_max,released_uherding,mlp,simclr,sym,16,14,1.390625
@@ -160,7 +160,7 @@ ild_max,typiclust,mlp,byol,sym,16,14,2.786250
 ild_max,typiclust,mlp,imagenet50,asym,16,11,1.460000
 ild_max,typiclust,mlp,imagenet50,clean,4,4,2.310000
 ild_max,typiclust,mlp,imagenet50,sym,16,10,0.535000
-ild_max,typiclust,mlp,simclr,asym,22,21,1.460000
+ild_max,typiclust,mlp,simclr,asym,26,25,1.438077
 ild_max,typiclust,mlp,simclr,cifar100n,14,14,1.173571
 ild_max,typiclust,mlp,simclr,clean,4,4,1.250000
 ild_max,typiclust,mlp,simclr,sym,16,14,2.611875
@@ -182,7 +182,7 @@ ild_max,uherding,mlp,byol,sym,16,10,0.501875
 ild_max,uherding,mlp,imagenet50,asym,16,3,-1.352500
 ild_max,uherding,mlp,imagenet50,clean,4,0,-1.370000
 ild_max,uherding,mlp,imagenet50,sym,16,0,-2.102500
-ild_max,uherding,mlp,simclr,asym,22,17,1.223636
+ild_max,uherding,mlp,simclr,asym,26,21,1.307692
 ild_max,uherding,mlp,simclr,cifar100n,14,10,0.837857
 ild_max,uherding,mlp,simclr,clean,4,4,0.890000
 ild_max,uherding,mlp,simclr,sym,16,11,0.878750
@@ -204,7 +204,7 @@ ild_max,weighted_npc_original,mlp,byol,sym,16,4,-1.523750
 ild_max,weighted_npc_original,mlp,imagenet50,asym,16,16,19.477500
 ild_max,weighted_npc_original,mlp,imagenet50,clean,4,4,13.990000
 ild_max,weighted_npc_original,mlp,imagenet50,sym,16,16,15.707500
-ild_max,weighted_npc_original,mlp,simclr,asym,22,15,1.432273
+ild_max,weighted_npc_original,mlp,simclr,asym,26,19,1.491538
 ild_max,weighted_npc_original,mlp,simclr,cifar100n,14,8,1.233571
 ild_max,weighted_npc_original,mlp,simclr,clean,4,4,2.562500
 ild_max,weighted_npc_original,mlp,simclr,sym,16,4,-0.795000

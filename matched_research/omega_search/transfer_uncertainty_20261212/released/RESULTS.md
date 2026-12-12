@@ -2,7 +2,7 @@
 
 Each selected image can help its 13 closest raw-feature neighbors to the extent their current prediction is uncertain and their class probabilities agree with its own. The experiment substitutes this target weight inside the original released adaptive selector. The point and neighbor least-confidence arms and an unchanged released-margin rerun have their own independent acquisition trajectories. [Formulas, example and frozen decisions](PROTOCOL.md).
 
-Collected 462 of 464 four-budget neural evaluation cells and 1624 of 1,624 raw 1NN cells across the three original banks. A shared cold start makes 100-label candidate–parent comparisons exact ties when evaluated with the same classifier.
+Collected 464 of 464 four-budget neural evaluation cells and 1624 of 1,624 raw 1NN cells across the three original banks. A shared cold start makes 100-label candidate–parent comparisons exact ties when evaluated with the same classifier.
 
 The released parent itself, compared at these four budgets to the strongest of the other seven original methods, wins 9/16 symmetric-noise cells on ImageNet50 (+0.16 pp), 3/16 on CIFAR SimCLR (−2.99 pp), and 0/16 on CIFAR BYOL (−4.21 pp). These are prior parent scores. [Published control comparison by regime](published_parent_headroom.csv).
 
@@ -16,7 +16,7 @@ Native four-budget evaluations. Each entry gives strict wins / comparison count 
 |---|---|---:|---:|---:|---:|---:|
 | imagenet50 | clean | 0/4, -2.99 | 1/4, -2.30 | 0/4, -2.99 | 0/4, -1.09 | 0/4, -2.08 |
 | imagenet50 | symmetric | 7/16, +0.10 | 6/16, +0.14 | 4/16, -0.43 | 6/16, -0.38 | 3/16, -0.69 |
-| imagenet50 | asymmetric | 5/16, -0.82 | 9/16, +0.13 | 5/16, -1.17 | 5/16, -0.76 | — |
+| imagenet50 | asymmetric | 5/16, -0.82 | 9/16, +0.13 | 5/16, -1.17 | 5/16, -0.76 | 3/16, -1.20 |
 | byol | clean | 1/4, -1.59 | 0/4, -4.08 | 0/4, -4.08 | 1/4, -0.55 | 1/4, -1.06 |
 | byol | symmetric | 1/16, -2.04 | 0/16, -5.26 | 0/16, -6.25 | 6/16, -0.41 | 1/16, -1.78 |
 | byol | asymmetric | 4/16, -0.52 | 4/16, -1.52 | 0/16, -1.95 | 8/16, +0.74 | 8/16, +0.06 |
