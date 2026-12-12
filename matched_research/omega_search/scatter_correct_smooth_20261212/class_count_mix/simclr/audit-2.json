@@ -1,0 +1,14 @@
+{
+  "bank": "simclr",
+  "slot": 2,
+  "geometry_manifest": "7f3915420c384b482aaee6767d64e83f57a5e4e87ad7019c73aa2d80ee0ae097",
+  "order": "73f8476080619a043fe79ec8a262cd93061e24644597e1b512dd3a65a3499ee0",
+  "test_neighbors": "5dc2e1f675c04a51e3da2ee144fa53d10fa422dcdbbb05697c51b9c600457c22",
+  "graph_indices": "d0a3b5c9b0f32d0fc7557877a4cf295f2243fa2e869a25234a6d00e5bdd455aa",
+  "graph_rows": "9afb594b94e7fc4df4472b1ad635a15b3af3e4646964b248363e05c0e7ec0181",
+  "graph_values": "7b728cc9ec2cf5341f6231a594b2274ed7c7d7fe673bf7a9a6d55a059db9ff73",
+  "gpu": "NVIDIA GeForce RTX 2080 Ti",
+  "code": "ed2f3f9965566ce21320f6d738a8c5828901e542e08b903b181998d3b17eeadf",
+  "base": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "protocol": "96a580d2d09d108bdeecd219fee550efae2f2ebad34d07396c83f3fd97a642a7"
+}

@@ -1,0 +1,14 @@
+{
+  "bank": "byol",
+  "slot": 2,
+  "geometry_manifest": "d641885cdab43964d744fe893fd031e3fbe51a751b97f26d29a45e8cc2264c63",
+  "order": "3ec151ee748e5eeb4b5fd8624cf5f034978792468698f78cc8bc13855af9a735",
+  "test_neighbors": "575da93e6db8f8dcc7352a2ae57e284e12bbd93005982c3dfe0bfd0de6d486d9",
+  "graph_indices": "88451143ef5892698bdf0c3ca8a66cca5c8003dba133bf413eddabbb2b0cf77f",
+  "graph_rows": "839de99a6c108ee98ceaeebd21107971735cb94c03831b05de8f73a567805c25",
+  "graph_values": "1aff8479f964f59e25ea8a07b643d4f128df38e78801388d1c65fbb4d71e88ad",
+  "gpu": "NVIDIA GeForce RTX 2080 Ti",
+  "code": "ed2f3f9965566ce21320f6d738a8c5828901e542e08b903b181998d3b17eeadf",
+  "base": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "protocol": "96a580d2d09d108bdeecd219fee550efae2f2ebad34d07396c83f3fd97a642a7"
+}

@@ -1,5 +1,7 @@
 """Pair genuine histories to all archived scalar references on bank, noise, seed and budget."""
 import csv
+import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -100,6 +102,67 @@ def parent_replay():
     return pd.DataFrame(rows)
 
 
+def membership(rows,labels):
+    h=hashlib.sha256()
+    for a in (rows,labels):
+        v=np.ascontiguousarray(a,dtype=np.int64)
+        h.update(str(v.shape).encode())
+        h.update(v.tobytes())
+    return h.hexdigest()
+
+
+def verify_fresh(accuracy):
+    """Verify ordered labels against the original native fits even after the temporary bank expires."""
+    cache=Path('/private/tmp/gv-full-simclr-20261211')
+    peer=HERE.parent/'peer_margin_20261212/fresh_simclr'
+    portable=OLD/'portable_full'
+    manifest=json.loads((portable/'manifest.json').read_text())
+    if (cache/'eligible_rows.npy').exists():
+        eligible=np.load(cache/'eligible_rows.npy')
+    else:
+        with np.load(HERE.parent/'assignment_vote_20261212/fresh_simclr/partition.npz') as partition:
+            eligible=partition['eligible']
+    buffer=io.BytesIO()
+    np.save(buffer,eligible)
+    assert hashlib.sha256(buffer.getvalue()).hexdigest()==manifest['files']['eligible_rows']
+    native=pd.read_csv(portable/'native.csv').query("method=='uherding'")
+    pins=pd.read_csv(peer/'order_hashes.csv').query("method=='uherding'").set_index('condition')
+    checked={}
+    original_files=[]
+    for case in CASES:
+        draw=0 if case in ['clean','cifar100n'] else 2026121203
+        pin=manifest['labels'][f'{case}_{draw}']
+        assert pins.loc[case,'annotation_sha256']==pin
+        for arm in ['uherding',*ARMS]:
+            folder=peer/'u_replay' if arm=='uherding' else HERE/'fresh_simclr/orders'
+            with np.load(folder/f'{case}_{arm}.npz') as bundle:
+                local,rows,labels=bundle['local'],bundle['rows'],bundle['known']
+            assert len(np.unique(local))==len(labels)==len(local)==1400
+            assert 0<=local.min() and local.max()<len(eligible)
+            np.testing.assert_array_equal(eligible[local],rows)
+            if arm=='uherding':
+                original=cache/'orders'/f'uherding_{case}_{draw}.npy'
+                if original.exists():
+                    np.testing.assert_array_equal(local,np.load(original))
+                    original_files.append(case)
+                assert hashlib.sha256(rows.astype('<i8').tobytes()).hexdigest()==pins.loc[case,'selected_rows_sha256']
+                for b in range(100,1400,100):
+                    cert=json.loads((peer/'rounds'/f'{case}_uherding_{b}.json').read_text())
+                    assert cert['annotation_sha256']==pin and cert['input_labels']==b
+                    np.testing.assert_array_equal(cert['picked_local_rows'],local[b:b+100])
+                metrics=native[native.condition.eq(case)]
+                assert set(metrics.budget)==set(FOUR) and len(metrics)==4
+                checked[case]=len(local)
+            else:
+                metrics=accuracy[accuracy.bank.eq('fresh_simclr') & accuracy.method.eq(arm) & accuracy.condition.eq(case)]
+                assert len(metrics)==18 and set(metrics[metrics.metric.eq('mlp')].budget)==set(FOUR)
+                assert set(metrics[metrics.metric.eq('one_nn')].budget)==set(range(100,1401,100))
+            for r in metrics.itertuples():
+                assert r.annotation_sha256==pin and r.seed==0
+                assert membership(rows[:r.budget],labels[:r.budget])==r.membership_key
+    return checked,original_files
+
+
 def report(verify=False):
     check()
     d=collect()
@@ -161,24 +224,15 @@ def report(verify=False):
                         ids,labels=f['rows'],f['known']
                     assert len(ids)==len(np.unique(ids))==len(labels)==1400
                     for r in query[query.method.eq(arm)].itertuples():
-                        import hashlib
-                        h=hashlib.sha256()
-                        for a in [ids[:r.budget],labels[:r.budget]]:
-                            v=np.ascontiguousarray(a,dtype=np.int64);h.update(str(v.shape).encode());h.update(v.tobytes())
-                        assert h.hexdigest()==r.membership_key
-        independently_replayed={}
-        local_data=Path('/private/tmp/gv-full-simclr-20261211/orders')
-        snapshots=HERE.parent/'peer_margin_20261212/fresh_simclr/u_replay'
-        for case in CASES:
-            draw=0 if case in ['clean','cifar100n'] else 2026121203
-            with np.load(snapshots/f'{case}_uherding.npz') as bundle:
-                parent=bundle['local']
-            np.testing.assert_array_equal(parent,np.load(local_data/f'uherding_{case}_{draw}.npy'))
-            independently_replayed[case]=len(parent)
+                        assert membership(ids[:r.budget],labels[:r.budget])==r.membership_key
+        independently_replayed,original_files=verify_fresh(d)
         (HERE/'verification.json').write_text(json.dumps(dict(rows=len(d),rounds=len(m),counts=numerical,tests=check(),
             sealed_identical_full_orders=int(replay.ordered_positions_matching_archive.eq(1400).sum()),
             sealed_identical_final_sets=int(replay.common_final_members.eq(1400).sum()),
-            existing_local_parent_replays=independently_replayed),indent=2)+'\n')
+            existing_local_parent_replays=independently_replayed,
+            fresh_temporary_parent_files_rechecked=original_files,
+            fresh_archived_parent_membership_checks=len(FOUR)*len(independently_replayed),
+            fresh_archived_parent_round_checks=13*len(independently_replayed)),indent=2)+'\n')
     render(summary,numerical,m,pairs)
     return len(d)==expected
 
@@ -237,18 +291,45 @@ def render(q,numerical,mech,pairs):
                 lines.append('| '+bank+' | '+arm+' | '+' | '.join(scores)+' |')
     if all(numerical[b]['mlp']==(80 if b=='fresh_simclr' else (9 if b=='imagenet50' else 10)*42) for b in BANKS):
         passed=[]
+        decisions=[]
         for (bank,arm,case),cell in pairs[pairs.metric.eq('mlp')&pairs.budget.isin(FOUR)].groupby(['bank','arm','condition']):
             raw='archived_parent' if bank=='fresh_simclr' else 'replayed_parent'
             controls=cell[cell.reference.eq(raw)].set_index('budget').delta_pp
-            assert len(controls)==4
-            if (controls.loc[[400,800,1400]]>0).all() and controls.mean()>=.5:
-                external='strongest_three' if bank=='fresh_simclr' else 'strongest_eight_complete'
-                comp=cell[cell.reference.eq(external)].delta_pp
-                passed.append(f'| {bank} | {arm} | {case} | {controls.mean():+.2f} | {int((comp>0).sum())}/{len(comp)}, {comp.mean():+.2f} |')
+            external='strongest_three' if bank=='fresh_simclr' else 'strongest_eight_complete'
+            comp=cell[cell.reference.eq(external)].delta_pp
+            assert len(controls)==len(comp)==4 and controls.loc[100]==0
+            gate=bool((controls.loc[[400,800,1400]]>0).all() and controls.mean()>=.5)
+            full=q[q.bank.eq(bank)&q.arm.eq(arm)&q.metric.eq('mlp')&q.regime.eq(case)&q.scope.eq('all14')].set_index('reference')
+            decision=dict(bank=bank,arm=arm,condition=case,parent=raw,external=external,
+                          primary_parent_wins=int(controls.gt(0).sum()),primary_parent_mean_pp=controls.mean(),
+                          primary_external_wins=int(comp.gt(0).sum()),primary_external_mean_pp=comp.mean(),passes_parent=gate)
+            for key,source in [('parent',raw),('external',external)]:
+                scores=full.loc[source]
+                assert scores.n==(4 if bank=='fresh_simclr' else 14)
+                decision[key+'_native_budgets']=int(scores.n)
+                decision[key+'_all14_wins']=int(scores.wins) if scores.complete else None
+                decision[key+'_all14_mean_pp']=scores.mean_pp if scores.complete else None
+            decisions.append(decision)
+            if gate:
+                def complete_result(ref):
+                    z=full.loc[ref]
+                    return f'{z.wins}/14, {z.mean_pp:+.2f}' if z.complete else '—'
+                passed.append(f'| {bank} | {arm} | {case} | {controls.mean():+.2f} | {int((comp>0).sum())}/{len(comp)}, {comp.mean():+.2f} | {complete_result(raw)} | {complete_result(external)} |')
+        assert len(decisions)==78
+        save('decisions.csv',pd.DataFrame(decisions))
         lines+=['','## Conditions meeting the direct-parent rule','',
             'All three informed checkpoints (400, 800, 1,400) must strictly improve, with a four-budget mean gain of at least +0.50 pp. The separate external comparison uses all eight references on sealed banks and three on the independent CIFAR draw.','',
-            '| Bank | Method | Condition | Mean gain vs parent | Wins and mean gain vs external |','|---|---|---|---:|---:|',*passed]
+            '| Bank | Method | Condition | vs parent, four budgets | vs external, four budgets | vs parent, 14 budgets | vs external, 14 budgets |','|---|---|---|---:|---:|---:|---:|',*passed]
         if not passed:lines+=['','No condition met the direct-parent threshold.']
+        lines+=['','[All 78 decisions](decisions.csv) include the four-budget comparison for each method and setting. '
+                'Fresh SimCLR has four native budgets and all 14 cosine 1NN budgets. Each original bank has all 14 budgets for both evaluators.']
+        proof=HERE/'verification.json'
+        if proof.exists():
+            check=json.loads(proof.read_text())
+            if check.get('fresh_archived_parent_membership_checks')==40 and not check.get('fresh_temporary_parent_files_rechecked'):
+                lines+=['','The temporary fresh SimCLR orders expired. [Verification](verification.json) checked the original native fit hashes '
+                        'for all 40 ordered row and label prefixes, the eligible-row checksum, and 130 saved acquisition rounds. '
+                        'Both candidate histories were checked at every scored budget.']
     (HERE/'RESULTS.md').write_text('\n'.join(lines)+'\n')
 
 

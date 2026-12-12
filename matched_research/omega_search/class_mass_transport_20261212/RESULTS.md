@@ -15,12 +15,12 @@ Scores below are strict wins / completed primary budget comparisons and mean nat
 | fresh_simclr | ratio_margin | asymmetric | 5/16, -0.20 | — | — | 1/16, -1.89 | — |
 | fresh_simclr | ratio_margin | cifar100n | 1/4, +0.17 | — | — | 1/4, -0.68 | — |
 | simclr | projected_margin | clean | 1/4, -0.16 | 2/4, -0.21 | 4/4, +1.65 | 0/4, -1.11 | 0/4, -1.22 |
-| simclr | projected_margin | symmetric | 4/12, -0.07 (partial) | 8/12, +0.55 (partial) | 3/12, -1.97 (partial) | 0/12, -1.42 (partial) | 0/12, -2.91 (partial) |
-| simclr | projected_margin | asymmetric | 1/12, -0.40 (partial) | 7/12, -0.01 (partial) | 8/12, +0.43 (partial) | 0/12, -1.30 (partial) | 0/12, -2.07 (partial) |
+| simclr | projected_margin | symmetric | 6/16, -0.05 | 11/16, +0.48 | 4/16, -1.73 | 1/16, -1.23 | 0/16, -2.66 |
+| simclr | projected_margin | asymmetric | 2/16, -0.34 | 9/16, -0.23 | 8/16, +0.14 | 0/16, -1.37 | 0/16, -2.03 |
 | simclr | projected_margin | cifar100n | 1/4, -0.19 | 2/4, -0.17 | 1/4, +0.08 | 1/4, -1.18 | 0/4, -1.75 |
 | simclr | ratio_margin | clean | 2/4, +0.16 | 2/4, +0.11 | 4/4, +1.97 | 1/4, -0.79 | 1/4, -0.90 |
-| simclr | ratio_margin | symmetric | 5/12, +0.05 (partial) | 9/12, +0.67 (partial) | 3/12, -1.84 (partial) | 1/12, -1.29 (partial) | 0/12, -2.78 (partial) |
-| simclr | ratio_margin | asymmetric | 1/12, -0.35 (partial) | 7/12, +0.05 (partial) | 9/12, +0.49 (partial) | 0/12, -1.25 (partial) | 0/12, -2.02 (partial) |
+| simclr | ratio_margin | symmetric | 7/16, +0.03 | 12/16, +0.57 | 4/16, -1.65 | 2/16, -1.15 | 0/16, -2.57 |
+| simclr | ratio_margin | asymmetric | 3/16, -0.22 | 9/16, -0.11 | 10/16, +0.26 | 0/16, -1.25 | 0/16, -1.91 |
 | simclr | ratio_margin | cifar100n | 2/4, +0.18 | 2/4, +0.20 | 3/4, +0.45 | 1/4, -0.81 | 0/4, -1.39 |
 | byol | projected_margin | clean | 1/4, -0.12 | 2/4, -0.19 | 2/4, +1.03 | 0/4, -2.69 | 0/4, -2.69 |
 | byol | projected_margin | symmetric | 4/16, -0.23 | 11/16, +1.02 | 2/16, -2.40 | 0/16, -2.20 | 0/16, -3.18 |
@@ -42,7 +42,7 @@ Fresh CIFAR uses a separately reconstructed feature bank and an independent synt
 | Bank | Native scores | 1NN scores |
 |---|---:|---:|
 | fresh_simclr | 80 | 280 |
-| simclr | 336 | 364 |
+| simclr | 420 | 420 |
 | byol | 420 | 420 |
 | imagenet50 | 378 | 378 |
 
@@ -68,3 +68,18 @@ After 100 clean labels, 75 classes had appeared. On the other 44,900 eligible tr
 | byol | ratio_margin | 2/14, -0.04 | 8/14, -0.17 | 11/14, +1.08 | 0/14, -2.65 |
 | imagenet50 | projected_margin | 8/14, +0.02 | 2/14, -0.57 | 14/14, +13.30 | 2/14, -0.58 |
 | imagenet50 | ratio_margin | 7/14, +0.13 | 3/14, -0.46 | 14/14, +13.41 | 2/14, -0.47 |
+
+## Conditions meeting the direct-parent rule
+
+All three informed checkpoints (400, 800, 1,400) must strictly improve, with a four-budget mean gain of at least +0.50 pp. The separate external comparison uses all eight references on sealed banks and three on the independent CIFAR draw.
+
+| Bank | Method | Condition | vs parent, four budgets | vs external, four budgets | vs parent, 14 budgets | vs external, 14 budgets |
+|---|---|---|---:|---:|---:|---:|
+| byol | projected_margin | asym20 | +0.68 | 0/4, -2.52 | 11/14, +0.96 | 0/14, -2.29 |
+| imagenet50 | projected_margin | sym30 | +0.50 | 0/4, -0.59 | 10/14, +0.72 | 4/14, -0.30 |
+| imagenet50 | ratio_margin | asym50 | +0.82 | 0/4, -3.22 | 8/14, +0.18 | 0/14, -2.87 |
+| imagenet50 | ratio_margin | sym30 | +0.72 | 0/4, -0.37 | 11/14, +0.61 | 4/14, -0.42 |
+
+[All 78 decisions](decisions.csv) include the four-budget comparison for each method and setting. Fresh SimCLR has four native budgets and all 14 cosine 1NN budgets. Each original bank has all 14 budgets for both evaluators.
+
+The temporary fresh SimCLR orders expired. [Verification](verification.json) checked the original native fit hashes for all 40 ordered row and label prefixes, the eligible-row checksum, and 130 saved acquisition rounds. Both candidate histories were checked at every scored budget.

@@ -159,6 +159,19 @@ def report():
     regs,gates=summarize(paired)
     regs.to_csv(ROOT/"regimes.csv",index=False,float_format="%.6f")
     gates.to_csv(ROOT/"decisions.csv",index=False)
+    scopes=[]
+    for row in gates.itertuples():
+        block=mine[(mine.bank==row.bank)&(mine.condition==row.condition)]
+        for method in METHODS:
+            entry=dict(bank=row.bank,condition=row.condition,method=method)
+            for metric in ("mlp","one_nn"):
+                measured=set(block[(block.method==method)&(block.metric==metric)].budget)
+                assert measured.issubset(range(100,1401,100))
+                entry[metric+"_scores"]=len(measured)
+                entry[metric+"_missing_budgets"]=" ".join(str(b) for b in range(100,1401,100) if b not in measured)
+            scopes.append(entry)
+    coverage=pd.DataFrame(scopes)
+    coverage.to_csv(ROOT/"coverage.csv",index=False)
     notes=["# Classifier leverage in released U-Herding","",
        "This study changes the original target ambiguity to ambiguity times leverage in the existing MLP's hidden features. The contemporary released margin, hidden-leverage-only and raw-feature margin-times-leverage arms have their own matched trajectories. Full pool size, original candidate subsampling and adaptive bandwidth distinguish this reference from the fixed-bandwidth full-pool U variant.","",
        f"Measured {len(mine)} of 2,128 planned method, metric, budget and setting cells. The table uses only complete native 200–1,400-label scopes and reports strict wins / paired cells and mean gain in points. The eight-control comparison requires all eight references in every matched cell.","",
@@ -178,7 +191,16 @@ def report():
     for (bank,name),group in gates.groupby(["bank","regime"],sort=False):
         done=group[group.complete]
         if len(done):notes.append(f"- {bank}, {name}: {int(done.passes.sum())}/{len(done)} completed conditions qualified ({len(group)} planned).")
-    notes+=["","[Protocol and formulas](PROTOCOL.md) · [Every measured difference](paired.csv) · [All budget scopes](regimes.csv) · [Per-condition decision](decisions.csv) · [Scheduler receipts](jobs.csv)"]
+    notes+=["","## Measured coverage","",
+            "The counts below include all four methods. A condition is complete for a decision only when the 13 post-initial MLP budgets are paired against both references and both ablations.","",
+            "| Bank | Native MLP scores | Cosine 1NN scores | Complete conditions |",
+            "|---|---:|---:|---:|"]
+    for bank in BANKS:
+        rows=coverage[coverage.bank.eq(bank)]
+        active=gates[gates.bank.eq(bank)]
+        total=14*len(rows)
+        notes.append(f"| {bank} | {rows.mlp_scores.sum()}/{total} | {rows.one_nn_scores.sum()}/{total} | {active.complete.sum()}/{len(active)} |")
+    notes+=["","[Protocol and formulas](PROTOCOL.md) · [Every measured difference](paired.csv) · [All budget scopes](regimes.csv) · [Per-condition decision](decisions.csv) · [Missing budgets by arm](coverage.csv) · [Scheduler receipts](jobs.csv)"]
     (ROOT/"RESULTS.md").write_text("\n".join(notes)+"\n")
     print(notes[4])
 

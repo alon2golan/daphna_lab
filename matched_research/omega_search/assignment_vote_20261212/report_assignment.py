@@ -125,7 +125,7 @@ def run(verify):
             if not set([m,*methods]).issubset(pivot):continue
             pair=pivot[[m,*methods]].dropna()
             if pair.empty:continue
-            best=pair[methods].max(1)
+            best=pair[methods].max(axis=1)
             pieces.append(pd.DataFrame(dict(method=m,reference=name,accuracy=pair[m],reference_accuracy=best,
                 winning_reference=pair[methods].idxmax(1),delta_pp=(pair[m]-best).round(6))).reset_index())
     pairs=pd.concat(pieces,ignore_index=True)

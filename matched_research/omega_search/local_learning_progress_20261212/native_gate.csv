@@ -1,7 +1,7 @@
 bank,candidate,condition,cells,wins,mean_pp,gate
 byol,progress_pc,clean,4,0,-0.402500,fail
-byol,progress_pc,sym20,0,0,,pending
-byol,progress_pc,sym30,0,0,,pending
+byol,progress_pc,sym20,4,1,-0.510000,fail
+byol,progress_pc,sym30,2,0,-0.275000,pending
 byol,progress_pc,sym40,0,0,,pending
 byol,progress_pc,sym50,0,0,,pending
 byol,progress_pc,asym20,0,0,,pending
@@ -10,7 +10,7 @@ byol,progress_pc,asym40,0,0,,pending
 byol,progress_pc,asym50,0,0,,pending
 byol,progress_pc,cifar100n,0,0,,pending
 simclr,progress_pc,clean,4,1,-0.185000,fail
-simclr,progress_pc,sym20,0,0,,pending
+simclr,progress_pc,sym20,2,0,-0.435000,pending
 simclr,progress_pc,sym30,0,0,,pending
 simclr,progress_pc,sym40,0,0,,pending
 simclr,progress_pc,sym50,0,0,,pending
@@ -19,7 +19,7 @@ simclr,progress_pc,asym30,0,0,,pending
 simclr,progress_pc,asym40,0,0,,pending
 simclr,progress_pc,asym50,0,0,,pending
 simclr,progress_pc,cifar100n,0,0,,pending
-imagenet50,progress_pc,clean,1,0,-14.560000,pending
+imagenet50,progress_pc,clean,4,0,-10.000000,fail
 imagenet50,progress_pc,sym20,0,0,,pending
 imagenet50,progress_pc,sym30,0,0,,pending
 imagenet50,progress_pc,sym40,0,0,,pending

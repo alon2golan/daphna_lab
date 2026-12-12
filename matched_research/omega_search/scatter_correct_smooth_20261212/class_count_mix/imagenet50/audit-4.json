@@ -1,0 +1,14 @@
+{
+  "bank": "imagenet50",
+  "slot": 4,
+  "geometry_manifest": "5334181909b6435b843fd2853a2d465b5a708e94c121bbb72360e7502d935473",
+  "order": "50d8463f8faf823735e401098c007ae1a7b30f618c6ab7582b49f8ee8d63b44f",
+  "test_neighbors": "fa190b4497efe9b71be0d62ae27a0b229c9309dee9ef78d1eceac3ee0f973c1b",
+  "graph_indices": "1a1082e6d854bbc45819dd1c0f054f4d203eff59ebeaba20008213e5c0509f87",
+  "graph_rows": "2eeb466bda8cec94791e223520075ea8dc689a8c9bc032aa7e45ea7ee82138f0",
+  "graph_values": "1fd5466ee2e7b0eef56255b6b442dcbf6d291f9d5dd181ba85401baf370cb134",
+  "gpu": "NVIDIA GeForce RTX 2080 Ti",
+  "code": "ed2f3f9965566ce21320f6d738a8c5828901e542e08b903b181998d3b17eeadf",
+  "base": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "protocol": "96a580d2d09d108bdeecd219fee550efae2f2ebad34d07396c83f3fd97a642a7"
+}

@@ -2,13 +2,13 @@ bank,regime,condition,complete,passes
 imagenet50,Clean,clean,True,False
 imagenet50,Symmetric 20–50%,sym20,True,False
 imagenet50,Symmetric 20–50%,sym30,True,False
-imagenet50,Symmetric 20–50%,sym40,False,
-imagenet50,Symmetric 20–50%,sym50,False,
-imagenet50,Asymmetric 20–50%,asym20,False,
-imagenet50,Asymmetric 20–50%,asym30,False,
-imagenet50,Asymmetric 20–50%,asym40,False,
-imagenet50,Asymmetric 20–50%,asym50,False,
-simclr,Clean,clean,False,
+imagenet50,Symmetric 20–50%,sym40,True,False
+imagenet50,Symmetric 20–50%,sym50,True,False
+imagenet50,Asymmetric 20–50%,asym20,True,False
+imagenet50,Asymmetric 20–50%,asym30,True,False
+imagenet50,Asymmetric 20–50%,asym40,True,False
+imagenet50,Asymmetric 20–50%,asym50,True,False
+simclr,Clean,clean,True,False
 simclr,Symmetric 20–50%,sym20,False,
 simclr,Symmetric 20–50%,sym30,False,
 simclr,Symmetric 20–50%,sym40,False,

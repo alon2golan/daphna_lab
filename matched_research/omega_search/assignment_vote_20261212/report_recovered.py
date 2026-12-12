@@ -45,16 +45,16 @@ def run():
     summary['complete']=summary.cells.eq(summary.expected)
     write('summary.csv',summary)
     scored=q[q.method.isin(['assignment_pc','row_pc'])]
+    for (case,m),rows in scored.groupby(['condition','method']):
+        with np.load(OUT/'orders'/f'{case}_{m}.npz') as z:
+            assert len(np.unique(z['rows']))==1400
+            for r in rows.itertuples():
+                import hashlib
+                h=hashlib.sha256()
+                for ar in (z['rows'][:r.budget],z['known'][:r.budget]):
+                    a=np.ascontiguousarray(ar,dtype=np.int64);h.update(str(a.shape).encode());h.update(a.tobytes())
+                assert h.hexdigest()==r.membership_key
     if len(scored)==2*6*18:
-        for (case,m),rows in scored.groupby(['condition','method']):
-            with np.load(OUT/'orders'/f'{case}_{m}.npz') as z:
-                assert len(np.unique(z['rows']))==1400
-                for r in rows.itertuples():
-                    import hashlib
-                    h=hashlib.sha256()
-                    for ar in (z['rows'][:r.budget],z['known'][:r.budget]):
-                        a=np.ascontiguousarray(ar,dtype=np.int64);h.update(str(a.shape).encode());h.update(a.tobytes())
-                    assert h.hexdigest()==r.membership_key
         direct=summary[summary.reference.eq('probcover')]
         assert direct[direct.regime.eq('symmetric')].complete.all()
         (OUT/'audit.json').write_text(json.dumps(dict(candidate_evaluations=len(scored),native=int(scored.metric.eq('mlp').sum()),
@@ -62,6 +62,8 @@ def run():
           full_three_native_symmetric_cells=summary[(summary.reference=='strongest_three')&(summary.method=='assignment_pc')&(summary.metric=='mlp')&(summary.regime=='symmetric')].cells.tolist()),indent=2)+'\n')
     lines=['# Separate solo-learn BYOL ProbCover validation','',
           'Both ordinary query weights use the same certified 45,000-image BYOL reconstruction and original ProbCover. The raw parent, MaxHerding and full-pool classifier U-Herding have their own numeric readout on this bank. Each reference result enters only after its exact noise vector and budget match. [Design](../RECOVERED_BYOL.md)','',
+          f'This additional reconstruction has {len(scored)}/216 planned candidate and independent-row scores. '
+          'It is separate from the 78 original decisions. Dashes indicate unavailable pairs.','',
           '| Condition | Evaluator | vs ProbCover | vs independent rows | vs strongest three |','|---|---|---:|---:|---:|']
     for c in ['clean','symmetric','cifar100n']:
         for metric in ['mlp','one_nn']:
@@ -69,7 +71,7 @@ def run():
             def fmt(ref):
                 v=g[g.reference==ref]
                 if not len(v):return '—'
-                a=v.iloc[0];return f'{a.wins}/{a.cells}, {a.mean_pp:+.2f}'
+                a=v.iloc[0];return f'{a.wins}/{a.cells}, {a.mean_pp:+.2f}'+('' if a.complete else f' ({a.cells}/{a.expected} available)')
             lines.append('| '+' | '.join([c,metric,fmt('probcover'),fmt('independent_rows'),fmt('strongest_three')])+' |')
     (OUT/'RESULTS.md').write_text('\n'.join(lines)+'\n')
 

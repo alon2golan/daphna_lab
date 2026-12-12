@@ -257,261 +257,1131 @@ imagenet50,Clean,four,raw_margin,uherding,mlp,4,4,2,0,0.410000
 imagenet50,Clean,four,raw_margin,uherding,one_nn,4,4,3,0,0.490000
 imagenet50,Clean,four,raw_margin,weighted_npc_original,mlp,4,4,4,0,15.770000
 imagenet50,Clean,four,raw_margin,weighted_npc_original,one_nn,4,4,4,0,8.820000
-imagenet50,Symmetric 20–50%,all,hidden_margin,best_core,mlp,28,56,2,0,-2.082857
+imagenet50,Symmetric 20–50%,all,hidden_margin,best_core,mlp,56,56,7,0,-2.445000
 imagenet50,Symmetric 20–50%,all,hidden_margin,best_core,one_nn,56,56,20,0,-0.626429
-imagenet50,Symmetric 20–50%,all,hidden_margin,best_eight,mlp,28,56,0,0,-2.905714
+imagenet50,Symmetric 20–50%,all,hidden_margin,best_eight,mlp,56,56,2,1,-3.095000
 imagenet50,Symmetric 20–50%,all,hidden_margin,best_eight,one_nn,56,56,0,4,-6.792143
-imagenet50,Symmetric 20–50%,all,hidden_margin,hidden_only,mlp,28,56,26,2,7.495714
-imagenet50,Symmetric 20–50%,all,hidden_margin,hidden_only,one_nn,42,56,38,3,4.036190
-imagenet50,Symmetric 20–50%,all,hidden_margin,maxherding,mlp,28,56,6,1,-0.917143
+imagenet50,Symmetric 20–50%,all,hidden_margin,hidden_only,mlp,56,56,50,4,6.015000
+imagenet50,Symmetric 20–50%,all,hidden_margin,hidden_only,one_nn,56,56,48,4,3.362143
+imagenet50,Symmetric 20–50%,all,hidden_margin,maxherding,mlp,56,56,12,2,-1.368571
 imagenet50,Symmetric 20–50%,all,hidden_margin,maxherding,one_nn,56,56,31,0,0.075714
-imagenet50,Symmetric 20–50%,all,hidden_margin,npc_original,mlp,28,56,28,0,18.232857
+imagenet50,Symmetric 20–50%,all,hidden_margin,npc_original,mlp,56,56,55,0,27.087857
 imagenet50,Symmetric 20–50%,all,hidden_margin,npc_original,one_nn,56,56,40,0,8.195714
-imagenet50,Symmetric 20–50%,all,hidden_margin,paired_margin,mlp,28,56,0,2,-2.610000
+imagenet50,Symmetric 20–50%,all,hidden_margin,paired_margin,mlp,56,56,2,4,-2.515000
 imagenet50,Symmetric 20–50%,all,hidden_margin,paired_margin,one_nn,56,56,5,4,-1.464286
-imagenet50,Symmetric 20–50%,all,hidden_margin,pc_calibrated,mlp,28,56,28,0,6.387143
+imagenet50,Symmetric 20–50%,all,hidden_margin,pc_calibrated,mlp,56,56,56,0,6.015714
 imagenet50,Symmetric 20–50%,all,hidden_margin,pc_calibrated,one_nn,56,56,56,0,3.570000
-imagenet50,Symmetric 20–50%,all,hidden_margin,probcover,mlp,28,56,28,0,6.387143
+imagenet50,Symmetric 20–50%,all,hidden_margin,probcover,mlp,56,56,56,0,6.015714
 imagenet50,Symmetric 20–50%,all,hidden_margin,probcover,one_nn,56,56,56,0,3.570000
-imagenet50,Symmetric 20–50%,all,hidden_margin,raw_margin,mlp,28,56,0,2,-2.601429
-imagenet50,Symmetric 20–50%,all,hidden_margin,raw_margin,one_nn,42,56,4,3,-0.825714
-imagenet50,Symmetric 20–50%,all,hidden_margin,released_uherding,mlp,28,56,0,2,-2.610000
+imagenet50,Symmetric 20–50%,all,hidden_margin,raw_margin,mlp,56,56,3,4,-2.382857
+imagenet50,Symmetric 20–50%,all,hidden_margin,raw_margin,one_nn,56,56,6,5,-0.791429
+imagenet50,Symmetric 20–50%,all,hidden_margin,released_uherding,mlp,56,56,2,4,-2.544286
 imagenet50,Symmetric 20–50%,all,hidden_margin,released_uherding,one_nn,56,56,3,4,-1.510714
-imagenet50,Symmetric 20–50%,all,hidden_margin,typiclust,mlp,28,56,16,0,0.875714
+imagenet50,Symmetric 20–50%,all,hidden_margin,typiclust,mlp,56,56,22,0,0.007143
 imagenet50,Symmetric 20–50%,all,hidden_margin,typiclust,one_nn,56,56,25,0,-0.030000
-imagenet50,Symmetric 20–50%,all,hidden_margin,uherding,mlp,28,56,2,0,-2.012857
+imagenet50,Symmetric 20–50%,all,hidden_margin,uherding,mlp,56,56,7,0,-2.351429
 imagenet50,Symmetric 20–50%,all,hidden_margin,uherding,one_nn,56,56,23,0,-0.500714
-imagenet50,Symmetric 20–50%,all,hidden_margin,weighted_npc_original,mlp,28,56,28,0,13.620000
+imagenet50,Symmetric 20–50%,all,hidden_margin,weighted_npc_original,mlp,56,56,56,0,16.182857
 imagenet50,Symmetric 20–50%,all,hidden_margin,weighted_npc_original,one_nn,56,56,22,0,-2.944286
-imagenet50,Symmetric 20–50%,all,hidden_only,best_core,mlp,28,56,0,0,-9.578571
-imagenet50,Symmetric 20–50%,all,hidden_only,best_core,one_nn,42,56,7,0,-4.583810
-imagenet50,Symmetric 20–50%,all,hidden_only,best_eight,mlp,28,56,0,0,-10.401429
-imagenet50,Symmetric 20–50%,all,hidden_only,best_eight,one_nn,42,56,0,3,-10.329524
-imagenet50,Symmetric 20–50%,all,hidden_only,maxherding,mlp,28,56,0,0,-8.412857
-imagenet50,Symmetric 20–50%,all,hidden_only,maxherding,one_nn,42,56,7,0,-3.705714
-imagenet50,Symmetric 20–50%,all,hidden_only,npc_original,mlp,28,56,24,0,10.737143
-imagenet50,Symmetric 20–50%,all,hidden_only,npc_original,one_nn,42,56,24,0,2.360000
-imagenet50,Symmetric 20–50%,all,hidden_only,pc_calibrated,mlp,28,56,11,0,-1.108571
-imagenet50,Symmetric 20–50%,all,hidden_only,pc_calibrated,one_nn,42,56,17,1,-0.211429
-imagenet50,Symmetric 20–50%,all,hidden_only,probcover,mlp,28,56,11,0,-1.108571
-imagenet50,Symmetric 20–50%,all,hidden_only,probcover,one_nn,42,56,17,1,-0.211429
-imagenet50,Symmetric 20–50%,all,hidden_only,released_uherding,mlp,28,56,0,2,-10.105714
-imagenet50,Symmetric 20–50%,all,hidden_only,released_uherding,one_nn,42,56,0,3,-5.646667
-imagenet50,Symmetric 20–50%,all,hidden_only,typiclust,mlp,28,56,4,0,-6.620000
-imagenet50,Symmetric 20–50%,all,hidden_only,typiclust,one_nn,42,56,6,0,-3.403810
-imagenet50,Symmetric 20–50%,all,hidden_only,uherding,mlp,28,56,0,0,-9.508571
-imagenet50,Symmetric 20–50%,all,hidden_only,uherding,one_nn,42,56,7,0,-4.548571
-imagenet50,Symmetric 20–50%,all,hidden_only,weighted_npc_original,mlp,28,56,19,0,6.124286
-imagenet50,Symmetric 20–50%,all,hidden_only,weighted_npc_original,one_nn,42,56,13,0,-6.613333
-imagenet50,Symmetric 20–50%,all,paired_margin,best_core,mlp,42,56,22,0,0.055238
+imagenet50,Symmetric 20–50%,all,hidden_only,best_core,mlp,56,56,3,0,-8.460000
+imagenet50,Symmetric 20–50%,all,hidden_only,best_core,one_nn,56,56,9,0,-3.988571
+imagenet50,Symmetric 20–50%,all,hidden_only,best_eight,mlp,56,56,0,1,-9.110000
+imagenet50,Symmetric 20–50%,all,hidden_only,best_eight,one_nn,56,56,0,4,-10.154286
+imagenet50,Symmetric 20–50%,all,hidden_only,maxherding,mlp,56,56,4,0,-7.383571
+imagenet50,Symmetric 20–50%,all,hidden_only,maxherding,one_nn,56,56,10,0,-3.286429
+imagenet50,Symmetric 20–50%,all,hidden_only,npc_original,mlp,56,56,52,0,21.072857
+imagenet50,Symmetric 20–50%,all,hidden_only,npc_original,one_nn,56,56,36,0,4.833571
+imagenet50,Symmetric 20–50%,all,hidden_only,pc_calibrated,mlp,56,56,26,0,0.000714
+imagenet50,Symmetric 20–50%,all,hidden_only,pc_calibrated,one_nn,56,56,26,1,0.207857
+imagenet50,Symmetric 20–50%,all,hidden_only,probcover,mlp,56,56,26,0,0.000714
+imagenet50,Symmetric 20–50%,all,hidden_only,probcover,one_nn,56,56,26,1,0.207857
+imagenet50,Symmetric 20–50%,all,hidden_only,released_uherding,mlp,56,56,1,4,-8.559286
+imagenet50,Symmetric 20–50%,all,hidden_only,released_uherding,one_nn,56,56,2,4,-4.872857
+imagenet50,Symmetric 20–50%,all,hidden_only,typiclust,mlp,56,56,9,1,-6.007857
+imagenet50,Symmetric 20–50%,all,hidden_only,typiclust,one_nn,56,56,7,0,-3.392143
+imagenet50,Symmetric 20–50%,all,hidden_only,uherding,mlp,56,56,3,0,-8.366429
+imagenet50,Symmetric 20–50%,all,hidden_only,uherding,one_nn,56,56,9,0,-3.862857
+imagenet50,Symmetric 20–50%,all,hidden_only,weighted_npc_original,mlp,56,56,46,0,10.167857
+imagenet50,Symmetric 20–50%,all,hidden_only,weighted_npc_original,one_nn,56,56,17,0,-6.306429
+imagenet50,Symmetric 20–50%,all,paired_margin,best_core,mlp,56,56,28,0,0.070000
 imagenet50,Symmetric 20–50%,all,paired_margin,best_core,one_nn,56,56,40,0,0.837857
-imagenet50,Symmetric 20–50%,all,paired_margin,best_eight,mlp,42,56,0,22,-0.568571
+imagenet50,Symmetric 20–50%,all,paired_margin,best_eight,mlp,56,56,0,28,-0.580000
 imagenet50,Symmetric 20–50%,all,paired_margin,best_eight,one_nn,56,56,0,14,-5.327857
-imagenet50,Symmetric 20–50%,all,paired_margin,maxherding,mlp,42,56,31,0,1.274286
+imagenet50,Symmetric 20–50%,all,paired_margin,maxherding,mlp,56,56,40,0,1.146429
 imagenet50,Symmetric 20–50%,all,paired_margin,maxherding,one_nn,56,56,47,0,1.540000
-imagenet50,Symmetric 20–50%,all,paired_margin,npc_original,mlp,42,56,42,0,26.308571
+imagenet50,Symmetric 20–50%,all,paired_margin,npc_original,mlp,56,56,56,0,29.602857
 imagenet50,Symmetric 20–50%,all,paired_margin,npc_original,one_nn,56,56,45,0,9.660000
-imagenet50,Symmetric 20–50%,all,paired_margin,pc_calibrated,mlp,42,56,42,0,8.470476
+imagenet50,Symmetric 20–50%,all,paired_margin,pc_calibrated,mlp,56,56,56,0,8.530714
 imagenet50,Symmetric 20–50%,all,paired_margin,pc_calibrated,one_nn,56,56,56,0,5.034286
-imagenet50,Symmetric 20–50%,all,paired_margin,probcover,mlp,42,56,42,0,8.470476
+imagenet50,Symmetric 20–50%,all,paired_margin,probcover,mlp,56,56,56,0,8.530714
 imagenet50,Symmetric 20–50%,all,paired_margin,probcover,one_nn,56,56,56,0,5.034286
-imagenet50,Symmetric 20–50%,all,paired_margin,released_uherding,mlp,42,56,0,42,0.000000
+imagenet50,Symmetric 20–50%,all,paired_margin,released_uherding,mlp,56,56,3,49,-0.029286
 imagenet50,Symmetric 20–50%,all,paired_margin,released_uherding,one_nn,56,56,1,50,-0.046429
-imagenet50,Symmetric 20–50%,all,paired_margin,typiclust,mlp,42,56,40,0,2.733333
+imagenet50,Symmetric 20–50%,all,paired_margin,typiclust,mlp,56,56,54,0,2.522143
 imagenet50,Symmetric 20–50%,all,paired_margin,typiclust,one_nn,56,56,43,1,1.434286
-imagenet50,Symmetric 20–50%,all,paired_margin,uherding,mlp,42,56,23,0,0.132381
+imagenet50,Symmetric 20–50%,all,paired_margin,uherding,mlp,56,56,30,0,0.163571
 imagenet50,Symmetric 20–50%,all,paired_margin,uherding,one_nn,56,56,43,0,0.963571
-imagenet50,Symmetric 20–50%,all,paired_margin,weighted_npc_original,mlp,42,56,42,0,17.359048
+imagenet50,Symmetric 20–50%,all,paired_margin,weighted_npc_original,mlp,56,56,56,0,18.697857
 imagenet50,Symmetric 20–50%,all,paired_margin,weighted_npc_original,one_nn,56,56,23,0,-1.480000
-imagenet50,Symmetric 20–50%,all,raw_margin,best_core,mlp,28,56,19,1,0.518571
-imagenet50,Symmetric 20–50%,all,raw_margin,best_core,one_nn,42,56,27,0,0.278095
-imagenet50,Symmetric 20–50%,all,raw_margin,best_eight,mlp,28,56,9,1,-0.304286
-imagenet50,Symmetric 20–50%,all,raw_margin,best_eight,one_nn,42,56,4,3,-5.467619
-imagenet50,Symmetric 20–50%,all,raw_margin,maxherding,mlp,28,56,24,1,1.684286
-imagenet50,Symmetric 20–50%,all,raw_margin,maxherding,one_nn,42,56,32,0,1.156190
-imagenet50,Symmetric 20–50%,all,raw_margin,npc_original,mlp,28,56,28,0,20.834286
-imagenet50,Symmetric 20–50%,all,raw_margin,npc_original,one_nn,42,56,30,0,7.221905
-imagenet50,Symmetric 20–50%,all,raw_margin,pc_calibrated,mlp,28,56,28,0,8.988571
-imagenet50,Symmetric 20–50%,all,raw_margin,pc_calibrated,one_nn,42,56,42,0,4.650476
-imagenet50,Symmetric 20–50%,all,raw_margin,probcover,mlp,28,56,28,0,8.988571
-imagenet50,Symmetric 20–50%,all,raw_margin,probcover,one_nn,42,56,42,0,4.650476
-imagenet50,Symmetric 20–50%,all,raw_margin,released_uherding,mlp,28,56,12,2,-0.008571
-imagenet50,Symmetric 20–50%,all,raw_margin,released_uherding,one_nn,42,56,8,3,-0.784762
-imagenet50,Symmetric 20–50%,all,raw_margin,typiclust,mlp,28,56,28,0,3.477143
-imagenet50,Symmetric 20–50%,all,raw_margin,typiclust,one_nn,42,56,27,1,1.458095
-imagenet50,Symmetric 20–50%,all,raw_margin,uherding,mlp,28,56,21,0,0.588571
-imagenet50,Symmetric 20–50%,all,raw_margin,uherding,one_nn,42,56,27,0,0.313333
-imagenet50,Symmetric 20–50%,all,raw_margin,weighted_npc_original,mlp,28,56,28,0,16.221429
-imagenet50,Symmetric 20–50%,all,raw_margin,weighted_npc_original,one_nn,42,56,18,0,-1.751429
-imagenet50,Symmetric 20–50%,after100,hidden_margin,best_core,mlp,26,52,2,0,-2.190769
+imagenet50,Symmetric 20–50%,all,raw_margin,best_core,mlp,56,56,27,1,-0.062143
+imagenet50,Symmetric 20–50%,all,raw_margin,best_core,one_nn,56,56,30,0,0.165000
+imagenet50,Symmetric 20–50%,all,raw_margin,best_eight,mlp,56,56,10,2,-0.712143
+imagenet50,Symmetric 20–50%,all,raw_margin,best_eight,one_nn,56,56,4,4,-6.000714
+imagenet50,Symmetric 20–50%,all,raw_margin,maxherding,mlp,56,56,42,3,1.014286
+imagenet50,Symmetric 20–50%,all,raw_margin,maxherding,one_nn,56,56,36,0,0.867143
+imagenet50,Symmetric 20–50%,all,raw_margin,npc_original,mlp,56,56,55,0,29.470714
+imagenet50,Symmetric 20–50%,all,raw_margin,npc_original,one_nn,56,56,42,0,8.987143
+imagenet50,Symmetric 20–50%,all,raw_margin,pc_calibrated,mlp,56,56,56,0,8.398571
+imagenet50,Symmetric 20–50%,all,raw_margin,pc_calibrated,one_nn,56,56,56,0,4.361429
+imagenet50,Symmetric 20–50%,all,raw_margin,probcover,mlp,56,56,56,0,8.398571
+imagenet50,Symmetric 20–50%,all,raw_margin,probcover,one_nn,56,56,56,0,4.361429
+imagenet50,Symmetric 20–50%,all,raw_margin,released_uherding,mlp,56,56,23,4,-0.161429
+imagenet50,Symmetric 20–50%,all,raw_margin,released_uherding,one_nn,56,56,14,4,-0.719286
+imagenet50,Symmetric 20–50%,all,raw_margin,typiclust,mlp,56,56,52,0,2.390000
+imagenet50,Symmetric 20–50%,all,raw_margin,typiclust,one_nn,56,56,28,1,0.761429
+imagenet50,Symmetric 20–50%,all,raw_margin,uherding,mlp,56,56,29,0,0.031429
+imagenet50,Symmetric 20–50%,all,raw_margin,uherding,one_nn,56,56,34,0,0.290714
+imagenet50,Symmetric 20–50%,all,raw_margin,weighted_npc_original,mlp,56,56,56,0,18.565714
+imagenet50,Symmetric 20–50%,all,raw_margin,weighted_npc_original,one_nn,56,56,22,0,-2.152857
+imagenet50,Symmetric 20–50%,after100,hidden_margin,best_core,mlp,52,52,6,0,-2.618462
 imagenet50,Symmetric 20–50%,after100,hidden_margin,best_core,one_nn,52,52,16,0,-0.810000
-imagenet50,Symmetric 20–50%,after100,hidden_margin,best_eight,mlp,26,52,0,0,-3.076923
+imagenet50,Symmetric 20–50%,after100,hidden_margin,best_eight,mlp,52,52,2,0,-3.303077
 imagenet50,Symmetric 20–50%,after100,hidden_margin,best_eight,one_nn,52,52,0,0,-7.314615
-imagenet50,Symmetric 20–50%,after100,hidden_margin,hidden_only,mlp,26,52,26,0,8.072308
-imagenet50,Symmetric 20–50%,after100,hidden_margin,hidden_only,one_nn,39,52,38,0,4.346667
-imagenet50,Symmetric 20–50%,after100,hidden_margin,maxherding,mlp,26,52,6,1,-0.935385
+imagenet50,Symmetric 20–50%,after100,hidden_margin,hidden_only,mlp,52,52,50,0,6.477692
+imagenet50,Symmetric 20–50%,after100,hidden_margin,hidden_only,one_nn,52,52,48,0,3.620769
+imagenet50,Symmetric 20–50%,after100,hidden_margin,maxherding,mlp,52,52,11,2,-1.459231
 imagenet50,Symmetric 20–50%,after100,hidden_margin,maxherding,one_nn,52,52,27,0,-0.053846
-imagenet50,Symmetric 20–50%,after100,hidden_margin,npc_original,mlp,26,52,26,0,18.926154
+imagenet50,Symmetric 20–50%,after100,hidden_margin,npc_original,mlp,52,52,51,0,28.563846
 imagenet50,Symmetric 20–50%,after100,hidden_margin,npc_original,one_nn,52,52,36,0,8.243077
-imagenet50,Symmetric 20–50%,after100,hidden_margin,paired_margin,mlp,26,52,0,0,-2.810769
+imagenet50,Symmetric 20–50%,after100,hidden_margin,paired_margin,mlp,52,52,2,0,-2.708462
 imagenet50,Symmetric 20–50%,after100,hidden_margin,paired_margin,one_nn,52,52,5,0,-1.576923
-imagenet50,Symmetric 20–50%,after100,hidden_margin,pc_calibrated,mlp,26,52,26,0,6.353846
+imagenet50,Symmetric 20–50%,after100,hidden_margin,pc_calibrated,mlp,52,52,52,0,6.010000
 imagenet50,Symmetric 20–50%,after100,hidden_margin,pc_calibrated,one_nn,52,52,52,0,3.388462
-imagenet50,Symmetric 20–50%,after100,hidden_margin,probcover,mlp,26,52,26,0,6.353846
+imagenet50,Symmetric 20–50%,after100,hidden_margin,probcover,mlp,52,52,52,0,6.010000
 imagenet50,Symmetric 20–50%,after100,hidden_margin,probcover,one_nn,52,52,52,0,3.388462
-imagenet50,Symmetric 20–50%,after100,hidden_margin,raw_margin,mlp,26,52,0,0,-2.801538
-imagenet50,Symmetric 20–50%,after100,hidden_margin,raw_margin,one_nn,39,52,4,0,-0.889231
-imagenet50,Symmetric 20–50%,after100,hidden_margin,released_uherding,mlp,26,52,0,0,-2.810769
+imagenet50,Symmetric 20–50%,after100,hidden_margin,raw_margin,mlp,52,52,3,0,-2.566154
+imagenet50,Symmetric 20–50%,after100,hidden_margin,raw_margin,one_nn,52,52,6,1,-0.852308
+imagenet50,Symmetric 20–50%,after100,hidden_margin,released_uherding,mlp,52,52,2,0,-2.740000
 imagenet50,Symmetric 20–50%,after100,hidden_margin,released_uherding,one_nn,52,52,3,0,-1.626923
-imagenet50,Symmetric 20–50%,after100,hidden_margin,typiclust,mlp,26,52,14,0,0.509231
+imagenet50,Symmetric 20–50%,after100,hidden_margin,typiclust,mlp,52,52,18,0,-0.317692
 imagenet50,Symmetric 20–50%,after100,hidden_margin,typiclust,one_nn,52,52,21,0,-0.272308
-imagenet50,Symmetric 20–50%,after100,hidden_margin,uherding,mlp,26,52,2,0,-2.115385
+imagenet50,Symmetric 20–50%,after100,hidden_margin,uherding,mlp,52,52,6,0,-2.517692
 imagenet50,Symmetric 20–50%,after100,hidden_margin,uherding,one_nn,52,52,19,0,-0.674615
-imagenet50,Symmetric 20–50%,after100,hidden_margin,weighted_npc_original,mlp,26,52,26,0,14.050769
+imagenet50,Symmetric 20–50%,after100,hidden_margin,weighted_npc_original,mlp,52,52,52,0,16.846154
 imagenet50,Symmetric 20–50%,after100,hidden_margin,weighted_npc_original,one_nn,52,52,18,0,-3.650000
-imagenet50,Symmetric 20–50%,after100,hidden_only,best_core,mlp,26,52,0,0,-10.263077
-imagenet50,Symmetric 20–50%,after100,hidden_only,best_core,one_nn,39,52,4,0,-5.053333
-imagenet50,Symmetric 20–50%,after100,hidden_only,best_eight,mlp,26,52,0,0,-11.149231
-imagenet50,Symmetric 20–50%,after100,hidden_only,best_eight,one_nn,39,52,0,0,-11.124103
-imagenet50,Symmetric 20–50%,after100,hidden_only,maxherding,mlp,26,52,0,0,-9.007692
-imagenet50,Symmetric 20–50%,after100,hidden_only,maxherding,one_nn,39,52,4,0,-4.107692
-imagenet50,Symmetric 20–50%,after100,hidden_only,npc_original,mlp,26,52,22,0,10.853846
-imagenet50,Symmetric 20–50%,after100,hidden_only,npc_original,one_nn,39,52,21,0,1.979487
-imagenet50,Symmetric 20–50%,after100,hidden_only,pc_calibrated,mlp,26,52,9,0,-1.718462
-imagenet50,Symmetric 20–50%,after100,hidden_only,pc_calibrated,one_nn,39,52,14,1,-0.702564
-imagenet50,Symmetric 20–50%,after100,hidden_only,probcover,mlp,26,52,9,0,-1.718462
-imagenet50,Symmetric 20–50%,after100,hidden_only,probcover,one_nn,39,52,14,1,-0.702564
-imagenet50,Symmetric 20–50%,after100,hidden_only,released_uherding,mlp,26,52,0,0,-10.883077
-imagenet50,Symmetric 20–50%,after100,hidden_only,released_uherding,one_nn,39,52,0,0,-6.081026
-imagenet50,Symmetric 20–50%,after100,hidden_only,typiclust,mlp,26,52,2,0,-7.563077
-imagenet50,Symmetric 20–50%,after100,hidden_only,typiclust,one_nn,39,52,3,0,-3.925128
-imagenet50,Symmetric 20–50%,after100,hidden_only,uherding,mlp,26,52,0,0,-10.187692
-imagenet50,Symmetric 20–50%,after100,hidden_only,uherding,one_nn,39,52,4,0,-5.015385
-imagenet50,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,mlp,26,52,17,0,5.978462
-imagenet50,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,one_nn,39,52,10,0,-7.651282
-imagenet50,Symmetric 20–50%,after100,paired_margin,best_core,mlp,39,52,22,0,0.099487
+imagenet50,Symmetric 20–50%,after100,hidden_only,best_core,mlp,52,52,2,0,-9.096154
+imagenet50,Symmetric 20–50%,after100,hidden_only,best_core,one_nn,52,52,5,0,-4.430769
+imagenet50,Symmetric 20–50%,after100,hidden_only,best_eight,mlp,52,52,0,0,-9.780769
+imagenet50,Symmetric 20–50%,after100,hidden_only,best_eight,one_nn,52,52,0,0,-10.935385
+imagenet50,Symmetric 20–50%,after100,hidden_only,maxherding,mlp,52,52,3,0,-7.936923
+imagenet50,Symmetric 20–50%,after100,hidden_only,maxherding,one_nn,52,52,6,0,-3.674615
+imagenet50,Symmetric 20–50%,after100,hidden_only,npc_original,mlp,52,52,48,0,22.086154
+imagenet50,Symmetric 20–50%,after100,hidden_only,npc_original,one_nn,52,52,32,0,4.622308
+imagenet50,Symmetric 20–50%,after100,hidden_only,pc_calibrated,mlp,52,52,22,0,-0.467692
+imagenet50,Symmetric 20–50%,after100,hidden_only,pc_calibrated,one_nn,52,52,22,1,-0.232308
+imagenet50,Symmetric 20–50%,after100,hidden_only,probcover,mlp,52,52,22,0,-0.467692
+imagenet50,Symmetric 20–50%,after100,hidden_only,probcover,one_nn,52,52,22,1,-0.232308
+imagenet50,Symmetric 20–50%,after100,hidden_only,released_uherding,mlp,52,52,1,0,-9.217692
+imagenet50,Symmetric 20–50%,after100,hidden_only,released_uherding,one_nn,52,52,2,0,-5.247692
+imagenet50,Symmetric 20–50%,after100,hidden_only,typiclust,mlp,52,52,5,1,-6.795385
+imagenet50,Symmetric 20–50%,after100,hidden_only,typiclust,one_nn,52,52,3,0,-3.893077
+imagenet50,Symmetric 20–50%,after100,hidden_only,uherding,mlp,52,52,2,0,-8.995385
+imagenet50,Symmetric 20–50%,after100,hidden_only,uherding,one_nn,52,52,5,0,-4.295385
+imagenet50,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,mlp,52,52,42,0,10.368462
+imagenet50,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,one_nn,52,52,13,0,-7.270769
+imagenet50,Symmetric 20–50%,after100,paired_margin,best_core,mlp,52,52,27,0,0.090000
 imagenet50,Symmetric 20–50%,after100,paired_margin,best_core,one_nn,52,52,36,0,0.766923
-imagenet50,Symmetric 20–50%,after100,paired_margin,best_eight,mlp,39,52,0,22,-0.572308
+imagenet50,Symmetric 20–50%,after100,paired_margin,best_eight,mlp,52,52,0,27,-0.594615
 imagenet50,Symmetric 20–50%,after100,paired_margin,best_eight,one_nn,52,52,0,10,-5.737692
-imagenet50,Symmetric 20–50%,after100,paired_margin,maxherding,mlp,39,52,31,0,1.412308
+imagenet50,Symmetric 20–50%,after100,paired_margin,maxherding,mlp,52,52,39,0,1.249231
 imagenet50,Symmetric 20–50%,after100,paired_margin,maxherding,one_nn,52,52,43,0,1.523077
-imagenet50,Symmetric 20–50%,after100,paired_margin,npc_original,mlp,39,52,39,0,27.708718
+imagenet50,Symmetric 20–50%,after100,paired_margin,npc_original,mlp,52,52,52,0,31.272308
 imagenet50,Symmetric 20–50%,after100,paired_margin,npc_original,one_nn,52,52,41,0,9.820000
-imagenet50,Symmetric 20–50%,after100,paired_margin,pc_calibrated,mlp,39,52,39,0,8.650256
+imagenet50,Symmetric 20–50%,after100,paired_margin,pc_calibrated,mlp,52,52,52,0,8.718462
 imagenet50,Symmetric 20–50%,after100,paired_margin,pc_calibrated,one_nn,52,52,52,0,4.965385
-imagenet50,Symmetric 20–50%,after100,paired_margin,probcover,mlp,39,52,39,0,8.650256
+imagenet50,Symmetric 20–50%,after100,paired_margin,probcover,mlp,52,52,52,0,8.718462
 imagenet50,Symmetric 20–50%,after100,paired_margin,probcover,one_nn,52,52,52,0,4.965385
-imagenet50,Symmetric 20–50%,after100,paired_margin,released_uherding,mlp,39,52,0,39,0.000000
+imagenet50,Symmetric 20–50%,after100,paired_margin,released_uherding,mlp,52,52,3,45,-0.031538
 imagenet50,Symmetric 20–50%,after100,paired_margin,released_uherding,one_nn,52,52,1,46,-0.050000
-imagenet50,Symmetric 20–50%,after100,paired_margin,typiclust,mlp,39,52,37,0,2.580513
+imagenet50,Symmetric 20–50%,after100,paired_margin,typiclust,mlp,52,52,50,0,2.390769
 imagenet50,Symmetric 20–50%,after100,paired_margin,typiclust,one_nn,52,52,39,1,1.304615
-imagenet50,Symmetric 20–50%,after100,paired_margin,uherding,mlp,39,52,23,0,0.182564
+imagenet50,Symmetric 20–50%,after100,paired_margin,uherding,mlp,52,52,29,0,0.190769
 imagenet50,Symmetric 20–50%,after100,paired_margin,uherding,one_nn,52,52,39,0,0.902308
-imagenet50,Symmetric 20–50%,after100,paired_margin,weighted_npc_original,mlp,39,52,39,0,18.056410
+imagenet50,Symmetric 20–50%,after100,paired_margin,weighted_npc_original,mlp,52,52,52,0,19.554615
 imagenet50,Symmetric 20–50%,after100,paired_margin,weighted_npc_original,one_nn,52,52,19,0,-2.073077
-imagenet50,Symmetric 20–50%,after100,raw_margin,best_core,mlp,26,52,19,1,0.610769
-imagenet50,Symmetric 20–50%,after100,raw_margin,best_core,one_nn,39,52,24,0,0.182564
-imagenet50,Symmetric 20–50%,after100,raw_margin,best_eight,mlp,26,52,9,1,-0.275385
-imagenet50,Symmetric 20–50%,after100,raw_margin,best_eight,one_nn,39,52,4,0,-5.888205
-imagenet50,Symmetric 20–50%,after100,raw_margin,maxherding,mlp,26,52,24,1,1.866154
-imagenet50,Symmetric 20–50%,after100,raw_margin,maxherding,one_nn,39,52,29,0,1.128205
-imagenet50,Symmetric 20–50%,after100,raw_margin,npc_original,mlp,26,52,26,0,21.727692
-imagenet50,Symmetric 20–50%,after100,raw_margin,npc_original,one_nn,39,52,27,0,7.215385
-imagenet50,Symmetric 20–50%,after100,raw_margin,pc_calibrated,mlp,26,52,26,0,9.155385
-imagenet50,Symmetric 20–50%,after100,raw_margin,pc_calibrated,one_nn,39,52,39,0,4.533333
-imagenet50,Symmetric 20–50%,after100,raw_margin,probcover,mlp,26,52,26,0,9.155385
-imagenet50,Symmetric 20–50%,after100,raw_margin,probcover,one_nn,39,52,39,0,4.533333
-imagenet50,Symmetric 20–50%,after100,raw_margin,released_uherding,mlp,26,52,12,0,-0.009231
-imagenet50,Symmetric 20–50%,after100,raw_margin,released_uherding,one_nn,39,52,8,0,-0.845128
-imagenet50,Symmetric 20–50%,after100,raw_margin,typiclust,mlp,26,52,26,0,3.310769
-imagenet50,Symmetric 20–50%,after100,raw_margin,typiclust,one_nn,39,52,24,1,1.310769
-imagenet50,Symmetric 20–50%,after100,raw_margin,uherding,mlp,26,52,21,0,0.686154
-imagenet50,Symmetric 20–50%,after100,raw_margin,uherding,one_nn,39,52,24,0,0.220513
-imagenet50,Symmetric 20–50%,after100,raw_margin,weighted_npc_original,mlp,26,52,26,0,16.852308
-imagenet50,Symmetric 20–50%,after100,raw_margin,weighted_npc_original,one_nn,39,52,15,0,-2.415385
-imagenet50,Symmetric 20–50%,four,hidden_margin,best_core,mlp,8,16,1,0,-1.710000
+imagenet50,Symmetric 20–50%,after100,raw_margin,best_core,mlp,52,52,26,1,-0.052308
+imagenet50,Symmetric 20–50%,after100,raw_margin,best_core,one_nn,52,52,26,0,0.042308
+imagenet50,Symmetric 20–50%,after100,raw_margin,best_eight,mlp,52,52,10,1,-0.736923
+imagenet50,Symmetric 20–50%,after100,raw_margin,best_eight,one_nn,52,52,4,0,-6.462308
+imagenet50,Symmetric 20–50%,after100,raw_margin,maxherding,mlp,52,52,41,3,1.106923
+imagenet50,Symmetric 20–50%,after100,raw_margin,maxherding,one_nn,52,52,32,0,0.798462
+imagenet50,Symmetric 20–50%,after100,raw_margin,npc_original,mlp,52,52,51,0,31.130000
+imagenet50,Symmetric 20–50%,after100,raw_margin,npc_original,one_nn,52,52,38,0,9.095385
+imagenet50,Symmetric 20–50%,after100,raw_margin,pc_calibrated,mlp,52,52,52,0,8.576154
+imagenet50,Symmetric 20–50%,after100,raw_margin,pc_calibrated,one_nn,52,52,52,0,4.240769
+imagenet50,Symmetric 20–50%,after100,raw_margin,probcover,mlp,52,52,52,0,8.576154
+imagenet50,Symmetric 20–50%,after100,raw_margin,probcover,one_nn,52,52,52,0,4.240769
+imagenet50,Symmetric 20–50%,after100,raw_margin,released_uherding,mlp,52,52,23,0,-0.173846
+imagenet50,Symmetric 20–50%,after100,raw_margin,released_uherding,one_nn,52,52,14,0,-0.774615
+imagenet50,Symmetric 20–50%,after100,raw_margin,typiclust,mlp,52,52,48,0,2.248462
+imagenet50,Symmetric 20–50%,after100,raw_margin,typiclust,one_nn,52,52,24,1,0.580000
+imagenet50,Symmetric 20–50%,after100,raw_margin,uherding,mlp,52,52,28,0,0.048462
+imagenet50,Symmetric 20–50%,after100,raw_margin,uherding,one_nn,52,52,30,0,0.177692
+imagenet50,Symmetric 20–50%,after100,raw_margin,weighted_npc_original,mlp,52,52,52,0,19.412308
+imagenet50,Symmetric 20–50%,after100,raw_margin,weighted_npc_original,one_nn,52,52,18,0,-2.797692
+imagenet50,Symmetric 20–50%,four,hidden_margin,best_core,mlp,16,16,3,0,-1.987500
 imagenet50,Symmetric 20–50%,four,hidden_margin,best_core,one_nn,16,16,7,0,-0.045000
-imagenet50,Symmetric 20–50%,four,hidden_margin,best_eight,mlp,8,16,0,0,-2.320000
+imagenet50,Symmetric 20–50%,four,hidden_margin,best_eight,mlp,16,16,0,1,-2.560000
 imagenet50,Symmetric 20–50%,four,hidden_margin,best_eight,one_nn,16,16,0,4,-4.995000
-imagenet50,Symmetric 20–50%,four,hidden_margin,hidden_only,mlp,8,16,6,2,6.425000
-imagenet50,Symmetric 20–50%,four,hidden_margin,hidden_only,one_nn,12,16,9,3,3.560000
-imagenet50,Symmetric 20–50%,four,hidden_margin,maxherding,mlp,8,16,3,0,-0.645000
+imagenet50,Symmetric 20–50%,four,hidden_margin,hidden_only,mlp,16,16,12,4,5.007500
+imagenet50,Symmetric 20–50%,four,hidden_margin,hidden_only,one_nn,16,16,11,4,2.857500
+imagenet50,Symmetric 20–50%,four,hidden_margin,maxherding,mlp,16,16,6,0,-1.077500
 imagenet50,Symmetric 20–50%,four,hidden_margin,maxherding,one_nn,16,16,10,0,0.370000
-imagenet50,Symmetric 20–50%,four,hidden_margin,npc_original,mlp,8,16,8,0,19.090000
+imagenet50,Symmetric 20–50%,four,hidden_margin,npc_original,mlp,16,16,16,0,25.715000
 imagenet50,Symmetric 20–50%,four,hidden_margin,npc_original,one_nn,16,16,13,0,9.492500
-imagenet50,Symmetric 20–50%,four,hidden_margin,paired_margin,mlp,8,16,0,2,-1.835000
+imagenet50,Symmetric 20–50%,four,hidden_margin,paired_margin,mlp,16,16,0,4,-2.027500
 imagenet50,Symmetric 20–50%,four,hidden_margin,paired_margin,one_nn,16,16,1,4,-1.277500
-imagenet50,Symmetric 20–50%,four,hidden_margin,pc_calibrated,mlp,8,16,8,0,6.125000
+imagenet50,Symmetric 20–50%,four,hidden_margin,pc_calibrated,mlp,16,16,16,0,5.967500
 imagenet50,Symmetric 20–50%,four,hidden_margin,pc_calibrated,one_nn,16,16,16,0,3.967500
-imagenet50,Symmetric 20–50%,four,hidden_margin,probcover,mlp,8,16,8,0,6.125000
+imagenet50,Symmetric 20–50%,four,hidden_margin,probcover,mlp,16,16,16,0,5.967500
 imagenet50,Symmetric 20–50%,four,hidden_margin,probcover,one_nn,16,16,16,0,3.967500
-imagenet50,Symmetric 20–50%,four,hidden_margin,raw_margin,mlp,8,16,0,2,-1.980000
-imagenet50,Symmetric 20–50%,four,hidden_margin,raw_margin,one_nn,12,16,2,3,-0.710000
-imagenet50,Symmetric 20–50%,four,hidden_margin,released_uherding,mlp,8,16,0,2,-1.835000
+imagenet50,Symmetric 20–50%,four,hidden_margin,raw_margin,mlp,16,16,1,4,-1.917500
+imagenet50,Symmetric 20–50%,four,hidden_margin,raw_margin,one_nn,16,16,2,5,-0.737500
+imagenet50,Symmetric 20–50%,four,hidden_margin,released_uherding,mlp,16,16,0,4,-2.145000
 imagenet50,Symmetric 20–50%,four,hidden_margin,released_uherding,one_nn,16,16,1,4,-1.305000
-imagenet50,Symmetric 20–50%,four,hidden_margin,typiclust,mlp,8,16,5,0,1.840000
+imagenet50,Symmetric 20–50%,four,hidden_margin,typiclust,mlp,16,16,8,0,0.820000
 imagenet50,Symmetric 20–50%,four,hidden_margin,typiclust,one_nn,16,16,9,0,0.622500
-imagenet50,Symmetric 20–50%,four,hidden_margin,uherding,mlp,8,16,1,0,-1.560000
+imagenet50,Symmetric 20–50%,four,hidden_margin,uherding,mlp,16,16,3,0,-1.817500
 imagenet50,Symmetric 20–50%,four,hidden_margin,uherding,one_nn,16,16,7,0,0.017500
-imagenet50,Symmetric 20–50%,four,hidden_margin,weighted_npc_original,mlp,8,16,8,0,12.880000
+imagenet50,Symmetric 20–50%,four,hidden_margin,weighted_npc_original,mlp,16,16,16,0,15.992500
 imagenet50,Symmetric 20–50%,four,hidden_margin,weighted_npc_original,one_nn,16,16,8,0,-0.497500
-imagenet50,Symmetric 20–50%,four,hidden_only,best_core,mlp,8,16,0,0,-8.135000
-imagenet50,Symmetric 20–50%,four,hidden_only,best_core,one_nn,12,16,4,0,-3.503333
-imagenet50,Symmetric 20–50%,four,hidden_only,best_eight,mlp,8,16,0,0,-8.745000
-imagenet50,Symmetric 20–50%,four,hidden_only,best_eight,one_nn,12,16,0,3,-8.753333
-imagenet50,Symmetric 20–50%,four,hidden_only,maxherding,mlp,8,16,0,0,-7.070000
-imagenet50,Symmetric 20–50%,four,hidden_only,maxherding,one_nn,12,16,4,0,-2.993333
-imagenet50,Symmetric 20–50%,four,hidden_only,npc_original,mlp,8,16,7,0,12.665000
-imagenet50,Symmetric 20–50%,four,hidden_only,npc_original,one_nn,12,16,8,0,4.023333
-imagenet50,Symmetric 20–50%,four,hidden_only,pc_calibrated,mlp,8,16,4,0,-0.300000
-imagenet50,Symmetric 20–50%,four,hidden_only,pc_calibrated,one_nn,12,16,5,0,0.660000
-imagenet50,Symmetric 20–50%,four,hidden_only,probcover,mlp,8,16,4,0,-0.300000
-imagenet50,Symmetric 20–50%,four,hidden_only,probcover,one_nn,12,16,5,0,0.660000
-imagenet50,Symmetric 20–50%,four,hidden_only,released_uherding,mlp,8,16,0,2,-8.260000
-imagenet50,Symmetric 20–50%,four,hidden_only,released_uherding,one_nn,12,16,0,3,-4.883333
-imagenet50,Symmetric 20–50%,four,hidden_only,typiclust,mlp,8,16,2,0,-4.585000
-imagenet50,Symmetric 20–50%,four,hidden_only,typiclust,one_nn,12,16,4,0,-2.296667
-imagenet50,Symmetric 20–50%,four,hidden_only,uherding,mlp,8,16,0,0,-7.985000
-imagenet50,Symmetric 20–50%,four,hidden_only,uherding,one_nn,12,16,4,0,-3.460000
-imagenet50,Symmetric 20–50%,four,hidden_only,weighted_npc_original,mlp,8,16,6,0,6.455000
-imagenet50,Symmetric 20–50%,four,hidden_only,weighted_npc_original,one_nn,12,16,6,0,-4.746667
-imagenet50,Symmetric 20–50%,four,paired_margin,best_core,mlp,12,16,6,0,-0.030000
+imagenet50,Symmetric 20–50%,four,hidden_only,best_core,mlp,16,16,2,0,-6.995000
+imagenet50,Symmetric 20–50%,four,hidden_only,best_core,one_nn,16,16,6,0,-2.902500
+imagenet50,Symmetric 20–50%,four,hidden_only,best_eight,mlp,16,16,0,1,-7.567500
+imagenet50,Symmetric 20–50%,four,hidden_only,best_eight,one_nn,16,16,0,4,-7.852500
+imagenet50,Symmetric 20–50%,four,hidden_only,maxherding,mlp,16,16,2,0,-6.085000
+imagenet50,Symmetric 20–50%,four,hidden_only,maxherding,one_nn,16,16,6,0,-2.487500
+imagenet50,Symmetric 20–50%,four,hidden_only,npc_original,mlp,16,16,15,0,20.707500
+imagenet50,Symmetric 20–50%,four,hidden_only,npc_original,one_nn,16,16,12,0,6.635000
+imagenet50,Symmetric 20–50%,four,hidden_only,pc_calibrated,mlp,16,16,9,0,0.960000
+imagenet50,Symmetric 20–50%,four,hidden_only,pc_calibrated,one_nn,16,16,8,0,1.110000
+imagenet50,Symmetric 20–50%,four,hidden_only,probcover,mlp,16,16,9,0,0.960000
+imagenet50,Symmetric 20–50%,four,hidden_only,probcover,one_nn,16,16,8,0,1.110000
+imagenet50,Symmetric 20–50%,four,hidden_only,released_uherding,mlp,16,16,0,4,-7.152500
+imagenet50,Symmetric 20–50%,four,hidden_only,released_uherding,one_nn,16,16,1,4,-4.162500
+imagenet50,Symmetric 20–50%,four,hidden_only,typiclust,mlp,16,16,5,0,-4.187500
+imagenet50,Symmetric 20–50%,four,hidden_only,typiclust,one_nn,16,16,5,0,-2.235000
+imagenet50,Symmetric 20–50%,four,hidden_only,uherding,mlp,16,16,2,0,-6.825000
+imagenet50,Symmetric 20–50%,four,hidden_only,uherding,one_nn,16,16,6,0,-2.840000
+imagenet50,Symmetric 20–50%,four,hidden_only,weighted_npc_original,mlp,16,16,14,0,10.985000
+imagenet50,Symmetric 20–50%,four,hidden_only,weighted_npc_original,one_nn,16,16,8,0,-3.355000
+imagenet50,Symmetric 20–50%,four,paired_margin,best_core,mlp,16,16,8,0,0.040000
 imagenet50,Symmetric 20–50%,four,paired_margin,best_core,one_nn,16,16,13,0,1.232500
-imagenet50,Symmetric 20–50%,four,paired_margin,best_eight,mlp,12,16,0,6,-0.530000
+imagenet50,Symmetric 20–50%,four,paired_margin,best_eight,mlp,16,16,0,8,-0.532500
 imagenet50,Symmetric 20–50%,four,paired_margin,best_eight,one_nn,16,16,0,7,-3.717500
-imagenet50,Symmetric 20–50%,four,paired_margin,maxherding,mlp,12,16,7,0,1.016667
+imagenet50,Symmetric 20–50%,four,paired_margin,maxherding,mlp,16,16,10,0,0.950000
 imagenet50,Symmetric 20–50%,four,paired_margin,maxherding,one_nn,16,16,14,0,1.647500
-imagenet50,Symmetric 20–50%,four,paired_margin,npc_original,mlp,12,16,12,0,24.603333
+imagenet50,Symmetric 20–50%,four,paired_margin,npc_original,mlp,16,16,16,0,27.742500
 imagenet50,Symmetric 20–50%,four,paired_margin,npc_original,one_nn,16,16,13,0,10.770000
-imagenet50,Symmetric 20–50%,four,paired_margin,pc_calibrated,mlp,12,16,12,0,7.833333
+imagenet50,Symmetric 20–50%,four,paired_margin,pc_calibrated,mlp,16,16,16,0,7.995000
 imagenet50,Symmetric 20–50%,four,paired_margin,pc_calibrated,one_nn,16,16,16,0,5.245000
-imagenet50,Symmetric 20–50%,four,paired_margin,probcover,mlp,12,16,12,0,7.833333
+imagenet50,Symmetric 20–50%,four,paired_margin,probcover,mlp,16,16,16,0,7.995000
 imagenet50,Symmetric 20–50%,four,paired_margin,probcover,one_nn,16,16,16,0,5.245000
-imagenet50,Symmetric 20–50%,four,paired_margin,released_uherding,mlp,12,16,0,12,0.000000
+imagenet50,Symmetric 20–50%,four,paired_margin,released_uherding,mlp,16,16,0,14,-0.117500
 imagenet50,Symmetric 20–50%,four,paired_margin,released_uherding,one_nn,16,16,0,15,-0.027500
-imagenet50,Symmetric 20–50%,four,paired_margin,typiclust,mlp,12,16,12,0,3.036667
+imagenet50,Symmetric 20–50%,four,paired_margin,typiclust,mlp,16,16,16,0,2.847500
 imagenet50,Symmetric 20–50%,four,paired_margin,typiclust,one_nn,16,16,13,0,1.900000
-imagenet50,Symmetric 20–50%,four,paired_margin,uherding,mlp,12,16,6,0,0.086667
+imagenet50,Symmetric 20–50%,four,paired_margin,uherding,mlp,16,16,9,0,0.210000
 imagenet50,Symmetric 20–50%,four,paired_margin,uherding,one_nn,16,16,14,0,1.295000
-imagenet50,Symmetric 20–50%,four,paired_margin,weighted_npc_original,mlp,12,16,12,0,15.890000
+imagenet50,Symmetric 20–50%,four,paired_margin,weighted_npc_original,mlp,16,16,16,0,18.020000
 imagenet50,Symmetric 20–50%,four,paired_margin,weighted_npc_original,one_nn,16,16,8,0,0.780000
-imagenet50,Symmetric 20–50%,four,raw_margin,best_core,mlp,8,16,4,0,0.270000
-imagenet50,Symmetric 20–50%,four,raw_margin,best_core,one_nn,12,16,10,0,0.766667
-imagenet50,Symmetric 20–50%,four,raw_margin,best_eight,mlp,8,16,2,0,-0.340000
-imagenet50,Symmetric 20–50%,four,raw_margin,best_eight,one_nn,12,16,1,3,-4.483333
-imagenet50,Symmetric 20–50%,four,raw_margin,maxherding,mlp,8,16,5,0,1.335000
-imagenet50,Symmetric 20–50%,four,raw_margin,maxherding,one_nn,12,16,10,0,1.276667
-imagenet50,Symmetric 20–50%,four,raw_margin,npc_original,mlp,8,16,8,0,21.070000
-imagenet50,Symmetric 20–50%,four,raw_margin,npc_original,one_nn,12,16,9,0,8.293333
-imagenet50,Symmetric 20–50%,four,raw_margin,pc_calibrated,mlp,8,16,8,0,8.105000
-imagenet50,Symmetric 20–50%,four,raw_margin,pc_calibrated,one_nn,12,16,12,0,4.930000
-imagenet50,Symmetric 20–50%,four,raw_margin,probcover,mlp,8,16,8,0,8.105000
-imagenet50,Symmetric 20–50%,four,raw_margin,probcover,one_nn,12,16,12,0,4.930000
-imagenet50,Symmetric 20–50%,four,raw_margin,released_uherding,mlp,8,16,3,2,0.145000
-imagenet50,Symmetric 20–50%,four,raw_margin,released_uherding,one_nn,12,16,2,3,-0.613333
-imagenet50,Symmetric 20–50%,four,raw_margin,typiclust,mlp,8,16,8,0,3.820000
-imagenet50,Symmetric 20–50%,four,raw_margin,typiclust,one_nn,12,16,10,0,1.973333
-imagenet50,Symmetric 20–50%,four,raw_margin,uherding,mlp,8,16,5,0,0.420000
-imagenet50,Symmetric 20–50%,four,raw_margin,uherding,one_nn,12,16,10,0,0.810000
-imagenet50,Symmetric 20–50%,four,raw_margin,weighted_npc_original,mlp,8,16,8,0,14.860000
-imagenet50,Symmetric 20–50%,four,raw_margin,weighted_npc_original,one_nn,12,16,6,0,-0.476667
+imagenet50,Symmetric 20–50%,four,raw_margin,best_core,mlp,16,16,7,0,-0.070000
+imagenet50,Symmetric 20–50%,four,raw_margin,best_core,one_nn,16,16,13,0,0.692500
+imagenet50,Symmetric 20–50%,four,raw_margin,best_eight,mlp,16,16,2,1,-0.642500
+imagenet50,Symmetric 20–50%,four,raw_margin,best_eight,one_nn,16,16,1,4,-4.257500
+imagenet50,Symmetric 20–50%,four,raw_margin,maxherding,mlp,16,16,10,0,0.840000
+imagenet50,Symmetric 20–50%,four,raw_margin,maxherding,one_nn,16,16,13,0,1.107500
+imagenet50,Symmetric 20–50%,four,raw_margin,npc_original,mlp,16,16,16,0,27.632500
+imagenet50,Symmetric 20–50%,four,raw_margin,npc_original,one_nn,16,16,13,0,10.230000
+imagenet50,Symmetric 20–50%,four,raw_margin,pc_calibrated,mlp,16,16,16,0,7.885000
+imagenet50,Symmetric 20–50%,four,raw_margin,pc_calibrated,one_nn,16,16,16,0,4.705000
+imagenet50,Symmetric 20–50%,four,raw_margin,probcover,mlp,16,16,16,0,7.885000
+imagenet50,Symmetric 20–50%,four,raw_margin,probcover,one_nn,16,16,16,0,4.705000
+imagenet50,Symmetric 20–50%,four,raw_margin,released_uherding,mlp,16,16,4,4,-0.227500
+imagenet50,Symmetric 20–50%,four,raw_margin,released_uherding,one_nn,16,16,4,4,-0.567500
+imagenet50,Symmetric 20–50%,four,raw_margin,typiclust,mlp,16,16,16,0,2.737500
+imagenet50,Symmetric 20–50%,four,raw_margin,typiclust,one_nn,16,16,11,0,1.360000
+imagenet50,Symmetric 20–50%,four,raw_margin,uherding,mlp,16,16,8,0,0.100000
+imagenet50,Symmetric 20–50%,four,raw_margin,uherding,one_nn,16,16,13,0,0.755000
+imagenet50,Symmetric 20–50%,four,raw_margin,weighted_npc_original,mlp,16,16,16,0,17.910000
+imagenet50,Symmetric 20–50%,four,raw_margin,weighted_npc_original,one_nn,16,16,8,0,0.240000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,best_core,mlp,56,56,11,1,-2.052857
+imagenet50,Asymmetric 20–50%,all,hidden_margin,best_core,one_nn,56,56,21,1,-0.139286
+imagenet50,Asymmetric 20–50%,all,hidden_margin,best_eight,mlp,56,56,4,4,-3.165000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,best_eight,one_nn,56,56,9,4,-1.341429
+imagenet50,Asymmetric 20–50%,all,hidden_margin,hidden_only,mlp,56,56,46,4,4.702857
+imagenet50,Asymmetric 20–50%,all,hidden_margin,hidden_only,one_nn,56,56,51,4,4.523571
+imagenet50,Asymmetric 20–50%,all,hidden_margin,maxherding,mlp,56,56,19,0,-0.994286
+imagenet50,Asymmetric 20–50%,all,hidden_margin,maxherding,one_nn,56,56,31,0,0.245000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,npc_original,mlp,56,56,56,0,37.838571
+imagenet50,Asymmetric 20–50%,all,hidden_margin,npc_original,one_nn,56,56,56,0,30.239286
+imagenet50,Asymmetric 20–50%,all,hidden_margin,paired_margin,mlp,56,56,8,4,-2.497857
+imagenet50,Asymmetric 20–50%,all,hidden_margin,paired_margin,one_nn,56,56,16,4,-0.535714
+imagenet50,Asymmetric 20–50%,all,hidden_margin,pc_calibrated,mlp,56,56,56,0,6.205000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,pc_calibrated,one_nn,56,56,55,0,3.895000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,probcover,mlp,56,56,56,0,6.205000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,probcover,one_nn,56,56,55,0,3.895000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,raw_margin,mlp,56,56,2,4,-3.379286
+imagenet50,Asymmetric 20–50%,all,hidden_margin,raw_margin,one_nn,56,56,12,4,-0.716429
+imagenet50,Asymmetric 20–50%,all,hidden_margin,released_uherding,mlp,56,56,8,4,-2.497857
+imagenet50,Asymmetric 20–50%,all,hidden_margin,released_uherding,one_nn,56,56,16,4,-0.535714
+imagenet50,Asymmetric 20–50%,all,hidden_margin,typiclust,mlp,56,56,27,0,0.215714
+imagenet50,Asymmetric 20–50%,all,hidden_margin,typiclust,one_nn,56,56,27,0,0.262143
+imagenet50,Asymmetric 20–50%,all,hidden_margin,uherding,mlp,56,56,15,1,-1.723571
+imagenet50,Asymmetric 20–50%,all,hidden_margin,uherding,one_nn,56,56,23,1,0.062143
+imagenet50,Asymmetric 20–50%,all,hidden_margin,weighted_npc_original,mlp,56,56,56,0,22.400000
+imagenet50,Asymmetric 20–50%,all,hidden_margin,weighted_npc_original,one_nn,56,56,51,0,13.802857
+imagenet50,Asymmetric 20–50%,all,hidden_only,best_core,mlp,56,56,9,0,-6.755714
+imagenet50,Asymmetric 20–50%,all,hidden_only,best_core,one_nn,56,56,4,0,-4.662857
+imagenet50,Asymmetric 20–50%,all,hidden_only,best_eight,mlp,56,56,0,4,-7.867857
+imagenet50,Asymmetric 20–50%,all,hidden_only,best_eight,one_nn,56,56,0,4,-5.865000
+imagenet50,Asymmetric 20–50%,all,hidden_only,maxherding,mlp,56,56,10,0,-5.697143
+imagenet50,Asymmetric 20–50%,all,hidden_only,maxherding,one_nn,56,56,5,1,-4.278571
+imagenet50,Asymmetric 20–50%,all,hidden_only,npc_original,mlp,56,56,56,0,33.135714
+imagenet50,Asymmetric 20–50%,all,hidden_only,npc_original,one_nn,56,56,56,0,25.715714
+imagenet50,Asymmetric 20–50%,all,hidden_only,pc_calibrated,mlp,56,56,36,0,1.502143
+imagenet50,Asymmetric 20–50%,all,hidden_only,pc_calibrated,one_nn,56,56,24,0,-0.628571
+imagenet50,Asymmetric 20–50%,all,hidden_only,probcover,mlp,56,56,36,0,1.502143
+imagenet50,Asymmetric 20–50%,all,hidden_only,probcover,one_nn,56,56,24,0,-0.628571
+imagenet50,Asymmetric 20–50%,all,hidden_only,released_uherding,mlp,56,56,0,4,-7.200714
+imagenet50,Asymmetric 20–50%,all,hidden_only,released_uherding,one_nn,56,56,0,4,-5.059286
+imagenet50,Asymmetric 20–50%,all,hidden_only,typiclust,mlp,56,56,8,0,-4.487143
+imagenet50,Asymmetric 20–50%,all,hidden_only,typiclust,one_nn,56,56,7,0,-4.261429
+imagenet50,Asymmetric 20–50%,all,hidden_only,uherding,mlp,56,56,9,0,-6.426429
+imagenet50,Asymmetric 20–50%,all,hidden_only,uherding,one_nn,56,56,4,0,-4.461429
+imagenet50,Asymmetric 20–50%,all,hidden_only,weighted_npc_original,mlp,56,56,54,0,17.697143
+imagenet50,Asymmetric 20–50%,all,hidden_only,weighted_npc_original,one_nn,56,56,45,0,9.279286
+imagenet50,Asymmetric 20–50%,all,paired_margin,best_core,mlp,56,56,34,0,0.445000
+imagenet50,Asymmetric 20–50%,all,paired_margin,best_core,one_nn,56,56,31,1,0.396429
+imagenet50,Asymmetric 20–50%,all,paired_margin,best_eight,mlp,56,56,0,32,-0.667143
+imagenet50,Asymmetric 20–50%,all,paired_margin,best_eight,one_nn,56,56,0,23,-0.805714
+imagenet50,Asymmetric 20–50%,all,paired_margin,maxherding,mlp,56,56,43,1,1.503571
+imagenet50,Asymmetric 20–50%,all,paired_margin,maxherding,one_nn,56,56,36,2,0.780714
+imagenet50,Asymmetric 20–50%,all,paired_margin,npc_original,mlp,56,56,56,0,40.336429
+imagenet50,Asymmetric 20–50%,all,paired_margin,npc_original,one_nn,56,56,56,0,30.775000
+imagenet50,Asymmetric 20–50%,all,paired_margin,pc_calibrated,mlp,56,56,56,0,8.702857
+imagenet50,Asymmetric 20–50%,all,paired_margin,pc_calibrated,one_nn,56,56,56,0,4.430714
+imagenet50,Asymmetric 20–50%,all,paired_margin,probcover,mlp,56,56,56,0,8.702857
+imagenet50,Asymmetric 20–50%,all,paired_margin,probcover,one_nn,56,56,56,0,4.430714
+imagenet50,Asymmetric 20–50%,all,paired_margin,released_uherding,mlp,56,56,0,56,0.000000
+imagenet50,Asymmetric 20–50%,all,paired_margin,released_uherding,one_nn,56,56,0,56,0.000000
+imagenet50,Asymmetric 20–50%,all,paired_margin,typiclust,mlp,56,56,41,0,2.713571
+imagenet50,Asymmetric 20–50%,all,paired_margin,typiclust,one_nn,56,56,29,0,0.797857
+imagenet50,Asymmetric 20–50%,all,paired_margin,uherding,mlp,56,56,37,0,0.774286
+imagenet50,Asymmetric 20–50%,all,paired_margin,uherding,one_nn,56,56,35,0,0.597857
+imagenet50,Asymmetric 20–50%,all,paired_margin,weighted_npc_original,mlp,56,56,56,0,24.897857
+imagenet50,Asymmetric 20–50%,all,paired_margin,weighted_npc_original,one_nn,56,56,50,0,14.338571
+imagenet50,Asymmetric 20–50%,all,raw_margin,best_core,mlp,56,56,40,3,1.326429
+imagenet50,Asymmetric 20–50%,all,raw_margin,best_core,one_nn,56,56,42,0,0.577143
+imagenet50,Asymmetric 20–50%,all,raw_margin,best_eight,mlp,56,56,22,4,0.214286
+imagenet50,Asymmetric 20–50%,all,raw_margin,best_eight,one_nn,56,56,23,4,-0.625000
+imagenet50,Asymmetric 20–50%,all,raw_margin,maxherding,mlp,56,56,50,1,2.385000
+imagenet50,Asymmetric 20–50%,all,raw_margin,maxherding,one_nn,56,56,44,0,0.961429
+imagenet50,Asymmetric 20–50%,all,raw_margin,npc_original,mlp,56,56,56,0,41.217857
+imagenet50,Asymmetric 20–50%,all,raw_margin,npc_original,one_nn,56,56,56,0,30.955714
+imagenet50,Asymmetric 20–50%,all,raw_margin,pc_calibrated,mlp,56,56,56,0,9.584286
+imagenet50,Asymmetric 20–50%,all,raw_margin,pc_calibrated,one_nn,56,56,56,0,4.611429
+imagenet50,Asymmetric 20–50%,all,raw_margin,probcover,mlp,56,56,56,0,9.584286
+imagenet50,Asymmetric 20–50%,all,raw_margin,probcover,one_nn,56,56,56,0,4.611429
+imagenet50,Asymmetric 20–50%,all,raw_margin,released_uherding,mlp,56,56,29,4,0.881429
+imagenet50,Asymmetric 20–50%,all,raw_margin,released_uherding,one_nn,56,56,26,5,0.180714
+imagenet50,Asymmetric 20–50%,all,raw_margin,typiclust,mlp,56,56,48,0,3.595000
+imagenet50,Asymmetric 20–50%,all,raw_margin,typiclust,one_nn,56,56,42,0,0.978571
+imagenet50,Asymmetric 20–50%,all,raw_margin,uherding,mlp,56,56,44,2,1.655714
+imagenet50,Asymmetric 20–50%,all,raw_margin,uherding,one_nn,56,56,43,0,0.778571
+imagenet50,Asymmetric 20–50%,all,raw_margin,weighted_npc_original,mlp,56,56,56,0,25.779286
+imagenet50,Asymmetric 20–50%,all,raw_margin,weighted_npc_original,one_nn,56,56,51,0,14.519286
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,best_core,mlp,52,52,7,1,-2.322308
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,best_core,one_nn,52,52,17,1,-0.286154
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,best_eight,mlp,52,52,4,0,-3.408462
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,best_eight,one_nn,52,52,9,0,-1.444615
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,hidden_only,mlp,52,52,46,0,5.064615
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,hidden_only,one_nn,52,52,51,0,4.871538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,maxherding,mlp,52,52,15,0,-1.182308
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,maxherding,one_nn,52,52,27,0,0.127692
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,npc_original,mlp,52,52,52,0,39.678462
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,npc_original,one_nn,52,52,52,0,31.664615
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,paired_margin,mlp,52,52,8,0,-2.690000
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,paired_margin,one_nn,52,52,16,0,-0.576923
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,pc_calibrated,mlp,52,52,52,0,5.901538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,pc_calibrated,one_nn,52,52,51,0,3.711538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,probcover,mlp,52,52,52,0,5.901538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,probcover,one_nn,52,52,51,0,3.711538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,raw_margin,mlp,52,52,2,0,-3.639231
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,raw_margin,one_nn,52,52,12,0,-0.771538
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,released_uherding,mlp,52,52,8,0,-2.690000
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,released_uherding,one_nn,52,52,16,0,-0.576923
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,typiclust,mlp,52,52,23,0,-0.329231
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,typiclust,one_nn,52,52,23,0,0.034615
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,uherding,mlp,52,52,11,1,-1.967692
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,uherding,one_nn,52,52,19,1,-0.069231
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,weighted_npc_original,mlp,52,52,52,0,23.115385
+imagenet50,Asymmetric 20–50%,after100,hidden_margin,weighted_npc_original,one_nn,52,52,47,0,14.083846
+imagenet50,Asymmetric 20–50%,after100,hidden_only,best_core,mlp,52,52,5,0,-7.386923
+imagenet50,Asymmetric 20–50%,after100,hidden_only,best_core,one_nn,52,52,0,0,-5.157692
+imagenet50,Asymmetric 20–50%,after100,hidden_only,best_eight,mlp,52,52,0,0,-8.473077
+imagenet50,Asymmetric 20–50%,after100,hidden_only,best_eight,one_nn,52,52,0,0,-6.316154
+imagenet50,Asymmetric 20–50%,after100,hidden_only,maxherding,mlp,52,52,6,0,-6.246923
+imagenet50,Asymmetric 20–50%,after100,hidden_only,maxherding,one_nn,52,52,1,1,-4.743846
+imagenet50,Asymmetric 20–50%,after100,hidden_only,npc_original,mlp,52,52,52,0,34.613846
+imagenet50,Asymmetric 20–50%,after100,hidden_only,npc_original,one_nn,52,52,52,0,26.793077
+imagenet50,Asymmetric 20–50%,after100,hidden_only,pc_calibrated,mlp,52,52,32,0,0.836923
+imagenet50,Asymmetric 20–50%,after100,hidden_only,pc_calibrated,one_nn,52,52,20,0,-1.160000
+imagenet50,Asymmetric 20–50%,after100,hidden_only,probcover,mlp,52,52,32,0,0.836923
+imagenet50,Asymmetric 20–50%,after100,hidden_only,probcover,one_nn,52,52,20,0,-1.160000
+imagenet50,Asymmetric 20–50%,after100,hidden_only,released_uherding,mlp,52,52,0,0,-7.754615
+imagenet50,Asymmetric 20–50%,after100,hidden_only,released_uherding,one_nn,52,52,0,0,-5.448462
+imagenet50,Asymmetric 20–50%,after100,hidden_only,typiclust,mlp,52,52,4,0,-5.393846
+imagenet50,Asymmetric 20–50%,after100,hidden_only,typiclust,one_nn,52,52,3,0,-4.836923
+imagenet50,Asymmetric 20–50%,after100,hidden_only,uherding,mlp,52,52,5,0,-7.032308
+imagenet50,Asymmetric 20–50%,after100,hidden_only,uherding,one_nn,52,52,0,0,-4.940769
+imagenet50,Asymmetric 20–50%,after100,hidden_only,weighted_npc_original,mlp,52,52,50,0,18.050769
+imagenet50,Asymmetric 20–50%,after100,hidden_only,weighted_npc_original,one_nn,52,52,41,0,9.212308
+imagenet50,Asymmetric 20–50%,after100,paired_margin,best_core,mlp,52,52,30,0,0.367692
+imagenet50,Asymmetric 20–50%,after100,paired_margin,best_core,one_nn,52,52,27,1,0.290769
+imagenet50,Asymmetric 20–50%,after100,paired_margin,best_eight,mlp,52,52,0,28,-0.718462
+imagenet50,Asymmetric 20–50%,after100,paired_margin,best_eight,one_nn,52,52,0,19,-0.867692
+imagenet50,Asymmetric 20–50%,after100,paired_margin,maxherding,mlp,52,52,39,1,1.507692
+imagenet50,Asymmetric 20–50%,after100,paired_margin,maxherding,one_nn,52,52,32,2,0.704615
+imagenet50,Asymmetric 20–50%,after100,paired_margin,npc_original,mlp,52,52,52,0,42.368462
+imagenet50,Asymmetric 20–50%,after100,paired_margin,npc_original,one_nn,52,52,52,0,32.241538
+imagenet50,Asymmetric 20–50%,after100,paired_margin,pc_calibrated,mlp,52,52,52,0,8.591538
+imagenet50,Asymmetric 20–50%,after100,paired_margin,pc_calibrated,one_nn,52,52,52,0,4.288462
+imagenet50,Asymmetric 20–50%,after100,paired_margin,probcover,mlp,52,52,52,0,8.591538
+imagenet50,Asymmetric 20–50%,after100,paired_margin,probcover,one_nn,52,52,52,0,4.288462
+imagenet50,Asymmetric 20–50%,after100,paired_margin,released_uherding,mlp,52,52,0,52,0.000000
+imagenet50,Asymmetric 20–50%,after100,paired_margin,released_uherding,one_nn,52,52,0,52,0.000000
+imagenet50,Asymmetric 20–50%,after100,paired_margin,typiclust,mlp,52,52,37,0,2.360769
+imagenet50,Asymmetric 20–50%,after100,paired_margin,typiclust,one_nn,52,52,25,0,0.611538
+imagenet50,Asymmetric 20–50%,after100,paired_margin,uherding,mlp,52,52,33,0,0.722308
+imagenet50,Asymmetric 20–50%,after100,paired_margin,uherding,one_nn,52,52,31,0,0.507692
+imagenet50,Asymmetric 20–50%,after100,paired_margin,weighted_npc_original,mlp,52,52,52,0,25.805385
+imagenet50,Asymmetric 20–50%,after100,paired_margin,weighted_npc_original,one_nn,52,52,46,0,14.660769
+imagenet50,Asymmetric 20–50%,after100,raw_margin,best_core,mlp,52,52,36,3,1.316923
+imagenet50,Asymmetric 20–50%,after100,raw_margin,best_core,one_nn,52,52,38,0,0.485385
+imagenet50,Asymmetric 20–50%,after100,raw_margin,best_eight,mlp,52,52,22,0,0.230769
+imagenet50,Asymmetric 20–50%,after100,raw_margin,best_eight,one_nn,52,52,23,0,-0.673077
+imagenet50,Asymmetric 20–50%,after100,raw_margin,maxherding,mlp,52,52,46,1,2.456923
+imagenet50,Asymmetric 20–50%,after100,raw_margin,maxherding,one_nn,52,52,40,0,0.899231
+imagenet50,Asymmetric 20–50%,after100,raw_margin,npc_original,mlp,52,52,52,0,43.317692
+imagenet50,Asymmetric 20–50%,after100,raw_margin,npc_original,one_nn,52,52,52,0,32.436154
+imagenet50,Asymmetric 20–50%,after100,raw_margin,pc_calibrated,mlp,52,52,52,0,9.540769
+imagenet50,Asymmetric 20–50%,after100,raw_margin,pc_calibrated,one_nn,52,52,52,0,4.483077
+imagenet50,Asymmetric 20–50%,after100,raw_margin,probcover,mlp,52,52,52,0,9.540769
+imagenet50,Asymmetric 20–50%,after100,raw_margin,probcover,one_nn,52,52,52,0,4.483077
+imagenet50,Asymmetric 20–50%,after100,raw_margin,released_uherding,mlp,52,52,29,0,0.949231
+imagenet50,Asymmetric 20–50%,after100,raw_margin,released_uherding,one_nn,52,52,26,1,0.194615
+imagenet50,Asymmetric 20–50%,after100,raw_margin,typiclust,mlp,52,52,44,0,3.310000
+imagenet50,Asymmetric 20–50%,after100,raw_margin,typiclust,one_nn,52,52,38,0,0.806154
+imagenet50,Asymmetric 20–50%,after100,raw_margin,uherding,mlp,52,52,40,2,1.671538
+imagenet50,Asymmetric 20–50%,after100,raw_margin,uherding,one_nn,52,52,39,0,0.702308
+imagenet50,Asymmetric 20–50%,after100,raw_margin,weighted_npc_original,mlp,52,52,52,0,26.754615
+imagenet50,Asymmetric 20–50%,after100,raw_margin,weighted_npc_original,one_nn,52,52,47,0,14.855385
+imagenet50,Asymmetric 20–50%,four,hidden_margin,best_core,mlp,16,16,5,0,-1.382500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,best_core,one_nn,16,16,9,1,0.250000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,best_eight,mlp,16,16,1,4,-2.690000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,best_eight,one_nn,16,16,2,4,-1.070000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,hidden_only,mlp,16,16,10,4,3.872500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,hidden_only,one_nn,16,16,12,4,3.797500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,maxherding,mlp,16,16,6,0,-0.687500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,maxherding,one_nn,16,16,10,0,0.462500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,npc_original,mlp,16,16,16,0,34.352500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,npc_original,one_nn,16,16,16,0,27.437500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,paired_margin,mlp,16,16,2,4,-2.335000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,paired_margin,one_nn,16,16,4,4,-0.435000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,pc_calibrated,mlp,16,16,16,0,6.570000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,pc_calibrated,one_nn,16,16,16,0,4.297500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,probcover,mlp,16,16,16,0,6.570000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,probcover,one_nn,16,16,16,0,4.297500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,raw_margin,mlp,16,16,0,4,-2.877500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,raw_margin,one_nn,16,16,3,4,-0.512500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,released_uherding,mlp,16,16,2,4,-2.335000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,released_uherding,one_nn,16,16,4,4,-0.435000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,typiclust,mlp,16,16,9,0,1.800000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,typiclust,one_nn,16,16,9,0,0.810000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,uherding,mlp,16,16,7,0,-1.012500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,uherding,one_nn,16,16,9,1,0.325000
+imagenet50,Asymmetric 20–50%,four,hidden_margin,weighted_npc_original,mlp,16,16,16,0,19.817500
+imagenet50,Asymmetric 20–50%,four,hidden_margin,weighted_npc_original,one_nn,16,16,15,0,12.352500
+imagenet50,Asymmetric 20–50%,four,hidden_only,best_core,mlp,16,16,6,0,-5.255000
+imagenet50,Asymmetric 20–50%,four,hidden_only,best_core,one_nn,16,16,4,0,-3.547500
+imagenet50,Asymmetric 20–50%,four,hidden_only,best_eight,mlp,16,16,0,4,-6.562500
+imagenet50,Asymmetric 20–50%,four,hidden_only,best_eight,one_nn,16,16,0,4,-4.867500
+imagenet50,Asymmetric 20–50%,four,hidden_only,maxherding,mlp,16,16,6,0,-4.560000
+imagenet50,Asymmetric 20–50%,four,hidden_only,maxherding,one_nn,16,16,4,0,-3.335000
+imagenet50,Asymmetric 20–50%,four,hidden_only,npc_original,mlp,16,16,16,0,30.480000
+imagenet50,Asymmetric 20–50%,four,hidden_only,npc_original,one_nn,16,16,16,0,23.640000
+imagenet50,Asymmetric 20–50%,four,hidden_only,pc_calibrated,mlp,16,16,10,0,2.697500
+imagenet50,Asymmetric 20–50%,four,hidden_only,pc_calibrated,one_nn,16,16,7,0,0.500000
+imagenet50,Asymmetric 20–50%,four,hidden_only,probcover,mlp,16,16,10,0,2.697500
+imagenet50,Asymmetric 20–50%,four,hidden_only,probcover,one_nn,16,16,7,0,0.500000
+imagenet50,Asymmetric 20–50%,four,hidden_only,released_uherding,mlp,16,16,0,4,-6.207500
+imagenet50,Asymmetric 20–50%,four,hidden_only,released_uherding,one_nn,16,16,0,4,-4.232500
+imagenet50,Asymmetric 20–50%,four,hidden_only,typiclust,mlp,16,16,5,0,-2.072500
+imagenet50,Asymmetric 20–50%,four,hidden_only,typiclust,one_nn,16,16,5,0,-2.987500
+imagenet50,Asymmetric 20–50%,four,hidden_only,uherding,mlp,16,16,6,0,-4.885000
+imagenet50,Asymmetric 20–50%,four,hidden_only,uherding,one_nn,16,16,4,0,-3.472500
+imagenet50,Asymmetric 20–50%,four,hidden_only,weighted_npc_original,mlp,16,16,15,0,15.945000
+imagenet50,Asymmetric 20–50%,four,hidden_only,weighted_npc_original,one_nn,16,16,14,0,8.555000
+imagenet50,Asymmetric 20–50%,four,paired_margin,best_core,mlp,16,16,12,0,0.952500
+imagenet50,Asymmetric 20–50%,four,paired_margin,best_core,one_nn,16,16,12,0,0.685000
+imagenet50,Asymmetric 20–50%,four,paired_margin,best_eight,mlp,16,16,0,12,-0.355000
+imagenet50,Asymmetric 20–50%,four,paired_margin,best_eight,one_nn,16,16,0,8,-0.635000
+imagenet50,Asymmetric 20–50%,four,paired_margin,maxherding,mlp,16,16,13,0,1.647500
+imagenet50,Asymmetric 20–50%,four,paired_margin,maxherding,one_nn,16,16,12,0,0.897500
+imagenet50,Asymmetric 20–50%,four,paired_margin,npc_original,mlp,16,16,16,0,36.687500
+imagenet50,Asymmetric 20–50%,four,paired_margin,npc_original,one_nn,16,16,16,0,27.872500
+imagenet50,Asymmetric 20–50%,four,paired_margin,pc_calibrated,mlp,16,16,16,0,8.905000
+imagenet50,Asymmetric 20–50%,four,paired_margin,pc_calibrated,one_nn,16,16,16,0,4.732500
+imagenet50,Asymmetric 20–50%,four,paired_margin,probcover,mlp,16,16,16,0,8.905000
+imagenet50,Asymmetric 20–50%,four,paired_margin,probcover,one_nn,16,16,16,0,4.732500
+imagenet50,Asymmetric 20–50%,four,paired_margin,released_uherding,mlp,16,16,0,16,0.000000
+imagenet50,Asymmetric 20–50%,four,paired_margin,released_uherding,one_nn,16,16,0,16,0.000000
+imagenet50,Asymmetric 20–50%,four,paired_margin,typiclust,mlp,16,16,14,0,4.135000
+imagenet50,Asymmetric 20–50%,four,paired_margin,typiclust,one_nn,16,16,10,0,1.245000
+imagenet50,Asymmetric 20–50%,four,paired_margin,uherding,mlp,16,16,13,0,1.322500
+imagenet50,Asymmetric 20–50%,four,paired_margin,uherding,one_nn,16,16,12,0,0.760000
+imagenet50,Asymmetric 20–50%,four,paired_margin,weighted_npc_original,mlp,16,16,16,0,22.152500
+imagenet50,Asymmetric 20–50%,four,paired_margin,weighted_npc_original,one_nn,16,16,14,0,12.787500
+imagenet50,Asymmetric 20–50%,four,raw_margin,best_core,mlp,16,16,13,1,1.495000
+imagenet50,Asymmetric 20–50%,four,raw_margin,best_core,one_nn,16,16,12,0,0.762500
+imagenet50,Asymmetric 20–50%,four,raw_margin,best_eight,mlp,16,16,5,4,0.187500
+imagenet50,Asymmetric 20–50%,four,raw_margin,best_eight,one_nn,16,16,4,4,-0.557500
+imagenet50,Asymmetric 20–50%,four,raw_margin,maxherding,mlp,16,16,15,0,2.190000
+imagenet50,Asymmetric 20–50%,four,raw_margin,maxherding,one_nn,16,16,13,0,0.975000
+imagenet50,Asymmetric 20–50%,four,raw_margin,npc_original,mlp,16,16,16,0,37.230000
+imagenet50,Asymmetric 20–50%,four,raw_margin,npc_original,one_nn,16,16,16,0,27.950000
+imagenet50,Asymmetric 20–50%,four,raw_margin,pc_calibrated,mlp,16,16,16,0,9.447500
+imagenet50,Asymmetric 20–50%,four,raw_margin,pc_calibrated,one_nn,16,16,16,0,4.810000
+imagenet50,Asymmetric 20–50%,four,raw_margin,probcover,mlp,16,16,16,0,9.447500
+imagenet50,Asymmetric 20–50%,four,raw_margin,probcover,one_nn,16,16,16,0,4.810000
+imagenet50,Asymmetric 20–50%,four,raw_margin,released_uherding,mlp,16,16,6,4,0.542500
+imagenet50,Asymmetric 20–50%,four,raw_margin,released_uherding,one_nn,16,16,5,4,0.077500
+imagenet50,Asymmetric 20–50%,four,raw_margin,typiclust,mlp,16,16,15,0,4.677500
+imagenet50,Asymmetric 20–50%,four,raw_margin,typiclust,one_nn,16,16,13,0,1.322500
+imagenet50,Asymmetric 20–50%,four,raw_margin,uherding,mlp,16,16,14,1,1.865000
+imagenet50,Asymmetric 20–50%,four,raw_margin,uherding,one_nn,16,16,12,0,0.837500
+imagenet50,Asymmetric 20–50%,four,raw_margin,weighted_npc_original,mlp,16,16,16,0,22.695000
+imagenet50,Asymmetric 20–50%,four,raw_margin,weighted_npc_original,one_nn,16,16,14,0,12.865000
+simclr,Clean,all,hidden_margin,best_core,mlp,14,14,0,0,-1.535714
+simclr,Clean,all,hidden_margin,best_core,one_nn,14,14,1,0,-2.332857
+simclr,Clean,all,hidden_margin,best_eight,mlp,14,14,0,0,-1.645000
+simclr,Clean,all,hidden_margin,best_eight,one_nn,14,14,0,1,-2.445714
+simclr,Clean,all,hidden_margin,hidden_only,mlp,14,14,12,1,2.934286
+simclr,Clean,all,hidden_margin,hidden_only,one_nn,14,14,13,1,2.008571
+simclr,Clean,all,hidden_margin,maxherding,mlp,14,14,5,0,-0.802857
+simclr,Clean,all,hidden_margin,maxherding,one_nn,14,14,2,0,-1.091429
+simclr,Clean,all,hidden_margin,npc_original,mlp,14,14,10,0,1.270000
+simclr,Clean,all,hidden_margin,npc_original,one_nn,14,14,2,0,-1.427143
+simclr,Clean,all,hidden_margin,paired_margin,mlp,14,14,2,1,-0.537143
+simclr,Clean,all,hidden_margin,paired_margin,one_nn,14,14,2,1,-0.519286
+simclr,Clean,all,hidden_margin,pc_calibrated,mlp,14,14,14,0,2.612857
+simclr,Clean,all,hidden_margin,pc_calibrated,one_nn,14,14,7,0,0.927857
+simclr,Clean,all,hidden_margin,probcover,mlp,14,14,1,0,-1.461429
+simclr,Clean,all,hidden_margin,probcover,one_nn,14,14,1,0,-2.332857
+simclr,Clean,all,hidden_margin,raw_margin,mlp,14,14,5,2,-0.041429
+simclr,Clean,all,hidden_margin,raw_margin,one_nn,14,14,9,1,0.240000
+simclr,Clean,all,hidden_margin,released_uherding,mlp,14,14,2,1,-0.537143
+simclr,Clean,all,hidden_margin,released_uherding,one_nn,14,14,2,1,-0.519286
+simclr,Clean,all,hidden_margin,typiclust,mlp,14,14,7,0,-0.255000
+simclr,Clean,all,hidden_margin,typiclust,one_nn,14,14,1,0,-0.918571
+simclr,Clean,all,hidden_margin,uherding,mlp,14,14,3,0,-0.606429
+simclr,Clean,all,hidden_margin,uherding,one_nn,14,14,2,0,-0.859286
+simclr,Clean,all,hidden_margin,weighted_npc_original,mlp,14,14,12,0,1.045714
+simclr,Clean,all,hidden_margin,weighted_npc_original,one_nn,14,14,3,0,-1.697143
+simclr,Clean,all,hidden_only,best_core,mlp,14,14,0,0,-4.470000
+simclr,Clean,all,hidden_only,best_core,one_nn,14,14,1,0,-4.341429
+simclr,Clean,all,hidden_only,best_eight,mlp,14,14,0,0,-4.579286
+simclr,Clean,all,hidden_only,best_eight,one_nn,14,14,0,1,-4.454286
+simclr,Clean,all,hidden_only,maxherding,mlp,14,14,2,0,-3.737143
+simclr,Clean,all,hidden_only,maxherding,one_nn,14,14,2,0,-3.100000
+simclr,Clean,all,hidden_only,npc_original,mlp,14,14,2,0,-1.664286
+simclr,Clean,all,hidden_only,npc_original,one_nn,14,14,2,0,-3.435714
+simclr,Clean,all,hidden_only,pc_calibrated,mlp,14,14,5,0,-0.321429
+simclr,Clean,all,hidden_only,pc_calibrated,one_nn,14,14,4,0,-1.080714
+simclr,Clean,all,hidden_only,probcover,mlp,14,14,0,0,-4.395714
+simclr,Clean,all,hidden_only,probcover,one_nn,14,14,1,0,-4.341429
+simclr,Clean,all,hidden_only,released_uherding,mlp,14,14,0,1,-3.471429
+simclr,Clean,all,hidden_only,released_uherding,one_nn,14,14,0,1,-2.527857
+simclr,Clean,all,hidden_only,typiclust,mlp,14,14,1,0,-3.189286
+simclr,Clean,all,hidden_only,typiclust,one_nn,14,14,1,0,-2.927143
+simclr,Clean,all,hidden_only,uherding,mlp,14,14,2,0,-3.540714
+simclr,Clean,all,hidden_only,uherding,one_nn,14,14,2,0,-2.867857
+simclr,Clean,all,hidden_only,weighted_npc_original,mlp,14,14,3,0,-1.888571
+simclr,Clean,all,hidden_only,weighted_npc_original,one_nn,14,14,2,0,-3.705714
+simclr,Clean,all,paired_margin,best_core,mlp,14,14,4,0,-0.998571
+simclr,Clean,all,paired_margin,best_core,one_nn,14,14,2,0,-1.813571
+simclr,Clean,all,paired_margin,best_eight,mlp,14,14,0,4,-1.107857
+simclr,Clean,all,paired_margin,best_eight,one_nn,14,14,0,2,-1.926429
+simclr,Clean,all,paired_margin,maxherding,mlp,14,14,7,0,-0.265714
+simclr,Clean,all,paired_margin,maxherding,one_nn,14,14,3,0,-0.572143
+simclr,Clean,all,paired_margin,npc_original,mlp,14,14,12,0,1.807143
+simclr,Clean,all,paired_margin,npc_original,one_nn,14,14,3,0,-0.907857
+simclr,Clean,all,paired_margin,pc_calibrated,mlp,14,14,14,0,3.150000
+simclr,Clean,all,paired_margin,pc_calibrated,one_nn,14,14,10,0,1.447143
+simclr,Clean,all,paired_margin,probcover,mlp,14,14,4,0,-0.924286
+simclr,Clean,all,paired_margin,probcover,one_nn,14,14,2,0,-1.813571
+simclr,Clean,all,paired_margin,released_uherding,mlp,14,14,0,14,0.000000
+simclr,Clean,all,paired_margin,released_uherding,one_nn,14,14,0,14,0.000000
+simclr,Clean,all,paired_margin,typiclust,mlp,14,14,7,0,0.282143
+simclr,Clean,all,paired_margin,typiclust,one_nn,14,14,3,0,-0.399286
+simclr,Clean,all,paired_margin,uherding,mlp,14,14,7,0,-0.069286
+simclr,Clean,all,paired_margin,uherding,one_nn,14,14,3,0,-0.340000
+simclr,Clean,all,paired_margin,weighted_npc_original,mlp,14,14,12,0,1.582857
+simclr,Clean,all,paired_margin,weighted_npc_original,one_nn,14,14,3,0,-1.177857
+simclr,Clean,all,raw_margin,best_core,mlp,14,14,0,0,-1.494286
+simclr,Clean,all,raw_margin,best_core,one_nn,14,14,2,0,-2.572857
+simclr,Clean,all,raw_margin,best_eight,mlp,14,14,0,0,-1.603571
+simclr,Clean,all,raw_margin,best_eight,one_nn,14,14,0,1,-2.685714
+simclr,Clean,all,raw_margin,maxherding,mlp,14,14,2,0,-0.761429
+simclr,Clean,all,raw_margin,maxherding,one_nn,14,14,3,0,-1.331429
+simclr,Clean,all,raw_margin,npc_original,mlp,14,14,13,0,1.311429
+simclr,Clean,all,raw_margin,npc_original,one_nn,14,14,3,0,-1.667143
+simclr,Clean,all,raw_margin,pc_calibrated,mlp,14,14,14,0,2.654286
+simclr,Clean,all,raw_margin,pc_calibrated,one_nn,14,14,7,0,0.687857
+simclr,Clean,all,raw_margin,probcover,mlp,14,14,0,0,-1.420000
+simclr,Clean,all,raw_margin,probcover,one_nn,14,14,2,0,-2.572857
+simclr,Clean,all,raw_margin,released_uherding,mlp,14,14,6,1,-0.495714
+simclr,Clean,all,raw_margin,released_uherding,one_nn,14,14,1,1,-0.759286
+simclr,Clean,all,raw_margin,typiclust,mlp,14,14,5,0,-0.213571
+simclr,Clean,all,raw_margin,typiclust,one_nn,14,14,2,0,-1.158571
+simclr,Clean,all,raw_margin,uherding,mlp,14,14,2,0,-0.565000
+simclr,Clean,all,raw_margin,uherding,one_nn,14,14,3,0,-1.099286
+simclr,Clean,all,raw_margin,weighted_npc_original,mlp,14,14,13,0,1.087143
+simclr,Clean,all,raw_margin,weighted_npc_original,one_nn,14,14,3,0,-1.937143
+simclr,Clean,after100,hidden_margin,best_core,mlp,13,13,0,0,-1.637692
+simclr,Clean,after100,hidden_margin,best_core,one_nn,13,13,0,0,-2.530769
+simclr,Clean,after100,hidden_margin,best_eight,mlp,13,13,0,0,-1.755385
+simclr,Clean,after100,hidden_margin,best_eight,one_nn,13,13,0,0,-2.633846
+simclr,Clean,after100,hidden_margin,hidden_only,mlp,13,13,12,0,3.160000
+simclr,Clean,after100,hidden_margin,hidden_only,one_nn,13,13,13,0,2.163077
+simclr,Clean,after100,hidden_margin,maxherding,mlp,13,13,4,0,-1.006154
+simclr,Clean,after100,hidden_margin,maxherding,one_nn,13,13,1,0,-1.319231
+simclr,Clean,after100,hidden_margin,npc_original,mlp,13,13,9,0,1.113846
+simclr,Clean,after100,hidden_margin,npc_original,one_nn,13,13,1,0,-1.681538
+simclr,Clean,after100,hidden_margin,paired_margin,mlp,13,13,2,0,-0.578462
+simclr,Clean,after100,hidden_margin,paired_margin,one_nn,13,13,2,0,-0.559231
+simclr,Clean,after100,hidden_margin,pc_calibrated,mlp,13,13,13,0,2.316923
+simclr,Clean,after100,hidden_margin,pc_calibrated,one_nn,13,13,6,0,0.461538
+simclr,Clean,after100,hidden_margin,probcover,mlp,13,13,1,0,-1.557692
+simclr,Clean,after100,hidden_margin,probcover,one_nn,13,13,0,0,-2.530769
+simclr,Clean,after100,hidden_margin,raw_margin,mlp,13,13,5,1,-0.044615
+simclr,Clean,after100,hidden_margin,raw_margin,one_nn,13,13,9,0,0.258462
+simclr,Clean,after100,hidden_margin,released_uherding,mlp,13,13,2,0,-0.578462
+simclr,Clean,after100,hidden_margin,released_uherding,one_nn,13,13,2,0,-0.559231
+simclr,Clean,after100,hidden_margin,typiclust,mlp,13,13,6,0,-0.306923
+simclr,Clean,after100,hidden_margin,typiclust,one_nn,13,13,0,0,-0.998462
+simclr,Clean,after100,hidden_margin,uherding,mlp,13,13,2,0,-0.794615
+simclr,Clean,after100,hidden_margin,uherding,one_nn,13,13,1,0,-1.069231
+simclr,Clean,after100,hidden_margin,weighted_npc_original,mlp,13,13,11,0,0.872308
+simclr,Clean,after100,hidden_margin,weighted_npc_original,one_nn,13,13,2,0,-1.972308
+simclr,Clean,after100,hidden_only,best_core,mlp,13,13,0,0,-4.797692
+simclr,Clean,after100,hidden_only,best_core,one_nn,13,13,0,0,-4.693846
+simclr,Clean,after100,hidden_only,best_eight,mlp,13,13,0,0,-4.915385
+simclr,Clean,after100,hidden_only,best_eight,one_nn,13,13,0,0,-4.796923
+simclr,Clean,after100,hidden_only,maxherding,mlp,13,13,1,0,-4.166154
+simclr,Clean,after100,hidden_only,maxherding,one_nn,13,13,1,0,-3.482308
+simclr,Clean,after100,hidden_only,npc_original,mlp,13,13,1,0,-2.046154
+simclr,Clean,after100,hidden_only,npc_original,one_nn,13,13,1,0,-3.844615
+simclr,Clean,after100,hidden_only,pc_calibrated,mlp,13,13,4,0,-0.843077
+simclr,Clean,after100,hidden_only,pc_calibrated,one_nn,13,13,3,0,-1.701538
+simclr,Clean,after100,hidden_only,probcover,mlp,13,13,0,0,-4.717692
+simclr,Clean,after100,hidden_only,probcover,one_nn,13,13,0,0,-4.693846
+simclr,Clean,after100,hidden_only,released_uherding,mlp,13,13,0,0,-3.738462
+simclr,Clean,after100,hidden_only,released_uherding,one_nn,13,13,0,0,-2.722308
+simclr,Clean,after100,hidden_only,typiclust,mlp,13,13,0,0,-3.466923
+simclr,Clean,after100,hidden_only,typiclust,one_nn,13,13,0,0,-3.161538
+simclr,Clean,after100,hidden_only,uherding,mlp,13,13,1,0,-3.954615
+simclr,Clean,after100,hidden_only,uherding,one_nn,13,13,1,0,-3.232308
+simclr,Clean,after100,hidden_only,weighted_npc_original,mlp,13,13,2,0,-2.287692
+simclr,Clean,after100,hidden_only,weighted_npc_original,one_nn,13,13,1,0,-4.135385
+simclr,Clean,after100,paired_margin,best_core,mlp,13,13,4,0,-1.059231
+simclr,Clean,after100,paired_margin,best_core,one_nn,13,13,1,0,-1.971538
+simclr,Clean,after100,paired_margin,best_eight,mlp,13,13,0,4,-1.176923
+simclr,Clean,after100,paired_margin,best_eight,one_nn,13,13,0,1,-2.074615
+simclr,Clean,after100,paired_margin,maxherding,mlp,13,13,6,0,-0.427692
+simclr,Clean,after100,paired_margin,maxherding,one_nn,13,13,2,0,-0.760000
+simclr,Clean,after100,paired_margin,npc_original,mlp,13,13,11,0,1.692308
+simclr,Clean,after100,paired_margin,npc_original,one_nn,13,13,2,0,-1.122308
+simclr,Clean,after100,paired_margin,pc_calibrated,mlp,13,13,13,0,2.895385
+simclr,Clean,after100,paired_margin,pc_calibrated,one_nn,13,13,9,0,1.020769
+simclr,Clean,after100,paired_margin,probcover,mlp,13,13,4,0,-0.979231
+simclr,Clean,after100,paired_margin,probcover,one_nn,13,13,1,0,-1.971538
+simclr,Clean,after100,paired_margin,released_uherding,mlp,13,13,0,13,0.000000
+simclr,Clean,after100,paired_margin,released_uherding,one_nn,13,13,0,13,0.000000
+simclr,Clean,after100,paired_margin,typiclust,mlp,13,13,6,0,0.271538
+simclr,Clean,after100,paired_margin,typiclust,one_nn,13,13,2,0,-0.439231
+simclr,Clean,after100,paired_margin,uherding,mlp,13,13,6,0,-0.216154
+simclr,Clean,after100,paired_margin,uherding,one_nn,13,13,2,0,-0.510000
+simclr,Clean,after100,paired_margin,weighted_npc_original,mlp,13,13,11,0,1.450769
+simclr,Clean,after100,paired_margin,weighted_npc_original,one_nn,13,13,2,0,-1.413077
+simclr,Clean,after100,raw_margin,best_core,mlp,13,13,0,0,-1.593077
+simclr,Clean,after100,raw_margin,best_core,one_nn,13,13,1,0,-2.789231
+simclr,Clean,after100,raw_margin,best_eight,mlp,13,13,0,0,-1.710769
+simclr,Clean,after100,raw_margin,best_eight,one_nn,13,13,0,0,-2.892308
+simclr,Clean,after100,raw_margin,maxherding,mlp,13,13,1,0,-0.961538
+simclr,Clean,after100,raw_margin,maxherding,one_nn,13,13,2,0,-1.577692
+simclr,Clean,after100,raw_margin,npc_original,mlp,13,13,12,0,1.158462
+simclr,Clean,after100,raw_margin,npc_original,one_nn,13,13,2,0,-1.940000
+simclr,Clean,after100,raw_margin,pc_calibrated,mlp,13,13,13,0,2.361538
+simclr,Clean,after100,raw_margin,pc_calibrated,one_nn,13,13,6,0,0.203077
+simclr,Clean,after100,raw_margin,probcover,mlp,13,13,0,0,-1.513077
+simclr,Clean,after100,raw_margin,probcover,one_nn,13,13,1,0,-2.789231
+simclr,Clean,after100,raw_margin,released_uherding,mlp,13,13,6,0,-0.533846
+simclr,Clean,after100,raw_margin,released_uherding,one_nn,13,13,1,0,-0.817692
+simclr,Clean,after100,raw_margin,typiclust,mlp,13,13,4,0,-0.262308
+simclr,Clean,after100,raw_margin,typiclust,one_nn,13,13,1,0,-1.256923
+simclr,Clean,after100,raw_margin,uherding,mlp,13,13,1,0,-0.750000
+simclr,Clean,after100,raw_margin,uherding,one_nn,13,13,2,0,-1.327692
+simclr,Clean,after100,raw_margin,weighted_npc_original,mlp,13,13,12,0,0.916923
+simclr,Clean,after100,raw_margin,weighted_npc_original,one_nn,13,13,2,0,-2.230769
+simclr,Clean,four,hidden_margin,best_core,mlp,4,4,0,0,-1.295000
+simclr,Clean,four,hidden_margin,best_core,one_nn,4,4,1,0,-2.002500
+simclr,Clean,four,hidden_margin,best_eight,mlp,4,4,0,0,-1.405000
+simclr,Clean,four,hidden_margin,best_eight,one_nn,4,4,0,1,-2.152500
+simclr,Clean,four,hidden_margin,hidden_only,mlp,4,4,3,1,2.490000
+simclr,Clean,four,hidden_margin,hidden_only,one_nn,4,4,3,1,1.657500
+simclr,Clean,four,hidden_margin,maxherding,mlp,4,4,1,0,-0.507500
+simclr,Clean,four,hidden_margin,maxherding,one_nn,4,4,1,0,-0.707500
+simclr,Clean,four,hidden_margin,npc_original,mlp,4,4,3,0,1.460000
+simclr,Clean,four,hidden_margin,npc_original,one_nn,4,4,1,0,-0.840000
+simclr,Clean,four,hidden_margin,paired_margin,mlp,4,4,1,1,-0.397500
+simclr,Clean,four,hidden_margin,paired_margin,one_nn,4,4,0,1,-0.387500
+simclr,Clean,four,hidden_margin,pc_calibrated,mlp,4,4,4,0,3.202500
+simclr,Clean,four,hidden_margin,pc_calibrated,one_nn,4,4,2,0,1.977500
+simclr,Clean,four,hidden_margin,probcover,mlp,4,4,0,0,-1.295000
+simclr,Clean,four,hidden_margin,probcover,one_nn,4,4,1,0,-2.002500
+simclr,Clean,four,hidden_margin,raw_margin,mlp,4,4,1,2,0.087500
+simclr,Clean,four,hidden_margin,raw_margin,one_nn,4,4,2,1,0.342500
+simclr,Clean,four,hidden_margin,released_uherding,mlp,4,4,1,1,-0.397500
+simclr,Clean,four,hidden_margin,released_uherding,one_nn,4,4,0,1,-0.387500
+simclr,Clean,four,hidden_margin,typiclust,mlp,4,4,2,0,0.015000
+simclr,Clean,four,hidden_margin,typiclust,one_nn,4,4,1,0,-0.767500
+simclr,Clean,four,hidden_margin,uherding,mlp,4,4,1,0,-0.345000
+simclr,Clean,four,hidden_margin,uherding,one_nn,4,4,1,0,-0.465000
+simclr,Clean,four,hidden_margin,weighted_npc_original,mlp,4,4,4,0,1.327500
+simclr,Clean,four,hidden_margin,weighted_npc_original,one_nn,4,4,1,0,-1.165000
+simclr,Clean,four,hidden_only,best_core,mlp,4,4,0,0,-3.785000
+simclr,Clean,four,hidden_only,best_core,one_nn,4,4,1,0,-3.660000
+simclr,Clean,four,hidden_only,best_eight,mlp,4,4,0,0,-3.895000
+simclr,Clean,four,hidden_only,best_eight,one_nn,4,4,0,1,-3.810000
+simclr,Clean,four,hidden_only,maxherding,mlp,4,4,1,0,-2.997500
+simclr,Clean,four,hidden_only,maxherding,one_nn,4,4,1,0,-2.365000
+simclr,Clean,four,hidden_only,npc_original,mlp,4,4,1,0,-1.030000
+simclr,Clean,four,hidden_only,npc_original,one_nn,4,4,1,0,-2.497500
+simclr,Clean,four,hidden_only,pc_calibrated,mlp,4,4,2,0,0.712500
+simclr,Clean,four,hidden_only,pc_calibrated,one_nn,4,4,2,0,0.320000
+simclr,Clean,four,hidden_only,probcover,mlp,4,4,0,0,-3.785000
+simclr,Clean,four,hidden_only,probcover,one_nn,4,4,1,0,-3.660000
+simclr,Clean,four,hidden_only,released_uherding,mlp,4,4,0,1,-2.887500
+simclr,Clean,four,hidden_only,released_uherding,one_nn,4,4,0,1,-2.045000
+simclr,Clean,four,hidden_only,typiclust,mlp,4,4,1,0,-2.475000
+simclr,Clean,four,hidden_only,typiclust,one_nn,4,4,1,0,-2.425000
+simclr,Clean,four,hidden_only,uherding,mlp,4,4,1,0,-2.835000
+simclr,Clean,four,hidden_only,uherding,one_nn,4,4,1,0,-2.122500
+simclr,Clean,four,hidden_only,weighted_npc_original,mlp,4,4,1,0,-1.162500
+simclr,Clean,four,hidden_only,weighted_npc_original,one_nn,4,4,1,0,-2.822500
+simclr,Clean,four,paired_margin,best_core,mlp,4,4,1,0,-0.897500
+simclr,Clean,four,paired_margin,best_core,one_nn,4,4,1,0,-1.615000
+simclr,Clean,four,paired_margin,best_eight,mlp,4,4,0,1,-1.007500
+simclr,Clean,four,paired_margin,best_eight,one_nn,4,4,0,1,-1.765000
+simclr,Clean,four,paired_margin,maxherding,mlp,4,4,2,0,-0.110000
+simclr,Clean,four,paired_margin,maxherding,one_nn,4,4,1,0,-0.320000
+simclr,Clean,four,paired_margin,npc_original,mlp,4,4,4,0,1.857500
+simclr,Clean,four,paired_margin,npc_original,one_nn,4,4,1,0,-0.452500
+simclr,Clean,four,paired_margin,pc_calibrated,mlp,4,4,4,0,3.600000
+simclr,Clean,four,paired_margin,pc_calibrated,one_nn,4,4,3,0,2.365000
+simclr,Clean,four,paired_margin,probcover,mlp,4,4,1,0,-0.897500
+simclr,Clean,four,paired_margin,probcover,one_nn,4,4,1,0,-1.615000
+simclr,Clean,four,paired_margin,released_uherding,mlp,4,4,0,4,0.000000
+simclr,Clean,four,paired_margin,released_uherding,one_nn,4,4,0,4,0.000000
+simclr,Clean,four,paired_margin,typiclust,mlp,4,4,2,0,0.412500
+simclr,Clean,four,paired_margin,typiclust,one_nn,4,4,1,0,-0.380000
+simclr,Clean,four,paired_margin,uherding,mlp,4,4,2,0,0.052500
+simclr,Clean,four,paired_margin,uherding,one_nn,4,4,1,0,-0.077500
+simclr,Clean,four,paired_margin,weighted_npc_original,mlp,4,4,4,0,1.725000
+simclr,Clean,four,paired_margin,weighted_npc_original,one_nn,4,4,1,0,-0.777500
+simclr,Clean,four,raw_margin,best_core,mlp,4,4,0,0,-1.382500
+simclr,Clean,four,raw_margin,best_core,one_nn,4,4,1,0,-2.345000
+simclr,Clean,four,raw_margin,best_eight,mlp,4,4,0,0,-1.492500
+simclr,Clean,four,raw_margin,best_eight,one_nn,4,4,0,1,-2.495000
+simclr,Clean,four,raw_margin,maxherding,mlp,4,4,1,0,-0.595000
+simclr,Clean,four,raw_margin,maxherding,one_nn,4,4,1,0,-1.050000
+simclr,Clean,four,raw_margin,npc_original,mlp,4,4,4,0,1.372500
+simclr,Clean,four,raw_margin,npc_original,one_nn,4,4,1,0,-1.182500
+simclr,Clean,four,raw_margin,pc_calibrated,mlp,4,4,4,0,3.115000
+simclr,Clean,four,raw_margin,pc_calibrated,one_nn,4,4,2,0,1.635000
+simclr,Clean,four,raw_margin,probcover,mlp,4,4,0,0,-1.382500
+simclr,Clean,four,raw_margin,probcover,one_nn,4,4,1,0,-2.345000
+simclr,Clean,four,raw_margin,released_uherding,mlp,4,4,2,1,-0.485000
+simclr,Clean,four,raw_margin,released_uherding,one_nn,4,4,0,1,-0.730000
+simclr,Clean,four,raw_margin,typiclust,mlp,4,4,2,0,-0.072500
+simclr,Clean,four,raw_margin,typiclust,one_nn,4,4,1,0,-1.110000
+simclr,Clean,four,raw_margin,uherding,mlp,4,4,1,0,-0.432500
+simclr,Clean,four,raw_margin,uherding,one_nn,4,4,1,0,-0.807500
+simclr,Clean,four,raw_margin,weighted_npc_original,mlp,4,4,4,0,1.240000
+simclr,Clean,four,raw_margin,weighted_npc_original,one_nn,4,4,1,0,-1.507500
+simclr,Symmetric 20–50%,all,hidden_margin,best_core,mlp,14,56,1,0,-2.697143
+simclr,Symmetric 20–50%,all,hidden_margin,best_core,one_nn,56,56,4,0,-2.755000
+simclr,Symmetric 20–50%,all,hidden_margin,best_eight,mlp,14,56,0,1,-4.038571
+simclr,Symmetric 20–50%,all,hidden_margin,best_eight,one_nn,56,56,0,4,-12.183214
+simclr,Symmetric 20–50%,all,hidden_margin,hidden_only,mlp,14,56,13,1,2.957143
+simclr,Symmetric 20–50%,all,hidden_margin,hidden_only,one_nn,56,56,48,5,1.124821
+simclr,Symmetric 20–50%,all,hidden_margin,maxherding,mlp,14,56,1,0,-1.922143
+simclr,Symmetric 20–50%,all,hidden_margin,maxherding,one_nn,56,56,5,0,-1.470357
+simclr,Symmetric 20–50%,all,hidden_margin,npc_original,mlp,14,56,2,0,-3.181429
+simclr,Symmetric 20–50%,all,hidden_margin,npc_original,one_nn,56,56,4,0,-11.673036
+simclr,Symmetric 20–50%,all,hidden_margin,paired_margin,mlp,14,56,1,1,-1.512143
+simclr,Symmetric 20–50%,all,hidden_margin,paired_margin,one_nn,56,56,2,4,-1.115536
+simclr,Symmetric 20–50%,all,hidden_margin,pc_calibrated,mlp,14,56,14,0,1.688571
+simclr,Symmetric 20–50%,all,hidden_margin,pc_calibrated,one_nn,56,56,31,0,0.583571
+simclr,Symmetric 20–50%,all,hidden_margin,probcover,mlp,14,56,1,0,-2.556429
+simclr,Symmetric 20–50%,all,hidden_margin,probcover,one_nn,56,56,4,0,-2.667143
+simclr,Symmetric 20–50%,all,hidden_margin,raw_margin,one_nn,56,56,9,4,-0.703571
+simclr,Symmetric 20–50%,all,hidden_margin,released_uherding,mlp,14,56,1,1,-1.512143
+simclr,Symmetric 20–50%,all,hidden_margin,released_uherding,one_nn,56,56,2,4,-1.115536
+simclr,Symmetric 20–50%,all,hidden_margin,typiclust,mlp,14,56,5,0,-0.857857
+simclr,Symmetric 20–50%,all,hidden_margin,typiclust,one_nn,56,56,20,2,-0.863929
+simclr,Symmetric 20–50%,all,hidden_margin,uherding,mlp,14,56,1,0,-2.339286
+simclr,Symmetric 20–50%,all,hidden_margin,uherding,one_nn,56,56,4,0,-1.926964
+simclr,Symmetric 20–50%,all,hidden_margin,weighted_npc_original,mlp,14,56,2,0,-3.473571
+simclr,Symmetric 20–50%,all,hidden_margin,weighted_npc_original,one_nn,56,56,4,0,-11.860893
+simclr,Symmetric 20–50%,all,hidden_only,best_core,mlp,14,56,1,0,-5.654286
+simclr,Symmetric 20–50%,all,hidden_only,best_core,one_nn,56,56,4,0,-3.879821
+simclr,Symmetric 20–50%,all,hidden_only,best_eight,mlp,14,56,0,1,-6.995714
+simclr,Symmetric 20–50%,all,hidden_only,best_eight,one_nn,56,56,0,4,-13.308036
+simclr,Symmetric 20–50%,all,hidden_only,maxherding,mlp,14,56,1,0,-4.879286
+simclr,Symmetric 20–50%,all,hidden_only,maxherding,one_nn,56,56,4,0,-2.595179
+simclr,Symmetric 20–50%,all,hidden_only,npc_original,mlp,14,56,2,0,-6.138571
+simclr,Symmetric 20–50%,all,hidden_only,npc_original,one_nn,56,56,4,0,-12.797857
+simclr,Symmetric 20–50%,all,hidden_only,pc_calibrated,mlp,14,56,5,0,-1.268571
+simclr,Symmetric 20–50%,all,hidden_only,pc_calibrated,one_nn,56,56,17,0,-0.541250
+simclr,Symmetric 20–50%,all,hidden_only,probcover,mlp,14,56,1,0,-5.513571
+simclr,Symmetric 20–50%,all,hidden_only,probcover,one_nn,56,56,4,0,-3.791964
+simclr,Symmetric 20–50%,all,hidden_only,released_uherding,mlp,14,56,0,1,-4.469286
+simclr,Symmetric 20–50%,all,hidden_only,released_uherding,one_nn,56,56,0,4,-2.240357
+simclr,Symmetric 20–50%,all,hidden_only,typiclust,mlp,14,56,3,0,-3.815000
+simclr,Symmetric 20–50%,all,hidden_only,typiclust,one_nn,56,56,6,1,-1.988750
+simclr,Symmetric 20–50%,all,hidden_only,uherding,mlp,14,56,1,0,-5.296429
+simclr,Symmetric 20–50%,all,hidden_only,uherding,one_nn,56,56,4,0,-3.051786
+simclr,Symmetric 20–50%,all,hidden_only,weighted_npc_original,mlp,14,56,2,0,-6.430714
+simclr,Symmetric 20–50%,all,hidden_only,weighted_npc_original,one_nn,56,56,4,0,-12.985714
+simclr,Symmetric 20–50%,all,paired_margin,best_core,mlp,14,56,1,0,-1.185000
+simclr,Symmetric 20–50%,all,paired_margin,best_core,one_nn,56,56,5,0,-1.639464
+simclr,Symmetric 20–50%,all,paired_margin,best_eight,mlp,14,56,0,1,-2.526429
+simclr,Symmetric 20–50%,all,paired_margin,best_eight,one_nn,56,56,0,4,-11.067679
+simclr,Symmetric 20–50%,all,paired_margin,maxherding,mlp,14,56,4,1,-0.410000
+simclr,Symmetric 20–50%,all,paired_margin,maxherding,one_nn,56,56,20,0,-0.354821
+simclr,Symmetric 20–50%,all,paired_margin,npc_original,mlp,14,56,2,0,-1.669286
+simclr,Symmetric 20–50%,all,paired_margin,npc_original,one_nn,56,56,5,0,-10.557500
+simclr,Symmetric 20–50%,all,paired_margin,pc_calibrated,mlp,14,56,14,0,3.200714
+simclr,Symmetric 20–50%,all,paired_margin,pc_calibrated,one_nn,56,56,48,0,1.699107
+simclr,Symmetric 20–50%,all,paired_margin,probcover,mlp,14,56,2,0,-1.044286
+simclr,Symmetric 20–50%,all,paired_margin,probcover,one_nn,56,56,5,0,-1.551607
+simclr,Symmetric 20–50%,all,paired_margin,released_uherding,mlp,14,56,0,14,0.000000
+simclr,Symmetric 20–50%,all,paired_margin,released_uherding,one_nn,56,56,0,56,0.000000
+simclr,Symmetric 20–50%,all,paired_margin,typiclust,mlp,14,56,11,0,0.654286
+simclr,Symmetric 20–50%,all,paired_margin,typiclust,one_nn,56,56,30,1,0.251607
+simclr,Symmetric 20–50%,all,paired_margin,uherding,mlp,14,56,1,0,-0.827143
+simclr,Symmetric 20–50%,all,paired_margin,uherding,one_nn,56,56,12,1,-0.811429
+simclr,Symmetric 20–50%,all,paired_margin,weighted_npc_original,mlp,14,56,2,0,-1.961429
+simclr,Symmetric 20–50%,all,paired_margin,weighted_npc_original,one_nn,56,56,4,0,-10.745357
+simclr,Symmetric 20–50%,all,raw_margin,best_core,one_nn,56,56,4,0,-2.051429
+simclr,Symmetric 20–50%,all,raw_margin,best_eight,one_nn,56,56,0,4,-11.479643
+simclr,Symmetric 20–50%,all,raw_margin,maxherding,one_nn,56,56,7,0,-0.766786
+simclr,Symmetric 20–50%,all,raw_margin,npc_original,one_nn,56,56,5,0,-10.969464
+simclr,Symmetric 20–50%,all,raw_margin,pc_calibrated,one_nn,56,56,43,0,1.287143
+simclr,Symmetric 20–50%,all,raw_margin,probcover,one_nn,56,56,4,0,-1.963571
+simclr,Symmetric 20–50%,all,raw_margin,released_uherding,one_nn,56,56,16,4,-0.411964
+simclr,Symmetric 20–50%,all,raw_margin,typiclust,one_nn,56,56,19,2,-0.160357
+simclr,Symmetric 20–50%,all,raw_margin,uherding,one_nn,56,56,4,0,-1.223393
+simclr,Symmetric 20–50%,all,raw_margin,weighted_npc_original,one_nn,56,56,4,0,-11.157321
+simclr,Symmetric 20–50%,after100,hidden_margin,best_core,mlp,13,52,0,0,-2.924615
+simclr,Symmetric 20–50%,after100,hidden_margin,best_core,one_nn,52,52,0,0,-3.007308
+simclr,Symmetric 20–50%,after100,hidden_margin,best_eight,mlp,13,52,0,0,-4.349231
+simclr,Symmetric 20–50%,after100,hidden_margin,best_eight,one_nn,52,52,0,0,-13.120385
+simclr,Symmetric 20–50%,after100,hidden_margin,hidden_only,mlp,13,52,13,0,3.184615
+simclr,Symmetric 20–50%,after100,hidden_margin,hidden_only,one_nn,52,52,48,1,1.211346
+simclr,Symmetric 20–50%,after100,hidden_margin,maxherding,mlp,13,52,0,0,-2.163077
+simclr,Symmetric 20–50%,after100,hidden_margin,maxherding,one_nn,52,52,1,0,-1.651346
+simclr,Symmetric 20–50%,after100,hidden_margin,npc_original,mlp,13,52,1,0,-3.594615
+simclr,Symmetric 20–50%,after100,hidden_margin,npc_original,one_nn,52,52,0,0,-12.661923
+simclr,Symmetric 20–50%,after100,hidden_margin,paired_margin,mlp,13,52,1,0,-1.628462
+simclr,Symmetric 20–50%,after100,hidden_margin,paired_margin,one_nn,52,52,2,0,-1.201346
+simclr,Symmetric 20–50%,after100,hidden_margin,pc_calibrated,mlp,13,52,13,0,1.293077
+simclr,Symmetric 20–50%,after100,hidden_margin,pc_calibrated,one_nn,52,52,27,0,0.053269
+simclr,Symmetric 20–50%,after100,hidden_margin,probcover,mlp,13,52,0,0,-2.773077
+simclr,Symmetric 20–50%,after100,hidden_margin,probcover,one_nn,52,52,0,0,-2.941923
+simclr,Symmetric 20–50%,after100,hidden_margin,raw_margin,one_nn,52,52,9,0,-0.757692
+simclr,Symmetric 20–50%,after100,hidden_margin,released_uherding,mlp,13,52,1,0,-1.628462
+simclr,Symmetric 20–50%,after100,hidden_margin,released_uherding,one_nn,52,52,2,0,-1.201346
+simclr,Symmetric 20–50%,after100,hidden_margin,typiclust,mlp,13,52,4,0,-1.088462
+simclr,Symmetric 20–50%,after100,hidden_margin,typiclust,one_nn,52,52,17,1,-1.061154
+simclr,Symmetric 20–50%,after100,hidden_margin,uherding,mlp,13,52,0,0,-2.612308
+simclr,Symmetric 20–50%,after100,hidden_margin,uherding,one_nn,52,52,0,0,-2.143077
+simclr,Symmetric 20–50%,after100,hidden_margin,weighted_npc_original,mlp,13,52,1,0,-3.909231
+simclr,Symmetric 20–50%,after100,hidden_margin,weighted_npc_original,one_nn,52,52,0,0,-12.864231
+simclr,Symmetric 20–50%,after100,hidden_only,best_core,mlp,13,52,0,0,-6.109231
+simclr,Symmetric 20–50%,after100,hidden_only,best_core,one_nn,52,52,0,0,-4.218654
+simclr,Symmetric 20–50%,after100,hidden_only,best_eight,mlp,13,52,0,0,-7.533846
+simclr,Symmetric 20–50%,after100,hidden_only,best_eight,one_nn,52,52,0,0,-14.331731
+simclr,Symmetric 20–50%,after100,hidden_only,maxherding,mlp,13,52,0,0,-5.347692
+simclr,Symmetric 20–50%,after100,hidden_only,maxherding,one_nn,52,52,0,0,-2.862692
+simclr,Symmetric 20–50%,after100,hidden_only,npc_original,mlp,13,52,1,0,-6.779231
+simclr,Symmetric 20–50%,after100,hidden_only,npc_original,one_nn,52,52,0,0,-13.873269
+simclr,Symmetric 20–50%,after100,hidden_only,pc_calibrated,mlp,13,52,4,0,-1.891538
+simclr,Symmetric 20–50%,after100,hidden_only,pc_calibrated,one_nn,52,52,13,0,-1.158077
+simclr,Symmetric 20–50%,after100,hidden_only,probcover,mlp,13,52,0,0,-5.957692
+simclr,Symmetric 20–50%,after100,hidden_only,probcover,one_nn,52,52,0,0,-4.153269
+simclr,Symmetric 20–50%,after100,hidden_only,released_uherding,mlp,13,52,0,0,-4.813077
+simclr,Symmetric 20–50%,after100,hidden_only,released_uherding,one_nn,52,52,0,0,-2.412692
+simclr,Symmetric 20–50%,after100,hidden_only,typiclust,mlp,13,52,2,0,-4.273077
+simclr,Symmetric 20–50%,after100,hidden_only,typiclust,one_nn,52,52,3,0,-2.272500
+simclr,Symmetric 20–50%,after100,hidden_only,uherding,mlp,13,52,0,0,-5.796923
+simclr,Symmetric 20–50%,after100,hidden_only,uherding,one_nn,52,52,0,0,-3.354423
+simclr,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,mlp,13,52,1,0,-7.093846
+simclr,Symmetric 20–50%,after100,hidden_only,weighted_npc_original,one_nn,52,52,0,0,-14.075577
+simclr,Symmetric 20–50%,after100,paired_margin,best_core,mlp,13,52,0,0,-1.296154
+simclr,Symmetric 20–50%,after100,paired_margin,best_core,one_nn,52,52,1,0,-1.805962
+simclr,Symmetric 20–50%,after100,paired_margin,best_eight,mlp,13,52,0,0,-2.720769
+simclr,Symmetric 20–50%,after100,paired_margin,best_eight,one_nn,52,52,0,0,-11.919038
+simclr,Symmetric 20–50%,after100,paired_margin,maxherding,mlp,13,52,3,1,-0.534615
+simclr,Symmetric 20–50%,after100,paired_margin,maxherding,one_nn,52,52,16,0,-0.450000
+simclr,Symmetric 20–50%,after100,paired_margin,npc_original,mlp,13,52,1,0,-1.966154
+simclr,Symmetric 20–50%,after100,paired_margin,npc_original,one_nn,52,52,1,0,-11.460577
+simclr,Symmetric 20–50%,after100,paired_margin,pc_calibrated,mlp,13,52,13,0,2.921538
+simclr,Symmetric 20–50%,after100,paired_margin,pc_calibrated,one_nn,52,52,44,0,1.254615
+simclr,Symmetric 20–50%,after100,paired_margin,probcover,mlp,13,52,1,0,-1.144615
+simclr,Symmetric 20–50%,after100,paired_margin,probcover,one_nn,52,52,1,0,-1.740577
+simclr,Symmetric 20–50%,after100,paired_margin,released_uherding,mlp,13,52,0,13,0.000000
+simclr,Symmetric 20–50%,after100,paired_margin,released_uherding,one_nn,52,52,0,52,0.000000
+simclr,Symmetric 20–50%,after100,paired_margin,typiclust,mlp,13,52,10,0,0.540000
+simclr,Symmetric 20–50%,after100,paired_margin,typiclust,one_nn,52,52,27,0,0.140192
+simclr,Symmetric 20–50%,after100,paired_margin,uherding,mlp,13,52,0,0,-0.983846
+simclr,Symmetric 20–50%,after100,paired_margin,uherding,one_nn,52,52,8,1,-0.941731
+simclr,Symmetric 20–50%,after100,paired_margin,weighted_npc_original,mlp,13,52,1,0,-2.280769
+simclr,Symmetric 20–50%,after100,paired_margin,weighted_npc_original,one_nn,52,52,0,0,-11.662885
+simclr,Symmetric 20–50%,after100,raw_margin,best_core,one_nn,52,52,0,0,-2.249615
+simclr,Symmetric 20–50%,after100,raw_margin,best_eight,one_nn,52,52,0,0,-12.362692
+simclr,Symmetric 20–50%,after100,raw_margin,maxherding,one_nn,52,52,3,0,-0.893654
+simclr,Symmetric 20–50%,after100,raw_margin,npc_original,one_nn,52,52,1,0,-11.904231
+simclr,Symmetric 20–50%,after100,raw_margin,pc_calibrated,one_nn,52,52,39,0,0.810962
+simclr,Symmetric 20–50%,after100,raw_margin,probcover,one_nn,52,52,0,0,-2.184231
+simclr,Symmetric 20–50%,after100,raw_margin,released_uherding,one_nn,52,52,16,0,-0.443654
+simclr,Symmetric 20–50%,after100,raw_margin,typiclust,one_nn,52,52,16,1,-0.303462
+simclr,Symmetric 20–50%,after100,raw_margin,uherding,one_nn,52,52,0,0,-1.385385
+simclr,Symmetric 20–50%,after100,raw_margin,weighted_npc_original,one_nn,52,52,0,0,-12.106538
+simclr,Symmetric 20–50%,four,hidden_margin,best_core,mlp,4,16,1,0,-2.340000
+simclr,Symmetric 20–50%,four,hidden_margin,best_core,one_nn,16,16,4,0,-2.213125
+simclr,Symmetric 20–50%,four,hidden_margin,best_eight,mlp,4,16,0,1,-3.562500
+simclr,Symmetric 20–50%,four,hidden_margin,best_eight,one_nn,16,16,0,4,-10.408125
+simclr,Symmetric 20–50%,four,hidden_margin,hidden_only,mlp,4,16,3,1,2.530000
+simclr,Symmetric 20–50%,four,hidden_margin,hidden_only,one_nn,16,16,11,4,0.942500
+simclr,Symmetric 20–50%,four,hidden_margin,maxherding,mlp,4,16,1,0,-1.480000
+simclr,Symmetric 20–50%,four,hidden_margin,maxherding,one_nn,16,16,4,0,-0.938750
+simclr,Symmetric 20–50%,four,hidden_margin,npc_original,mlp,4,16,1,0,-2.682500
+simclr,Symmetric 20–50%,four,hidden_margin,npc_original,one_nn,16,16,4,0,-9.775000
+simclr,Symmetric 20–50%,four,hidden_margin,paired_margin,mlp,4,16,0,1,-1.362500
+simclr,Symmetric 20–50%,four,hidden_margin,paired_margin,one_nn,16,16,0,4,-0.947500
+simclr,Symmetric 20–50%,four,hidden_margin,pc_calibrated,mlp,4,16,4,0,2.460000
+simclr,Symmetric 20–50%,four,hidden_margin,pc_calibrated,one_nn,16,16,9,0,1.886875
+simclr,Symmetric 20–50%,four,hidden_margin,probcover,mlp,4,16,1,0,-2.172500
+simclr,Symmetric 20–50%,four,hidden_margin,probcover,one_nn,16,16,4,0,-2.088750
+simclr,Symmetric 20–50%,four,hidden_margin,raw_margin,one_nn,16,16,2,4,-0.526875
+simclr,Symmetric 20–50%,four,hidden_margin,released_uherding,mlp,4,16,0,1,-1.362500
+simclr,Symmetric 20–50%,four,hidden_margin,released_uherding,one_nn,16,16,0,4,-0.947500
+simclr,Symmetric 20–50%,four,hidden_margin,typiclust,mlp,4,16,2,0,-0.410000
+simclr,Symmetric 20–50%,four,hidden_margin,typiclust,one_nn,16,16,6,1,-0.538125
+simclr,Symmetric 20–50%,four,hidden_margin,uherding,mlp,4,16,1,0,-1.650000
+simclr,Symmetric 20–50%,four,hidden_margin,uherding,one_nn,16,16,4,0,-1.402500
+simclr,Symmetric 20–50%,four,hidden_margin,weighted_npc_original,mlp,4,16,1,0,-2.865000
+simclr,Symmetric 20–50%,four,hidden_margin,weighted_npc_original,one_nn,16,16,4,0,-9.920000
+simclr,Symmetric 20–50%,four,hidden_only,best_core,mlp,4,16,1,0,-4.870000
+simclr,Symmetric 20–50%,four,hidden_only,best_core,one_nn,16,16,4,0,-3.155625
+simclr,Symmetric 20–50%,four,hidden_only,best_eight,mlp,4,16,0,1,-6.092500
+simclr,Symmetric 20–50%,four,hidden_only,best_eight,one_nn,16,16,0,4,-11.350625
+simclr,Symmetric 20–50%,four,hidden_only,maxherding,mlp,4,16,1,0,-4.010000
+simclr,Symmetric 20–50%,four,hidden_only,maxherding,one_nn,16,16,4,0,-1.881250
+simclr,Symmetric 20–50%,four,hidden_only,npc_original,mlp,4,16,1,0,-5.212500
+simclr,Symmetric 20–50%,four,hidden_only,npc_original,one_nn,16,16,4,0,-10.717500
+simclr,Symmetric 20–50%,four,hidden_only,pc_calibrated,mlp,4,16,2,0,-0.070000
+simclr,Symmetric 20–50%,four,hidden_only,pc_calibrated,one_nn,16,16,8,0,0.944375
+simclr,Symmetric 20–50%,four,hidden_only,probcover,mlp,4,16,1,0,-4.702500
+simclr,Symmetric 20–50%,four,hidden_only,probcover,one_nn,16,16,4,0,-3.031250
+simclr,Symmetric 20–50%,four,hidden_only,released_uherding,mlp,4,16,0,1,-3.892500
+simclr,Symmetric 20–50%,four,hidden_only,released_uherding,one_nn,16,16,0,4,-1.890000
+simclr,Symmetric 20–50%,four,hidden_only,typiclust,mlp,4,16,2,0,-2.940000
+simclr,Symmetric 20–50%,four,hidden_only,typiclust,one_nn,16,16,3,1,-1.480625
+simclr,Symmetric 20–50%,four,hidden_only,uherding,mlp,4,16,1,0,-4.180000
+simclr,Symmetric 20–50%,four,hidden_only,uherding,one_nn,16,16,4,0,-2.345000
+simclr,Symmetric 20–50%,four,hidden_only,weighted_npc_original,mlp,4,16,1,0,-5.395000
+simclr,Symmetric 20–50%,four,hidden_only,weighted_npc_original,one_nn,16,16,4,0,-10.862500
+simclr,Symmetric 20–50%,four,paired_margin,best_core,mlp,4,16,1,0,-0.977500
+simclr,Symmetric 20–50%,four,paired_margin,best_core,one_nn,16,16,5,0,-1.265625
+simclr,Symmetric 20–50%,four,paired_margin,best_eight,mlp,4,16,0,1,-2.200000
+simclr,Symmetric 20–50%,four,paired_margin,best_eight,one_nn,16,16,0,4,-9.460625
+simclr,Symmetric 20–50%,four,paired_margin,maxherding,mlp,4,16,2,0,-0.117500
+simclr,Symmetric 20–50%,four,paired_margin,maxherding,one_nn,16,16,9,0,0.008750
+simclr,Symmetric 20–50%,four,paired_margin,npc_original,mlp,4,16,1,0,-1.320000
+simclr,Symmetric 20–50%,four,paired_margin,npc_original,one_nn,16,16,4,0,-8.827500
+simclr,Symmetric 20–50%,four,paired_margin,pc_calibrated,mlp,4,16,4,0,3.822500
+simclr,Symmetric 20–50%,four,paired_margin,pc_calibrated,one_nn,16,16,14,0,2.834375
+simclr,Symmetric 20–50%,four,paired_margin,probcover,mlp,4,16,2,0,-0.810000
+simclr,Symmetric 20–50%,four,paired_margin,probcover,one_nn,16,16,5,0,-1.141250
+simclr,Symmetric 20–50%,four,paired_margin,released_uherding,mlp,4,16,0,4,0.000000
+simclr,Symmetric 20–50%,four,paired_margin,released_uherding,one_nn,16,16,0,16,0.000000
+simclr,Symmetric 20–50%,four,paired_margin,typiclust,mlp,4,16,3,0,0.952500
+simclr,Symmetric 20–50%,four,paired_margin,typiclust,one_nn,16,16,9,1,0.409375
+simclr,Symmetric 20–50%,four,paired_margin,uherding,mlp,4,16,1,0,-0.287500
+simclr,Symmetric 20–50%,four,paired_margin,uherding,one_nn,16,16,5,0,-0.455000
+simclr,Symmetric 20–50%,four,paired_margin,weighted_npc_original,mlp,4,16,1,0,-1.502500
+simclr,Symmetric 20–50%,four,paired_margin,weighted_npc_original,one_nn,16,16,4,0,-8.972500
+simclr,Symmetric 20–50%,four,raw_margin,best_core,one_nn,16,16,4,0,-1.686250
+simclr,Symmetric 20–50%,four,raw_margin,best_eight,one_nn,16,16,0,4,-9.881250
+simclr,Symmetric 20–50%,four,raw_margin,maxherding,one_nn,16,16,4,0,-0.411875
+simclr,Symmetric 20–50%,four,raw_margin,npc_original,one_nn,16,16,4,0,-9.248125
+simclr,Symmetric 20–50%,four,raw_margin,pc_calibrated,one_nn,16,16,11,0,2.413750
+simclr,Symmetric 20–50%,four,raw_margin,probcover,one_nn,16,16,4,0,-1.561875
+simclr,Symmetric 20–50%,four,raw_margin,released_uherding,one_nn,16,16,4,4,-0.420625
+simclr,Symmetric 20–50%,four,raw_margin,typiclust,one_nn,16,16,7,1,-0.011250
+simclr,Symmetric 20–50%,four,raw_margin,uherding,one_nn,16,16,4,0,-0.875625
+simclr,Symmetric 20–50%,four,raw_margin,weighted_npc_original,one_nn,16,16,4,0,-9.393125
+simclr,Asymmetric 20–50%,all,hidden_margin,best_core,one_nn,42,56,7,0,-1.757143
+simclr,Asymmetric 20–50%,all,hidden_margin,best_eight,one_nn,42,56,1,3,-4.614286
+simclr,Asymmetric 20–50%,all,hidden_margin,hidden_only,one_nn,42,56,38,3,1.560714
+simclr,Asymmetric 20–50%,all,hidden_margin,maxherding,one_nn,42,56,20,0,0.339286
+simclr,Asymmetric 20–50%,all,hidden_margin,npc_original,one_nn,42,56,5,0,-4.174048
+simclr,Asymmetric 20–50%,all,hidden_margin,paired_margin,one_nn,42,56,23,3,0.073333
+simclr,Asymmetric 20–50%,all,hidden_margin,pc_calibrated,one_nn,42,56,16,0,0.302857
+simclr,Asymmetric 20–50%,all,hidden_margin,probcover,one_nn,42,56,7,0,-1.757143
+simclr,Asymmetric 20–50%,all,hidden_margin,raw_margin,one_nn,28,56,2,2,-0.481786
+simclr,Asymmetric 20–50%,all,hidden_margin,released_uherding,one_nn,42,56,23,3,0.073333
+simclr,Asymmetric 20–50%,all,hidden_margin,typiclust,one_nn,42,56,10,0,-0.512381
+simclr,Asymmetric 20–50%,all,hidden_margin,uherding,one_nn,42,56,17,0,0.028571
+simclr,Asymmetric 20–50%,all,hidden_margin,weighted_npc_original,one_nn,42,56,7,0,-3.993810
+simclr,Asymmetric 20–50%,all,hidden_only,best_core,one_nn,42,56,6,0,-3.317857
+simclr,Asymmetric 20–50%,all,hidden_only,best_eight,one_nn,42,56,1,3,-6.175000
+simclr,Asymmetric 20–50%,all,hidden_only,maxherding,one_nn,42,56,11,0,-1.221429
+simclr,Asymmetric 20–50%,all,hidden_only,npc_original,one_nn,42,56,5,0,-5.734762
+simclr,Asymmetric 20–50%,all,hidden_only,pc_calibrated,one_nn,42,56,10,0,-1.257857
+simclr,Asymmetric 20–50%,all,hidden_only,probcover,one_nn,42,56,6,0,-3.317857
+simclr,Asymmetric 20–50%,all,hidden_only,released_uherding,one_nn,42,56,6,3,-1.487381
+simclr,Asymmetric 20–50%,all,hidden_only,typiclust,one_nn,42,56,7,0,-2.073095
+simclr,Asymmetric 20–50%,all,hidden_only,uherding,one_nn,42,56,7,0,-1.532143
+simclr,Asymmetric 20–50%,all,hidden_only,weighted_npc_original,one_nn,42,56,6,0,-5.554524
+simclr,Asymmetric 20–50%,all,paired_margin,best_core,one_nn,42,56,6,0,-1.830476
+simclr,Asymmetric 20–50%,all,paired_margin,best_eight,one_nn,42,56,0,5,-4.687619
+simclr,Asymmetric 20–50%,all,paired_margin,maxherding,one_nn,42,56,21,0,0.265952
+simclr,Asymmetric 20–50%,all,paired_margin,npc_original,one_nn,42,56,5,0,-4.247381
+simclr,Asymmetric 20–50%,all,paired_margin,pc_calibrated,one_nn,42,56,20,0,0.229524
+simclr,Asymmetric 20–50%,all,paired_margin,probcover,one_nn,42,56,6,0,-1.830476
+simclr,Asymmetric 20–50%,all,paired_margin,released_uherding,one_nn,42,56,0,42,0.000000
+simclr,Asymmetric 20–50%,all,paired_margin,typiclust,one_nn,42,56,19,0,-0.585714
+simclr,Asymmetric 20–50%,all,paired_margin,uherding,one_nn,42,56,19,0,-0.044762
+simclr,Asymmetric 20–50%,all,paired_margin,weighted_npc_original,one_nn,42,56,6,0,-4.067143
+simclr,Asymmetric 20–50%,all,raw_margin,best_core,one_nn,28,56,5,0,-1.600714
+simclr,Asymmetric 20–50%,all,raw_margin,best_eight,one_nn,28,56,1,2,-4.823214
+simclr,Asymmetric 20–50%,all,raw_margin,maxherding,one_nn,28,56,22,0,0.953214
+simclr,Asymmetric 20–50%,all,raw_margin,npc_original,one_nn,28,56,4,0,-4.488929
+simclr,Asymmetric 20–50%,all,raw_margin,pc_calibrated,one_nn,28,56,14,0,0.667857
+simclr,Asymmetric 20–50%,all,raw_margin,probcover,one_nn,28,56,5,0,-1.600714
+simclr,Asymmetric 20–50%,all,raw_margin,released_uherding,one_nn,28,56,14,2,0.063214
+simclr,Asymmetric 20–50%,all,raw_margin,typiclust,one_nn,28,56,9,0,0.019286
+simclr,Asymmetric 20–50%,all,raw_margin,uherding,one_nn,28,56,14,0,0.444286
+simclr,Asymmetric 20–50%,all,raw_margin,weighted_npc_original,one_nn,28,56,4,0,-4.138571
+simclr,Asymmetric 20–50%,after100,hidden_margin,best_core,one_nn,39,52,4,0,-2.076923
+simclr,Asymmetric 20–50%,after100,hidden_margin,best_eight,one_nn,39,52,1,0,-4.969231
+simclr,Asymmetric 20–50%,after100,hidden_margin,hidden_only,one_nn,39,52,38,0,1.680769
+simclr,Asymmetric 20–50%,after100,hidden_margin,maxherding,one_nn,39,52,17,0,0.037179
+simclr,Asymmetric 20–50%,after100,hidden_margin,npc_original,one_nn,39,52,2,0,-4.734615
+simclr,Asymmetric 20–50%,after100,hidden_margin,paired_margin,one_nn,39,52,23,0,0.078974
+simclr,Asymmetric 20–50%,after100,hidden_margin,pc_calibrated,one_nn,39,52,13,0,-0.216667
+simclr,Asymmetric 20–50%,after100,hidden_margin,probcover,one_nn,39,52,4,0,-2.076923
+simclr,Asymmetric 20–50%,after100,hidden_margin,raw_margin,one_nn,26,52,2,0,-0.518846
+simclr,Asymmetric 20–50%,after100,hidden_margin,released_uherding,one_nn,39,52,23,0,0.078974
+simclr,Asymmetric 20–50%,after100,hidden_margin,typiclust,one_nn,39,52,7,0,-0.811282
+simclr,Asymmetric 20–50%,after100,hidden_margin,uherding,one_nn,39,52,14,0,-0.297436
+simclr,Asymmetric 20–50%,after100,hidden_margin,weighted_npc_original,one_nn,39,52,4,0,-4.540513
+simclr,Asymmetric 20–50%,after100,hidden_only,best_core,one_nn,39,52,3,0,-3.757692
+simclr,Asymmetric 20–50%,after100,hidden_only,best_eight,one_nn,39,52,1,0,-6.650000
+simclr,Asymmetric 20–50%,after100,hidden_only,maxherding,one_nn,39,52,8,0,-1.643590
+simclr,Asymmetric 20–50%,after100,hidden_only,npc_original,one_nn,39,52,2,0,-6.415385
+simclr,Asymmetric 20–50%,after100,hidden_only,pc_calibrated,one_nn,39,52,7,0,-1.897436
+simclr,Asymmetric 20–50%,after100,hidden_only,probcover,one_nn,39,52,3,0,-3.757692
+simclr,Asymmetric 20–50%,after100,hidden_only,released_uherding,one_nn,39,52,6,0,-1.601795
+simclr,Asymmetric 20–50%,after100,hidden_only,typiclust,one_nn,39,52,4,0,-2.492051
+simclr,Asymmetric 20–50%,after100,hidden_only,uherding,one_nn,39,52,4,0,-1.978205
+simclr,Asymmetric 20–50%,after100,hidden_only,weighted_npc_original,one_nn,39,52,3,0,-6.221282
+simclr,Asymmetric 20–50%,after100,paired_margin,best_core,one_nn,39,52,3,0,-2.155897
+simclr,Asymmetric 20–50%,after100,paired_margin,best_eight,one_nn,39,52,0,2,-5.048205
+simclr,Asymmetric 20–50%,after100,paired_margin,maxherding,one_nn,39,52,18,0,-0.041795
+simclr,Asymmetric 20–50%,after100,paired_margin,npc_original,one_nn,39,52,2,0,-4.813590
+simclr,Asymmetric 20–50%,after100,paired_margin,pc_calibrated,one_nn,39,52,17,0,-0.295641
+simclr,Asymmetric 20–50%,after100,paired_margin,probcover,one_nn,39,52,3,0,-2.155897
+simclr,Asymmetric 20–50%,after100,paired_margin,released_uherding,one_nn,39,52,0,39,0.000000
+simclr,Asymmetric 20–50%,after100,paired_margin,typiclust,one_nn,39,52,16,0,-0.890256
+simclr,Asymmetric 20–50%,after100,paired_margin,uherding,one_nn,39,52,16,0,-0.376410
+simclr,Asymmetric 20–50%,after100,paired_margin,weighted_npc_original,one_nn,39,52,3,0,-4.619487
+simclr,Asymmetric 20–50%,after100,raw_margin,best_core,one_nn,26,52,3,0,-1.879231
+simclr,Asymmetric 20–50%,after100,raw_margin,best_eight,one_nn,26,52,1,0,-5.194231
+simclr,Asymmetric 20–50%,after100,raw_margin,maxherding,one_nn,26,52,20,0,0.657692
+simclr,Asymmetric 20–50%,after100,raw_margin,npc_original,one_nn,26,52,2,0,-5.030000
+simclr,Asymmetric 20–50%,after100,raw_margin,pc_calibrated,one_nn,26,52,12,0,0.147308
+simclr,Asymmetric 20–50%,after100,raw_margin,probcover,one_nn,26,52,3,0,-1.879231
+simclr,Asymmetric 20–50%,after100,raw_margin,released_uherding,one_nn,26,52,14,0,0.068077
+simclr,Asymmetric 20–50%,after100,raw_margin,typiclust,one_nn,26,52,7,0,-0.190769
+simclr,Asymmetric 20–50%,after100,raw_margin,uherding,one_nn,26,52,12,0,0.109615
+simclr,Asymmetric 20–50%,after100,raw_margin,weighted_npc_original,one_nn,26,52,2,0,-4.652692
+simclr,Asymmetric 20–50%,four,hidden_margin,best_core,one_nn,12,16,3,0,-1.154167
+simclr,Asymmetric 20–50%,four,hidden_margin,best_eight,one_nn,12,16,0,3,-4.015833
+simclr,Asymmetric 20–50%,four,hidden_margin,hidden_only,one_nn,12,16,9,3,1.345000
+simclr,Asymmetric 20–50%,four,hidden_margin,maxherding,one_nn,12,16,7,0,0.899167
+simclr,Asymmetric 20–50%,four,hidden_margin,npc_original,one_nn,12,16,3,0,-3.103333
+simclr,Asymmetric 20–50%,four,hidden_margin,paired_margin,one_nn,12,16,5,3,0.025833
+simclr,Asymmetric 20–50%,four,hidden_margin,pc_calibrated,one_nn,12,16,6,0,1.274167
+simclr,Asymmetric 20–50%,four,hidden_margin,probcover,one_nn,12,16,3,0,-1.154167
+simclr,Asymmetric 20–50%,four,hidden_margin,raw_margin,one_nn,8,16,0,2,-0.312500
+simclr,Asymmetric 20–50%,four,hidden_margin,released_uherding,one_nn,12,16,5,3,0.025833
+simclr,Asymmetric 20–50%,four,hidden_margin,typiclust,one_nn,12,16,4,0,0.080000
+simclr,Asymmetric 20–50%,four,hidden_margin,uherding,one_nn,12,16,6,0,0.680833
+simclr,Asymmetric 20–50%,four,hidden_margin,weighted_npc_original,one_nn,12,16,3,0,-3.068333
+simclr,Asymmetric 20–50%,four,hidden_only,best_core,one_nn,12,16,3,0,-2.499167
+simclr,Asymmetric 20–50%,four,hidden_only,best_eight,one_nn,12,16,0,3,-5.360833
+simclr,Asymmetric 20–50%,four,hidden_only,maxherding,one_nn,12,16,5,0,-0.445833
+simclr,Asymmetric 20–50%,four,hidden_only,npc_original,one_nn,12,16,3,0,-4.448333
+simclr,Asymmetric 20–50%,four,hidden_only,pc_calibrated,one_nn,12,16,4,0,-0.070833
+simclr,Asymmetric 20–50%,four,hidden_only,probcover,one_nn,12,16,3,0,-2.499167
+simclr,Asymmetric 20–50%,four,hidden_only,released_uherding,one_nn,12,16,1,3,-1.319167
+simclr,Asymmetric 20–50%,four,hidden_only,typiclust,one_nn,12,16,3,0,-1.265000
+simclr,Asymmetric 20–50%,four,hidden_only,uherding,one_nn,12,16,3,0,-0.664167
+simclr,Asymmetric 20–50%,four,hidden_only,weighted_npc_original,one_nn,12,16,3,0,-4.413333
+simclr,Asymmetric 20–50%,four,paired_margin,best_core,one_nn,12,16,3,0,-1.180000
+simclr,Asymmetric 20–50%,four,paired_margin,best_eight,one_nn,12,16,0,3,-4.041667
+simclr,Asymmetric 20–50%,four,paired_margin,maxherding,one_nn,12,16,7,0,0.873333
+simclr,Asymmetric 20–50%,four,paired_margin,npc_original,one_nn,12,16,3,0,-3.129167
+simclr,Asymmetric 20–50%,four,paired_margin,pc_calibrated,one_nn,12,16,8,0,1.248333
+simclr,Asymmetric 20–50%,four,paired_margin,probcover,one_nn,12,16,3,0,-1.180000
+simclr,Asymmetric 20–50%,four,paired_margin,released_uherding,one_nn,12,16,0,12,0.000000
+simclr,Asymmetric 20–50%,four,paired_margin,typiclust,one_nn,12,16,6,0,0.054167
+simclr,Asymmetric 20–50%,four,paired_margin,uherding,one_nn,12,16,6,0,0.655000
+simclr,Asymmetric 20–50%,four,paired_margin,weighted_npc_original,one_nn,12,16,3,0,-3.094167
+simclr,Asymmetric 20–50%,four,raw_margin,best_core,one_nn,8,16,2,0,-1.172500
+simclr,Asymmetric 20–50%,four,raw_margin,best_eight,one_nn,8,16,0,2,-4.200000
+simclr,Asymmetric 20–50%,four,raw_margin,maxherding,one_nn,8,16,6,0,1.416250
+simclr,Asymmetric 20–50%,four,raw_margin,npc_original,one_nn,8,16,2,0,-3.436250
+simclr,Asymmetric 20–50%,four,raw_margin,pc_calibrated,one_nn,8,16,4,0,1.536250
+simclr,Asymmetric 20–50%,four,raw_margin,probcover,one_nn,8,16,2,0,-1.172500
+simclr,Asymmetric 20–50%,four,raw_margin,released_uherding,one_nn,8,16,4,2,0.038750
+simclr,Asymmetric 20–50%,four,raw_margin,typiclust,one_nn,8,16,4,0,0.352500
+simclr,Asymmetric 20–50%,four,raw_margin,uherding,one_nn,8,16,4,0,1.048750
+simclr,Asymmetric 20–50%,four,raw_margin,weighted_npc_original,one_nn,8,16,2,0,-3.442500

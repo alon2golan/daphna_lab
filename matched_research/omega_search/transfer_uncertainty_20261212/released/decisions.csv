@@ -23,7 +23,7 @@ simclr,symmetric,sym20,False,False
 simclr,symmetric,sym30,False,False
 simclr,symmetric,sym40,False,False
 simclr,symmetric,sym50,False,False
-simclr,asymmetric,asym20,,
+simclr,asymmetric,asym20,False,False
 simclr,asymmetric,asym30,,
 simclr,asymmetric,asym40,,
 simclr,asymmetric,asym50,,

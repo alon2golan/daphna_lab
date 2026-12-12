@@ -1,14 +1,25 @@
 # Collect the released-selector experiment
 
-The Phoenix directory is `/cs/labs/daphna/tomn/projects/transfer_uncertainty_20261212/released`. `jobs.csv` contains the 15 scheduler IDs returned by the live submission. The coverage design is 29 conditions, four real trajectories, four native screen budgets and all 14 raw 1NN budgets. The original release needs an NVIDIA A10 for the candidate- and bandwidth-replay check. Its exact bound source and unchanged checkpoint evaluator are imported from the pinned classifier-leverage and graph-variance programs. BYOL’s archived report uses the original per-100 round files and is verified separately against all complete observed vectors.
+The Phoenix directory is `/cs/labs/daphna/tomn/projects/transfer_uncertainty_20261212/released`. [Job receipts](jobs.csv) include both the original failed geometry chain and the repaired `retry1` chain. The design is 29 conditions, four independent trajectories, four native budgets and fourteen raw 1NN budgets. Expected totals are 464 native and 1,624 1NN checkpoints.
 
-With a working authenticated Phoenix socket, run:
+From the repository root, with an authenticated Phoenix socket, run
 
 ```sh
 bash matched_research/omega_search/transfer_uncertainty_20261212/released/sync.sh
-/private/tmp/gv-local-simclr-20261211/venv/bin/python matched_research/omega_search/transfer_uncertainty_20261212/released/report.py
+python3 matched_research/omega_search/transfer_uncertainty_20261212/released/report.py
 ```
 
-Before priming jobs, the project uploaded the prospective protocol and code to all three banks. The initial uploaded fallback if all changed target weights vanish was the published margin. The shared protocol uses unit weights at that edge. A synchronization attempt for the two-line correction encountered a closed SSH connection. On reconnect, check the remote source, upload the current `weights.py` and `PROTOCOL.md`, and inspect each trajectory’s recorded `fallback` count. A complete trajectory with zero fallbacks is identical under both edge conventions. Recompute from the earliest differing affected round in a separate output path if any count is positive. Candidate outcomes are never imputed from archived baseline scores. The unchanged release is rerun alongside the three weight arms. The external paper panel is archived and paired on bank, noise digest, seed, budget and evaluation metric. Published U and the rerun use ordered-membership checks whenever claimed identical. The local report accepts a method result only once its 14-round acquisition certificate and selected IDs can both be checked.
+### What the recovery verified
 
-The original BYOL release was run on A5000 cards. The new A10 identity job hard-checks the entire original cold batch, acquired observations, candidate sample, calibrated margins, probe hash and unchanged/identity 200-label rerun. Check `fresh_ordered_200_equals_archive` and `full_archived_order_equal` before claiming cross-device replay. If the cold match fails on BYOL, switch that bank’s certification and dependent array jobs to an A5000; the parallel parent rerun independently protects the within-bank comparison. `deployment.json` records the initially submitted and current shared-protocol file digests. `verify_weights.py` reproduces the release seam, checks posteriors on targets outside the sample, the no-label case, original margins, and an explicitly forced all-zero fallback. The authors’ original selector commit is `75299cd2acaba2a47d5f5218f2b55c28f308aaf7`.
+- The remote `weights.py` and `PROTOCOL.md` digests now equal the shared protocol in [deployment.json](deployment.json). The earlier deployment used the published margin when all weights vanished. The correction uses unit weights on unlabeled targets. The report checks every recorded round and quarantines any trajectory invoking the old convention. See [fallback counts and model checks](order_checks.csv).
+- BYOL uses A5000 GPUs, SimCLR and ImageNet50 use A10 GPUs. Every bank passed both its 100-label and 200-label archived order checks. Every measured arm must use the same hardware as its matched parent. The authors’ selector commit is `75299cd2acaba2a47d5f5218f2b55c28f308aaf7`.
+- An unmodified released-margin trajectory is rerun on each bank, using each arm’s own previous labels. The report verifies the live parent's effective weights against every stored native-margin hash. The independent historical release remains part of the published panel. Every claimed identical history must match both the order-and-label digest and the classifier accuracy. [Rerun audit](parent_replay.csv).
+- At 50% symmetric noise on ImageNet50 the unmodified rerun and archive selected the same 100 images in the 701–800 batch in a different order. At 801–900, overlap dropped to 63. This affects the comparison. At 1,400 labels the live parent scored 74.88% and the independent archive 76.52%. Keep their scores separate.
+
+### Interpretation
+
+On symmetric noise the proposed transfer rule failed the prespecified extension criterion across the three original banks. On ImageNet50, simple point confidence beat the rerun margin at 10/16 checkpoints (+0.78 pp) and the best of eight at 8/16 (+0.25 pp). Its best-eight gains at 400 labels were +1.08, +3.28, +1.08 and +1.56 pp for 20%, 30%, 40% and 50% noise respectively. That budget-specific observation was made after inspection. Point confidence won 0/16 against the eight on each CIFAR bank. [Results and all paired comparisons](RESULTS.md).
+
+### Additional ImageNet50 budgets
+
+Phoenix array 32915447 evaluates the existing margin and point-confidence ImageNet50 histories at the ten additional 100-label steps per symmetric rate. Its outputs are isolated from the four original budget scores. Run `bash matched_research/omega_search/transfer_uncertainty_20261212/released/imagenet50_confirmation/sync.sh` to check the original screen scores, order hashes, observed label hashes and native classifier receipts before updating the [separate report](imagenet50_confirmation/RESULTS.md).

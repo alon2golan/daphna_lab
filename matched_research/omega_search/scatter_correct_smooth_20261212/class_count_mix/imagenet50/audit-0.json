@@ -1,0 +1,14 @@
+{
+  "bank": "imagenet50",
+  "slot": 0,
+  "geometry_manifest": "5334181909b6435b843fd2853a2d465b5a708e94c121bbb72360e7502d935473",
+  "order": "50d8463f8faf823735e401098c007ae1a7b30f618c6ab7582b49f8ee8d63b44f",
+  "test_neighbors": "7064e6a79ed45ec745e79963d323cf285a43bbc123b95836d4908ffb951ea7be",
+  "graph_indices": "3147fe6a65e9f8394fefef9f8f22ad44bcadc6d44deb2a57c19a2442632eaee6",
+  "graph_rows": "4b43c4db0a6d32b6a59526de76c009b7c84de1fdd430c27742151c684ab2a0a2",
+  "graph_values": "cf760e8f1346fd415f904666abf1cbf109c4c2d9dae69e7697ac4d7f8e527c54",
+  "gpu": "NVIDIA A10",
+  "code": "ed2f3f9965566ce21320f6d738a8c5828901e542e08b903b181998d3b17eeadf",
+  "base": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "protocol": "96a580d2d09d108bdeecd219fee550efae2f2ebad34d07396c83f3fd97a642a7"
+}

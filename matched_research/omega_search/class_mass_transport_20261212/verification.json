@@ -1,0 +1,44 @@
+{
+  "rows": 2796,
+  "rounds": 1014,
+  "counts": {
+    "fresh_simclr": {
+      "one_nn": 280,
+      "mlp": 80
+    },
+    "simclr": {
+      "one_nn": 420,
+      "mlp": 420
+    },
+    "byol": {
+      "one_nn": 420,
+      "mlp": 420
+    },
+    "imagenet50": {
+      "one_nn": 378,
+      "mlp": 378
+    }
+  },
+  "tests": {
+    "analytical_2x2": true,
+    "balanced_identity": true,
+    "missing_numerical_column": true
+  },
+  "sealed_identical_full_orders": 27,
+  "sealed_identical_final_sets": 27,
+  "existing_local_parent_replays": {
+    "clean": 1400,
+    "sym20": 1400,
+    "sym30": 1400,
+    "sym40": 1400,
+    "sym50": 1400,
+    "asym20": 1400,
+    "asym30": 1400,
+    "asym40": 1400,
+    "asym50": 1400,
+    "cifar100n": 1400
+  },
+  "fresh_temporary_parent_files_rechecked": [],
+  "fresh_archived_parent_membership_checks": 40,
+  "fresh_archived_parent_round_checks": 130
+}

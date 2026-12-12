@@ -53,8 +53,10 @@ byol,asym20,neighbor_conf,mlp,4,True,False,0,1,13
 byol,asym20,paired_margin,mlp,4,True,True,0,13,0
 byol,asym20,point_conf,mlp,4,True,False,0,1,13
 byol,asym20,transfer_tv,mlp,4,True,False,0,1,13
+byol,asym30,neighbor_conf,mlp,4,True,False,0,1,13
 byol,asym30,paired_margin,mlp,4,True,True,0,13,0
 byol,asym30,transfer_tv,mlp,4,True,False,0,1,13
+byol,asym40,paired_margin,mlp,4,True,True,0,13,0
 byol,cifar100n,neighbor_conf,mlp,4,True,False,0,1,13
 byol,cifar100n,point_conf,mlp,4,True,False,0,1,13
 byol,cifar100n,transfer_tv,mlp,4,True,False,0,1,13
@@ -82,8 +84,10 @@ byol,asym20,neighbor_conf,one_nn,14,True,False,0,1,13
 byol,asym20,paired_margin,one_nn,14,True,True,0,13,0
 byol,asym20,point_conf,one_nn,14,True,False,0,1,13
 byol,asym20,transfer_tv,one_nn,14,True,False,0,1,13
+byol,asym30,neighbor_conf,one_nn,14,True,False,0,1,13
 byol,asym30,paired_margin,one_nn,14,True,True,0,13,0
 byol,asym30,transfer_tv,one_nn,14,True,False,0,1,13
+byol,asym40,paired_margin,one_nn,14,True,True,0,13,0
 byol,cifar100n,neighbor_conf,one_nn,14,True,False,0,1,13
 byol,cifar100n,point_conf,one_nn,14,True,False,0,1,13
 byol,cifar100n,transfer_tv,one_nn,14,True,False,0,1,13
@@ -109,9 +113,9 @@ byol,sym50,point_conf,one_nn,14,True,False,0,1,13
 byol,sym50,transfer_tv,one_nn,14,True,False,0,1,13
 simclr,asym20,neighbor_conf,mlp,4,True,False,0,1,13
 simclr,asym20,paired_margin,mlp,4,True,True,0,13,0
-simclr,asym20,point_conf,mlp,2,True,False,0,1,13
+simclr,asym20,point_conf,mlp,4,True,False,0,1,13
 simclr,asym20,transfer_tv,mlp,4,True,False,0,1,13
-simclr,asym30,transfer_tv,mlp,2,True,False,0,1,13
+simclr,asym30,transfer_tv,mlp,4,True,False,0,1,13
 simclr,cifar100n,neighbor_conf,mlp,4,True,False,0,1,13
 simclr,cifar100n,point_conf,mlp,4,True,False,0,1,13
 simclr,cifar100n,transfer_tv,mlp,4,True,False,0,1,13

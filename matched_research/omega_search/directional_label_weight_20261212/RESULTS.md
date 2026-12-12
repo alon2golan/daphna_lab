@@ -1,5 +1,13 @@
 # Directional label weighting
 
+Neither arm met the native clean-data threshold on any bank. On CIFAR-100 BYOL the directional MaxHerding variant beat MaxHerding at all three budgets after the shared start but trailed the best core reference by 2.63 pp on average.
+
+| Native MLP, clean | Directional vs MaxHerding | Same arm vs best three | Directional vs ProbCover | Same arm vs best three |
+|---|---:|---:|---:|---:|
+| CIFAR-100 BYOL | 3/4, +0.27 pp | 0/4, −2.63 pp | 2/4, +0.17 pp | 2/4, +0.17 pp |
+| CIFAR-100 SimCLR | 1/4, −0.23 pp | 0/4, −1.02 pp | 1/4, −0.22 pp | 1/4, −0.22 pp |
+| ImageNet50 BYOL | 1/4, −0.27 pp | 0/4, −1.19 pp | 2/4, +0.80 pp | 0/4, −9.77 pp |
+
 The only encouraging 1NN result on symmetric noise was MaxHerding on CIFAR-100 SimCLR. It gained 0.44 percentage points against its own parent, 0.17 against the shuffled-label version and lost 0.85 against the best of MaxHerding, full-pool U-Herding and ProbCover. Neither the other banks nor the ProbCover variant support a general improvement.
 
 | Raw 1NN, symmetric 20–50% | Directional vs MaxHerding | Directional vs ProbCover |
@@ -8,7 +16,7 @@ The only encouraging 1NN result on symmetric noise was MaxHerding on CIFAR-100 S
 | CIFAR-100 SimCLR | 41/56, +0.44 pp | 7/56, −0.57 pp |
 | ImageNet50 BYOL | 18/56, −0.56 pp | 14/56, −0.84 pp |
 
-Entries give strict wins and mean paired percentage-point changes over all fourteen budgets from 100 to 1,400 labels. Each method uses its own parent’s exact first 100 images. The 56 nested budget and noise cells share a single seed and do not represent 56 independent trials.
+Entries give strict wins and mean paired percentage-point changes. The 1NN table uses all fourteen budgets from 100 to 1,400 labels. Each method uses its own parent’s exact first 100 images. The 56 nested budget and noise cells share a single seed and do not represent 56 independent trials.
 
 The primary test uses the original 300-epoch classifier at 100, 400, 800 and 1,400 labels. [Native decisions](native_gate.csv) measure each rate against the strongest core method at that checkpoint. A pass requires three strict wins and at least +0.50 pp on average. A bank advances on clean or three of four symmetric rates. Incomplete rates stay pending. [Paired scores](paired.csv) and [regime averages](summary.csv) show both classifiers and separate CIFAR-100N. [Method and thresholds](PROTOCOL.md).
 
