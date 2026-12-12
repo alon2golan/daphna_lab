@@ -1,0 +1,9 @@
+{
+  "parent": "maxherding",
+  "source_order": "f21fd2fa8fe5546fdd9808af6f51f92b7ed274b81281f39e55f2f2fb2854bf2e",
+  "order": "307dd79266554b2f0261b06493478960ca4a118b57896dcc54054f65c7467cfb",
+  "budget": 100,
+  "clean_original": 31.540000000000003,
+  "clean_replay": 31.540000000000003,
+  "first_membership": "50d7d0f3f5215c3985ca3c20f807c1980912332ef22dc21f27b1900ea99439e9"
+}

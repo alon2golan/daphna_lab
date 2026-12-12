@@ -1,0 +1,22 @@
+{
+  "simclr": {
+    "completed": 10,
+    "qualified": [],
+    "advances": false
+  },
+  "imagenet50": {
+    "completed": 9,
+    "qualified": [],
+    "advances": false
+  },
+  "fresh_simclr": {
+    "completed": 10,
+    "qualified": [],
+    "advances": false
+  },
+  "byol": {
+    "completed": 10,
+    "qualified": [],
+    "advances": false
+  }
+}

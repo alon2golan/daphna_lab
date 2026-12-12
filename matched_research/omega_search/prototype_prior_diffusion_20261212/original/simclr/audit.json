@@ -1,0 +1,21 @@
+{
+  "bank": "simclr",
+  "geometry_manifest_sha256": "7f3915420c384b482aaee6767d64e83f57a5e4e87ad7019c73aa2d80ee0ae097",
+  "train": 45000,
+  "test": 10000,
+  "global_order": "73f8476080619a043fe79ec8a262cd93061e24644597e1b512dd3a65a3499ee0",
+  "annotations": {
+    "clean": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+    "sym20": "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92",
+    "sym30": "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6",
+    "sym40": "7cb22e80510bebd845a85fc9dccc18ea3e38a528e8bcf6306b665d510074c52b",
+    "sym50": "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175",
+    "asym20": "a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136",
+    "asym30": "31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6",
+    "asym40": "c82aa511731ee0fff3c17acdf9c2946e53a21b7dc35810c00a426eec6d961fe6",
+    "asym50": "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63",
+    "cifar100n": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+  },
+  "original": true,
+  "device": "NVIDIA GeForce RTX 2080 Ti"
+}

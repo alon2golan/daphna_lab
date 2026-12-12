@@ -1,0 +1,73 @@
+regime,method,reference,metric,comparisons,wins,ties,mean_pp
+Clean,half_blend,best_three,mlp,4,3,0,-0.382500
+Clean,half_blend,best_three,one_nn,14,0,0,-0.561429
+Clean,half_blend,maxherding,mlp,4,3,1,0.390000
+Clean,half_blend,maxherding,one_nn,14,13,1,0.680000
+Clean,half_blend,probcover,mlp,4,3,0,-0.382500
+Clean,half_blend,probcover,one_nn,14,0,0,-0.561429
+Clean,half_blend,uherding,mlp,4,3,1,0.417500
+Clean,half_blend,uherding,one_nn,14,13,1,0.977857
+Clean,learned_blend,best_three,mlp,4,1,0,-0.682500
+Clean,learned_blend,best_three,one_nn,14,5,0,-0.269286
+Clean,learned_blend,half_blend,mlp,4,1,1,-0.300000
+Clean,learned_blend,half_blend,one_nn,14,11,1,0.292143
+Clean,learned_blend,maxherding,mlp,4,2,1,0.090000
+Clean,learned_blend,maxherding,one_nn,14,13,1,0.972143
+Clean,learned_blend,probcover,mlp,4,1,0,-0.682500
+Clean,learned_blend,probcover,one_nn,14,5,0,-0.269286
+Clean,learned_blend,uherding,mlp,4,2,1,0.117500
+Clean,learned_blend,uherding,one_nn,14,13,1,1.270000
+Symmetric 20–50%,half_blend,best_three,mlp,16,4,0,-0.646250
+Symmetric 20–50%,half_blend,best_three,one_nn,56,36,3,0.141250
+Symmetric 20–50%,half_blend,maxherding,mlp,16,9,4,0.737500
+Symmetric 20–50%,half_blend,maxherding,one_nn,56,52,4,1.132857
+Symmetric 20–50%,half_blend,probcover,mlp,16,5,0,-0.616875
+Symmetric 20–50%,half_blend,probcover,one_nn,56,39,0,0.265714
+Symmetric 20–50%,half_blend,uherding,mlp,16,10,5,0.880625
+Symmetric 20–50%,half_blend,uherding,one_nn,56,48,6,0.640357
+Symmetric 20–50%,learned_blend,best_three,mlp,16,9,0,-0.339375
+Symmetric 20–50%,learned_blend,best_three,one_nn,56,44,1,0.246429
+Symmetric 20–50%,learned_blend,half_blend,mlp,16,9,4,0.306875
+Symmetric 20–50%,learned_blend,half_blend,one_nn,56,34,4,0.105179
+Symmetric 20–50%,learned_blend,maxherding,mlp,16,12,4,1.044375
+Symmetric 20–50%,learned_blend,maxherding,one_nn,56,52,4,1.238036
+Symmetric 20–50%,learned_blend,probcover,mlp,16,9,0,-0.310000
+Symmetric 20–50%,learned_blend,probcover,one_nn,56,45,0,0.370893
+Symmetric 20–50%,learned_blend,uherding,mlp,16,12,4,1.187500
+Symmetric 20–50%,learned_blend,uherding,one_nn,56,51,4,0.745536
+Asymmetric 20–50%,half_blend,best_three,mlp,16,0,0,-1.751250
+Asymmetric 20–50%,half_blend,best_three,one_nn,56,0,0,-1.310714
+Asymmetric 20–50%,half_blend,maxherding,mlp,16,12,4,0.571250
+Asymmetric 20–50%,half_blend,maxherding,one_nn,56,29,4,-0.049821
+Asymmetric 20–50%,half_blend,probcover,mlp,16,0,0,-1.751250
+Asymmetric 20–50%,half_blend,probcover,one_nn,56,0,0,-1.286964
+Asymmetric 20–50%,half_blend,uherding,mlp,16,5,4,-0.056875
+Asymmetric 20–50%,half_blend,uherding,one_nn,56,8,5,-0.539643
+Asymmetric 20–50%,learned_blend,best_three,mlp,16,1,0,-1.314375
+Asymmetric 20–50%,learned_blend,best_three,one_nn,56,4,1,-0.622679
+Asymmetric 20–50%,learned_blend,half_blend,mlp,16,11,4,0.436875
+Asymmetric 20–50%,learned_blend,half_blend,one_nn,56,51,4,0.688036
+Asymmetric 20–50%,learned_blend,maxherding,mlp,16,12,4,1.008125
+Asymmetric 20–50%,learned_blend,maxherding,one_nn,56,41,7,0.638214
+Asymmetric 20–50%,learned_blend,probcover,mlp,16,1,0,-1.314375
+Asymmetric 20–50%,learned_blend,probcover,one_nn,56,5,1,-0.598929
+Asymmetric 20–50%,learned_blend,uherding,mlp,16,8,4,0.380000
+Asymmetric 20–50%,learned_blend,uherding,one_nn,56,32,4,0.148393
+CIFAR-100N,half_blend,best_three,mlp,4,1,0,-1.310000
+CIFAR-100N,half_blend,best_three,one_nn,14,0,0,-0.800714
+CIFAR-100N,half_blend,maxherding,mlp,4,1,1,-0.265000
+CIFAR-100N,half_blend,maxherding,one_nn,14,5,1,-0.145714
+CIFAR-100N,half_blend,probcover,mlp,4,2,0,-0.317500
+CIFAR-100N,half_blend,probcover,one_nn,14,2,0,-0.610000
+CIFAR-100N,half_blend,uherding,mlp,4,1,1,-0.465000
+CIFAR-100N,half_blend,uherding,one_nn,14,3,1,-0.132857
+CIFAR-100N,learned_blend,best_three,mlp,4,1,0,-1.117500
+CIFAR-100N,learned_blend,best_three,one_nn,14,0,0,-0.665000
+CIFAR-100N,learned_blend,half_blend,mlp,4,2,1,0.192500
+CIFAR-100N,learned_blend,half_blend,one_nn,14,8,2,0.135714
+CIFAR-100N,learned_blend,maxherding,mlp,4,2,1,-0.072500
+CIFAR-100N,learned_blend,maxherding,one_nn,14,6,2,-0.010000
+CIFAR-100N,learned_blend,probcover,mlp,4,3,0,-0.125000
+CIFAR-100N,learned_blend,probcover,one_nn,14,2,0,-0.474286
+CIFAR-100N,learned_blend,uherding,mlp,4,1,1,-0.272500
+CIFAR-100N,learned_blend,uherding,one_nn,14,5,1,0.002857

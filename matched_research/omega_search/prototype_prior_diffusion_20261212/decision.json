@@ -1,0 +1,30 @@
+{
+  "fully_tested_conditions": [
+    "clean",
+    "cifar100n",
+    "sym20",
+    "sym30",
+    "sym40",
+    "sym50",
+    "asym20",
+    "asym30",
+    "asym40",
+    "asym50"
+  ],
+  "passing": [],
+  "advance": false,
+  "all_decisions_complete": true,
+  "cannot_pass_even_if_missing_controls_are_weaker": true,
+  "ruled_out_by_existing_controls": [
+    "asym20",
+    "asym30",
+    "asym40",
+    "asym50",
+    "cifar100n",
+    "clean",
+    "sym20",
+    "sym30",
+    "sym40",
+    "sym50"
+  ]
+}

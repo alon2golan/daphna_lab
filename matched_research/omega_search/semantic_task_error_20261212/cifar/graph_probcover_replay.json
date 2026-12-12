@@ -1,0 +1,9 @@
+{
+  "parent": "probcover",
+  "source_order": "c1d602f35077637b84090bdc82b6a5a001251c139931d436124b9d68ed01919d",
+  "order": "8c560c6835a7667d03d75baead4815bbf3e24a93fc15f2d2e384a39c54a7c068",
+  "budget": 100,
+  "clean_original": 33.42,
+  "clean_replay": 33.42,
+  "first_membership": "081bd9e6ff81c26c5e1461811c5de197df28c82d7e6df097c4cd891f89037233"
+}

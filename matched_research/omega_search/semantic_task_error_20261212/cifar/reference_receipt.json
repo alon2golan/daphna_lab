@@ -1,0 +1,20 @@
+{
+  "original_controls": {
+    "graph_variance_weight_20261211/portable_full/nearest.csv": "7d8c20909396ab4c90097eb4fe71cb33c9d747c41b71d5db5baf9832796363ef",
+    "graph_variance_weight_20261211/portable_full/native.csv": "482d7d8bd68b6c75ec65dd0b122b79dea386abecc4ffc2020ac7cd7faf902a18"
+  },
+  "candidate_scores": {
+    "graph_maxherding_native.csv": "0efa1c3f1109e348f6eef5f10f37c01f65ca630f737f687ef78923de6943a45a",
+    "graph_maxherding_nearest.csv": "b6cc1967483fe55b1802ce630de7a1a75f32d3938ea7648a10d120c7a45ef19b",
+    "graph_probcover_native.csv": "35608b71ad9243c04504f56129961d1b0d04f9760951906be240a95d082e2e2e",
+    "graph_probcover_nearest.csv": "d37d6f4edc486f97fcb926b1556b4bdd876d778bdd90a11ffc865648e1f2d53b",
+    "raw_maxherding_native.csv": "db444b8c93d43050600170910eb6ac0d63f1595dd1ac4bf1929e4ca8c6914866",
+    "raw_maxherding_nearest.csv": "bf872955863b5502fade71b8ac267f8682c4065cee85d15c732c12a6af9b13fd",
+    "raw_probcover_native.csv": "cc98ca98c34c682cb0662da9906e31efdc41abec0db1a6a53de65d7be1f239f1",
+    "raw_probcover_nearest.csv": "221ed011c796bd82e07ab451e12ea2c88882c1583809f5e0f737d7dca650dc4d"
+  },
+  "matched_input_adapter": "ab8dd59edf1545554995d9056e9047d05c95b48abf318a6b159590bb4acd30cd",
+  "first_round_exact_rows": 80,
+  "distinct_annotations": 10,
+  "test_count": 10000
+}

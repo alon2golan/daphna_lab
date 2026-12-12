@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from vast_herding_dashboard_20261120 import graph_variance
+from vast_herding_dashboard_20261120 import graph_variance, recent_acquisitions
 from vast_herding_dashboard_20261120 import omega_study as ui
 
 
@@ -1139,12 +1139,18 @@ def page():
             with budgets:
                 density = ui.DATA / "relative_density_weight_20261212"
                 has_density = all((density / bank / "paired.csv").is_file() for bank in ("cifar", "stl"))
-                study = st.radio("Study", ["Class prototypes", "Relative-density weighting"],
-                                 horizontal=True, key="cov_shortlist_study") if has_density else "Class prototypes"
+                studies = ["Class prototypes"]
+                if has_density:
+                    studies.append("Relative-density weighting")
+                if any(recent_acquisitions.files(ui.DATA, name) for name in recent_acquisitions.STUDIES):
+                    studies.append("Recent acquisition tests")
+                study = st.radio("Study", studies, horizontal=True, key="cov_shortlist_study") if len(studies)>1 else studies[0]
                 if study == "Class prototypes":
                     prototype_shortlist_pairs()
-                else:
+                elif study == "Relative-density weighting":
                     relative_density_pairs(density)
+                else:
+                    recent_acquisitions.render(ui.DATA, ui.condition_name)
             with full:
                 st.markdown(detail)
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],

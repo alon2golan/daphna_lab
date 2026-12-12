@@ -1,0 +1,12 @@
+{
+  "bank": "simclr",
+  "raw_feature_sha256": "71e1517db84bf828b555640bf76992f431b9f4d4e23e64265775743badb0f401",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "diffusion_py": "e2eeefe69a016971639c63205d8781ed3067b10980df70acf4b364f435869c74",
+  "operator_sha256": "8e30a5ce427b16c2258955271516c880255b36583b8df000a449667d51c1c71a",
+  "shape": [
+    45000,
+    45000
+  ],
+  "nnz": 3307412
+}

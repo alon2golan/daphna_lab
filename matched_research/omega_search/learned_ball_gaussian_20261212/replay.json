@@ -1,0 +1,11 @@
+{
+  "maxherding_replay": 1400,
+  "probcover_replay": 1400,
+  "near_radius_checked": 40,
+  "corrected": 0,
+  "original_ball_edges": 502120,
+  "gaussian_edges_retained": 7624148,
+  "uncovered_ball_edges_missing": 0,
+  "nnls_and_mixed_dense_tests": true,
+  "independent_sym_noise_identity": true
+}

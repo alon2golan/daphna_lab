@@ -1,0 +1,12 @@
+{
+  "bank": "imagenet50",
+  "raw_feature_sha256": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "diffusion_py": "e2eeefe69a016971639c63205d8781ed3067b10980df70acf4b364f435869c74",
+  "operator_sha256": "3ef2236efbba852ab2bd3a2a285d30f69f5dcc239c2d7effb4da553e3ade9ccf",
+  "shape": [
+    57847,
+    57847
+  ],
+  "nnz": 4413155
+}

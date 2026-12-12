@@ -12,11 +12,14 @@ if [[ ! -f "$live_root/$app/app.py" ]]; then
 fi
 cd "$source_root"
 changed=false
-for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.py npc_paired_trials.py; do
+for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.py recent_acquisitions.py npc_paired_trials.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
-rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
+for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,semantic_task_error_20261212/{cifar,stl}}/paired.csv; do
+    if [[ -s "$study_file" ]]; then rsync -aR "$study_file" "$live_root/"; fi
+done
 prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv
 if [[ -f "$prototype_pairs" ]]; then rsync -aR "$prototype_pairs" "$live_root/"; fi
 fresh_proto=matched_research/omega_search/prototype_asymmetric_20261211/fresh_simclr/paired.csv
@@ -99,5 +102,5 @@ fi
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
 fi
-curl --noproxy '*' -fsS --retry 8 --retry-delay 1 --retry-connrefused http://127.0.0.1:18510/_stcore/health
+curl --noproxy '*' -fsS --retry 24 --retry-delay 1 --retry-connrefused http://127.0.0.1:18510/_stcore/health
 echo

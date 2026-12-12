@@ -1,0 +1,22 @@
+{
+  "original_controls": {
+    "graph_variance_weight_20261211/portable_stl/accuracy.csv": "5f53c78adb339b7967e5e98ac15d713ec5bdfba1c557c7df91c33a1809daf203",
+    "graph_variance_weight_20261211/portable_stl/native.csv": "500556cc564ef3db69c462d4c82be55f6181bbd84a914617ec34259f09939b0f",
+    "graph_variance_weight_20261211/portable_stl/u_native.csv": "8dedf8b36a59773313e838d594dd59438594c99cfd1e6d95cc5e399131888866",
+    "graph_variance_weight_20261211/portable_stl/u_nearest.csv": "9fd22c4e6bd18bb008d8e1f2a1fbce3e14c145825717603b88607ebe475c367d"
+  },
+  "candidate_scores": {
+    "graph_maxherding_native.csv": "882988f518591c6330690c4b2bf324f9f8fba80ed5cee8249527ec4b03ba181c",
+    "graph_maxherding_nearest.csv": "98981260fdb1ad27789eead031a31015bbcb81413907b713762ee954b459c1a9",
+    "graph_probcover_native.csv": "87b108b63af88e148a11879d642be0af63752afa56d7b43246c298d2c00b19bc",
+    "graph_probcover_nearest.csv": "e4d7c7ad9a2321475277cd7189c15c9b5a26a263dc7b81669cd71f181ede9c3d",
+    "raw_maxherding_native.csv": "41065f52babcdaf96409b2163d4d9c80271ac1129bf34445143f7b4427f5ac21",
+    "raw_maxherding_nearest.csv": "33d182130832fd2fe828e0411cb6da6f6eff252ae009ddbcf3caa03a3af9f112",
+    "raw_probcover_native.csv": "b38996b2eb78411163cdbef920f7eed5b36204e62b8eff4b98015fb663dcc15e",
+    "raw_probcover_nearest.csv": "014cd8c866d85b388af8ace21aaeab1b5a0d1b9a0c3a48f7fa77199cf3def11c"
+  },
+  "matched_input_adapter": "ab8dd59edf1545554995d9056e9047d05c95b48abf318a6b159590bb4acd30cd",
+  "first_round_exact_rows": 72,
+  "distinct_annotations": 9,
+  "test_count": 8000
+}

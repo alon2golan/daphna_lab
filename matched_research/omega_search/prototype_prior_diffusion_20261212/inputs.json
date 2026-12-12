@@ -1,0 +1,14 @@
+{
+  "local_bank_manifest_sha256": "783cd86f03b803a560438f969809ee83437f1ff9ddc9f2682b2ef1c6df10696f",
+  "prototype_geometry_sha256": "6e827302946340733c459af582e0c9cf482ca21dcf13c3250ce6f42ebe1bd622",
+  "reconstructed_graph_difference": 2.9802322387695312e-08,
+  "csr_entries": 3262408,
+  "cache_files": {
+    "column_normalized.npz": "b34333529f87f433bb4cefc9d1f2fda0a5ec70e907d898f45968ef56dc504358",
+    "global_test.npy": "29439423a241389e5f68c92edb629b6d2dd11a5aa5e76d8559c7e1b35f7c147a",
+    "global_train.npy": "78679b5cccde12c350651b75b757b621af1db8e184e7af01c631b2ba6319ba0c",
+    "local_test.npy": "74b2aa8fdc6881183c5cdafd878350e225f50daddd71b3a87166ebdd8c2fa165",
+    "local_train.npy": "6f50419e18a24840637edfd8753dfb62d0bd952a755fcce820152b0e48668432",
+    "symmetric.npz": "984a5792a7adb1c3ce13c84d52257b41818ed552789844626debe2361d86a877"
+  }
+}

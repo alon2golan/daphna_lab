@@ -1,0 +1,23 @@
+[
+  {
+    "regime": "Clean",
+    "qualifying": 0,
+    "required": 1,
+    "mean_pp_vs_half": -0.3,
+    "advance": false
+  },
+  {
+    "regime": "Symmetric 20\u201350%",
+    "qualifying": 0,
+    "required": 3,
+    "mean_pp_vs_half": 0.306875,
+    "advance": false
+  },
+  {
+    "regime": "Asymmetric 20\u201350%",
+    "qualifying": 0,
+    "required": 3,
+    "mean_pp_vs_half": 0.436875,
+    "advance": false
+  }
+]

@@ -1,0 +1,305 @@
+{
+  "bank": "byol",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "61a1b2b7a4739b04ec5da7341fadf8f8c4ad25bd8f17fbe0081dc0f90e58ff5d",
+  "kernel_sha256": "31f8c13336b52bd31cca6c21abf9dc4ecc39d13283243d4dc6581a8206fffb4f",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "training_neighborhood_sha256": "608a91fad9df42eaff540a51081c156a0818fd2871e5c00f1dcb5c38aae773e4",
+  "arms": {
+    "agreement_max": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "proposed_overlap": 74,
+          "mean_weight": 0.7423777777777778,
+          "quantiles": [
+            0.2857142857142857,
+            0.8571428571428571,
+            1.0
+          ]
+        },
+        {
+          "budget": 200,
+          "proposed_overlap": 76,
+          "mean_weight": 0.7190857142857142,
+          "quantiles": [
+            0.2857142857142857,
+            0.8571428571428571,
+            1.0
+          ]
+        },
+        {
+          "budget": 300,
+          "proposed_overlap": 81,
+          "mean_weight": 0.6849222222222223,
+          "quantiles": [
+            0.21428571428571427,
+            0.7142857142857143,
+            1.0
+          ]
+        },
+        {
+          "budget": 400,
+          "proposed_overlap": 73,
+          "mean_weight": 0.6573492063492063,
+          "quantiles": [
+            0.21428571428571427,
+            0.7142857142857143,
+            1.0
+          ]
+        },
+        {
+          "budget": 500,
+          "proposed_overlap": 63,
+          "mean_weight": 0.6359126984126984,
+          "quantiles": [
+            0.21428571428571427,
+            0.6428571428571429,
+            1.0
+          ]
+        },
+        {
+          "budget": 600,
+          "proposed_overlap": 52,
+          "mean_weight": 0.6150746031746032,
+          "quantiles": [
+            0.21428571428571427,
+            0.6428571428571429,
+            1.0
+          ]
+        },
+        {
+          "budget": 700,
+          "proposed_overlap": 56,
+          "mean_weight": 0.5947666666666667,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            1.0
+          ]
+        },
+        {
+          "budget": 800,
+          "proposed_overlap": 55,
+          "mean_weight": 0.5783999999999999,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            1.0
+          ]
+        },
+        {
+          "budget": 900,
+          "proposed_overlap": 48,
+          "mean_weight": 0.5649349206349207,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1000,
+          "proposed_overlap": 49,
+          "mean_weight": 0.5514031746031747,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1100,
+          "proposed_overlap": 47,
+          "mean_weight": 0.5407555555555555,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1200,
+          "proposed_overlap": 46,
+          "mean_weight": 0.5290603174603173,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.8571428571428571
+          ]
+        },
+        {
+          "budget": 1300,
+          "proposed_overlap": 48,
+          "mean_weight": 0.518495238095238,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.8571428571428571
+          ]
+        },
+        {
+          "budget": 1400,
+          "proposed_overlap": 39,
+          "mean_weight": 0.5101904761904762,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.8571428571428571
+          ]
+        }
+      ],
+      "order_sha256": "dcf350686b6686ed2fe516440f93fc482543cc03b4426d555d4596678f3ebfbf"
+    },
+    "agreement_pc": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "proposed_overlap": 91,
+          "mean_weight": 0.7179714285714285,
+          "quantiles": [
+            0.21428571428571427,
+            0.8571428571428571,
+            1.0
+          ]
+        },
+        {
+          "budget": 200,
+          "proposed_overlap": 86,
+          "mean_weight": 0.6950761904761905,
+          "quantiles": [
+            0.21428571428571427,
+            0.7857142857142857,
+            1.0
+          ]
+        },
+        {
+          "budget": 300,
+          "proposed_overlap": 67,
+          "mean_weight": 0.6673857142857142,
+          "quantiles": [
+            0.21428571428571427,
+            0.7142857142857143,
+            1.0
+          ]
+        },
+        {
+          "budget": 400,
+          "proposed_overlap": 61,
+          "mean_weight": 0.6442825396825398,
+          "quantiles": [
+            0.21428571428571427,
+            0.6428571428571429,
+            1.0
+          ]
+        },
+        {
+          "budget": 500,
+          "proposed_overlap": 58,
+          "mean_weight": 0.6179936507936508,
+          "quantiles": [
+            0.21428571428571427,
+            0.6428571428571429,
+            1.0
+          ]
+        },
+        {
+          "budget": 600,
+          "proposed_overlap": 53,
+          "mean_weight": 0.5950222222222222,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            1.0
+          ]
+        },
+        {
+          "budget": 700,
+          "proposed_overlap": 51,
+          "mean_weight": 0.5789,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            1.0
+          ]
+        },
+        {
+          "budget": 800,
+          "proposed_overlap": 37,
+          "mean_weight": 0.5602730158730158,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 900,
+          "proposed_overlap": 42,
+          "mean_weight": 0.5479761904761904,
+          "quantiles": [
+            0.21428571428571427,
+            0.5714285714285714,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1000,
+          "proposed_overlap": 48,
+          "mean_weight": 0.534352380952381,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1100,
+          "proposed_overlap": 35,
+          "mean_weight": 0.5236253968253968,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1200,
+          "proposed_overlap": 33,
+          "mean_weight": 0.5122587301587301,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.9285714285714286
+          ]
+        },
+        {
+          "budget": 1300,
+          "proposed_overlap": 28,
+          "mean_weight": 0.501552380952381,
+          "quantiles": [
+            0.21428571428571427,
+            0.5,
+            0.8571428571428571
+          ]
+        },
+        {
+          "budget": 1400,
+          "proposed_overlap": 22,
+          "mean_weight": 0.4933095238095238,
+          "quantiles": [
+            0.14285714285714285,
+            0.5,
+            0.8571428571428571
+          ]
+        }
+      ],
+      "order_sha256": "4de48e1d6417acb13ec45bca5ae4a811db1304d50bad2da802164f341e0eee76"
+    }
+  }
+}
