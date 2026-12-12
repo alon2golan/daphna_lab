@@ -1,0 +1,325 @@
+{
+  "bank": "simclr",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "64ccda9e09a93196e50ab05b02fe77aec723aff4935bd4b30d26f86c25a34fb6",
+  "kernel_sha256": "aeb9b37305ee7f156c8b873f46237b7830b7fc21d2a99a539915645547692bea",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "arms": {
+    "unit": {
+      "unit_replay": 1400,
+      "steps": [
+        {
+          "budget": 100,
+          "mean_weight": 1.0,
+          "covered": 6676,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 100
+        },
+        {
+          "budget": 200,
+          "mean_weight": 1.0,
+          "covered": 8882,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 200
+        },
+        {
+          "budget": 300,
+          "mean_weight": 1.0,
+          "covered": 10330,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 300
+        },
+        {
+          "budget": 400,
+          "mean_weight": 1.0,
+          "covered": 11429,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 400
+        },
+        {
+          "budget": 500,
+          "mean_weight": 1.0,
+          "covered": 12321,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 500
+        },
+        {
+          "budget": 600,
+          "mean_weight": 1.0,
+          "covered": 13084,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 600
+        },
+        {
+          "budget": 700,
+          "mean_weight": 1.0,
+          "covered": 13753,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 700
+        },
+        {
+          "budget": 800,
+          "mean_weight": 1.0,
+          "covered": 14353,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 800
+        },
+        {
+          "budget": 900,
+          "mean_weight": 1.0,
+          "covered": 14867,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 900
+        },
+        {
+          "budget": 1000,
+          "mean_weight": 1.0,
+          "covered": 15367,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 1000
+        },
+        {
+          "budget": 1100,
+          "mean_weight": 1.0,
+          "covered": 15799,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 1100
+        },
+        {
+          "budget": 1200,
+          "mean_weight": 1.0,
+          "covered": 16199,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 1200
+        },
+        {
+          "budget": 1300,
+          "mean_weight": 1.0,
+          "covered": 16599,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 1300
+        },
+        {
+          "budget": 1400,
+          "mean_weight": 1.0,
+          "covered": 16999,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 1400
+        }
+      ],
+      "order_sha256": "62bfb55c15a9366cfab366a971f10aa4a1bfddf1e9ee8b6df0593fe442326767"
+    },
+    "shared_pc": {
+      "unit_replay": 1400,
+      "steps": [
+        {
+          "budget": 100,
+          "mean_weight": 1.0,
+          "covered": 6676,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 100
+        },
+        {
+          "budget": 200,
+          "mean_weight": 0.08521310168751134,
+          "covered": 8666,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 145
+        },
+        {
+          "budget": 300,
+          "mean_weight": 0.057283220794805384,
+          "covered": 10057,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 199
+        },
+        {
+          "budget": 400,
+          "mean_weight": 0.04309638804972618,
+          "covered": 11151,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 246
+        },
+        {
+          "budget": 500,
+          "mean_weight": 0.03441557511357201,
+          "covered": 12027,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 298
+        },
+        {
+          "budget": 600,
+          "mean_weight": 0.0286118257327108,
+          "covered": 12775,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 362
+        },
+        {
+          "budget": 700,
+          "mean_weight": 0.024394394266637122,
+          "covered": 13418,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 410
+        },
+        {
+          "budget": 800,
+          "mean_weight": 0.021164938193193622,
+          "covered": 14003,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 470
+        },
+        {
+          "budget": 900,
+          "mean_weight": 0.01850823575580785,
+          "covered": 14537,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 519
+        },
+        {
+          "budget": 1000,
+          "mean_weight": 0.01642733065752477,
+          "covered": 15021,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 586
+        },
+        {
+          "budget": 1100,
+          "mean_weight": 0.014661113861346576,
+          "covered": 15501,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 641
+        },
+        {
+          "budget": 1200,
+          "mean_weight": 0.013106129585115207,
+          "covered": 15844,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 676
+        },
+        {
+          "budget": 1300,
+          "mean_weight": 0.011962676740378804,
+          "covered": 16227,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 740
+        },
+        {
+          "budget": 1400,
+          "mean_weight": 0.01076628159029505,
+          "covered": 16604,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 819
+        }
+      ],
+      "order_sha256": "4b15f4d07c5de7977f3ebab4704af670e530c428ba4e14e202dcc881283e79a1"
+    },
+    "independent_pc": {
+      "unit_replay": 1400,
+      "steps": [
+        {
+          "budget": 100,
+          "mean_weight": 1.0,
+          "covered": 6676,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 100
+        },
+        {
+          "budget": 200,
+          "mean_weight": 8.964711705023508e-05,
+          "covered": 8779,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 156
+        },
+        {
+          "budget": 300,
+          "mean_weight": 5.8895260989010986e-05,
+          "covered": 10201,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 213
+        },
+        {
+          "budget": 400,
+          "mean_weight": 4.489282777873381e-05,
+          "covered": 11302,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 275
+        },
+        {
+          "budget": 500,
+          "mean_weight": 3.6795600015330955e-05,
+          "covered": 12132,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 318
+        },
+        {
+          "budget": 600,
+          "mean_weight": 3.191268606549505e-05,
+          "covered": 12906,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 387
+        },
+        {
+          "budget": 700,
+          "mean_weight": 2.7987333487333487e-05,
+          "covered": 13563,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 449
+        },
+        {
+          "budget": 800,
+          "mean_weight": 2.5161930119040725e-05,
+          "covered": 14133,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 505
+        },
+        {
+          "budget": 900,
+          "mean_weight": 2.2986773407587888e-05,
+          "covered": 14638,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 552
+        },
+        {
+          "budget": 1000,
+          "mean_weight": 2.124483981626839e-05,
+          "covered": 15122,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 621
+        },
+        {
+          "budget": 1100,
+          "mean_weight": 1.972804972804973e-05,
+          "covered": 15559,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 686
+        },
+        {
+          "budget": 1200,
+          "mean_weight": 1.8491326441212545e-05,
+          "covered": 15966,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 733
+        },
+        {
+          "budget": 1300,
+          "mean_weight": 1.7427272372477855e-05,
+          "covered": 16351,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 795
+        },
+        {
+          "budget": 1400,
+          "mean_weight": 1.638557374484148e-05,
+          "covered": 16699,
+          "zero_gain_fallbacks": 0,
+          "parent_overlap": 874
+        }
+      ],
+      "order_sha256": "ee59438da9df41ca91c0931944f37bdc77c9dccd0259ab4c097940c77cb0f8bc"
+    }
+  },
+  "neighbors_sha256": "b0b1091e9b9aa94fb59ae83b6a638a142c88f625ff3c5fdf20f23509e74ac7a4"
+}

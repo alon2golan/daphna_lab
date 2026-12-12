@@ -1,0 +1,31 @@
+{
+  "bank": "simclr",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "64ccda9e09a93196e50ab05b02fe77aec723aff4935bd4b30d26f86c25a34fb6",
+  "kernel_sha256": "aeb9b37305ee7f156c8b873f46237b7830b7fc21d2a99a539915645547692bea",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "weight_sha256": "8348f5614813eda299240ea1cc53ead3d0120165aa946952d7e9ef95eb64517b",
+  "rows_with_duplicate": 14,
+  "quantiles": [
+    0.0077004477208591745,
+    0.020648982658598963,
+    0.06012296608147803,
+    0.3078978254957442,
+    0.9851133491262368
+  ],
+  "arms": {
+    "ild_pc": {
+      "unit_replay": 1400,
+      "overlap": {
+        "100": 57,
+        "400": 218,
+        "800": 458,
+        "1400": 810
+      },
+      "order_sha256": "c9331e7e3cad24aaec1e31faafe140980d5007be20df546a1ef421644e62bac4"
+    }
+  }
+}

@@ -26,6 +26,9 @@ def import_pinned():
     return module
 
 
+# The published pipeline imports its own weights.py. Keep the two modules isolated.
+sys.modules.pop('weights',None)
+sys.path[:]=[v for v in sys.path if Path(v or '.').resolve()!=ROOT]
 lab=import_pinned()
 METHODS=('transfer_tv','neighbor_conf','point_conf')
 BANKS=('imagenet50','byol','simclr')

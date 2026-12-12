@@ -1,0 +1,112 @@
+{
+  "parent_order_sha256": "c2b4a300ce2e233c0b0cfd629c62393d643fc5a39a43fbf3b6db481b6b517a87",
+  "order_sha256": "989006d707fe4953bcedf77640c206fa8f791e9d537ae2ddcc586ec6c47a028b",
+  "prior_unit_selections": 1400,
+  "neighbor_file_sha256": "dca2cfbe058081a132a64288fc744050892d683a74aeec6b96745ed124619338",
+  "steps": [
+    {
+      "budget": 100,
+      "minimum": 0.0,
+      "mean": 0.0002478430141287284,
+      "maximum": 0.0013343799058084772,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 63
+    },
+    {
+      "budget": 200,
+      "minimum": 0.0,
+      "mean": 0.00014482051282051282,
+      "maximum": 0.0007051282051282051,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 39
+    },
+    {
+      "budget": 300,
+      "minimum": 0.0,
+      "mean": 9.720785597381343e-05,
+      "maximum": 0.0007201309328968903,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 26
+    },
+    {
+      "budget": 400,
+      "minimum": 0.0,
+      "mean": 7.71438127090301e-05,
+      "maximum": 0.0003846153846153846,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 14
+    },
+    {
+      "budget": 500,
+      "minimum": 0.0,
+      "mean": 6.424957264957265e-05,
+      "maximum": 0.0002905982905982906,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 6
+    },
+    {
+      "budget": 600,
+      "minimum": 0.0,
+      "mean": 5.627972027972028e-05,
+      "maximum": 0.00024475524475524476,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 9
+    },
+    {
+      "budget": 700,
+      "minimum": 0.0,
+      "mean": 5.037924865831842e-05,
+      "maximum": 0.00023255813953488373,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 7
+    },
+    {
+      "budget": 800,
+      "minimum": 0.0,
+      "mean": 4.469597069597069e-05,
+      "maximum": 0.00021978021978021978,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 5
+    },
+    {
+      "budget": 900,
+      "minimum": 0.0,
+      "mean": 3.918198874296435e-05,
+      "maximum": 0.00020637898686679174,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 5
+    },
+    {
+      "budget": 1000,
+      "minimum": 0.0,
+      "mean": 3.432307692307692e-05,
+      "maximum": 0.0001923076923076923,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 3
+    },
+    {
+      "budget": 1100,
+      "minimum": 0.0,
+      "mean": 2.9155818540433924e-05,
+      "maximum": 0.00017751479289940828,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 8
+    },
+    {
+      "budget": 1200,
+      "minimum": 0.0,
+      "mean": 2.4890688259109312e-05,
+      "maximum": 0.00016194331983805668,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 3
+    },
+    {
+      "budget": 1300,
+      "minimum": 0.0,
+      "mean": 2.0573804573804574e-05,
+      "maximum": 0.00014553014553014552,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 3
+    }
+  ]
+}

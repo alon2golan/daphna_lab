@@ -1,4 +1,5 @@
 """Score the same two frozen heads on the exact acquired labels of all eight policies."""
+import csv
 import hashlib
 from pathlib import Path
 import sys
@@ -31,6 +32,27 @@ def checked_order(path, eligible, annotation=None):
     return ids
 
 
+def byol_asym40_order(eligible, labels, digest):
+    # This trajectory was added in the Dec 1 grid completion alongside sym40.
+    folder=P/"cifar100_grid_fill_20261201/trajectories/asym40_uherding"
+    rows=np.load(folder/"inputs_1400/partitions/labeled_indices.npy", allow_pickle=False)
+    assert len(rows)==len(np.unique(rows))==1400 and rows.min()>=0 and rows.max()<50000
+    inverse=np.full(50000,-1,int)
+    inverse[eligible]=np.arange(len(eligible))
+    ids=inverse[rows]
+    assert ids.min()>=0
+    np.testing.assert_array_equal(eligible[ids],rows)
+    with (P/"graph_variance_weight_20261211/archive_native.csv").open() as f:
+        archived=[r for r in csv.DictReader(f) if r["bank"]=="byol" and r["method"]=="uherding"
+                  and r["condition"]=="asym40" and r["seed"]=="0"]
+    assert sorted(int(r["budget"]) for r in archived)==list(range(100,1401,100))
+    for row in archived:
+        b=int(row["budget"])
+        assert row["annotation_sha256"]==digest
+        assert row["membership_key"]==membership(rows[:b],labels[ids[:b]])
+    return ids
+
+
 def run(bank, task):
     t.CASES=CASES
     all_cases=CASES[:-1] if bank=="imagenet50" else CASES
@@ -54,7 +76,10 @@ def run(bank, task):
             p=P/"prototype_paper_controls_20261211/fresh"/str(draw)/bank/"orders"/case/(method+".npz")
             fixed[method]=checked_order(p,eligible,labels)
     else:
-        fixed["uherding"]=read_order(bank,src,case,"uherding",eligible)
+        if bank=="byol" and case=="asym40":
+            fixed["uherding"]=byol_asym40_order(eligible,labels,digest)
+        else:
+            fixed["uherding"]=read_order(bank,src,case,"uherding",eligible)
         if bank!="byol" and case.startswith("asym"):
             saved=P/"graph_variance_weight_20261211/released_controls"/bank/"orders"/case/"released_uherding.npz"
             fixed["released_uherding"]=checked_order(saved,eligible,labels)

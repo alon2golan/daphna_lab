@@ -1,0 +1,9 @@
+{
+  "eligible": 45000,
+  "native_dimension": 512,
+  "train_feature_sha256": "3cea397b539c5453cd9abd9f1cee667e734ed814d4fbaddaf150641db8468b69",
+  "candidate_sha256": "94d4367c8916b8c21e9954bacd0a686484e8e0b2a2c376dfbb2351e3ce37dd6f",
+  "neighbor_sha256": "9174f1c381f631621681f897636be2693874fcd390d6975436878fe45df5e894",
+  "distance_file_sha256": "cb2875efc9f26224f4faeca6267fa996b6b377fc8333a7e5329e01187c308ef4",
+  "small_release_distance_max_abs": 0.0
+}

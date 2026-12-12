@@ -1,0 +1,23 @@
+{
+  "bank": "recovered_byol",
+  "count": 45000,
+  "dimension": 512,
+  "test": 10000,
+  "eligibility_hash": "6f9f49144cd680e24583acae003a371f528b6692e184baf178dbb26b736686bf",
+  "global_order_hash": "3ec151ee748e5eeb4b5fd8624cf5f034978792468698f78cc8bc13855af9a735",
+  "train_hash": "8642d992e70133a2dc05a00a16b8554b47e37a3ffb02f66f501537dff1f63db8",
+  "test_hash": "68a3cde3583921c6d9e983eb31c0888f444514b6cf6d5d389e7685da703a4a2b",
+  "test_labels": "80031c23f8300724c6fbc588e4bccbe41c6392041782148727bb497b0132c4ad",
+  "source_neighbors": "9174f1c381f631621681f897636be2693874fcd390d6975436878fe45df5e894",
+  "local_matrix": "e3372c2165e577b568fb874edcc97f8edfbef48e93142a76e50b6180e14bbad9",
+  "global_matrix": "8e68c4445da5720ae0a0861ab1cceb7b41f3d9f1448460743069ae505fa70312",
+  "fixed_sources": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "annotation_hashes": {
+    "clean": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+    "cifar100n": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+  }
+}

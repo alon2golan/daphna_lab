@@ -1,0 +1,36 @@
+{
+  "bank": "byol",
+  "condition": "sym50",
+  "budget": 300,
+  "seed": 0,
+  "draw": 0,
+  "membership_key": "0b77a8a9547b3c276c1e88aa41b05da7b215ac5f1c00d0684aa8c94793be91b7",
+  "annotation_sha256": "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175",
+  "test_count": 10000,
+  "slot": 2,
+  "code": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "nu": 202,
+  "direct": {
+    "global": 32.379999999999995,
+    "local": 34.949999999999996,
+    "within_local": 33.73,
+    "within_global": 32.16,
+    "shuffled_local": 33.81
+  },
+  "accuracy": {
+    "global_cs_published": 34.77,
+    "global_cs_matched": 36.85,
+    "local_cs_published": 35.29,
+    "local_cs_matched": 36.91,
+    "within_local_cs_published": 34.52,
+    "within_global_cs_published": 34.47,
+    "shuffled_local_cs_published": 34.98
+  },
+  "replay_error_images": {
+    "global": 0,
+    "local": 0,
+    "within_local": 0,
+    "within_global": 0,
+    "shuffled_local": 0
+  }
+}

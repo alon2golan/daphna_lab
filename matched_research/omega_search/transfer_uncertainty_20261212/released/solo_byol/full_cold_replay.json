@@ -1,0 +1,8 @@
+{
+  "cold_cpu_literal": {
+    "identical_positions": 100,
+    "selected_count": 100,
+    "common_set": 100,
+    "first_difference": null
+  }
+}

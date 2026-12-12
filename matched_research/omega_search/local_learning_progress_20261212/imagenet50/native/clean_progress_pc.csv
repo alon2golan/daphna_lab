@@ -1,0 +1,2 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+imagenet50,progress_pc,clean,100,0,0f84d22ef9392ca8bd1f1a85d2c08e2ec28d43352699912861fa9379016f0f36,ab1617abac5773792e1371bea122ae9222e21e4591109bb7acd619002abced3f,53.44,2500,exact archived native membership

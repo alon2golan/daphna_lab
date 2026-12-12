@@ -1,0 +1,7 @@
+{
+  "selected_sha256": "3b70e12641238c57ef2d0db0037bf71f7d0ff4502ce57e9914d03d0b1a544845",
+  "candidate_sha256": "94d4367c8916b8c21e9954bacd0a686484e8e0b2a2c376dfbb2351e3ce37dd6f",
+  "positive_edges": 9094500,
+  "float32_gain": true,
+  "actual_candidates": 35000
+}

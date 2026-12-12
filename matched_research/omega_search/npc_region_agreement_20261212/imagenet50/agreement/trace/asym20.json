@@ -1,0 +1,198 @@
+[
+  {
+    "labeled_before": 0,
+    "share": 50,
+    "overlap": 44,
+    "exact": false,
+    "mean_votes": 8.686621605269071
+  },
+  {
+    "labeled_before": 50,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 8.537486818676854
+  },
+  {
+    "labeled_before": 100,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 8.364202119383892
+  },
+  {
+    "labeled_before": 150,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 8.370926755060763
+  },
+  {
+    "labeled_before": 200,
+    "share": 50,
+    "overlap": 35,
+    "exact": false,
+    "mean_votes": 8.38990786039034
+  },
+  {
+    "labeled_before": 250,
+    "share": 50,
+    "overlap": 30,
+    "exact": false,
+    "mean_votes": 7.946548654208516
+  },
+  {
+    "labeled_before": 300,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 7.844296160561481
+  },
+  {
+    "labeled_before": 350,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 8.049354331253133
+  },
+  {
+    "labeled_before": 400,
+    "share": 50,
+    "overlap": 42,
+    "exact": false,
+    "mean_votes": 8.011807008142169
+  },
+  {
+    "labeled_before": 450,
+    "share": 50,
+    "overlap": 35,
+    "exact": false,
+    "mean_votes": 7.362992030701679
+  },
+  {
+    "labeled_before": 500,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 7.355074593323768
+  },
+  {
+    "labeled_before": 550,
+    "share": 50,
+    "overlap": 35,
+    "exact": false,
+    "mean_votes": 7.874773108372085
+  },
+  {
+    "labeled_before": 600,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 7.14292876035058
+  },
+  {
+    "labeled_before": 650,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 7.658115373312358
+  },
+  {
+    "labeled_before": 700,
+    "share": 50,
+    "overlap": 40,
+    "exact": false,
+    "mean_votes": 8.61190727263298
+  },
+  {
+    "labeled_before": 750,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 7.545490690960637
+  },
+  {
+    "labeled_before": 800,
+    "share": 50,
+    "overlap": 35,
+    "exact": false,
+    "mean_votes": 7.037754766885059
+  },
+  {
+    "labeled_before": 850,
+    "share": 50,
+    "overlap": 34,
+    "exact": false,
+    "mean_votes": 7.957318443480215
+  },
+  {
+    "labeled_before": 900,
+    "share": 50,
+    "overlap": 40,
+    "exact": false,
+    "mean_votes": 7.406710806091932
+  },
+  {
+    "labeled_before": 950,
+    "share": 50,
+    "overlap": 37,
+    "exact": false,
+    "mean_votes": 7.672117828063685
+  },
+  {
+    "labeled_before": 1000,
+    "share": 50,
+    "overlap": 34,
+    "exact": false,
+    "mean_votes": 7.215205628641071
+  },
+  {
+    "labeled_before": 1050,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 7.775753280204678
+  },
+  {
+    "labeled_before": 1100,
+    "share": 50,
+    "overlap": 33,
+    "exact": false,
+    "mean_votes": 6.902778017874739
+  },
+  {
+    "labeled_before": 1150,
+    "share": 50,
+    "overlap": 33,
+    "exact": false,
+    "mean_votes": 6.618614621328677
+  },
+  {
+    "labeled_before": 1200,
+    "share": 50,
+    "overlap": 41,
+    "exact": false,
+    "mean_votes": 7.05543934862655
+  },
+  {
+    "labeled_before": 1250,
+    "share": 50,
+    "overlap": 40,
+    "exact": false,
+    "mean_votes": 7.368506577696337
+  },
+  {
+    "labeled_before": 1300,
+    "share": 50,
+    "overlap": 36,
+    "exact": false,
+    "mean_votes": 7.383096789807596
+  },
+  {
+    "labeled_before": 1350,
+    "share": 50,
+    "overlap": 35,
+    "exact": false,
+    "mean_votes": 7.204764292011686
+  }
+]

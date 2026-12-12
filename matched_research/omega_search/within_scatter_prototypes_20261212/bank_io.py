@@ -26,6 +26,53 @@ def membership(a,b):
 
 
 def bank_inputs(bank):
+    if bank=='recovered_byol':
+        base=Path('/private/tmp/local-bank-recovery-20261212/byol')
+        source=P/'local_bank_recovery_20261212'
+        cert=json.loads((source/'byol_manifest.json').read_text())
+        geo=json.loads((source/'byol_geometry.json').read_text())
+        assert cert==json.loads((base/'manifest.json').read_text())
+        for split in ['eligible','test']:
+            assert sha(base/f'{split}.npy')==cert['splits'][split]['sha256']
+        assert sha(base/'orders/maxherding.npy')==geo['files']['orders/maxherding.npy'] and geo['unweighted_dense_sparse_order_replay']==1400
+        eligible=np.load(base/'eligible_rows.npy');assert sha(base/'eligible_rows.npy')==cert['eligible_rows_sha256']
+        train=np.load(base/'train_targets.npy');human=Path('/private/tmp/gv-local-simclr-20261211/human')
+        np.testing.assert_array_equal(train,np.load(human/'clean.npy'))
+        np.testing.assert_array_equal(np.load(base/'observed_cifar100n_0.npy'),np.load(human/'human.npy'))
+        assert sha(base/'observed_cifar100n_0.npy')==cert['annotations']['cifar100n_0']
+        obs={}
+        for case in ['clean','cifar100n']:
+            file=base/f'observed_{case}_0.npy';pin=sha(file);assert pin==cert['annotations'][f'{case}_0']
+            obs[case]=(0,pin,np.load(file)[eligible])
+        sys.path.insert(0,str(P/'prototype_asymmetric_20261211/fresh_simclr'))
+        import measure
+        measure.transfer.ROOT=measure.CACHE
+        return (np.load(base/'eligible.npy',mmap_mode='r'),np.load(base/'test.npy',mmap_mode='r'),np.load(base/'test_targets.npy'),
+                eligible,np.load(base/'orders/maxherding.npy'),obs,measure.transfer.original(False),measure.transfer)
+    if bank=='stl10_local':
+        base=Path('/private/tmp/graph-weight-stl10');src=base/'inputs'
+        port=P/'graph_variance_weight_20261211/portable_stl'
+        check=json.loads((port/'bank_audit.json').read_text())
+        for name,pin in check['feature_hashes'].items():assert sha(src/(name+'.npy'))==pin
+        manifest=json.loads((src/'manifest.json').read_text())
+        fp=base/'orders/maxherding.npy'
+        cert=json.loads((port/'orders.json').read_text())
+        assert sha(fp)==cert['orders']['maxherding']['sha256']
+        read=lambda n:np.load(src/(n+'.npy'),mmap_mode='r')
+        raw=read('train_features');test=read('test_features');truth=read('test_targets')
+        np.testing.assert_array_equal(np.bincount(truth),np.full(10,800))
+        assert len(raw)==5000 and len(test)==8000
+        eligible=np.arange(len(raw));order=np.load(fp)
+        obs={}
+        for path in [src/'train_targets.npy',*sorted(src.glob('sym*_draw*.npy'))]:
+            case='clean' if path.stem=='train_targets' else path.stem
+            draw=-1 if case=='clean' else int(case.split('_draw')[1])
+            y=np.load(path);assert len(y)==len(eligible)
+            obs[case]=(draw,sha(path),y)
+        sys.path.insert(0,str(P/'prototype_asymmetric_20261211/fresh_simclr'))
+        import measure
+        measure.transfer.ROOT=measure.CACHE
+        return raw,test,truth,eligible,order,obs,measure.transfer.original(False),measure.transfer
     if bank=='fresh_simclr':
         sys.path.insert(0,str(P/'prototype_asymmetric_20261211/fresh_simclr'))
         import measure
@@ -41,12 +88,15 @@ def bank_inputs(bank):
 
 
 def cache(bank):
-    if bank=='fresh_simclr':return Path('/private/tmp/within-scatter-prototypes-20261212')
+    if bank in ['fresh_simclr','stl10_local','recovered_byol']:
+        return Path('/private/tmp/within-scatter-prototypes-20261212')/({'stl10_local':'stl10','recovered_byol':'byol'}.get(bank,''))
     return ROOT/bank/'cache'
 
 
 def get_neighbors(bank,x,archive):
-    if bank in ['byol','simclr']:
+    if bank in ['stl10_local','recovered_byol']:
+        near=archive.neighbors(x);expected=digest(near.astype('<i4'))
+    elif bank in ['byol','simclr']:
         folder=P/'prototype_transfer_20261211/confirmation'/bank/'geometry'
         source=folder/'neighbors.npy';near=np.load(source)
         cert=json.loads((folder/'manifest.json').read_text())
@@ -80,6 +130,10 @@ def prepare(bank):
     dest=ROOT/bank;dest.mkdir(exist_ok=True)
     folder=cache(bank);folder.mkdir(parents=True,exist_ok=True)
     near,pin=get_neighbors(bank,x,archive)
+    if bank in ['stl10_local','recovered_byol']:
+        banks=stock['feature_banks'](x,test,near)
+        for mode in ['local','global']:
+            for source,values in zip(['train','test'],banks[mode]):np.save(folder/f'{mode}_{source}.npy',values)
     z=stock['unit'](x);v=stock['unit'](test)
     res=stock['local_residuals'](z,near).astype(np.float64);res-=res.mean(0)
     local_cov=res.T@res/len(res);del res

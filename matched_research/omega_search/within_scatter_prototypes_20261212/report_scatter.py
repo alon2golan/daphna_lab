@@ -9,7 +9,7 @@ import pandas as pd
 from scatter import ARMS,CORE,selfcheck
 from bank_io import ROOT,P
 
-BANKS=['fresh_simclr','simclr','byol','imagenet50']
+BANKS=['fresh_simclr','simclr','byol','imagenet50','stl10_local','recovered_byol']
 MASS=P/'class_mass_transport_20261212'
 sys.path.insert(0,str(MASS))
 sp=importlib.util.spec_from_file_location('published_panels',MASS/'report.py')
@@ -45,6 +45,52 @@ def refs():
         options={m:float(r[m]) for m in names if m in r and pd.notna(r[m])}
         if options:
             s['previous_readouts']=max(options.values());s['previous_winner']=max(options,key=options.get)
+    older_heads={'global','simple','one_nn_all','centered_angular','hu_pt_ncm','wu_weighted_knn','diffusion','npc_simple',
+                'npc_retained_simple','weighted_npc_retained_simple','npc_one_nn_kept','weighted_npc_one_nn_kept',
+                'npc_retained_1nn','weighted_npc_retained_1nn','weighted_npc_simple'}
+    for source in ['prototype_asymmetric_20261211/paired.csv','prototype_maxherding_20261211/paired.csv',
+                   'prototype_maxherding_20261211/confirmation/paired.csv']:
+        z=pd.read_csv(P/source)
+        if 'sample' in z:z=z[z['sample'].eq('official_test')]
+        z=z[z.bank.isin(['simclr','byol','imagenet50'])&z.reference.isin(older_heads|set(prior.PAPER)|{'typiclust_original'})]
+        for row in z.itertuples():
+            k=row.bank,row.condition,row.budget,row.annotation_sha256
+            v=published.setdefault(k,{})
+            name='typiclust' if row.reference=='typiclust_original' else row.reference
+            if name in prior.PAPER:v[name]=max(v.get(name,-np.inf),row.reference_accuracy)
+            elif row.reference_accuracy>v.get('previous_readouts',-np.inf):
+                v['previous_readouts']=row.reference_accuracy;v['previous_winner']=name
+    for (bank,case,b,pin),v in published.items():
+        paper=prior.CORE if bank=='fresh_simclr' else prior.PAPER
+        if all(m in v for m in paper):
+            n=max(paper,key=v.get);v.update(strict_published=v[n],published_winner=n)
+    stl=P/'graph_variance_weight_20261211/portable_stl'
+    raw=pd.concat([pd.read_csv(stl/'native.csv'),pd.read_csv(stl/'u_native.csv')],ignore_index=True)
+    for (case,b,pin),group in raw[raw.method.isin(prior.CORE)].groupby(['condition','budget','annotation_sha256']):
+        vals=group.set_index('method').accuracy.to_dict()
+        if len(vals)==3:
+            name=max(vals,key=vals.get)
+            published['stl10_local',case,int(b),pin]=dict(**vals,strict_published=vals[name],published_winner=name)
+    recovered=P/'local_bank_recovery_20261212/byol_references/cells'
+    tables=[pd.read_csv(f) for f in recovered.glob('*.csv')]
+    if tables:
+        raw=pd.concat(tables,ignore_index=True)
+        raw=raw[raw.metric.eq('mlp') & raw.method.isin(prior.CORE)]
+        for (case,b,pin),g in raw.groupby(['condition','budget','annotation_sha256']):
+            v=g.set_index('method').accuracy.to_dict()
+            sc=published.setdefault(('recovered_byol',case,int(b),pin),{})
+            sc.update(v)
+            if all(m in v for m in prior.CORE):
+                name=max(prior.CORE,key=v.get);sc.update(strict_published=v[name],published_winner=name)
+    for bank in ['stl10_local','fresh_simclr','recovered_byol']:
+        file=ROOT/bank/'diffusion_checks.csv'
+        if not file.exists():continue
+        for row in pd.read_csv(file).itertuples():
+            panel=published.setdefault((bank,row.condition,row.budget,row.annotation_sha256),{})
+            panel['same_label_diffusion']=row.accuracy
+            panel['diffusion_membership']=row.membership_key
+            if 'previous_readouts' not in panel or row.accuracy>panel['previous_readouts']:
+                panel['previous_readouts']=row.accuracy;panel['previous_winner']='same_label_iscen_diffusion'
     return published
 
 
@@ -79,6 +125,10 @@ def report():
                                        reference_accuracy=scores[ref],delta_pp=round(scores['within_local']-scores[ref],6)))
             candidates={'within_local':scores['within_local']}
             h=inherited.get((bank,case,b,pin),{})
+            if 'same_label_diffusion' in h:
+                assert h['diffusion_membership']==a['membership_key']
+                comparisons.append(dict(**common,reference='same_label_diffusion',reference_winner='same_label_iscen_diffusion',
+                    accuracy=scores['within_local'],reference_accuracy=h['same_label_diffusion'],delta_pp=round(scores['within_local']-h['same_label_diffusion'],6)))
             for name,ref in [('strict_published','published_winner'),('previous_readouts','previous_winner')]:
                 if name in h:
                     comparisons.append(dict(**common,reference=name,reference_winner=h[ref],accuracy=scores['within_local'],
@@ -123,7 +173,7 @@ def report():
     gate=pd.DataFrame(gate)
     if len(gate):save('gates.csv',gate)
     lines=['# Supervised covariance for the 13-neighbor prototype classifier','',
-      'On identical MaxHerding labels, the classifier combines the eligible-neighbor covariance with label-conditioned within-class scatter. The prior contributes one observation per feature dimension, and the observed labels contribute one per within-class degree of freedom. Cosine prototypes and the inverse fourth root stay fixed. [Frozen formulas and references](PROTOCOL.md)','',
+      'On identical MaxHerding labels, the classifier combines the eligible-neighbor covariance with label-conditioned within-class scatter. The prior contributes one observation per feature dimension, and the observed labels contribute one per within-class degree of freedom. Cosine prototypes and the inverse fourth root stay fixed. [Step-by-step method and two-coordinate example](METHOD.md) · [Frozen design and references](PROTOCOL.md)','',
       '| Dataset/features | Draw | Regime | vs original local head | vs shuffled scatter | vs supervised global | vs Ledoit–Wolf LDA | vs strongest earlier panel |',
       '|---|---:|---|---:|---:|---:|---:|---:|']
     grouped=summary[(summary.scope=='screen')&summary.regime.isin(['clean','symmetric','asymmetric','cifar100n'])]
@@ -133,14 +183,43 @@ def report():
             if not len(q):return '—'
             g=q.iloc[0];return f'{g.wins}/{g.cells}, {g.mean_pp:+.2f}'
         lines+=['| '+' | '.join([bank,str(draw),regime,*[fmt(k) for k in ['local','shuffled_local','within_global','lda_ledoit_wolf','strongest_combined']]])+' |']
-    lines+=['','']
-    lines[-1]='Wins / available primary budget cells and mean gain in percentage points. Primary budgets are 100, 400, 800 and 1,400. The strongest panel is formed per cell using matching published acquisitions, available earlier diffusion/C&S/prototype readouts, and same-label analytic classifiers. Replication draws use the exact archived full annotation-vector hashes. Sealed and reconstructed SimCLR share eligible images.'
+    lines+=['','Wins / available primary budget cells and mean gain in percentage points. Primary budgets are 100, 400, 800 and 1,400. The strongest panel is formed per cell using matching published acquisitions, available earlier diffusion/C&S/prototype readouts, and same-label analytic classifiers. Replication draws use the exact archived full annotation-vector hashes. Sealed and reconstructed SimCLR share eligible images.']
+    lines+=['','## Clean cross-dataset comparison at all 14 budgets','',
+        'The published panel requires all eight archived pipeline scores on the sealed banks. Original Correct & Smooth and prior-blend readouts cover the four primary sealed budgets. The comparison at intervening budgets uses the strongest available independently scored readouts. On the additional reconstructions native paper references are available only at the four primary budgets.','',
+        '| Bank | vs original local | vs shuffled labels | vs supervised global | vs published panel | vs combined panel |','|---|---:|---:|---:|---:|---:|']
+    for bank in BANKS:
+        v=summary[(summary.bank==bank)&summary.regime.eq('clean')&summary.scope.eq('all')&summary.complete]
+        if v.empty:continue
+        def cell(k):
+            g=v[v.reference.eq(k)]
+            if g.empty:return '—'
+            a=g.iloc[0];return f'{a.wins}/{a.cells}, {a.mean_pp:+.2f}'
+        lines.append('| '+' | '.join([bank,*[cell(ref) for ref in ['local','shuffled_local','within_global','strict_published','strongest_combined']]])+' |')
+    lines+=['','## Clean CIFAR-100 SimCLR at every budget','',
+        '| Comparison | Wins | Mean gain | Paired test-image 95% interval |','|---|---:|---:|---:|']
+    for ref in [*PAIRED,'previous_readouts']:
+        sub=summary[(summary.bank=='fresh_simclr')&(summary.regime=='clean')&(summary.scope=='all')&(summary.reference==ref)&summary.complete]
+        if len(sub):
+            v=sub.iloc[0]
+            it=[r for r in interval if r['bank']=='fresh_simclr' and r['regime']=='clean' and r['scope']=='all' and r['reference']==ref]
+            ci=f"[{it[0]['lo95_pp']:+.2f}, {it[0]['hi95_pp']:+.2f}]" if it else '—'
+            lines.append(f'| {ref} | {v.wins}/{v.cells} | {v.mean_pp:+.2f} | {ci} |')
     lines+=['',f'{len(actual)} supervised condition–budget cells, each with eight independently recounted prediction vectors. [All method accuracies](accuracy.csv) · [Strict pairings](paired.csv) · [Paired fixed-history, test-image 95% intervals](intervals.csv)']
     (ROOT/'RESULTS.md').write_text('\n'.join(lines)+'\n')
     numeric=dict(cells=len(actual),verified_prediction_vectors=len(records),by_bank=data.groupby('bank').size().to_dict())
     local_primary=sum(bank=='fresh_simclr' and b in CORE for bank,_,_,b in actual)
-    sealed_primary=sum(bank!='fresh_simclr' and b in CORE for bank,_,_,b in actual)
-    if local_primary>=72 and sealed_primary==116 and sum(k[0]=='fresh_simclr' for k in actual)>=172:
+    sealed_primary=sum(bank in ['simclr','byol','imagenet50'] and b in CORE for bank,_,_,b in actual)
+    if local_primary>=72 and sealed_primary>=116:
+        (ROOT/'primary_verification.json').write_text(json.dumps(numeric,indent=2)+'\n')
+    # Each received confirmation draw is four rates at four budgets, in addition to the
+    # full registered primary and follow-up; bank expansions have predeclared fixed cell counts.
+    expected={'fresh_simclr':172,'stl10_local':126,'recovered_byol':28,'simclr':172,'byol':172,'imagenet50':36}
+    image_config=ROOT/'IMAGE_EXTENSION'
+    if image_config.exists():expected['imagenet50']=int(image_config.read_text())
+    actual_count={b:sum(k[0]==b for k in actual) for b in expected}
+    numeric['expected_cells_by_bank']=expected;numeric['completed_cells_by_bank']=actual_count
+    (ROOT/'completion.json').write_text(json.dumps(numeric,indent=2)+'\n')
+    if actual_count==expected:
         (ROOT/'verification.json').write_text(json.dumps(numeric,indent=2)+'\n')
     print(numeric,flush=True)
 

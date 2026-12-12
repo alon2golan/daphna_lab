@@ -1,0 +1,112 @@
+{
+  "parent_order_sha256": "c2b4a300ce2e233c0b0cfd629c62393d643fc5a39a43fbf3b6db481b6b517a87",
+  "order_sha256": "a70f92a9cc19a816aad94e7c990f2a0fa4027138082cc807245622f449be6d2a",
+  "prior_unit_selections": 1400,
+  "neighbor_file_sha256": "dca2cfbe058081a132a64288fc744050892d683a74aeec6b96745ed124619338",
+  "steps": [
+    {
+      "budget": 100,
+      "minimum": 0.0,
+      "mean": 0.03037892622559626,
+      "maximum": 0.35384615384615387,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 62
+    },
+    {
+      "budget": 200,
+      "minimum": 0.0,
+      "mean": 0.012751680951751802,
+      "maximum": 0.15384615384615385,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 49
+    },
+    {
+      "budget": 300,
+      "minimum": 0.0,
+      "mean": 0.00580036075036075,
+      "maximum": 0.09615384615384616,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 45
+    },
+    {
+      "budget": 400,
+      "minimum": 0.0,
+      "mean": 0.0025931795981795984,
+      "maximum": 0.07692307692307693,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 29
+    },
+    {
+      "budget": 500,
+      "minimum": 0.0,
+      "mean": 9.205128205128205e-05,
+      "maximum": 0.05128205128205128,
+      "zero_gain_fallbacks": 87,
+      "overlap_with_parent": 50
+    },
+    {
+      "budget": 600,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 76
+    },
+    {
+      "budget": 700,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 77
+    },
+    {
+      "budget": 800,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 81
+    },
+    {
+      "budget": 900,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 83
+    },
+    {
+      "budget": 1000,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 84
+    },
+    {
+      "budget": 1100,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 83
+    },
+    {
+      "budget": 1200,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 79
+    },
+    {
+      "budget": 1300,
+      "minimum": 1.0,
+      "mean": 1.0,
+      "maximum": 1.0,
+      "zero_gain_fallbacks": 0,
+      "overlap_with_parent": 80
+    }
+  ]
+}

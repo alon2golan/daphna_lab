@@ -1,0 +1,46 @@
+{
+  "bank": "byol",
+  "condition": "asym50",
+  "draw": 0,
+  "seed": 0,
+  "budget": 1200,
+  "dimension": 512,
+  "number_classes": 100,
+  "nu": 1100,
+  "fraction_observed": 0.6823821339950372,
+  "annotation_sha256": "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63",
+  "membership_key": "320e7558166fbc80e4113b6d6a72526fc60227513fda0b963dcdbe73e95d0ec8",
+  "test_count": 10000,
+  "archived_feature_membership_matches": true,
+  "archived_parent_accuracy": {
+    "local": 31.290000000000003,
+    "global": 30.880000000000003,
+    "simple": 29.59
+  },
+  "ledoit_wolf_fraction": 0.19979153366358152,
+  "accuracy": {
+    "local": 31.290000000000003,
+    "global": 30.880000000000003,
+    "simple": 29.59,
+    "within_local": 31.55,
+    "within_global": 31.269999999999996,
+    "shuffled_local": 31.04,
+    "lda_ledoit_wolf": 30.240000000000002,
+    "ridge_rda": 30.65
+  },
+  "mechanism": {
+    "within_local": {
+      "predictions_changed_vs_parent": 1346,
+      "scatter_to_prior_relative_frobenius": 0.9568794825403489
+    },
+    "within_global": {
+      "predictions_changed_vs_parent": 746,
+      "scatter_to_prior_relative_frobenius": 0.5230551030147467
+    },
+    "shuffled_local": {
+      "predictions_changed_vs_parent": 1243,
+      "scatter_to_prior_relative_frobenius": 1.1097581401028085
+    }
+  },
+  "local_global_replay_differences": {}
+}

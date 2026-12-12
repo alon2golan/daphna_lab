@@ -1,0 +1,15 @@
+{
+  "before": 600,
+  "after": 700,
+  "arm": "transfer_tv",
+  "candidate_sha256": "a255297d30070be9d514add1798583cdcc625c925ceac0c99cde581e0d1249ae",
+  "posterior_sha256": "fc26742ed4a66224575bad2b63cdfca7a44e3b186357d7493e1765e66fc7a5e4",
+  "native_margin_sha256": "b3f7e9a88333fa54ad0f3657f11e84dfa2c5b72be94ff3fbc628c360e8a95ab8",
+  "effective_weight_sha256": "dbb055f61377f5777c8c26fd5fe28fde96ff8af2185d024d7d9032f8867829c3",
+  "probe_sha256": "b3331e18855a618c7bc9b4f7a85adfab1b1a0fcee663e6ffcb446170d863100c",
+  "temperature": 1.0,
+  "bandwidth": 0.11674109101295471,
+  "full_eligible_posteriors": 45000,
+  "zero_fallback": false,
+  "strict_row_evaluations": 215
+}

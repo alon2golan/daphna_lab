@@ -1,0 +1,2 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+simclr,shuffled_max,sym20,100,0,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,d855a920dfb69386cabbb062d51b69b5faaf400a337350e5edd1d963ca2a9de1,26.84,10000,exact archived native membership

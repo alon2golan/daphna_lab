@@ -1,0 +1,15 @@
+# One graph pseudo-observation per represented class
+
+Frozen before measuring any mixture. The earlier endpoint check showed that graph predictions can outperform the standalone supervised local prototypes at low budgets and lose at larger budgets. This crossover motivated the extension. All endpoints use the same archived labels. These data already informed the hypothesis, so this is an exploratory follow-up.
+
+Start from the [same transferred Correct & Smooth classifier](../PROTOCOL.md) and change only the final test probability. For a query x let p(x) be the supervised local class-prototype softmax and q(x) the weighted test extension of C&S on **that same** prototype softmax. If B labels represent k different observed classes, the pooled within-class covariance has ν=B−k residual degrees of freedom. Give direct predictions ν units of weight and give graph predictions one unit per represented class.
+
+    f(x) = (ν p(x) + k q(x)) / B.
+
+This probability vector minimizes ν KL(p || f) + k KL(q || f) on the simplex. The weight is a heuristic based on how many repeated labels can inform class geometry. Equality with a statistical estimate of relative predictive reliability is not assumed. If every class appears once the decision is entirely graph-based. With 1,000 labels spanning 100 classes it puts 10% weight on the graph. The count uses observed labels, never the hidden class count or the noise rate.
+
+Use a single fixed candidate for every test condition, the above mixture with the supervised-local covariance. Compare to p, q and an equal average (p+q)/2. Run the identical four variants with ordinary local and ordinary global prototype probabilities to isolate geometry from the new readout. Keep raw MaxHerding acquisition, original labels and feature banks, directions, graph construction, C&S code, parameters and per-query extension identical. Save all test predictions and independently recount them. Verify replay of the direct and C&S endpoints within one test image across hardware. No extra labels or clean validation signal enter prediction.
+
+Run all 14 budgets from 100 through 1,400 on original CIFAR-100 BYOL and SimCLR, plus ImageNet50. Each uses the existing clean and symmetric/asymmetric 20%, 30%, 40%, 50% conditions. Both CIFAR banks include the official fixed CIFAR-100N labels after matching all 50,000 clean training labels, scored on the same clean test labels. Preserve the original seed and ordered membership hashes. Report CIFAR-100N separately.
+
+Primary regime is clean. Require a majority and at least +0.50 percentage points versus both endpoints, plus positive mean gain versus 50/50 and both unchanged-prototype mixtures, for a useful readout advance. Check against the strongest available native pipelines and earlier readouts per cell, including both prior C&S heads and the matched standalone classifier, before discussing a top result. Show synthetic family and rate results separately. Report the 100, 400, 800, 1,400 pilot budgets, the remaining ten and all fourteen, with no test-set choice of budget window or head.

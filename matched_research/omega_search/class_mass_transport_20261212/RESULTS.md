@@ -42,7 +42,7 @@ Fresh CIFAR uses a separately reconstructed feature bank and an independent synt
 | Bank | Native scores | 1NN scores |
 |---|---:|---:|
 | fresh_simclr | 80 | 280 |
-| simclr | 332 | 364 |
+| simclr | 336 | 364 |
 | byol | 420 | 420 |
 | imagenet50 | 378 | 378 |
 

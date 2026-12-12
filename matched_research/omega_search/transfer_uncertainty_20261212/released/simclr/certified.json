@@ -1,0 +1,51 @@
+{
+  "bank": "simclr",
+  "cold_matches_archive": true,
+  "unchanged_and_interposed_200_identical": true,
+  "fresh_ordered_200_equals_archive": true,
+  "first": {
+    "mode": "paired_margin",
+    "input": 0,
+    "reference_prefix": true,
+    "archived_classifier": false,
+    "candidate_sha256": "94d4367c8916b8c21e9954bacd0a686484e8e0b2a2c376dfbb2351e3ce37dd6f",
+    "bandwidth": 1.0,
+    "temperature": 1.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA A10",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  },
+  "second": {
+    "mode": "paired_margin",
+    "input": 100,
+    "reference_prefix": true,
+    "probe_sha256": "cbf45db48d92749f75f72cf3af99ef15360bd2e424d2df761eed101fe32ecc42",
+    "archived_classifier": true,
+    "native_margin_sha256": "f2d3cb210f462bcac8d7f127087fdd8cc662cb7157211410803f72f9a1064066",
+    "effective_weight_sha256": "f2d3cb210f462bcac8d7f127087fdd8cc662cb7157211410803f72f9a1064066",
+    "candidate_sha256": "9dc54010ea48ae308b5386c21a2288d871c4cbaae6307f5dd0aa6a6ec4a5d432",
+    "bandwidth": 0.5090086460113525,
+    "temperature": 2.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA A10",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  },
+  "identity": {
+    "mode": "identity_probe",
+    "input": 100,
+    "reference_prefix": true,
+    "probe_sha256": "cbf45db48d92749f75f72cf3af99ef15360bd2e424d2df761eed101fe32ecc42",
+    "archived_classifier": true,
+    "native_margin_sha256": "f2d3cb210f462bcac8d7f127087fdd8cc662cb7157211410803f72f9a1064066",
+    "effective_weight_sha256": "f2d3cb210f462bcac8d7f127087fdd8cc662cb7157211410803f72f9a1064066",
+    "candidate_sha256": "9dc54010ea48ae308b5386c21a2288d871c4cbaae6307f5dd0aa6a6ec4a5d432",
+    "bandwidth": 0.5090086460113525,
+    "temperature": 2.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA A10",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  }
+}

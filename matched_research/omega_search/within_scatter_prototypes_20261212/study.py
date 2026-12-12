@@ -23,7 +23,8 @@ def older(bank):
 
 
 def stored(bank):
-    if bank=='fresh_simclr':src=Path('/private/tmp/prototype-prior-diffusion-20261212')
+    if bank in ['stl10_local','recovered_byol']:src=cache(bank)
+    elif bank=='fresh_simclr':src=Path('/private/tmp/prototype-prior-diffusion-20261212')
     elif bank=='imagenet50':src=P/'prototype_maxherding_20261211'/bank/'geometry'
     else:src=P/'prototype_transfer_20261211/confirmation'/bank/'geometry'
     return {k:tuple(np.load(src/f'{k}_{s}.npy',mmap_mode='r') for s in ('train','test')) for k in ['local','global']}
@@ -43,24 +44,34 @@ def run(bank,case,stage,replicate=None):
     z_order=np.load(folder/'z_order.npy');ts=np.load(folder/'test_unit.npy');d=z_order.shape[1]
     banks=stored(bank)
     raw_mean=raw.mean(axis=0); banks['simple']=(stock['unit'](raw[order]-raw_mean),stock['unit'](test-raw_mean))
-    history=older(bank)
+    history={} if bank in ['stl10_local','recovered_byol'] else older(bank)
     if replicate:
-        assert bank=='fresh_simclr'
-        from replication import inputs as followup
-        pin,y,comparison=followup(replicate,case,eligible);draw=replicate
+        if bank=='fresh_simclr':
+            from replication import inputs as followup
+            pin,y,comparison=followup(replicate,case,eligible)
+        else:
+            from bank_io import sha
+            src=P/'prototype_maxherding_20261211/confirmation'/str(replicate)/bank
+            meta=json.loads((src/'manifest.json').read_text());pin=meta['annotations'][case]
+            path=Path(meta['noise_paths'][case]);assert sha(path)==pin
+            y=np.load(path)[eligible]
+            comparison={int(v['budget']):v for v in csv.DictReader((src/'readouts.csv').open()) if v['condition']==case}
+        draw=replicate
         directory=directory/'replication'/str(replicate);directory.mkdir(parents=True,exist_ok=True)
     for b in (CORE if stage=='screen' else tuple(v for v in range(100,1401,100) if v not in CORE)):
         cell=directory/'cells'/f'{case}-{b}.json';cell.parent.mkdir(exist_ok=True)
         if cell.exists() and cell.with_suffix('.npz').exists():continue
         ids=order[:b];xs=z_order[:b];ys=y[ids];classes=np.unique(ys);key=membership(eligible[ids],ys)
-        archive=comparison[b] if replicate else history[case,b]
-        assert archive['annotation_sha256']==pin
-        if not replicate:assert archive['membership_key']==key
+        archive=None if bank in ['stl10_local','recovered_byol'] else (comparison[b] if replicate else history[case,b])
+        if archive is not None:
+            assert archive['annotation_sha256']==pin
+            if not replicate or bank!='fresh_simclr':assert archive['membership_key']==key
         preds={k:stock['predict'](*banks[k],ids,ys) for k in ['local','global']}
         preds['simple']=prototypes(banks['simple'][0][:b],banks['simple'][1],ys,True)
         for m in ('local','global','simple'):
-            pct=100*np.mean(preds[m]==truth);target=float(archive.get(m+'_overall',archive[m]))
-            if not replicate:assert abs(target-pct)<1e-5,(bank,case,b,m,pct,target)
+            if archive is not None:
+                pct=100*np.mean(preds[m]==truth);target=float(archive.get(m+'_overall',archive[m]))
+                if not replicate or bank!='fresh_simclr':assert abs(target-pct)<1e-5,(bank,case,b,m,pct,target)
         _,_,_,sup,nu=within(xs,ys)
         changed=np.random.default_rng(2026121215).permutation(ys)
         _,_,_,shuff,shuff_n=within(xs,changed);assert shuff_n==nu
@@ -84,10 +95,10 @@ def run(bank,case,stage,replicate=None):
                 diff=int(np.count_nonzero(prototypes(a,t,ys)!=preds[method]));assert diff<=1,(bank,method,diff)
                 replay[method]=diff
         assert set(preds)==set(ARMS) and all(np.isin(q,classes).all() for q in preds.values())
-        evidence=dict(bank=bank,condition=case,draw=draw,seed=0,budget=b,dimension=d,number_classes=len(classes),
+        evidence=dict(bank=bank,condition=case.split('_draw')[0],draw=draw,seed=0,budget=b,dimension=d,number_classes=len(classes),
              nu=nu,fraction_observed=nu/(d+nu),annotation_sha256=pin,membership_key=key,test_count=len(truth),
-             archived_feature_membership_matches=bool(archive['membership_key']==key),
-             archived_parent_accuracy={m:float(archive.get(m+'_overall',archive[m])) for m in ['local','global','simple']},
+             archived_feature_membership_matches=None if archive is None else bool(archive['membership_key']==key),
+             archived_parent_accuracy={} if archive is None else {m:float(archive.get(m+'_overall',archive[m])) for m in ['local','global','simple']},
              ledoit_wolf_fraction=lw,accuracy={m:100*float(np.mean(v==truth)) for m,v in preds.items()},
              mechanism=info,local_global_replay_differences=replay)
         temp=cell.with_suffix('.tmp.npz');np.savez_compressed(temp,**{m:v.astype(np.int16) for m,v in preds.items()});temp.replace(cell.with_suffix('.npz'))
@@ -99,6 +110,10 @@ if __name__=='__main__':
     stage,bank,slot=sys.argv[1:4]
     replicate=int(sys.argv[4]) if len(sys.argv)>4 else None
     cases=CASES[:-1] if bank=='imagenet50' else CASES
+    if bank=='recovered_byol':cases=('clean','cifar100n')
+    if bank=='stl10_local':cases=('clean',*[f'sym{r}_draw{d}' for d in [21,22] for r in [20,30,40,50]])
+    if stage=='confirmation':
+        code=int(slot);replicate=(2026121201,2026121202)[code//4];slot=str(code%4);stage='screen'
     if replicate:cases=('sym20','sym30','sym40','sym50')
     if slot=='all':
         for case in cases:run(bank,case,stage,replicate)

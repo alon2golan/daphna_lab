@@ -1,0 +1,27 @@
+# Directional label weighting
+
+The only encouraging 1NN result on symmetric noise was MaxHerding on CIFAR-100 SimCLR. It gained 0.44 percentage points against its own parent, 0.17 against the shuffled-label version and lost 0.85 against the best of MaxHerding, full-pool U-Herding and ProbCover. Neither the other banks nor the ProbCover variant support a general improvement.
+
+| Raw 1NN, symmetric 20–50% | Directional vs MaxHerding | Directional vs ProbCover |
+|---|---:|---:|
+| CIFAR-100 BYOL | 18/56, −0.25 pp | 2/56, −0.98 pp |
+| CIFAR-100 SimCLR | 41/56, +0.44 pp | 7/56, −0.57 pp |
+| ImageNet50 BYOL | 18/56, −0.56 pp | 14/56, −0.84 pp |
+
+Entries give strict wins and mean paired percentage-point changes over all fourteen budgets from 100 to 1,400 labels. Each method uses its own parent’s exact first 100 images. The 56 nested budget and noise cells share a single seed and do not represent 56 independent trials.
+
+The primary test uses the original 300-epoch classifier at 100, 400, 800 and 1,400 labels. [Native decisions](native_gate.csv) measure each rate against the strongest core method at that checkpoint. A pass requires three strict wins and at least +0.50 pp on average. A bank advances on clean or three of four symmetric rates. Incomplete rates stay pending. [Paired scores](paired.csv) and [regime averages](summary.csv) show both classifiers and separate CIFAR-100N. [Method and thresholds](PROTOCOL.md).
+
+## Recovery
+
+All 116 selection trajectories and 1,624 secondary scores were retained. The first native evaluator processes loaded the acquisition module named `selector` in place of the classifier’s own module. Restricting that import to selection fixed the collision. No weight, measured selection, noise vector, evaluator or training parameter changed. The replacement jobs first check a clean trajectory on each bank and run the remaining indices only after that succeeds.
+
+| Bank | Orders | Original fit | First repaired fit | Remaining repaired fits |
+|---|---:|---:|---:|---:|
+| BYOL | 32913712 | 32913713 | 32915321 | 32915322 |
+| SimCLR | 32913729 | 32913730 | 32915323 | 32915334 |
+| ImageNet50 | 32913732 | 32913733 | 32915336 | 32915337 |
+
+BYOL order-repair array 32914919 completed five missing trajectories. The dependent 32914920 fit tasks hit the same import failure. The guarded retry includes exactly those five tasks among the forty BYOL orders.
+
+Run `bash matched_research/omega_search/directional_label_weight_20261212/refresh.sh` from the repository root to fetch scores for this experiment and the neighboring [learning-progress study](../local_learning_progress_20261212/RESULTS.md). It verifies start histories, ordered membership hashes, label-vector hashes, seed and test counts before regenerating the tables. The targets are 464 directional native scores and 232 progress native scores.

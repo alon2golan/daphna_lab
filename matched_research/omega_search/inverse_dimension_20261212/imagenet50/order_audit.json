@@ -1,0 +1,31 @@
+{
+  "bank": "imagenet50",
+  "feature_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "ball_sha256": "c7efa9053017b3e3945e50b2c487aa80c61d1458b352f1decc053de8831e88dc",
+  "kernel_sha256": "db88b0df5597073d953f1d72a7375c11a4d3b63aa8bb613854d340f650593516",
+  "classes": 50,
+  "n": 57847,
+  "radius": 0.65,
+  "weight_sha256": "1addac138899528967dcde3876d295e9a09b6f67b41cbbd4056d70a362f6be13",
+  "rows_with_duplicate": 10,
+  "quantiles": [
+    0.004515503646069722,
+    0.0130797071596144,
+    0.03938211854324126,
+    0.13021143313173097,
+    0.6652748928799229
+  ],
+  "arms": {
+    "ild_pc": {
+      "unit_replay": 1400,
+      "overlap": {
+        "100": 64,
+        "400": 246,
+        "800": 495,
+        "1400": 881
+      },
+      "order_sha256": "17ae8fd95b715976ef81cf036c21f12d07d21421fc1278be818df4034d9c64ea"
+    }
+  }
+}

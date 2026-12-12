@@ -1,0 +1,51 @@
+{
+  "bank": "byol",
+  "cold_matches_archive": true,
+  "unchanged_and_interposed_200_identical": true,
+  "fresh_ordered_200_equals_archive": true,
+  "first": {
+    "mode": "paired_margin",
+    "input": 0,
+    "reference_prefix": true,
+    "archived_classifier": false,
+    "candidate_sha256": "94d4367c8916b8c21e9954bacd0a686484e8e0b2a2c376dfbb2351e3ce37dd6f",
+    "bandwidth": 1.0,
+    "temperature": 1.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA RTX A5000",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  },
+  "second": {
+    "mode": "paired_margin",
+    "input": 100,
+    "reference_prefix": true,
+    "probe_sha256": "c76c2a0803674e1ce9e9ad118f94398697320f4c291c2625ecf9820850ecb15b",
+    "archived_classifier": true,
+    "native_margin_sha256": "ed3c27e0cc1a178a370049a7adc6b17660758d11a9be15f1bcb8105b907d0b88",
+    "effective_weight_sha256": "ed3c27e0cc1a178a370049a7adc6b17660758d11a9be15f1bcb8105b907d0b88",
+    "candidate_sha256": "b98ecdccabc48e0cb046d6c468d37f4766ee5e6cf4b6b9861e3d7ebdeaeba069",
+    "bandwidth": 0.6669530272483826,
+    "temperature": 2.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA RTX A5000",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  },
+  "identity": {
+    "mode": "identity_probe",
+    "input": 100,
+    "reference_prefix": true,
+    "probe_sha256": "c76c2a0803674e1ce9e9ad118f94398697320f4c291c2625ecf9820850ecb15b",
+    "archived_classifier": true,
+    "native_margin_sha256": "ed3c27e0cc1a178a370049a7adc6b17660758d11a9be15f1bcb8105b907d0b88",
+    "effective_weight_sha256": "ed3c27e0cc1a178a370049a7adc6b17660758d11a9be15f1bcb8105b907d0b88",
+    "candidate_sha256": "b98ecdccabc48e0cb046d6c468d37f4766ee5e6cf4b6b9861e3d7ebdeaeba069",
+    "bandwidth": 0.6669530272483826,
+    "temperature": 2.0,
+    "candidate_count": 35000,
+    "device": "NVIDIA RTX A5000",
+    "ordered_match_to_archive": true,
+    "next_archive_overlap": 100
+  }
+}

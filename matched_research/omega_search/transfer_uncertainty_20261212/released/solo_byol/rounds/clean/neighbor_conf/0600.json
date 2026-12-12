@@ -1,0 +1,15 @@
+{
+  "before": 500,
+  "after": 600,
+  "arm": "neighbor_conf",
+  "candidate_sha256": "1885297b9472054b0e14711f1e4a64bb9a456a003fc59e094271f189087038fe",
+  "posterior_sha256": "0e8c7a52740bb632b3379caf5a90baa5e9985f09097907b4bdaee86809fcb62d",
+  "native_margin_sha256": "5b70ff8478cdcbb55b9b6be376e6e087e7c434151792087bb9cc470f76ed15a4",
+  "effective_weight_sha256": "f46867cb7b551c96ecb1a6c473ff1c6d7cef896245f856084738245ad134b6b1",
+  "probe_sha256": "faaff572748a1d18dba32ea86ecd5e3ca7242f3c3bf37942dbd8de1d2666f929",
+  "temperature": 0.5,
+  "bandwidth": 0.22438688576221466,
+  "full_eligible_posteriors": 45000,
+  "zero_fallback": false,
+  "strict_row_evaluations": 277
+}

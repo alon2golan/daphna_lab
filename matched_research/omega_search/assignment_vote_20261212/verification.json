@@ -1,0 +1,15 @@
+{
+  "actual_scores": 2928,
+  "native": 744,
+  "one_nn": 2184,
+  "histories": 156,
+  "verified_two_parent_orders_on_four_banks": 8,
+  "active_rounds": 2028,
+  "theoretical_checks": {
+    "constrained_hungarian_and_permutation_checks": 450,
+    "one_more_vote_equivalences": 450,
+    "global_vs_independent_counterexample": true
+  },
+  "candidate_setting_gates": 0,
+  "joint_setting_gates": 0
+}

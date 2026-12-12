@@ -1,0 +1,36 @@
+{
+  "bank": "simclr",
+  "condition": "clean",
+  "budget": 300,
+  "seed": 0,
+  "draw": 0,
+  "membership_key": "95d3ee503df8729051121eaedaba76a18b554277f085f03112cd8373d15e6f18",
+  "annotation_sha256": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "test_count": 10000,
+  "slot": 0,
+  "code": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "nu": 202,
+  "direct": {
+    "global": 45.17,
+    "local": 44.93,
+    "within_local": 45.37,
+    "within_global": 45.440000000000005,
+    "shuffled_local": 45.01
+  },
+  "accuracy": {
+    "global_cs_published": 46.089999999999996,
+    "global_cs_matched": 38.33,
+    "local_cs_published": 45.12,
+    "local_cs_matched": 37.89,
+    "within_local_cs_published": 45.42,
+    "within_global_cs_published": 46.1,
+    "shuffled_local_cs_published": 45.72
+  },
+  "replay_error_images": {
+    "global": 0,
+    "local": 0,
+    "within_local": 0,
+    "within_global": 0,
+    "shuffled_local": 0
+  }
+}

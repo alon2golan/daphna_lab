@@ -16,7 +16,8 @@ GEOMETRY=P/'graph_variance_weight_20261211'
 sys.path.insert(0,str(P/'prototype_maxherding_20261211'))
 from maxhead import membership,t,write_csv
 sys.path.insert(0,str(P/'provisional_agreement_20261212'))
-from acquire import raw_inputs,load_source,update_owners,gaussian_batch,positive_edges
+# Load acquisition code only during selection. Its selector.py shadows the
+# archive classifier's different selector module if imported before fit().
 
 ARMS=('directional_pc','directional_max','shuffled_pc','shuffled_max')
 CASES=('clean','sym20','sym30','sym40','sym50','asym20','asym30','asym40','asym50','cifar100n')
@@ -25,6 +26,7 @@ t.CASES=CASES
 
 
 def pc_functions():
+    from acquire import load_source
     pc=load_source('cifar100_probcover_all_20261202/run.py','matched_probcover',
                    '1752cae4a82b87f5d9c80c61f6e059a5bc2f021e9f0ffc88eb57ccbb33e02b17')
     released,weighted=pc.selectors()
@@ -32,6 +34,7 @@ def pc_functions():
 
 
 def prepare(bank):
+    from acquire import raw_inputs,update_owners,gaussian_batch,positive_edges
     verify()
     kernel,balls,eligible,maxref,pcref,meta=raw_inputs(bank)
     prior=t.read(P/'provisional_agreement_20261212'/bank/'order_audit.json')
@@ -61,6 +64,7 @@ def task(bank,index):
 
 
 def acquire(bank,arm,case):
+    from acquire import update_owners,gaussian_batch
     from exploratory_nn import neighbors
     from native import worker
     out=ROOT/bank;meta=t.read(out/'geometry.json')

@@ -1,0 +1,22 @@
+{
+  "bank": "byol",
+  "files": {
+    "kernel.npy": "de466c03a4bdb04e168ec6227848a2bdda36946092fb92aab9c7199d1cda388d",
+    "balls.npz": "d1a3b518abd1f91cb6ee42464c5f2e82a85a854976fe2be6cf703316a9793bad",
+    "unit_positive_edges.npz": "b6e504ee9b35727799d22c91f2bfbd5eeaf14feaf0f1a1cdf10c6e55152e2e8e",
+    "neighbors13.npy": "b8b3e46ba5389e1a0cfd8227d4236dc2c0e4acd1994d93bc9999e00865fb0db2",
+    "orders/maxherding.npy": "a3cc86a0cff42567948842a3e42bfe057e7cc3ee98ec81dfaf23092c5dcfe9a8",
+    "orders/probcover.npy": "eef8561da901494f8525ce4c5986e85f27ef61bca5d66ab800bf6967277dc2de"
+  },
+  "eligible_sha256": "3cea397b539c5453cd9abd9f1cee667e734ed814d4fbaddaf150641db8468b69",
+  "radius": 0.65,
+  "raw_bandwidth": 1,
+  "include_self_in_radius_graph": true,
+  "neighbor_self": false,
+  "near_radius_rechecked": 26,
+  "radius_decisions_corrected": 2,
+  "ball_edges": 870672,
+  "positive_edges": 8710177,
+  "unweighted_dense_sparse_order_replay": 1400,
+  "source_sha256": "6d48b13355a8111ddfcb4e0cc24290982f29372f99aa9079be47c84873f5ac5f"
+}

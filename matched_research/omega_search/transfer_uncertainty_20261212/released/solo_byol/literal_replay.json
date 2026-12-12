@@ -1,0 +1,28 @@
+{
+  "authors_selector_sha256": "ea6bdb585893bea7f88b79a87af8a8a066145a82156cb8a6fa62dec1bdb03d0c",
+  "eligible_subset": 992,
+  "cold_ordered_matches": 100,
+  "post_cold_margins_and_queries": {
+    "paired_margin": {
+      "equal_ordered_queries": 100,
+      "exact_recalculations": 509,
+      "sha": "fad2bbb1d48ffded094c596a04f2093af25427300549edbaca4df457fdfcb7ed"
+    },
+    "point_conf": {
+      "equal_ordered_queries": 100,
+      "exact_recalculations": 503,
+      "sha": "5dfa81e77f18572fd983a19d372e523a49fe084a481edf540dd27bc78ddd4727"
+    },
+    "neighbor_conf": {
+      "equal_ordered_queries": 100,
+      "exact_recalculations": 586,
+      "sha": "965360a7b70870fdb5b7737b7292fca04098b10815366823e487130cdab66059"
+    },
+    "transfer_tv": {
+      "equal_ordered_queries": 100,
+      "exact_recalculations": 415,
+      "sha": "6e7df397916aacfec751013f9262e31ad12156615afb67df8c6b319f41e1ea4d"
+    }
+  },
+  "licensed_source": "BorealisAI/uherding 75299cd2acaba2a47d5f5218f2b55c28f308aaf7"
+}

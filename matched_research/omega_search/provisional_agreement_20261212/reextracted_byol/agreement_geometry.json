@@ -1,0 +1,64 @@
+{
+  "bank": "byol",
+  "unit_replay": 1400,
+  "geometry_sha256": "518f12fc66e6ff9f9b5cb733fd28225a0ef1b6cf457677f0f23c8e3720815649",
+  "candidate_sha256": "ccb0f4a155cd025af8713741121e0efcf492f58e5934cdb4546896fd662688c7",
+  "batches": [
+    {
+      "budget": 100,
+      "proposed_overlap": 91
+    },
+    {
+      "budget": 200,
+      "proposed_overlap": 86
+    },
+    {
+      "budget": 300,
+      "proposed_overlap": 67
+    },
+    {
+      "budget": 400,
+      "proposed_overlap": 61
+    },
+    {
+      "budget": 500,
+      "proposed_overlap": 58
+    },
+    {
+      "budget": 600,
+      "proposed_overlap": 53
+    },
+    {
+      "budget": 700,
+      "proposed_overlap": 51
+    },
+    {
+      "budget": 800,
+      "proposed_overlap": 37
+    },
+    {
+      "budget": 900,
+      "proposed_overlap": 42
+    },
+    {
+      "budget": 1000,
+      "proposed_overlap": 48
+    },
+    {
+      "budget": 1100,
+      "proposed_overlap": 35
+    },
+    {
+      "budget": 1200,
+      "proposed_overlap": 33
+    },
+    {
+      "budget": 1300,
+      "proposed_overlap": 28
+    },
+    {
+      "budget": 1400,
+      "proposed_overlap": 22
+    }
+  ]
+}

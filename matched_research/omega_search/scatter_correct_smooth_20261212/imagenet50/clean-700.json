@@ -1,0 +1,36 @@
+{
+  "bank": "imagenet50",
+  "condition": "clean",
+  "budget": 700,
+  "seed": 0,
+  "draw": 0,
+  "membership_key": "a9efa793a436a63957e9c29ef2c6bc79fe0da48347090e371b8c1a66ab1ff817",
+  "annotation_sha256": "0f84d22ef9392ca8bd1f1a85d2c08e2ec28d43352699912861fa9379016f0f36",
+  "test_count": 2500,
+  "slot": 0,
+  "code": "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe",
+  "nu": 650,
+  "direct": {
+    "global": 84.24000000000001,
+    "local": 84.24000000000001,
+    "within_local": 85.44,
+    "within_global": 84.68,
+    "shuffled_local": 84.52
+  },
+  "accuracy": {
+    "global_cs_published": 82.92,
+    "global_cs_matched": 80.24,
+    "local_cs_published": 82.48,
+    "local_cs_matched": 79.72,
+    "within_local_cs_published": 83.16,
+    "within_global_cs_published": 83.2,
+    "shuffled_local_cs_published": 82.56
+  },
+  "replay_error_images": {
+    "global": 0,
+    "local": 0,
+    "within_local": 0,
+    "within_global": 0,
+    "shuffled_local": 0
+  }
+}

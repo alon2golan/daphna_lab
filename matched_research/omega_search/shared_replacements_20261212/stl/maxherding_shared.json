@@ -1,0 +1,99 @@
+{
+  "parent_order_sha256": "a24205bc32d319ea6addc7f717fdf31eac1d1cd813239a84c2e6bc609a58a3ae",
+  "order_sha256": "df0c1180673a0fedd6a66ec3d78c6f1ca766d0bb9ffc4426ddac3e8817e1a134",
+  "prior_unit_selections": 1400,
+  "neighbor_file_sha256": "dca2cfbe058081a132a64288fc744050892d683a74aeec6b96745ed124619338",
+  "steps": [
+    {
+      "budget": 100,
+      "minimum": 0.0,
+      "mean": 0.2850630457713648,
+      "maximum": 0.8076923076923077,
+      "overlap_with_parent": 48
+    },
+    {
+      "budget": 200,
+      "minimum": 0.0,
+      "mean": 0.21615615175915745,
+      "maximum": 0.6923076923076923,
+      "overlap_with_parent": 25
+    },
+    {
+      "budget": 300,
+      "minimum": 0.0,
+      "mean": 0.17982644697418723,
+      "maximum": 0.6923076923076923,
+      "overlap_with_parent": 12
+    },
+    {
+      "budget": 400,
+      "minimum": 0.0,
+      "mean": 0.15353137823624174,
+      "maximum": 0.5384615384615384,
+      "overlap_with_parent": 11
+    },
+    {
+      "budget": 500,
+      "minimum": 0.0,
+      "mean": 0.1310581628203085,
+      "maximum": 0.5384615384615384,
+      "overlap_with_parent": 8
+    },
+    {
+      "budget": 600,
+      "minimum": 0.0,
+      "mean": 0.11393772475701221,
+      "maximum": 0.5384615384615384,
+      "overlap_with_parent": 5
+    },
+    {
+      "budget": 700,
+      "minimum": 0.0,
+      "mean": 0.09741221717716413,
+      "maximum": 0.38461538461538464,
+      "overlap_with_parent": 3
+    },
+    {
+      "budget": 800,
+      "minimum": 0.0,
+      "mean": 0.08428937460227053,
+      "maximum": 0.38461538461538464,
+      "overlap_with_parent": 3
+    },
+    {
+      "budget": 900,
+      "minimum": 0.0,
+      "mean": 0.07315018651712923,
+      "maximum": 0.38461538461538464,
+      "overlap_with_parent": 1
+    },
+    {
+      "budget": 1000,
+      "minimum": 0.0,
+      "mean": 0.06344983612541305,
+      "maximum": 0.38461538461538464,
+      "overlap_with_parent": 6
+    },
+    {
+      "budget": 1100,
+      "minimum": 0.0,
+      "mean": 0.054643367038943964,
+      "maximum": 0.3076923076923077,
+      "overlap_with_parent": 5
+    },
+    {
+      "budget": 1200,
+      "minimum": 0.0,
+      "mean": 0.04805096736596737,
+      "maximum": 0.3076923076923077,
+      "overlap_with_parent": 3
+    },
+    {
+      "budget": 1300,
+      "minimum": 0.0,
+      "mean": 0.04168382839382839,
+      "maximum": 0.3076923076923077,
+      "overlap_with_parent": 3
+    }
+  ]
+}

@@ -91,7 +91,7 @@ def selector(base, mode, trace, neighborhoods):
             assert np.isfinite(val).all() and val.min()>=0 and val.max()<=1
             trace.update(native_margin_sha256=sha(native),effective_weight_sha256=sha(val),
                 full_posterior_sha256=sha(p),posterior_rows=pool_size,additional_posterior_rows=len(missing),
-                weight_mean=float(val[n:].mean()),weight_min=float(val[n:].min()),weight_max=float(val[n:].max()),fallback=fallback)
+                weight_mean=float(val[n:].mean()),weight_min=float(val[n:].min()),weight_max=float(val[n:].max()),fallback=fallback,zero_weight_policy='unit_unlabeled')
             self._frozen_weight=torch.as_tensor(val,device=ordinary.device).reshape_as(ordinary)
             return self._frozen_weight
     return TransferWeight

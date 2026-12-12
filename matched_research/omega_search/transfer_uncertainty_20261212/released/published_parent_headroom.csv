@@ -1,0 +1,12 @@
+bank,regime,matched_budgets,expected,wins,ties,mean_gain_pp
+imagenet50,clean,4,4,3,1,0.690000
+imagenet50,symmetric,16,16,9,0,0.157500
+imagenet50,asymmetric,16,16,12,0,0.647500
+byol,clean,4,4,0,0,-2.495000
+byol,symmetric,16,16,0,0,-4.205625
+byol,asymmetric,16,16,2,0,-1.360000
+byol,human,4,4,0,0,-2.900000
+simclr,clean,4,4,1,0,-0.897500
+simclr,symmetric,16,16,3,0,-2.985000
+simclr,asymmetric,16,16,4,0,-1.232500
+simclr,human,4,4,1,0,-1.550000

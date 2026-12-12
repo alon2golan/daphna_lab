@@ -23,40 +23,53 @@ Strict wins / available native checkpoints and mean accuracy gain, percentage po
 | fresh_simclr | row_pc | asymmetric | 1/16, -1.02 | — | 1/16, -1.02 |
 | fresh_simclr | row_pc | cifar100n | 1/4, -0.80 | — | 0/4, -1.80 |
 | simclr | assignment_max | clean | 0/14, -2.25 | 2/14, -0.88 | 0/14, -3.09 |
-| simclr | assignment_max | symmetric | 0/15, -1.96 | 4/15, -0.55 | 0/15, -4.42 |
-| simclr | assignment_max | asymmetric | 0/4, -1.85 | 1/4, -0.78 | 0/4, -3.65 |
+| simclr | assignment_max | symmetric | 0/16, -1.99 | 4/16, -0.58 | 0/16, -4.65 |
+| simclr | assignment_max | asymmetric | 2/16, -0.84 | 5/16, -0.57 | 0/16, -2.92 |
+| simclr | assignment_max | cifar100n | 0/4, -1.73 | 1/4, -0.56 | 0/4, -3.19 |
 | simclr | row_max | clean | 2/14, -1.38 | — | 0/14, -2.22 |
-| simclr | row_max | symmetric | 1/15, -1.41 | — | 0/15, -3.87 |
-| simclr | row_max | asymmetric | 0/4, -1.07 | — | 0/4, -2.87 |
+| simclr | row_max | symmetric | 1/16, -1.40 | — | 0/16, -4.07 |
+| simclr | row_max | asymmetric | 3/16, -0.27 | — | 1/16, -2.34 |
+| simclr | row_max | cifar100n | 1/4, -1.18 | — | 0/4, -2.63 |
 | simclr | assignment_pc | clean | 2/14, -1.71 | 4/14, -0.87 | 2/14, -1.89 |
 | simclr | assignment_pc | symmetric | 3/16, -0.72 | 3/16, -0.20 | 2/16, -2.29 |
-| simclr | assignment_pc | asymmetric | 0/4, -0.89 | — | 0/4, -1.39 |
+| simclr | assignment_pc | asymmetric | 2/16, -0.65 | 1/16, -0.67 | 1/16, -1.58 |
+| simclr | assignment_pc | cifar100n | 1/4, -0.31 | 3/4, +0.40 | 0/4, -1.51 |
 | simclr | row_pc | clean | 2/14, -0.83 | — | 2/14, -1.02 |
 | simclr | row_pc | symmetric | 4/16, -0.52 | — | 2/16, -2.09 |
-| byol | assignment_max | clean | 1/12, -1.67 | 4/11, -0.29 | 0/12, -4.43 |
-| byol | assignment_max | symmetric | 3/16, -0.70 | 2/14, -0.73 | 0/16, -4.28 |
-| byol | row_max | clean | 1/11, -1.39 | — | 0/11, -4.18 |
-| byol | row_max | symmetric | 4/14, +0.28 | — | 0/14, -3.50 |
-| byol | assignment_pc | clean | 0/5, -1.72 | 1/5, -0.57 | 0/5, -1.72 |
-| byol | assignment_pc | symmetric | 1/10, -0.96 | 0/8, -1.50 | 0/10, -1.50 |
-| byol | row_pc | clean | 0/6, -1.05 | — | 0/6, -1.05 |
-| byol | row_pc | symmetric | 4/8, +0.39 | — | 3/8, -0.23 |
-| imagenet50 | assignment_max | clean | 0/10, -3.48 | 1/10, -1.74 | 0/10, -5.06 |
-| imagenet50 | assignment_max | symmetric | 1/12, -3.38 | 2/11, -1.74 | 0/12, -4.84 |
+| simclr | row_pc | asymmetric | 8/16, +0.02 | — | 4/16, -0.91 |
+| simclr | row_pc | cifar100n | 1/4, -0.71 | — | 0/4, -1.91 |
+| byol | assignment_max | clean | 1/14, -1.55 | 5/14, -0.31 | 0/14, -4.26 |
+| byol | assignment_max | symmetric | 3/16, -0.70 | 2/16, -0.82 | 0/16, -4.28 |
+| byol | assignment_max | asymmetric | 3/16, -0.54 | 8/16, +0.36 | 0/16, -3.15 |
+| byol | assignment_max | cifar100n | 0/4, -1.19 | 0/4, -1.22 | 0/4, -3.24 |
+| byol | row_max | clean | 1/14, -1.24 | — | 0/14, -3.95 |
+| byol | row_max | symmetric | 4/16, +0.12 | — | 0/16, -3.46 |
+| byol | row_max | asymmetric | 2/16, -0.90 | — | 0/16, -3.51 |
+| byol | row_max | cifar100n | 1/4, +0.04 | — | 0/4, -2.02 |
+| byol | assignment_pc | clean | 0/14, -2.69 | 2/14, -0.85 | 0/14, -2.69 |
+| byol | assignment_pc | symmetric | 2/16, -1.07 | 1/16, -1.39 | 0/16, -2.23 |
+| byol | assignment_pc | asymmetric | 0/16, -1.16 | 4/16, -0.29 | 0/16, -1.63 |
+| byol | assignment_pc | cifar100n | 0/4, -0.76 | 0/4, -1.08 | 0/4, -1.98 |
+| byol | row_pc | clean | 0/14, -1.84 | — | 0/14, -1.84 |
+| byol | row_pc | symmetric | 7/16, +0.32 | — | 5/16, -0.83 |
+| byol | row_pc | asymmetric | 0/16, -0.86 | — | 0/16, -1.34 |
+| byol | row_pc | cifar100n | 2/4, +0.33 | — | 1/4, -0.90 |
+| imagenet50 | assignment_max | clean | 0/14, -2.86 | 1/14, -1.62 | 0/14, -4.58 |
+| imagenet50 | assignment_max | symmetric | 1/16, -3.15 | 2/16, -1.93 | 0/16, -4.63 |
 | imagenet50 | assignment_max | asymmetric | 1/16, -2.20 | 2/16, -2.18 | 0/16, -4.20 |
 | imagenet50 | row_max | clean | 3/14, -1.23 | — | 0/14, -2.95 |
-| imagenet50 | row_max | symmetric | 1/11, -1.49 | — | 0/11, -2.91 |
+| imagenet50 | row_max | symmetric | 3/16, -1.22 | — | 0/16, -2.70 |
 | imagenet50 | row_max | asymmetric | 7/16, -0.01 | — | 2/16, -2.02 |
-| imagenet50 | assignment_pc | clean | 2/13, -0.85 | 1/11, -1.92 | 0/13, -11.80 |
-| imagenet50 | assignment_pc | symmetric | 2/9, -0.64 | 1/6, -2.92 | 0/9, -9.30 |
+| imagenet50 | assignment_pc | clean | 2/14, -0.90 | 1/14, -2.14 | 0/14, -11.65 |
+| imagenet50 | assignment_pc | symmetric | 2/16, -2.19 | 1/16, -3.65 | 0/16, -10.72 |
 | imagenet50 | assignment_pc | asymmetric | 1/16, -2.17 | 0/16, -2.89 | 0/16, -11.43 |
-| imagenet50 | row_pc | clean | 9/11, +1.36 | — | 0/11, -10.05 |
-| imagenet50 | row_pc | symmetric | 6/10, +1.46 | — | 0/10, -6.40 |
+| imagenet50 | row_pc | clean | 12/14, +1.24 | — | 0/14, -9.51 |
+| imagenet50 | row_pc | symmetric | 11/16, +1.47 | — | 0/16, -7.06 |
 | imagenet50 | row_pc | asymmetric | 9/16, +0.72 | — | 0/16, -8.54 |
 
 Fixed-feature clustering and representativeness have established low-budget precedents. TypiClust selects typical examples from underrepresented clusters. Here a different, explicitly tested hypothesis weights targets by possible cluster-to-class identities. [Hacohen, Dekel and Weinshall, ICML 2022](https://proceedings.mlr.press/v162/hacohen22a.html) · [Bodó, Minier and Csató, AISTATS workshop](https://proceedings.mlr.press/v16/bodo11a.html)
 
-Collected 2,710/2,928 evaluator scores. A budget counts once per noise vector, evaluator, order and bank. Per-budget rows preserve ties and underlying reference names. [All paired scores](paired.csv) · [Applied gates](gate.csv) · [Score and decision changes](mechanism.csv) · [Set overlaps](overlap.csv)
+Collected 2,928/2,928 evaluator scores. A budget counts once per noise vector, evaluator, order and bank. Per-budget rows preserve ties and underlying reference names. [All paired scores](paired.csv) · [Applied gates](gate.csv) · [Score and decision changes](mechanism.csv) · [Set overlaps](overlap.csv)
 
 ## Changes in selected images
 
@@ -92,4 +105,4 @@ After freezing all acquisition histories on a bank, we used its clean training l
 | byol | 85 | 100 | 47.16% | 49.39% |
 | imagenet50 | 44 | 50 | 61.54% | 64.44% |
 
-0/50 available settings clear the prespecified joint direct-parent and row-ablation threshold. 0/50 also clear their external panel threshold.
+0/78 available settings clear the prespecified joint direct-parent and row-ablation threshold. 0/78 also clear their external panel threshold.

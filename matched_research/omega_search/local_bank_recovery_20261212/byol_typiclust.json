@@ -1,0 +1,13 @@
+{
+  "method": "TypiClust",
+  "upstream": "4097a71c348f60492ab22be0c4c9da224e637af6",
+  "source_sha256": "f53ee21251e0d58115a340ba8eb57ca7a1e6b93fcdec0ac14fa13f07d777d229",
+  "loader_sha256": "4f39a05b230490f0d1720c39ac55bd5793461dd039d4e52cf0b521955a69ac79",
+  "backend": "FAISS exact IndexFlatL2 CPU",
+  "faiss": "1.16.1",
+  "sklearn": "1.10.0",
+  "n_init": 3,
+  "seed": 0,
+  "order_sha256": "a60e595dd6da8a769f8b99ba7e1a9744bddc2eed2ffbc9f579ca0053359fae78",
+  "feature_sha256": "3cea397b539c5453cd9abd9f1cee667e734ed814d4fbaddaf150641db8468b69"
+}

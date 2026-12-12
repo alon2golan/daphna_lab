@@ -1,0 +1,8 @@
+{
+  "bank": "imagenet50",
+  "feature_sha256": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "neighbor_sha256": "f400547c1377c2b219da81517bbfb3dbbbf5c20793f1adb7cc1642097eadeead",
+  "source": "exact eligible cosine replay",
+  "n": 57847
+}

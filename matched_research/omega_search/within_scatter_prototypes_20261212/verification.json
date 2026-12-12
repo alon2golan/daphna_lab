@@ -1,0 +1,28 @@
+{
+  "cells": 828,
+  "verified_prediction_vectors": 6624,
+  "by_bank": {
+    "byol": 1376,
+    "fresh_simclr": 1376,
+    "imagenet50": 1264,
+    "recovered_byol": 224,
+    "simclr": 1376,
+    "stl10_local": 1008
+  },
+  "expected_cells_by_bank": {
+    "fresh_simclr": 172,
+    "stl10_local": 126,
+    "recovered_byol": 28,
+    "simclr": 172,
+    "byol": 172,
+    "imagenet50": 158
+  },
+  "completed_cells_by_bank": {
+    "fresh_simclr": 172,
+    "stl10_local": 126,
+    "recovered_byol": 28,
+    "simclr": 172,
+    "byol": 172,
+    "imagenet50": 158
+  }
+}

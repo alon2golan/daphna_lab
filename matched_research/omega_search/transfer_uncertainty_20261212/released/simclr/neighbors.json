@@ -1,0 +1,8 @@
+{
+  "bank": "simclr",
+  "feature_sha256": "71e1517db84bf828b555640bf76992f431b9f4d4e23e64265775743badb0f401",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "neighbor_sha256": "eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f",
+  "source": "/cs/labs/daphna/tomn/projects/prototype_transfer_20261211/confirmation/simclr/geometry/neighbors.npy",
+  "n": 45000
+}

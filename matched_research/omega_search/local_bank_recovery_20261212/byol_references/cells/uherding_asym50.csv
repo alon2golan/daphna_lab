@@ -1,0 +1,3 @@
+bank,method,condition,draw,seed,budget,metric,accuracy,test_count,membership_key,annotation_sha256
+byol,uherding,asym50,2026121203,0,100,one_nn,20.520000,10000,a88b55fbc4fd3d91b1097321c2e74cc6746da9e0ab2694bdddb7dc6681a550c8,30ae5188e8b9049a414e6c4a6f18d829eb9eb942be1109fbff7ccef560606210
+byol,uherding,asym50,2026121203,0,100,mlp,21.220000,10000,a88b55fbc4fd3d91b1097321c2e74cc6746da9e0ab2694bdddb7dc6681a550c8,30ae5188e8b9049a414e6c4a6f18d829eb9eb942be1109fbff7ccef560606210

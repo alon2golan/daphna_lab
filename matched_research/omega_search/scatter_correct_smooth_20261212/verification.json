@@ -1,0 +1,31 @@
+{
+  "complete": false,
+  "cells": 220,
+  "raw_recounts": 1540,
+  "archive_replays": 1404,
+  "max_replay_image_error": 0,
+  "slots": 10,
+  "codes": [
+    "4b62144104347aa8f097d6c60ca31354546ca0804bcc5b309331e9eeb8284afe"
+  ],
+  "unique_graphs_by_bank": {
+    "byol": {
+      "test_neighbors": 1,
+      "graph_rows": 1,
+      "graph_indices": 1,
+      "graph_values": 1
+    },
+    "imagenet50": {
+      "test_neighbors": 1,
+      "graph_rows": 1,
+      "graph_indices": 1,
+      "graph_values": 1
+    },
+    "simclr": {
+      "test_neighbors": 1,
+      "graph_rows": 1,
+      "graph_indices": 1,
+      "graph_values": 1
+    }
+  }
+}

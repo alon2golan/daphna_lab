@@ -1,0 +1,12 @@
+{
+  "bank": "solo_learn_byol",
+  "condition": "clean",
+  "draw": 0,
+  "seed": 0,
+  "budget": 500,
+  "method": "neighbor_conf",
+  "annotation_sha256": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+  "membership_key": "34064914555aec0f8740d2e9aca4b50bc41c0ba9d430064b44bc2ce50a0d108e",
+  "one_nn": 48.870000000000005,
+  "test_count": 10000
+}

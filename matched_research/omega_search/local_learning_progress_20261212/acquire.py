@@ -12,8 +12,6 @@ P=ROOT.parent
 GEOMETRY=P/"directional_label_weight_20261212"
 sys.path.insert(0,str(P/"prototype_maxherding_20261211"))
 from maxhead import t,membership,write_csv
-sys.path.insert(0,str(P/"graph_variance_weight_20261211"))
-from order import load_source
 
 ARMS=("progress_pc","permuted_progress_pc")
 CASES=("clean","sym20","sym30","sym40","sym50","asym20","asym30","asym40","asym50","cifar100n")
@@ -25,6 +23,9 @@ def task(bank,index):
 
 
 def acquire(bank,arm,case):
+    # Keep the acquisition selector off the classifier's import path.
+    sys.path.insert(0,str(P/"graph_variance_weight_20261211"))
+    from order import load_source
     from exploratory_nn import neighbors
     from native import worker
     check()

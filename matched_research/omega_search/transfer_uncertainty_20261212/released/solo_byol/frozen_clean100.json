@@ -1,0 +1,10 @@
+{
+  "raw_logits_file_sha256": "7dce91927c7bcf363af623285af217e6b8256d44faf8459e95f988aaa49479f2",
+  "temperature": 1.0,
+  "actual_posterior_sha256": "d6e7eb30e7f96689dff59c6f0551c4ddbca366494439443f1eb21b9001e21801",
+  "candidate_sha256": "b98ecdccabc48e0cb046d6c468d37f4766ee5e6cf4b6b9861e3d7ebdeaeba069",
+  "cold_sha256": "3b70e12641238c57ef2d0db0037bf71f7d0ff4502ce57e9914d03d0b1a544845",
+  "clean_membership": "68fd7a74d2468a11488e3455cfcd37a37c93c291b2f8ee3f1c28cfb055afe936",
+  "full_rows": 45000,
+  "retrained_exact_posterior": true
+}

@@ -19,13 +19,16 @@ def sha(path):
 
 def run(bank):
     dest=ROOT/bank;dest.mkdir(exist_ok=True)
-    local=bank=='fresh_simclr';k=50 if bank=='imagenet50' else 100
+    local=bank in ['fresh_simclr','recovered_byol'];k=50 if bank=='imagenet50' else 100
     if local:
-        bankroot=Path('/private/tmp/gv-full-simclr-20261211')
+        bankroot=Path('/private/tmp/local-bank-recovery-20261212/byol') if bank=='recovered_byol' else Path('/private/tmp/gv-full-simclr-20261211')
         source=P/'adaptive_coverage/partition/partition.py'
         rawfile=bankroot/'eligible.npy';idsfile=bankroot/'eligible_rows.npy'
         meta=json.loads((P/'graph_variance_weight_20261211/portable_full/manifest.json').read_text())
-        assert sha(rawfile)==meta['files']['eligible'] and sha(idsfile)==meta['files']['eligible_rows']
+        if bank=='recovered_byol':
+            cert=json.loads((P/'local_bank_recovery_20261212/byol_manifest.json').read_text())
+            assert sha(rawfile)==cert['splits']['eligible']['sha256'] and sha(idsfile)==cert['eligible_rows_sha256']
+        else:assert sha(rawfile)==meta['files']['eligible'] and sha(idsfile)==meta['files']['eligible_rows']
         eligible=np.load(idsfile);raw=np.load(rawfile)
     else:
         source=P/'cifar100_partition_weights_20261203/partition.py'

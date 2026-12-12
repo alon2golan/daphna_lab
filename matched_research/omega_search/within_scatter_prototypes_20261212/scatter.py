@@ -1,7 +1,7 @@
 """Frozen covariance and conventional discriminant calculations."""
 import numpy as np
 from scipy.linalg import eigh,solve
-from sklearn.covariance import ledoit_wolf
+
 
 ARMS=('local','global','within_local','within_global','shuffled_local','simple','lda_ledoit_wolf','ridge_rda')
 CORE=(100,400,800,1400)
@@ -59,6 +59,20 @@ def prototypes(x,t,labels,euclidean=False):
     return classes[values.argmax(1)]
 
 
+def ledoit_wolf(residuals):
+    # Ledoit–Wolf's identity-target shrinkage; residuals already have mean zero.
+    n,d=residuals.shape
+    sample=residuals.T@residuals/n
+    mu=np.trace(sample)/d
+    norm=float(np.sum(sample**2))
+    delta=float(np.sum((sample-mu*np.eye(d))**2))
+    beta=(np.mean(np.square(np.einsum('ij,ij->i',residuals,residuals)))-norm)/n
+    fraction=0. if delta==0 else min(1.,max(0.,beta/delta))
+    cov=(1-fraction)*sample
+    cov.flat[::d+1]+=fraction*mu
+    return cov,fraction
+
+
 def discriminants(xs,ts,labels):
     classes,means,res,cov,nu=within(xs,labels)
     d=xs.shape[1]
@@ -72,7 +86,7 @@ def discriminants(xs,ts,labels):
         score=ts@coef-.5*np.einsum('ij,ji->i',means,coef)
         return classes[score.argmax(1)]
     if cov is None:return predict(eye),predict(eye),1.
-    lw,fraction=ledoit_wolf(res,assume_centered=True)
+    lw,fraction=ledoit_wolf(res)
     return predict(lw),predict(blend(eye,cov,nu)),float(fraction)
 
 
