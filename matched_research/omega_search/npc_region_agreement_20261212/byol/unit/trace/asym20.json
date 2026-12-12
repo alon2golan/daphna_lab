@@ -89,5 +89,12 @@
     "overlap": 100,
     "exact": true,
     "mean_votes": 1.0
+  },
+  {
+    "labeled_before": 1300,
+    "share": 100,
+    "overlap": 100,
+    "exact": true,
+    "mean_votes": 1.0
   }
 ]

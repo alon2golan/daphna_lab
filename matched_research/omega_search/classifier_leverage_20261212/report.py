@@ -132,9 +132,8 @@ def report():
     paper,mine=read()
     receipt=[]
     for bank in BANKS:
-        for stage in ("certify","acquire","native","geometry"):
-            path=ROOT/bank/(stage+".id")
-            if path.exists():receipt.append(dict(bank=bank,stage=stage,job_id=path.read_text().strip()))
+        for path in sorted((ROOT/bank).glob("*.id")):
+            receipt.append(dict(bank=bank,stage=path.stem,job_id=path.read_text().strip()))
     if receipt:pd.DataFrame(receipt).to_csv(ROOT/"jobs.csv",index=False)
     if mine.empty:
         reference=paper[(paper.bank=="imagenet50")&paper.condition.str.startswith("sym")&paper.metric.eq("mlp")]

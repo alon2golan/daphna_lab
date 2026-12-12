@@ -1,0 +1,13 @@
+# GOAT-AL • verified publication identity
+
+Yoel Marcu and Daphna Weinshall, *GOAT-AL: Pseudo Neural Collapse Guides Adaptive Coverage for All-Budget Active Learning*, NeurIPS 2026, poster 154845, OpenReview AT9sJa7Rk1. The authors' poster image has SHA-256 `a0989bcd10100dab4a6d01427f32ebdfbc727a1991719e338c6f95177b759573`. [Official conference listing](https://neurips.cc/virtual/2026/poster/154845) · [Authors’ poster](https://neurips.cc/media/PosterPDFs/NeurIPS%202026/154845.png) · [OpenReview forum](https://openreview.net/forum?id=AT9sJa7Rk1)
+
+1. At labeling round e, obtain trained penultimate features h(x). Run K-means with K equal to the number of classes. Let μ_c be pseudo-class c's centroid and V_c the mean squared distance of its members from μ_c.
+2. Calculate pseudo-CDNV, P_e = (1/K)∑_c V_c / [(1/K)∑_{c′} ‖μ_c−μ_{c′}‖²]. A peak in this unlabeled statistic signals a change in the feature geometry.
+3. Use α_e=(P_e/P*)⁵ where P* is the peak. The poster shows α as one until the peak and declining after it. A precise online running-peak convention needs the full paper or release.
+4. Form K_G = α_e K_s / K̄_s + (1−α_e) K_a / K̄_a, where K_s uses the frozen self-supervised features and K_a the trained features. Select with greedy coverage in this composite kernel.
+5. The poster also describes a separate composite-kernel kNN classifier with k=10 and a mixing weight based on the unlabeled pool fraction. Treat it as a separate evaluation choice.
+
+The authors' July response clarifies a material difference in the ultra-low-budget regime. When α=1, selection is MaxHerding in the frozen SSL features with one change, a data-driven knee-point bandwidth σ* from §4.4 in place of fixed σ=1. There is one global bandwidth per kernel. The authors specify SimCLR on CIFAR-10/100 and SCAN pretext features on TinyImageNet for all coverage baselines, with each method's own trained network supplying task features. They evaluate streaming greedy kernel coverage. [Authors' response, questions 3–6](https://openreview.net/forum?id=AT9sJa7Rk1&noteId=B7zudVtuUX) · [Authors' second response](https://openreview.net/forum?id=AT9sJa7Rk1&noteId=ghe8qFPNWP) · [Public text of both responses](https://acceptodds.com/papers/neurips2026-154845)
+
+The poster and these author statements verify the broad bandwidth rule, acquisition mechanism and exponent. They leave details of the knee-point and normalization estimators, clustering implementation, initial schedule, pool subsampling and tie behavior unresolved. The catalog points to the [authors’ manuscript](https://openreview.net/pdf/c4ae5a0596f3543f00cdfbbef4d9469f47507f2a.pdf). The public OpenReview PDF returned HTTP 403 from this environment. The official conference poster was readable.

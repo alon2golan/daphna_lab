@@ -57,8 +57,7 @@ def geometry(train, test, device):
     jj = np.c_[np.arange(n),idx]; dd = np.c_[np.zeros(n),d]
     w = released['diag_multiply'](released['weight_matrix'](ii,jj,dd,10),0).tocsr()
     w.eliminate_zeros()
-    comps = csgraph.connected_components(w,directed=False,return_labels=False)
-    assert comps == 1 and not np.any(w.diagonal()), (n,comps)
+    assert not np.any(w.diagonal()) and np.asarray(w.sum(1)).min()>0
     weights=np.exp(-4*test_d**2/test_d[:,-1,None]**2);weights/=weights.sum(axis=1,keepdims=True)
     rr = np.repeat(np.arange(len(test)),9)
     ext=sparse.csr_matrix((weights.ravel(),(rr,test_ids.ravel())),shape=(len(test),n))
@@ -75,18 +74,42 @@ def operators(w):
     return d, q, transition, walk
 
 
-def mixing_times(walk,degree,order,budgets):
-    p=np.zeros((len(degree),len(budgets)))
-    for k,b in enumerate(budgets):p[order[:b],k]=1/b
-    stationary=degree[:,None]/degree.sum(); stopping={}; t=0
-    while len(stopping)<len(budgets):
-        p=walk@p;t+=1
-        if t>=50:
-            mixed=np.max(np.abs(p-stationary),axis=0)<=1/len(degree)
-            for k,b in enumerate(budgets):
-                if mixed[k] and b not in stopping:stopping[b]=t
-        if t==20000:raise RuntimeError('Historical mixing rule did not converge by 20,000 steps')
-    return stopping
+def mixing_times(walk,degree,components,order,budgets,labels,device):
+    n=len(degree); stationary=degree/degree.sum(); cases=[]; vectors=[]; rejected=[]
+    for b in budgets:
+        ids=order[:b]
+        for case,(_,_,y) in labels.items():
+            _,inv,counts=np.unique(y[ids],return_inverse=True,return_counts=True)
+            v=1-counts[inv]/b;v=v/v.sum()
+            occupied=np.unique(components[ids[v>0]])
+            absent=~np.isin(components,occupied)
+            if np.any(absent & (stationary>1/n)):
+                rejected.append(dict(budget=b,condition=case,reason='unseeded component has vertex with stationary mass above tolerance',largest_unreachable=float(stationary[absent].max()),tolerance=1/n));continue
+            masses=np.bincount(components[ids],weights=v,minlength=int(components.max()+1));target=np.bincount(components,weights=stationary);size=np.bincount(components)
+            # W(D+1e-10 I)^-1 loses at most this fraction of total probability in 20,000 iterations.
+            leak=1-(degree.min()/(degree.min()+1e-10))**20000
+            if np.any((np.abs(masses-target)-leak)/size>1/n):
+                rejected.append(dict(budget=b,condition=case,reason='component total cannot reach tolerance within 20000 steps',largest_unreachable=float(np.max(np.abs(masses-target)/size)),tolerance=1/n));continue
+            column=np.zeros(n);column[ids]=v;vectors.append(column);cases.append((b,case))
+    if not cases:return {},rejected
+    p=np.stack(vectors,axis=1);stopping={};active=np.arange(len(cases))
+    if device=='cuda':
+        mat=torch.sparse_csr_tensor(torch.from_numpy(walk.indptr.astype('int32')),torch.from_numpy(walk.indices.astype('int32')),torch.from_numpy(walk.data),size=walk.shape).to(device)
+        p=torch.from_numpy(p).to(device);stationary=torch.from_numpy(stationary[:,None]).to(device)
+    else:mat=walk;stationary=stationary[:,None]
+    for t in range(1,20001):
+        p=mat@p
+        if t<50:continue
+        diff=(p-stationary).abs().amax(0).cpu().numpy() if device=='cuda' else np.max(np.abs(p-stationary),axis=0)
+        mixed=diff<=1/n
+        for k in active[mixed]:stopping[cases[k]]=t
+        if mixed.any():
+            active=active[~mixed]
+            if not len(active):break
+            p=p[:,~mixed].contiguous() if device=='cuda' else np.ascontiguousarray(p[:,~mixed])
+    for k in active if len(stopping)<len(cases) else []:
+        b,case=cases[k];rejected.append(dict(budget=b,condition=case,reason='historical mixing still above tolerance at 20000 steps',largest_unreachable=None,tolerance=1/n))
+    return stopping,rejected
 
 
 def cell_masses(z,order,budgets):

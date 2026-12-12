@@ -1,0 +1,7 @@
+{
+  "common_eligible_rows": 45000,
+  "same_eligible_order": true,
+  "aligned_cluster_agreement": 0.9947111111111111,
+  "adjusted_rand": 0.9897021058526297,
+  "nmi": 0.992491029454739
+}

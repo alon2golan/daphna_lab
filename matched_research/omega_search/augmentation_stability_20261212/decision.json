@@ -15,6 +15,10 @@
     "bank": "cifar",
     "draw": 2026121203,
     "tested": [
+      "asym20",
+      "asym30",
+      "asym40",
+      "asym50",
       "sym20",
       "sym30",
       "sym40",

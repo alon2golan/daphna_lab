@@ -1,0 +1,10 @@
+{
+  "ordered_unit_replay": 1400,
+  "geometry_parent": "probcover",
+  "parent_order_sha256": "c1d602f35077637b84090bdc82b6a5a001251c139931d436124b9d68ed01919d",
+  "formula_checks": {
+    "constrained_hungarian_and_permutation_checks": 450,
+    "one_more_vote_equivalences": 450,
+    "global_vs_independent_counterexample": true
+  }
+}

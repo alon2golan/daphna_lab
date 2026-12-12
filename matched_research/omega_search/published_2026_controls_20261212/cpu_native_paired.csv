@@ -1,0 +1,5 @@
+bank,condition,seed,budget,annotation_sha256,test_count,published_daem_margin,maxherding,uherding,probcover,daem_minus_maxherding_pp,daem_minus_uherding_pp,daem_minus_probcover_pp,available_core,strongest_core,daem_minus_core_pp
+simclr,clean,0,800,233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b,10000,44.370000,46.160000,46.400000,,-1.790000,-2.030000,,2,,
+simclr,clean,0,1400,233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b,10000,49.590000,49.390000,49.550000,,0.200000,0.040000,,2,,
+simclr,sym20,0,800,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,10000,38.990000,40.750000,40.990000,,-1.760000,-2.000000,,2,,
+simclr,sym20,0,1400,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,10000,44.410000,44.910000,45.660000,,-0.500000,-1.250000,,2,,

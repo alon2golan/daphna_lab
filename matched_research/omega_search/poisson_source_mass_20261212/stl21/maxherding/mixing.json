@@ -1,0 +1,639 @@
+{
+  "release_start": "1-unweighted_observed_frequency_at_selected_class",
+  "component_sizes": [
+    5000
+  ],
+  "finished": [
+    {
+      "budget": 100,
+      "condition": "asym20",
+      "steps": 123
+    },
+    {
+      "budget": 100,
+      "condition": "asym30",
+      "steps": 126
+    },
+    {
+      "budget": 100,
+      "condition": "asym40",
+      "steps": 124
+    },
+    {
+      "budget": 100,
+      "condition": "asym50",
+      "steps": 125
+    },
+    {
+      "budget": 100,
+      "condition": "clean",
+      "steps": 126
+    },
+    {
+      "budget": 100,
+      "condition": "sym20",
+      "steps": 129
+    },
+    {
+      "budget": 100,
+      "condition": "sym30",
+      "steps": 128
+    },
+    {
+      "budget": 100,
+      "condition": "sym40",
+      "steps": 126
+    },
+    {
+      "budget": 100,
+      "condition": "sym50",
+      "steps": 126
+    },
+    {
+      "budget": 200,
+      "condition": "asym20",
+      "steps": 161
+    },
+    {
+      "budget": 200,
+      "condition": "asym30",
+      "steps": 167
+    },
+    {
+      "budget": 200,
+      "condition": "asym40",
+      "steps": 167
+    },
+    {
+      "budget": 200,
+      "condition": "asym50",
+      "steps": 168
+    },
+    {
+      "budget": 200,
+      "condition": "clean",
+      "steps": 160
+    },
+    {
+      "budget": 200,
+      "condition": "sym20",
+      "steps": 174
+    },
+    {
+      "budget": 200,
+      "condition": "sym30",
+      "steps": 177
+    },
+    {
+      "budget": 200,
+      "condition": "sym40",
+      "steps": 176
+    },
+    {
+      "budget": 200,
+      "condition": "sym50",
+      "steps": 172
+    },
+    {
+      "budget": 300,
+      "condition": "asym20",
+      "steps": 148
+    },
+    {
+      "budget": 300,
+      "condition": "asym30",
+      "steps": 152
+    },
+    {
+      "budget": 300,
+      "condition": "asym40",
+      "steps": 153
+    },
+    {
+      "budget": 300,
+      "condition": "asym50",
+      "steps": 156
+    },
+    {
+      "budget": 300,
+      "condition": "clean",
+      "steps": 147
+    },
+    {
+      "budget": 300,
+      "condition": "sym20",
+      "steps": 157
+    },
+    {
+      "budget": 300,
+      "condition": "sym30",
+      "steps": 158
+    },
+    {
+      "budget": 300,
+      "condition": "sym40",
+      "steps": 156
+    },
+    {
+      "budget": 300,
+      "condition": "sym50",
+      "steps": 154
+    },
+    {
+      "budget": 400,
+      "condition": "asym20",
+      "steps": 175
+    },
+    {
+      "budget": 400,
+      "condition": "asym30",
+      "steps": 178
+    },
+    {
+      "budget": 400,
+      "condition": "asym40",
+      "steps": 179
+    },
+    {
+      "budget": 400,
+      "condition": "asym50",
+      "steps": 181
+    },
+    {
+      "budget": 400,
+      "condition": "clean",
+      "steps": 175
+    },
+    {
+      "budget": 400,
+      "condition": "sym20",
+      "steps": 186
+    },
+    {
+      "budget": 400,
+      "condition": "sym30",
+      "steps": 186
+    },
+    {
+      "budget": 400,
+      "condition": "sym40",
+      "steps": 186
+    },
+    {
+      "budget": 400,
+      "condition": "sym50",
+      "steps": 183
+    },
+    {
+      "budget": 500,
+      "condition": "asym20",
+      "steps": 225
+    },
+    {
+      "budget": 500,
+      "condition": "asym30",
+      "steps": 226
+    },
+    {
+      "budget": 500,
+      "condition": "asym40",
+      "steps": 227
+    },
+    {
+      "budget": 500,
+      "condition": "asym50",
+      "steps": 229
+    },
+    {
+      "budget": 500,
+      "condition": "clean",
+      "steps": 223
+    },
+    {
+      "budget": 500,
+      "condition": "sym20",
+      "steps": 234
+    },
+    {
+      "budget": 500,
+      "condition": "sym30",
+      "steps": 237
+    },
+    {
+      "budget": 500,
+      "condition": "sym40",
+      "steps": 237
+    },
+    {
+      "budget": 500,
+      "condition": "sym50",
+      "steps": 235
+    },
+    {
+      "budget": 600,
+      "condition": "asym20",
+      "steps": 210
+    },
+    {
+      "budget": 600,
+      "condition": "asym30",
+      "steps": 212
+    },
+    {
+      "budget": 600,
+      "condition": "asym40",
+      "steps": 213
+    },
+    {
+      "budget": 600,
+      "condition": "asym50",
+      "steps": 214
+    },
+    {
+      "budget": 600,
+      "condition": "clean",
+      "steps": 210
+    },
+    {
+      "budget": 600,
+      "condition": "sym20",
+      "steps": 219
+    },
+    {
+      "budget": 600,
+      "condition": "sym30",
+      "steps": 222
+    },
+    {
+      "budget": 600,
+      "condition": "sym40",
+      "steps": 222
+    },
+    {
+      "budget": 600,
+      "condition": "sym50",
+      "steps": 220
+    },
+    {
+      "budget": 700,
+      "condition": "asym20",
+      "steps": 204
+    },
+    {
+      "budget": 700,
+      "condition": "asym30",
+      "steps": 206
+    },
+    {
+      "budget": 700,
+      "condition": "asym40",
+      "steps": 206
+    },
+    {
+      "budget": 700,
+      "condition": "asym50",
+      "steps": 207
+    },
+    {
+      "budget": 700,
+      "condition": "clean",
+      "steps": 205
+    },
+    {
+      "budget": 700,
+      "condition": "sym20",
+      "steps": 213
+    },
+    {
+      "budget": 700,
+      "condition": "sym30",
+      "steps": 217
+    },
+    {
+      "budget": 700,
+      "condition": "sym40",
+      "steps": 218
+    },
+    {
+      "budget": 700,
+      "condition": "sym50",
+      "steps": 215
+    },
+    {
+      "budget": 800,
+      "condition": "asym20",
+      "steps": 220
+    },
+    {
+      "budget": 800,
+      "condition": "asym30",
+      "steps": 221
+    },
+    {
+      "budget": 800,
+      "condition": "asym40",
+      "steps": 221
+    },
+    {
+      "budget": 800,
+      "condition": "asym50",
+      "steps": 223
+    },
+    {
+      "budget": 800,
+      "condition": "clean",
+      "steps": 221
+    },
+    {
+      "budget": 800,
+      "condition": "sym20",
+      "steps": 228
+    },
+    {
+      "budget": 800,
+      "condition": "sym30",
+      "steps": 231
+    },
+    {
+      "budget": 800,
+      "condition": "sym40",
+      "steps": 231
+    },
+    {
+      "budget": 800,
+      "condition": "sym50",
+      "steps": 231
+    },
+    {
+      "budget": 900,
+      "condition": "asym20",
+      "steps": 239
+    },
+    {
+      "budget": 900,
+      "condition": "asym30",
+      "steps": 241
+    },
+    {
+      "budget": 900,
+      "condition": "asym40",
+      "steps": 241
+    },
+    {
+      "budget": 900,
+      "condition": "asym50",
+      "steps": 242
+    },
+    {
+      "budget": 900,
+      "condition": "clean",
+      "steps": 239
+    },
+    {
+      "budget": 900,
+      "condition": "sym20",
+      "steps": 247
+    },
+    {
+      "budget": 900,
+      "condition": "sym30",
+      "steps": 251
+    },
+    {
+      "budget": 900,
+      "condition": "sym40",
+      "steps": 252
+    },
+    {
+      "budget": 900,
+      "condition": "sym50",
+      "steps": 252
+    },
+    {
+      "budget": 1000,
+      "condition": "asym20",
+      "steps": 241
+    },
+    {
+      "budget": 1000,
+      "condition": "asym30",
+      "steps": 243
+    },
+    {
+      "budget": 1000,
+      "condition": "asym40",
+      "steps": 242
+    },
+    {
+      "budget": 1000,
+      "condition": "asym50",
+      "steps": 243
+    },
+    {
+      "budget": 1000,
+      "condition": "clean",
+      "steps": 241
+    },
+    {
+      "budget": 1000,
+      "condition": "sym20",
+      "steps": 248
+    },
+    {
+      "budget": 1000,
+      "condition": "sym30",
+      "steps": 252
+    },
+    {
+      "budget": 1000,
+      "condition": "sym40",
+      "steps": 254
+    },
+    {
+      "budget": 1000,
+      "condition": "sym50",
+      "steps": 254
+    },
+    {
+      "budget": 1100,
+      "condition": "asym20",
+      "steps": 256
+    },
+    {
+      "budget": 1100,
+      "condition": "asym30",
+      "steps": 258
+    },
+    {
+      "budget": 1100,
+      "condition": "asym40",
+      "steps": 258
+    },
+    {
+      "budget": 1100,
+      "condition": "asym50",
+      "steps": 259
+    },
+    {
+      "budget": 1100,
+      "condition": "clean",
+      "steps": 257
+    },
+    {
+      "budget": 1100,
+      "condition": "sym20",
+      "steps": 263
+    },
+    {
+      "budget": 1100,
+      "condition": "sym30",
+      "steps": 267
+    },
+    {
+      "budget": 1100,
+      "condition": "sym40",
+      "steps": 269
+    },
+    {
+      "budget": 1100,
+      "condition": "sym50",
+      "steps": 269
+    },
+    {
+      "budget": 1200,
+      "condition": "asym20",
+      "steps": 255
+    },
+    {
+      "budget": 1200,
+      "condition": "asym30",
+      "steps": 257
+    },
+    {
+      "budget": 1200,
+      "condition": "asym40",
+      "steps": 257
+    },
+    {
+      "budget": 1200,
+      "condition": "asym50",
+      "steps": 258
+    },
+    {
+      "budget": 1200,
+      "condition": "clean",
+      "steps": 256
+    },
+    {
+      "budget": 1200,
+      "condition": "sym20",
+      "steps": 262
+    },
+    {
+      "budget": 1200,
+      "condition": "sym30",
+      "steps": 266
+    },
+    {
+      "budget": 1200,
+      "condition": "sym40",
+      "steps": 268
+    },
+    {
+      "budget": 1200,
+      "condition": "sym50",
+      "steps": 269
+    },
+    {
+      "budget": 1300,
+      "condition": "asym20",
+      "steps": 272
+    },
+    {
+      "budget": 1300,
+      "condition": "asym30",
+      "steps": 274
+    },
+    {
+      "budget": 1300,
+      "condition": "asym40",
+      "steps": 274
+    },
+    {
+      "budget": 1300,
+      "condition": "asym50",
+      "steps": 274
+    },
+    {
+      "budget": 1300,
+      "condition": "clean",
+      "steps": 272
+    },
+    {
+      "budget": 1300,
+      "condition": "sym20",
+      "steps": 279
+    },
+    {
+      "budget": 1300,
+      "condition": "sym30",
+      "steps": 282
+    },
+    {
+      "budget": 1300,
+      "condition": "sym40",
+      "steps": 284
+    },
+    {
+      "budget": 1300,
+      "condition": "sym50",
+      "steps": 286
+    },
+    {
+      "budget": 1400,
+      "condition": "asym20",
+      "steps": 289
+    },
+    {
+      "budget": 1400,
+      "condition": "asym30",
+      "steps": 290
+    },
+    {
+      "budget": 1400,
+      "condition": "asym40",
+      "steps": 290
+    },
+    {
+      "budget": 1400,
+      "condition": "asym50",
+      "steps": 291
+    },
+    {
+      "budget": 1400,
+      "condition": "clean",
+      "steps": 289
+    },
+    {
+      "budget": 1400,
+      "condition": "sym20",
+      "steps": 296
+    },
+    {
+      "budget": 1400,
+      "condition": "sym30",
+      "steps": 299
+    },
+    {
+      "budget": 1400,
+      "condition": "sym40",
+      "steps": 302
+    },
+    {
+      "budget": 1400,
+      "condition": "sym50",
+      "steps": 303
+    }
+  ],
+  "unavailable": []
+}

@@ -1,0 +1,11 @@
+{
+  "bank": "simclr",
+  "train": 45000,
+  "test": 10000,
+  "directed_neighbors_after_self": 9,
+  "components": 1,
+  "graph_entries": 625552,
+  "authors_sha256": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54",
+  "graph_sha256": "a6a6619493210fb3acbc2399999ba4a225903bcd62edcee49bc195bf1b70ea7b",
+  "extension_sha256": "3c69e09887043255e66cba6f986ed58061a526f7ba771a7bc047aa8fb0c978c2"
+}

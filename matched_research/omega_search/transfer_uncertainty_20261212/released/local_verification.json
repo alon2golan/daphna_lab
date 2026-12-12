@@ -1,0 +1,15 @@
+{
+  "analytic_coupling_check": "passed",
+  "full_pool_vs_released_posterior_rows": 743,
+  "selected_rows": 587,
+  "classes": 100,
+  "k": 13,
+  "max_absolute_weight_difference": {
+    "transfer_tv": 2.212096828803356e-08,
+    "point_conf": 0.0,
+    "neighbor_conf": 1.7881393432617188e-07
+  },
+  "early_publication_gate_test": "3 wins and 1 cold tie at 0.75pp across four checkpoints",
+  "selector_seam": "verified full positive, outside sampled subset, cold start, identity, zero-weight fallback",
+  "published_wrapper_sha256": "11f6de6a2dedafee88fbfac0bac25e1cf399063d1971b59f2d4a3bb9e5337275"
+}

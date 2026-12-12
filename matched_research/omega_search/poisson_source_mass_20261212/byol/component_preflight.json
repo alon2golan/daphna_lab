@@ -1,0 +1,180 @@
+{
+  "bank": "byol",
+  "component_sizes": [
+    44920,
+    37,
+    31,
+    12
+  ],
+  "labels": 10,
+  "records": [
+    {
+      "budget": 100,
+      "component_labeled_counts": [
+        100,
+        0,
+        0,
+        0
+      ],
+      "largest_unreachable": 0.00025384992534801507,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": true
+    },
+    {
+      "budget": 200,
+      "component_labeled_counts": [
+        199,
+        1,
+        0,
+        0
+      ],
+      "largest_unreachable": 0.00025384992534801507,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": true
+    },
+    {
+      "budget": 300,
+      "component_labeled_counts": [
+        298,
+        1,
+        1,
+        0
+      ],
+      "largest_unreachable": 0.00025384992534801507,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": true
+    },
+    {
+      "budget": 400,
+      "component_labeled_counts": [
+        398,
+        1,
+        1,
+        0
+      ],
+      "largest_unreachable": 0.00025384992534801507,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": true
+    },
+    {
+      "budget": 500,
+      "component_labeled_counts": [
+        497,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 600,
+      "component_labeled_counts": [
+        597,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 700,
+      "component_labeled_counts": [
+        697,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 800,
+      "component_labeled_counts": [
+        797,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 900,
+      "component_labeled_counts": [
+        897,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 1000,
+      "component_labeled_counts": [
+        997,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 1100,
+      "component_labeled_counts": [
+        1097,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 1200,
+      "component_labeled_counts": [
+        1197,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 1300,
+      "component_labeled_counts": [
+        1297,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    },
+    {
+      "budget": 1400,
+      "component_labeled_counts": [
+        1397,
+        1,
+        1,
+        1
+      ],
+      "largest_unreachable": 0.0,
+      "tolerance": 2.2222222222222223e-05,
+      "all_noise_conditions_unreachable": false
+    }
+  ]
+}

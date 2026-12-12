@@ -1,0 +1,17 @@
+{
+  "bank": "byol",
+  "train": 45000,
+  "test": 10000,
+  "directed_neighbors_after_self": 9,
+  "components": 4,
+  "component_sizes": [
+    44920,
+    37,
+    31,
+    12
+  ],
+  "graph_entries": 614202,
+  "authors_sha256": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54",
+  "graph_sha256": "d043d92e1d4be883d6dd5f558674ede3d74f0cf006ca13d82219962ab4ad6f98",
+  "extension_sha256": "d3beaca9ee1e62ff33c59bc0503cea4a18dbd32ea3d2208163cb656eef1f8951"
+}

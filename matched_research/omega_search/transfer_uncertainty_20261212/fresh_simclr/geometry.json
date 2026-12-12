@@ -1,0 +1,21 @@
+{
+  "parent_replay": {
+    "parents": {
+      "probcover": {
+        "matching_selections": 1400,
+        "order_sha256": "c1d602f35077637b84090bdc82b6a5a001251c139931d436124b9d68ed01919d"
+      },
+      "maxherding": {
+        "matching_selections": 1400,
+        "order_sha256": "f21fd2fa8fe5546fdd9808af6f51f92b7ed274b81281f39e55f2f2fb2854bf2e"
+      }
+    },
+    "boundary_pairs_recomputed": 40,
+    "corrected_edges": 0,
+    "edges": 502120,
+    "ball_sha256": "44c91ac7907e2f488bd491c4175566ba1cafcdc379e318725226e7aa542f121a"
+  },
+  "neighbors_sha256": "3a1e1474f99ff28438259f28d307629665723a5c1044bdc549d37500b9f37748",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "source_sha256": "0fcd2b0d602febdafde73e68997e6bd3e13727531ca0adea985e18880017ac6b"
+}

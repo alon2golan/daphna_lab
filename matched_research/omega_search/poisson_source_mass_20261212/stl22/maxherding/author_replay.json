@@ -1,0 +1,10 @@
+{
+  "budget": 100,
+  "condition": "asym20",
+  "mixing_steps": 119,
+  "relative_max_score_error": 1.3043913906042378e-07,
+  "distinct_predictions": 0,
+  "test_images": 8000,
+  "degree_gauge_residual": 1.1450865219281426e-15,
+  "authors_source": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54"
+}

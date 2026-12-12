@@ -1,0 +1,16 @@
+bank,stage,id
+imagenet50,certify,32914817
+imagenet50,geometry,32914816
+imagenet50,parent,32914820
+imagenet50,screen,32914818
+imagenet50,secondary,32914819
+byol,certify,32914822
+byol,geometry,32914821
+byol,parent,32914825
+byol,screen,32914823
+byol,secondary,32914824
+simclr,certify,32914827
+simclr,geometry,32914826
+simclr,parent,32914830
+simclr,screen,32914828
+simclr,secondary,32914829

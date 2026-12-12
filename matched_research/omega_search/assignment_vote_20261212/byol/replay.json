@@ -1,0 +1,16 @@
+{
+  "formula_checks": {
+    "constrained_hungarian_and_permutation_checks": 450,
+    "one_more_vote_equivalences": 450,
+    "global_vs_independent_counterexample": true
+  },
+  "cluster_ids": "9aa43adb08ca43835acbf0a40efca97ebcefe0314c004789bedb1802951bffe6",
+  "maxherding": {
+    "ordered_unit_replay": 1400,
+    "first_batch_common": 100
+  },
+  "probcover": {
+    "ordered_unit_replay": 1400,
+    "first_batch_common": 100
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "bank": "fresh_simclr",
+  "condition": "asym50",
+  "draw": 2026121203,
+  "seed": 0,
+  "budget": 500,
+  "dimension": 512,
+  "number_classes": 100,
+  "nu": 400,
+  "fraction_observed": 0.43859649122807015,
+  "annotation_sha256": "30ae5188e8b9049a414e6c4a6f18d829eb9eb942be1109fbff7ccef560606210",
+  "membership_key": "dc7328f31032117a2bdee32f97ce894e7ac4e767feb7c23949b4395046394646",
+  "test_count": 10000,
+  "ledoit_wolf_fraction": 0.21272700616875603,
+  "accuracy": {
+    "local": 24.52,
+    "global": 25.180000000000003,
+    "simple": 22.33,
+    "within_local": 25.3,
+    "within_global": 25.4,
+    "shuffled_local": 25.03,
+    "lda_ledoit_wolf": 24.98,
+    "ridge_rda": 25.16
+  },
+  "mechanism": {
+    "within_local": {
+      "predictions_changed_vs_parent": 1209,
+      "scatter_to_prior_relative_frobenius": 1.3444277009434662
+    },
+    "within_global": {
+      "predictions_changed_vs_parent": 748,
+      "scatter_to_prior_relative_frobenius": 0.6600921491813664
+    },
+    "shuffled_local": {
+      "predictions_changed_vs_parent": 1150,
+      "scatter_to_prior_relative_frobenius": 1.5948791414287742
+    }
+  },
+  "local_global_replay_differences": {}
+}

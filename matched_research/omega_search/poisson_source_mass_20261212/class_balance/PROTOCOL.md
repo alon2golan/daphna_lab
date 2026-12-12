@@ -1,0 +1,14 @@
+# Isolate the change in class mass
+
+Frozen before computing either new alternative. This is a secondary ablation motivated by the primary mass rule’s losses on ImageNet50 and at the first independent CIFAR budget. It is exploratory. Reuse every labeled index, original observed label, graph, finite historical stopping time, official test feature and external control from the preceding Poisson study. Its numerical Green responses were computed without class labels or test truth beyond the original released stopping-time rule.
+
+Let $v_i=b n_i/N$ be the already tested Voronoi source strength and $a_c=(1/N_c)\sum_{i:\tilde y_i=c}v_i$ its mean among the $N_c$ labeled images observed as class $c$. Run exactly two new choices using the existing formula $s_i=w_i(e_{\tilde y_i}-\mu_w)$.
+
+* **Within-class mass.** Set $w_i=v_i/a_{\tilde y_i}$. Every observed class now retains exactly its original total strength $N_c$, including singleton classes. Consequently $\mu_w$ is exactly the parent’s ordinary observed class proportions; differences in strength describe images within a class.
+* **Class mass alone.** Set $w_i=a_{\tilde y_i}$. Every labeled image in a given observed class gets identical strength. Class totals match the raw Voronoi candidate’s totals. The raw weights equal the product of these two factors, although the final accuracies need not be additive.
+
+For example, three labeled representatives are cat, cat, dog and own 6, 2 and 2 of 10 training images. Their raw weights are $(1.8,0.6,0.6)$. Mean cat weight is 1.2 and mean dog weight is 0.6. Within-class weights are $(1.5,0.5,1)$; the cats still have total strength 2, and the dog retains 1. Class-only weights are $(1.2,1.2,0.6)$.
+
+For both arms keep the released unweighted observed-frequency class score correction, centered source formula, eligible-only geometry and the **exact case-specific historical stopping time**. Recompute the unit and raw predictions from the same cached Green response and require equality of accuracies in every case and exact stored labels on the primary four checkpoints before including any result. Use original MaxHerding for the primary classifier comparison and fresh ProbCover as sensitivity. Keep all clean and human rows separate from symmetric/asymmetric rates. Use the same complete per-budget classifier/native panel and preserve any historical nontermination on original BYOL.
+
+The prospective primary is within-class mass. A potential broad contender must win at least 3/4 primary checkpoints with average at least +0.50 pp vs the strongest of unit Poisson, original raw mass, class-mass control and all registered published/native controls, in at least 3/4 symmetric rates on each of two different datasets including ImageNet50. All 100–1,400 budget results and any partial external coverage are reported. A weak or negative result ends this direction.

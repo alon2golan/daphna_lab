@@ -16,7 +16,7 @@ from native import worker
 from snapshot_io import use_copied_inputs
 import transfer
 from exploratory_nn import neighbors
-from weights import changed_selector,certify,sha
+from leverage_weights import changed_selector,certify,sha
 
 ROOT=Path(__file__).resolve().parent
 P=Path("/cs/labs/daphna/tomn/projects")

@@ -1,0 +1,17 @@
+{
+  "bank": "byol",
+  "eligible": 45000,
+  "classes": 100,
+  "distinct_modal_classes": 85,
+  "best_bijection_purity": 0.4716444444444444,
+  "independent_row_purity": 0.4938666666666667,
+  "cluster_purity_quantiles": [
+    0.04529616724738676,
+    0.3846215663122249,
+    0.6619202050356879,
+    0.9003659104230597,
+    1.0
+  ],
+  "posthoc_only": true,
+  "readout_source": "ordinary clean training classes, excluded from every acquisition calculation"
+}

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from weights import changed_selector,normalized
+from leverage_weights import changed_selector,normalized
 
 
 class SmallSelector:

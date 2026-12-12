@@ -1,0 +1,57 @@
+[
+  {
+    "bank": "fresh",
+    "completed_rates": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passed": [],
+    "status": "fail"
+  },
+  {
+    "bank": "imagenet50",
+    "completed_rates": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passed": [],
+    "status": "fail"
+  },
+  {
+    "bank": "simclr",
+    "completed_rates": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passed": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl21",
+    "completed_rates": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passed": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl22",
+    "completed_rates": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passed": [],
+    "status": "fail"
+  }
+]

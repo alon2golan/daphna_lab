@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 from daem_binding import execute,initial,load
-from verify import verify
+from daem_audit import verify
 
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent/'prototype_jackknife_20261212'))

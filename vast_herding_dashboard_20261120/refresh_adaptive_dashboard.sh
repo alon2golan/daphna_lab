@@ -17,7 +17,7 @@ for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.p
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
-for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,npc_region_agreement_20261212,directional_label_weight_20261212,directional_label_weight_20261212/fresh_simclr,semantic_task_error_20261212/{cifar,stl},hierarchy_coverage_20261212/{simclr,imagenet50,local_cifar},peer_margin_20261212/{original,fresh_simclr}}/paired.csv; do
+for study_file in matched_research/omega_search/{learned_ball_gaussian_20261212,provisional_agreement_20261212,provisional_agreement_20261212/confirmation,npc_region_agreement_20261212,agreement_common_classifier_20261212,directional_label_weight_20261212,directional_label_weight_20261212/fresh_simclr,local_learning_progress_20261212/fresh_simclr,transfer_uncertainty_20261212/fresh_simclr,semantic_task_error_20261212/{cifar,stl},hierarchy_coverage_20261212/{simclr,imagenet50,local_cifar},peer_margin_20261212/{original,fresh_simclr}}/paired.csv matched_research/omega_search/local_learning_progress_20261212/acquisition_pairs.csv; do
     if [[ -s "$study_file" ]]; then rsync -aR "$study_file" "$live_root/"; fi
 done
 prototype_pairs=matched_research/omega_search/prototype_asymmetric_20261211/overview.csv
@@ -102,5 +102,12 @@ fi
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
 fi
-curl --noproxy '*' -fsS --retry 24 --retry-delay 1 --retry-connrefused http://127.0.0.1:18510/_stcore/health
-echo
+for attempt in {1..60}; do
+    if curl --noproxy '*' -fs --max-time 2 http://127.0.0.1:18510/_stcore/health; then
+        echo
+        exit 0
+    fi
+    sleep 1
+done
+echo "Streamlit did not return a healthy status on port 18510" >&2
+exit 1

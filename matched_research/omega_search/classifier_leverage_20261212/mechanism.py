@@ -9,7 +9,7 @@ import numpy as np
 from scipy.stats import spearmanr
 import torch
 
-from weights import leverage
+from leverage_weights import leverage
 
 ROOT=Path(__file__).resolve().parent
 PROJECTS=ROOT.parent

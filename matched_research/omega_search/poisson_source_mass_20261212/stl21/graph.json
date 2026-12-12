@@ -1,0 +1,14 @@
+{
+  "bank": "stl21",
+  "train": 5000,
+  "test": 8000,
+  "directed_neighbors_after_self": 9,
+  "components": 1,
+  "component_sizes": [
+    5000
+  ],
+  "graph_entries": 65912,
+  "authors_sha256": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54",
+  "graph_sha256": "fe63161a677b1fa224fd7c22f2d3f3289ec9236b7008a35d1571a0921db58531",
+  "extension_sha256": "e27e57ad093bdbd4da6e0f6a86fca88e4a6280743294994636195c9d24bacd5e"
+}

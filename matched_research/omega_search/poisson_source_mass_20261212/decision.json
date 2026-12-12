@@ -1,0 +1,122 @@
+[
+  {
+    "bank": "fresh",
+    "reference": "registered",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "fresh",
+    "reference": "unit",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "imagenet50",
+    "reference": "registered",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "imagenet50",
+    "reference": "unit",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "simclr",
+    "reference": "registered",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "simclr",
+    "reference": "unit",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl21",
+    "reference": "registered",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl21",
+    "reference": "unit",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl22",
+    "reference": "registered",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  },
+  {
+    "bank": "stl22",
+    "reference": "unit",
+    "complete": [
+      "sym20",
+      "sym30",
+      "sym40",
+      "sym50"
+    ],
+    "passing": [],
+    "status": "fail"
+  }
+]

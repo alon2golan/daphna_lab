@@ -1,0 +1,17 @@
+{
+  "bank": "fresh_simclr",
+  "eligible": 45000,
+  "classes": 100,
+  "distinct_modal_classes": 82,
+  "best_bijection_purity": 0.3720222222222222,
+  "independent_row_purity": 0.38613333333333333,
+  "cluster_purity_quantiles": [
+    0.05928853754940711,
+    0.17447311827956988,
+    0.39115290839428773,
+    0.5882962349040965,
+    0.9870689655172413
+  ],
+  "posthoc_only": true,
+  "readout_source": "ordinary clean training classes, excluded from every acquisition calculation"
+}

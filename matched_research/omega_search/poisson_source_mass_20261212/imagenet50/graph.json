@@ -1,0 +1,11 @@
+{
+  "bank": "imagenet50",
+  "train": 57847,
+  "test": 2500,
+  "directed_neighbors_after_self": 9,
+  "components": 1,
+  "graph_entries": 829638,
+  "authors_sha256": "0a97fcc2b4ff2731e0086da2e5b48a1cae2109f5b17314eb5de86fe563400b54",
+  "graph_sha256": "a21a5bab7e58c916f86f486c6283d6a8b3a3ed05dbf8a9a0046fd661c4725b49",
+  "extension_sha256": "d4082a9fe5d25e43eb3cf64a3999636bade139f150964b6ae56d961383d200f3"
+}

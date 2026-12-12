@@ -1,0 +1,3 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+byol,row_max,sym20,100,0,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,98d76e4021dbe4b8e382fda0acd3bdf48f04d5c06a9adf2017ce28575cd6f2d2,33.75,10000,exact archived native membership
+byol,row_max,sym20,400,0,b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92,8ff0e2ec993328de59f96f40881e98df06cb3fafeeae7eb389122cd6eb7c0114,41.47,10000,native 300-epoch

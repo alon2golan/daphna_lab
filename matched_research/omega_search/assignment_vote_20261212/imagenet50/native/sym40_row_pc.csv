@@ -1,0 +1,3 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+imagenet50,row_pc,sym40,100,0,9bf13e067e9b181008d3810cb845ccf9f793744eef9ee1e6b9da5d6fcf58a0d5,85b6cf1de51b969ab3031eb9568eb02cf6cedfeeb182310299b2c25d35d762ce,37.84,2500,exact archived native membership
+imagenet50,row_pc,sym40,400,0,9bf13e067e9b181008d3810cb845ccf9f793744eef9ee1e6b9da5d6fcf58a0d5,bbb5375e53f6feb440984b139783f29e7ad8e5acf1881a976357c83597798839,60.56,2500,native 300-epoch

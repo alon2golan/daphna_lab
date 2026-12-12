@@ -1,0 +1,992 @@
+{
+  "release_start": "1-unweighted_observed_frequency_at_selected_class",
+  "component_sizes": [
+    44920,
+    37,
+    31,
+    12
+  ],
+  "finished": [],
+  "unavailable": [
+    {
+      "budget": 100,
+      "condition": "clean",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "sym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "sym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "sym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "sym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "asym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "asym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "asym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "asym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 100,
+      "condition": "cifar100n",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "clean",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "sym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "sym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "sym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "sym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "asym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "asym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "asym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "asym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 200,
+      "condition": "cifar100n",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "clean",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "sym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "sym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "sym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "sym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "asym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "asym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "asym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "asym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 300,
+      "condition": "cifar100n",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "clean",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "sym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "sym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "sym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "sym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "asym20",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "asym30",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "asym40",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "asym50",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 400,
+      "condition": "cifar100n",
+      "reason": "unseeded component has vertex with stationary mass above tolerance",
+      "largest_unreachable": 0.00025384993985062045,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.6638701395853415e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.6846222601485894e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.7282498698151567e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.725528073481718e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.655979667896609e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.660043207321258e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.6836084786524776e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.7064724843846276e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.7309705957852605e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 600,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 4.603655070526181e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.667376214516736e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.683687048411993e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.732145669598458e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.73014271486895e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.663103413500498e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.665362977925536e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.698580073002159e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.715533471473045e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.716413793909824e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 700,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 6.62224623668733e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.153300334192452e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.166660344048316e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.203005819530942e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.202252643962851e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.164524702955184e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.151787077758331e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.177099252707692e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.189871951391041e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.190429279765509e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 800,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 8.116411750588573e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.319746559286807e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.330376847952377e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.359162848098402e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.348875632811226e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.329984998478934e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.319100383356394e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.338888106062654e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.34857651178699e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.349289768331498e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 900,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 9.27927633602155e-05,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001023422150777495,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010243755432382386,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010266590533207982,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001028253606796073,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010242947953424931,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010233648828006233,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010250026463473577,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010257661657224324,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010258535096665124,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1000,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010203524385720917,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010984861464839113,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010992328299516258,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011011366982526033,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011024887863657117,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010991683081590184,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010991455331365103,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011005226025286826,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011011316496074126,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011011871809930467,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1100,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00010958565696518683,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011622209629880274,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011628905918086606,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011650678906548969,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001165606312003815,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011628321713873649,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011621732018224963,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011633547918049729,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001163901816866356,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011639377936043796,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1200,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00011594291997952828,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012150704199910741,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012156531477935592,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001217527279951378,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012184852176304975,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012166062000883102,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012150474008289301,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012165487905162722,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012170058984703812,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012170005431997298,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1300,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012127248761690879,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "clean",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001260481931901704,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "sym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012609792238242433,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "sym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012626054638946384,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "sym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012634319265444316,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "sym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012618005606118829,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "asym20",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012609073610767553,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "asym30",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012621977837238578,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "asym40",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.0001262577284992652,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "asym50",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012625570680461226,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 1400,
+      "condition": "cifar100n",
+      "reason": "component total cannot reach tolerance within 20000 steps",
+      "largest_unreachable": 0.00012584194314796464,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "clean",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "sym20",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "sym30",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "sym40",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "sym50",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "asym20",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "asym30",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "asym40",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "asym50",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    },
+    {
+      "budget": 500,
+      "condition": "cifar100n",
+      "reason": "historical mixing still above tolerance at 20000 steps",
+      "largest_unreachable": null,
+      "tolerance": 2.2222222222222223e-05
+    }
+  ]
+}

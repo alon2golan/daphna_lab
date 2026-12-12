@@ -1,0 +1,17 @@
+bank,regime,comparisons,wins,ties,mean_pp
+fresh,asymmetric,16,3,0,-0.732500
+fresh,cifar100n,4,1,0,-1.220000
+fresh,clean,4,2,0,-0.162500
+fresh,symmetric,16,4,0,-2.728125
+imagenet50,asymmetric,16,3,0,-1.657500
+imagenet50,clean,4,3,0,0.110000
+imagenet50,symmetric,16,4,0,-1.937500
+simclr,asymmetric,16,8,1,-0.373750
+simclr,cifar100n,4,1,0,-1.220000
+simclr,clean,4,2,0,-0.162500
+simclr,symmetric,16,2,0,-3.061875
+stl21,asymmetric,16,3,0,-1.816406
+stl21,clean,4,0,0,-3.043750
+stl21,symmetric,16,0,0,-2.755469
+stl22,asymmetric,16,0,0,-4.854687
+stl22,symmetric,16,0,0,-1.400000

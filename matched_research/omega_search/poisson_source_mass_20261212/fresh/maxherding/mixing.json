@@ -1,0 +1,709 @@
+{
+  "release_start": "1-unweighted_observed_frequency_at_selected_class",
+  "component_sizes": [
+    45000
+  ],
+  "finished": [
+    {
+      "budget": 100,
+      "condition": "asym20",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "asym30",
+      "steps": 1085
+    },
+    {
+      "budget": 100,
+      "condition": "asym40",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "asym50",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "cifar100n",
+      "steps": 1085
+    },
+    {
+      "budget": 100,
+      "condition": "clean",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "sym20",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "sym30",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "sym40",
+      "steps": 1084
+    },
+    {
+      "budget": 100,
+      "condition": "sym50",
+      "steps": 1084
+    },
+    {
+      "budget": 200,
+      "condition": "asym20",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "asym30",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "asym40",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "asym50",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "cifar100n",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "clean",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "sym20",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "sym30",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "sym40",
+      "steps": 1098
+    },
+    {
+      "budget": 200,
+      "condition": "sym50",
+      "steps": 1098
+    },
+    {
+      "budget": 300,
+      "condition": "asym20",
+      "steps": 1073
+    },
+    {
+      "budget": 300,
+      "condition": "asym30",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "asym40",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "asym50",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "cifar100n",
+      "steps": 1073
+    },
+    {
+      "budget": 300,
+      "condition": "clean",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "sym20",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "sym30",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "sym40",
+      "steps": 1072
+    },
+    {
+      "budget": 300,
+      "condition": "sym50",
+      "steps": 1072
+    },
+    {
+      "budget": 400,
+      "condition": "asym20",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "asym30",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "asym40",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "asym50",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "cifar100n",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "clean",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "sym20",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "sym30",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "sym40",
+      "steps": 1069
+    },
+    {
+      "budget": 400,
+      "condition": "sym50",
+      "steps": 1069
+    },
+    {
+      "budget": 500,
+      "condition": "asym20",
+      "steps": 602
+    },
+    {
+      "budget": 500,
+      "condition": "asym30",
+      "steps": 595
+    },
+    {
+      "budget": 500,
+      "condition": "asym40",
+      "steps": 595
+    },
+    {
+      "budget": 500,
+      "condition": "asym50",
+      "steps": 599
+    },
+    {
+      "budget": 500,
+      "condition": "cifar100n",
+      "steps": 604
+    },
+    {
+      "budget": 500,
+      "condition": "clean",
+      "steps": 602
+    },
+    {
+      "budget": 500,
+      "condition": "sym20",
+      "steps": 602
+    },
+    {
+      "budget": 500,
+      "condition": "sym30",
+      "steps": 602
+    },
+    {
+      "budget": 500,
+      "condition": "sym40",
+      "steps": 592
+    },
+    {
+      "budget": 500,
+      "condition": "sym50",
+      "steps": 591
+    },
+    {
+      "budget": 600,
+      "condition": "asym20",
+      "steps": 713
+    },
+    {
+      "budget": 600,
+      "condition": "asym30",
+      "steps": 709
+    },
+    {
+      "budget": 600,
+      "condition": "asym40",
+      "steps": 708
+    },
+    {
+      "budget": 600,
+      "condition": "asym50",
+      "steps": 709
+    },
+    {
+      "budget": 600,
+      "condition": "cifar100n",
+      "steps": 715
+    },
+    {
+      "budget": 600,
+      "condition": "clean",
+      "steps": 713
+    },
+    {
+      "budget": 600,
+      "condition": "sym20",
+      "steps": 714
+    },
+    {
+      "budget": 600,
+      "condition": "sym30",
+      "steps": 713
+    },
+    {
+      "budget": 600,
+      "condition": "sym40",
+      "steps": 707
+    },
+    {
+      "budget": 600,
+      "condition": "sym50",
+      "steps": 706
+    },
+    {
+      "budget": 700,
+      "condition": "asym20",
+      "steps": 806
+    },
+    {
+      "budget": 700,
+      "condition": "asym30",
+      "steps": 804
+    },
+    {
+      "budget": 700,
+      "condition": "asym40",
+      "steps": 803
+    },
+    {
+      "budget": 700,
+      "condition": "asym50",
+      "steps": 804
+    },
+    {
+      "budget": 700,
+      "condition": "cifar100n",
+      "steps": 808
+    },
+    {
+      "budget": 700,
+      "condition": "clean",
+      "steps": 807
+    },
+    {
+      "budget": 700,
+      "condition": "sym20",
+      "steps": 808
+    },
+    {
+      "budget": 700,
+      "condition": "sym30",
+      "steps": 807
+    },
+    {
+      "budget": 700,
+      "condition": "sym40",
+      "steps": 804
+    },
+    {
+      "budget": 700,
+      "condition": "sym50",
+      "steps": 803
+    },
+    {
+      "budget": 800,
+      "condition": "asym20",
+      "steps": 863
+    },
+    {
+      "budget": 800,
+      "condition": "asym30",
+      "steps": 861
+    },
+    {
+      "budget": 800,
+      "condition": "asym40",
+      "steps": 861
+    },
+    {
+      "budget": 800,
+      "condition": "asym50",
+      "steps": 862
+    },
+    {
+      "budget": 800,
+      "condition": "cifar100n",
+      "steps": 864
+    },
+    {
+      "budget": 800,
+      "condition": "clean",
+      "steps": 863
+    },
+    {
+      "budget": 800,
+      "condition": "sym20",
+      "steps": 864
+    },
+    {
+      "budget": 800,
+      "condition": "sym30",
+      "steps": 864
+    },
+    {
+      "budget": 800,
+      "condition": "sym40",
+      "steps": 861
+    },
+    {
+      "budget": 800,
+      "condition": "sym50",
+      "steps": 861
+    },
+    {
+      "budget": 900,
+      "condition": "asym20",
+      "steps": 895
+    },
+    {
+      "budget": 900,
+      "condition": "asym30",
+      "steps": 894
+    },
+    {
+      "budget": 900,
+      "condition": "asym40",
+      "steps": 894
+    },
+    {
+      "budget": 900,
+      "condition": "asym50",
+      "steps": 894
+    },
+    {
+      "budget": 900,
+      "condition": "cifar100n",
+      "steps": 896
+    },
+    {
+      "budget": 900,
+      "condition": "clean",
+      "steps": 895
+    },
+    {
+      "budget": 900,
+      "condition": "sym20",
+      "steps": 896
+    },
+    {
+      "budget": 900,
+      "condition": "sym30",
+      "steps": 895
+    },
+    {
+      "budget": 900,
+      "condition": "sym40",
+      "steps": 893
+    },
+    {
+      "budget": 900,
+      "condition": "sym50",
+      "steps": 893
+    },
+    {
+      "budget": 1000,
+      "condition": "asym20",
+      "steps": 912
+    },
+    {
+      "budget": 1000,
+      "condition": "asym30",
+      "steps": 911
+    },
+    {
+      "budget": 1000,
+      "condition": "asym40",
+      "steps": 910
+    },
+    {
+      "budget": 1000,
+      "condition": "asym50",
+      "steps": 911
+    },
+    {
+      "budget": 1000,
+      "condition": "cifar100n",
+      "steps": 912
+    },
+    {
+      "budget": 1000,
+      "condition": "clean",
+      "steps": 912
+    },
+    {
+      "budget": 1000,
+      "condition": "sym20",
+      "steps": 912
+    },
+    {
+      "budget": 1000,
+      "condition": "sym30",
+      "steps": 912
+    },
+    {
+      "budget": 1000,
+      "condition": "sym40",
+      "steps": 910
+    },
+    {
+      "budget": 1000,
+      "condition": "sym50",
+      "steps": 910
+    },
+    {
+      "budget": 1100,
+      "condition": "asym20",
+      "steps": 930
+    },
+    {
+      "budget": 1100,
+      "condition": "asym30",
+      "steps": 930
+    },
+    {
+      "budget": 1100,
+      "condition": "asym40",
+      "steps": 929
+    },
+    {
+      "budget": 1100,
+      "condition": "asym50",
+      "steps": 930
+    },
+    {
+      "budget": 1100,
+      "condition": "cifar100n",
+      "steps": 931
+    },
+    {
+      "budget": 1100,
+      "condition": "clean",
+      "steps": 931
+    },
+    {
+      "budget": 1100,
+      "condition": "sym20",
+      "steps": 930
+    },
+    {
+      "budget": 1100,
+      "condition": "sym30",
+      "steps": 930
+    },
+    {
+      "budget": 1100,
+      "condition": "sym40",
+      "steps": 929
+    },
+    {
+      "budget": 1100,
+      "condition": "sym50",
+      "steps": 929
+    },
+    {
+      "budget": 1200,
+      "condition": "asym20",
+      "steps": 941
+    },
+    {
+      "budget": 1200,
+      "condition": "asym30",
+      "steps": 940
+    },
+    {
+      "budget": 1200,
+      "condition": "asym40",
+      "steps": 940
+    },
+    {
+      "budget": 1200,
+      "condition": "asym50",
+      "steps": 940
+    },
+    {
+      "budget": 1200,
+      "condition": "cifar100n",
+      "steps": 941
+    },
+    {
+      "budget": 1200,
+      "condition": "clean",
+      "steps": 941
+    },
+    {
+      "budget": 1200,
+      "condition": "sym20",
+      "steps": 941
+    },
+    {
+      "budget": 1200,
+      "condition": "sym30",
+      "steps": 941
+    },
+    {
+      "budget": 1200,
+      "condition": "sym40",
+      "steps": 940
+    },
+    {
+      "budget": 1200,
+      "condition": "sym50",
+      "steps": 940
+    },
+    {
+      "budget": 1300,
+      "condition": "asym20",
+      "steps": 957
+    },
+    {
+      "budget": 1300,
+      "condition": "asym30",
+      "steps": 956
+    },
+    {
+      "budget": 1300,
+      "condition": "asym40",
+      "steps": 956
+    },
+    {
+      "budget": 1300,
+      "condition": "asym50",
+      "steps": 956
+    },
+    {
+      "budget": 1300,
+      "condition": "cifar100n",
+      "steps": 957
+    },
+    {
+      "budget": 1300,
+      "condition": "clean",
+      "steps": 957
+    },
+    {
+      "budget": 1300,
+      "condition": "sym20",
+      "steps": 957
+    },
+    {
+      "budget": 1300,
+      "condition": "sym30",
+      "steps": 957
+    },
+    {
+      "budget": 1300,
+      "condition": "sym40",
+      "steps": 956
+    },
+    {
+      "budget": 1300,
+      "condition": "sym50",
+      "steps": 956
+    },
+    {
+      "budget": 1400,
+      "condition": "asym20",
+      "steps": 971
+    },
+    {
+      "budget": 1400,
+      "condition": "asym30",
+      "steps": 970
+    },
+    {
+      "budget": 1400,
+      "condition": "asym40",
+      "steps": 970
+    },
+    {
+      "budget": 1400,
+      "condition": "asym50",
+      "steps": 970
+    },
+    {
+      "budget": 1400,
+      "condition": "cifar100n",
+      "steps": 971
+    },
+    {
+      "budget": 1400,
+      "condition": "clean",
+      "steps": 971
+    },
+    {
+      "budget": 1400,
+      "condition": "sym20",
+      "steps": 971
+    },
+    {
+      "budget": 1400,
+      "condition": "sym30",
+      "steps": 970
+    },
+    {
+      "budget": 1400,
+      "condition": "sym40",
+      "steps": 970
+    },
+    {
+      "budget": 1400,
+      "condition": "sym50",
+      "steps": 970
+    }
+  ],
+  "unavailable": []
+}

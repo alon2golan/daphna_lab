@@ -1,0 +1,103 @@
+{
+  "case": "sym30",
+  "annotation_sha256": "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6",
+  "hostname": "creek-02",
+  "device": "NVIDIA GeForce RTX 2080 Ti",
+  "original_slurm_job": "32854366_43",
+  "original_node": "creek-02",
+  "ordered_replayed": 1400,
+  "archive_conditioned": true,
+  "rounds": [
+    {
+      "budget": 100,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "a659c00668c62b4d09aaaebe122326e04fbeec3a9a627ad650a204bd333d8eaa",
+      "temperature": 4.0
+    },
+    {
+      "budget": 200,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "55c7100d47d258bec02014ad43e429e238b9a80c0ee14286dc0611fe996c89d8",
+      "temperature": 1.0
+    },
+    {
+      "budget": 300,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "2dd3747d7a5111a612fca25b41f1a76c060690a20d74306703d211742401d60a",
+      "temperature": 2.0
+    },
+    {
+      "budget": 400,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "1be31e3b2c9f55c7e9b13acf5180873d67dd8c74976cd6a18e85d797410c16d4",
+      "temperature": 2.0
+    },
+    {
+      "budget": 500,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "b0d9b599cb711219c275c5f32e633ee7cd8eb829091029866af014d955dc644d",
+      "temperature": 1.0
+    },
+    {
+      "budget": 600,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "26ed7a3e8aa00caf6b7fd426badb67e627628a0e53e6824b3e297f8053f76441",
+      "temperature": 1.0
+    },
+    {
+      "budget": 700,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "251273b92217366e5a2693eac16feec7027c7514a307ca76a3c33a2899559ad5",
+      "temperature": 1.0
+    },
+    {
+      "budget": 800,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "99f872c9b0734982ed2b00f065596c705969d43e78595efeb4f98bb1e9218233",
+      "temperature": 2.0
+    },
+    {
+      "budget": 900,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "04d2fbe63f660474dac999e540bc131d128088846ca10fc56050441ea15f656c",
+      "temperature": 1.0
+    },
+    {
+      "budget": 1000,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "5bbf2bbcc1bc084442810a11cdae76fe9ab61454812d3f944061e4d860443f3b",
+      "temperature": 1.0
+    },
+    {
+      "budget": 1100,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "e4bed7e06149c9bd75f75ca8dc449c85f611f396b123f687d205dab5591c85e8",
+      "temperature": 1.0
+    },
+    {
+      "budget": 1200,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "d0fb4c99ca45da5fd2107ff0429c9b758ac717d8e2afa9f70c58d4c0292612dd",
+      "temperature": 1.0
+    },
+    {
+      "budget": 1300,
+      "ordered_matches": 100,
+      "common_members": 100,
+      "classifier_sha256": "fd2ccd6a4922b012b8b2be619ba62a3f2080d8270058267ff27909bd208d475e",
+      "temperature": 1.0
+    }
+  ]
+}

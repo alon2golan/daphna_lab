@@ -8,7 +8,10 @@ import streamlit as st
 STUDIES = {
     "Provisional neighborhood agreement": ("provisional_agreement_20261212", ("paired.csv", "confirmation/paired.csv")),
     "Neighborhood agreement inside Netta’s NPC": ("npc_region_agreement_20261212", ("paired.csv",)),
+    "Neighborhood agreement with a shared classifier": ("agreement_common_classifier_20261212", ("paired.csv",)),
     "Class alignment of uncovered directions": ("directional_label_weight_20261212", ("paired.csv", "fresh_simclr/paired.csv")),
+    "Local benefit of adding labels": ("local_learning_progress_20261212", ("acquisition_pairs.csv","fresh_simclr/paired.csv")),
+    "Uncertainty a label can resolve nearby": ("transfer_uncertainty_20261212", ("fresh_simclr/paired.csv",)),
     "Unrepresented clusters": ("hierarchy_coverage_20261212", ("simclr/paired.csv", "imagenet50/paired.csv", "local_cifar/paired.csv")),
     "Classifier and graph margin": ("peer_margin_20261212", ("original/paired.csv", "fresh_simclr/paired.csv")),
     "Learned Gaussian and ball mixture": ("learned_ball_gaussian_20261212", ("paired.csv",)),
@@ -20,6 +23,14 @@ NAMES = {
     "agreement_npc":"NPC with neighborhood agreement", "paired_npc":"Matched original NPC",
     "directional_pc":"ProbCover with class-aligned directions", "directional_max":"MaxHerding with class-aligned directions",
     "shuffled_pc":"ProbCover with permuted labels", "shuffled_max":"MaxHerding with permuted labels",
+    "progress_pc":"ProbCover with locally measured benefit", "permuted_progress_pc":"ProbCover with spatially permuted benefits",
+    "transfer_pc":"ProbCover with transferable uncertainty", "transfer_max":"MaxHerding with transferable uncertainty",
+    "point_pc":"ProbCover with point uncertainty", "point_max":"MaxHerding with point uncertainty",
+    "neighbor_pc":"ProbCover with average neighbor uncertainty", "neighbor_max":"MaxHerding with average neighbor uncertainty",
+    "best_three_shared":"Best of three with the same classifier", "best_six_shared":"Best of six with the same classifier",
+    "best_native_eight":"Best of eight with their original classifiers",
+    "best_with_graph":"Best across shared, native and graph classifiers",
+    "best_with_cs":"Expanded comparison including Correct & Smooth",
     "graph_probcover":"ProbCover with graph angle", "raw_probcover":"ProbCover with raw angle",
     "graph_maxherding":"MaxHerding with graph angle", "raw_maxherding":"MaxHerding with raw angle",
     "single_probcover":"ProbCover · one cluster scale", "multi_probcover":"ProbCover · multiple cluster scales",
@@ -41,7 +52,28 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study == "Neighborhood agreement inside Netta’s NPC":
+    if study == "Uncertainty a label can resolve nearby":
+        st.markdown(r"""
+1. Start with the original parent's first 100 labeled images. Train its calibrated acquisition classifier using the labels seen so far. Let $p_j(c)$ be its probability of class $c$ for training image $j$. For each image, find its 13 closest other eligible training images.
+2. For each neighbor $t$, calculate its uncertainty $e_t=1-\max_c p_t(c)$ and how much its class probabilities differ from $j$'s, $d_{jt}=\frac12\sum_c\lvert p_t(c)-p_j(c)\rvert$. **Give target $j$ weight $\omega_j=\frac1{13}\sum_t\max(0,e_t-d_{jt})$.** This estimates how much the neighbor could gain by copying $j$'s label if their labels agree as often as those probabilities allow.
+3. Example with two neighbors. Image $j$ predicts $(0.6,0.4)$. A neighbor predicting $(0.5,0.5)$ contributes $0.5-0.1=0.4$. A neighbor predicting $(0.1,0.9)$ contributes zero. Their average is 0.2. The point-only control would give $j$ weight 0.4 and the neighbor-only control would give it $(0.5+0.1)/2=0.3$.
+4. Select the next 100 with the original coverage gain $\sum_j\omega_j[K_{ij}-C_j]_+$ where $C_j$ is the best current similarity. ProbCover uses its radius indicator. Full-pool herding uses its original Gaussian. Update coverage after each choice. Obtain the 100 ordinary observed labels, refit the classifier, and repeat. Each arm trains the same final evaluator on all its own labeled images.
+""")
+    elif study == "Neighborhood agreement with a shared classifier":
+        st.markdown(r"""
+1. Label images with either original ProbCover or MaxHerding. In the **candidate**, make the same feature-only provisional selection before each batch. Give each target one vote for itself and one for every one of its 13 closest neighbors that shares its proposed center. Divide by 14. Use these votes for the real selection. Plain ProbCover and MaxHerding count each target once.
+2. Freeze each method’s actual labeled set, noise draw and class observations. Give **every acquisition** the same class prototype classifier. The first score uses the local feature covariance and the second uses the global covariance. Each transform uses eligible training features alone.
+3. In either transform, replace each class by the unit sum of its labeled feature vectors. Predict the class whose vector has the largest cosine with the test feature. Each selected classifier is identical for candidate and reference. Their labeled images can differ.
+4. Choose **Best of six with the same classifier** to isolate the effect of selection. The eight original classifiers and the broader graph comparisons show how the complete systems compare. The separate provisional-neighborhood study contains the original MLP and raw 1NN results.
+""")
+    elif study == "Local benefit of adding labels":
+        st.markdown(r"""
+1. Start with 100 ordinary ProbCover labels. For each labeled image $i$, hide its own label. Predict it from the closest other labeled image, then from a uniformly sampled half of those images. Average the second prediction over all such halves. The exact probability that neighbor of rank $r$ is used is $\binom{m-r}{k-1}/\binom{m}{k}$ for $m$ other images and $k=\lfloor m/2\rfloor$.
+2. Let $W_i$ be the probability that using all the neighbors corrects an error, and $D_i$ the probability that it introduces an error. Compare both predictions with $i$’s observed label. Every currently unlabeled target $j$ looks up its 13 closest labeled images, $N(j)$.
+3. **Give target $j$ weight $\omega_j=(1+\sum_{i\in N(j)}W_i)/(1+\sum_{i\in N(j)}D_i)$.** Two expected corrections and half an expected new error give $3/1.5=2$. Original ProbCover gives one vote. The ablation takes the same measured corrections and losses and moves them randomly among the labeled locations.
+4. Run ordinary ProbCover with the weighted votes, updating coverage after each pick. Obtain the next 100 labels together. Repeat, then evaluate the original MLP and 1NN on the clean test set.
+""")
+    elif study == "Neighborhood agreement inside Netta’s NPC":
         st.markdown(r"""
 1. Start Netta’s NPC with no labeled images. Make a graph on unit training features. Two images are connected when their Euclidean distance is below $0.65$. Retain the release’s acquisition schedule, both AUM passes, tie handling and 500-epoch classifier.
 2. In the **reference**, each target that belongs to a candidate’s ball and is still uncovered contributes one vote. Pick the candidate with the most votes and remove the targets it covers. NPC uses its AUM filter to decide which labeled examples count as centers for the next selection.
@@ -112,7 +144,10 @@ def render(root: Path, condition_name):
             part[field] = part[field].replace(mapping)
         parts.append(part)
     rows = pd.concat(parts, ignore_index=True)
-    names = lambda key: NAMES.get(key,key)
+    def names(key):
+        if key.startswith("native_"):
+            return NAMES.get(key[7:],key[7:])+" · native classifier"
+        return NAMES.get(key,key)
     l, r = st.columns(2)
     banks = [b for b in ("byol","simclr","imagenet50","fresh_simclr","stl") if b in set(rows.bank)]
     bank = l.selectbox("Feature bank",banks,format_func=names,key="cov_recent_bank")
@@ -121,7 +156,8 @@ def render(root: Path, condition_name):
     candidate = r.selectbox("Acquisition method",candidates,format_func=names,key="cov_recent_method")
     rows = rows[rows.candidate.eq(candidate)]
     l, r = st.columns(2)
-    first_ref = "paired_npc" if candidate == "agreement_npc" else "best_three"
+    shared = study == "Neighborhood agreement with a shared classifier"
+    first_ref = "best_six_shared" if shared else ("paired_npc" if candidate == "agreement_npc" else "best_three")
     references = [k for k in (first_ref,"best_three","best_eight",*NAMES) if k in set(rows.reference)]
     ref = l.selectbox("Paired reference",list(dict.fromkeys(references)),format_func=names,key="cov_recent_reference")
     rows = rows[rows.reference.eq(ref)]
@@ -137,6 +173,8 @@ def render(root: Path, condition_name):
     npc = candidate == "agreement_npc"
     metrics = (("mlp", "Released NPC classifier · 500 epochs" if npc else "Original MLP"),
                ("one_nn", "1NN on AUM-retained labels" if npc else "1NN"))
+    if shared:
+        metrics = (("local","Class prototypes · local covariance"),("global","Class prototypes · global covariance"))
     for metric, label in metrics:
         block = rows[rows.metric.eq(metric)].sort_values("budget")
         st.markdown(f"**{label}**")

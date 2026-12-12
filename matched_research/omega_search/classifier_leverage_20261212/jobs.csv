@@ -1,8 +1,14 @@
 bank,stage,job_id
-imagenet50,certify,32913548
 imagenet50,acquire,32913549
-imagenet50,native,32913550
+imagenet50,acquire.retry1,32914042
+imagenet50,certify,32913548
+imagenet50,certify.retry1,32914041
 imagenet50,geometry,32913654
-simclr,certify,32913551
+imagenet50,native,32913550
+imagenet50,native.retry1,32914043
 simclr,acquire,32913552
+simclr,acquire.retry1,32914045
+simclr,certify,32913551
+simclr,certify.retry1,32914044
 simclr,native,32913553
+simclr,native.retry1,32914046

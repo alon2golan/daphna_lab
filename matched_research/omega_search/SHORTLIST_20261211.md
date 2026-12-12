@@ -2,6 +2,16 @@
 
 **The strongest result is a classifier for noisy labels.** Ordinary MaxHerding chooses the images. A local-covariance class prototype predicts their classes. It repeatedly beats strong published classifiers and acquisitions at 20–40% symmetric noise. The largest replicated advantage against the expanded comparison is on ImageNet50 BYOL. We still lack an acquisition rule that wins broadly with the original classifier.
 
+### New matched checks
+
+| One changed component | Reference and evaluation | What happened |
+|---|---|---|
+| Neighborhood agreement inside original NPC changes the votes used to select the real batch. | Netta's original NPC with both AUM passes and its released 500-epoch classifier. | Original CIFAR-100 BYOL at symmetric 20–50%, **46/56, +0.89 pp** against NPC and **33/56, −0.14 pp** against the best of eight published systems. At 40% alone it beat the eight at **12/14, +0.62**. [Paired curves](npc_region_agreement_20261212/paired.csv) |
+| Apply the same local prototype classifier to neighborhood-agreement ProbCover and all six reference acquisitions. | Best of six acquisitions, each with the identical classifier. | Original symmetric 20–50%, CIFAR BYOL **41/56, +0.27 pp**, SimCLR **26/56, −0.19**, ImageNet50 **0/56, −5.84**. The candidate beat plain ProbCover on these same images at **43/56, +0.33**, **46/56, +0.58** and **51/56, +1.19**, respectively. [Paired curves](agreement_common_classifier_20261212/paired.csv) |
+| Compare the local classifier and the acquisitions separately against DAEM, the IJCAI 2026 method. | MaxHerding vs DAEM using exactly the same local classifier; also local vs global prototypes on exactly DAEM’s labels. | At 600–1,400 and 20–50% symmetric noise, MaxHerding vs DAEM was **36/36, +2.91 pp** on CIFAR SimCLR and **20/36, +0.97** on ImageNet50. On DAEM's own labels, local vs global was **21/36, +0.21** and **36/36, +4.76**, respectively. DAEM starts from the 500 random labels in its published setup. A separate same-start check is included. [Acquisition comparison](published_2026_controls_20261212/research_vs_daem_regimes.csv) · [Same-label classifier comparison](published_2026_controls_20261212/same_daem_labels.csv) |
+
+In Streamlit, open **CovHerding → Best methods so far → By label budget → Recent acquisition tests**. Choose **Neighborhood agreement inside Netta’s NPC** for the original classifier or **Neighborhood agreement with a shared classifier** for the six-acquisition comparison. The reference selector shows exactly which question each figure answers.
+
 | Method | Formula or single change | Reference | Most informative result |
 |---|---|---|---|
 | **MaxHerding + local prototypes** | Rescale each feature direction by its local variation, $v=\operatorname{unit}(S^{-1/4}(z-\bar z))$. Predict the nearest class mean in $v$. | Same MaxHerding labels, original MLP; also strongest available external methods and a matched global covariance prototype. | Symmetric 20–40% vs expanded references: CIFAR BYOL **34/42, +1.46**, SimCLR **36/42, +0.88**, ImageNet50 BYOL **38/42, +1.15**. On two new 20–50% draws over all three banks, **66/96, +0.67**. |

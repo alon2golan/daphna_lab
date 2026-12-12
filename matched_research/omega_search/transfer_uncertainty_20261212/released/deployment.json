@@ -1,0 +1,22 @@
+{
+  "weights.py": {
+    "submitted_sha256": "5df088fe6c454444043afb920cd8add570a74d4a1f670bd36a353c89271736a1",
+    "shared_protocol_sha256": "2e74f73d4d4420314eb26c35e5331a2299f13f99cfdc2a191ed97889de74e587"
+  },
+  "PROTOCOL.md": {
+    "submitted_sha256": "25e3233406ba676da89c555e70ad54cdb64f949523e3dcb69c7dab6a919fd347",
+    "shared_protocol_sha256": "f17e4958c44bd6792af92867742905f55471e0b2418975adbfea0e2285d66073"
+  },
+  "job.sh": {
+    "submitted_sha256": "630bca9df2b41efd44cc61aca313447ea134f969dfd12657f2d6c4c9773c9bef",
+    "shared_protocol_sha256": "630bca9df2b41efd44cc61aca313447ea134f969dfd12657f2d6c4c9773c9bef"
+  },
+  "submit.sh": {
+    "submitted_sha256": "9e73645086acd7f05d946c29c382541eba731aba7c253c12d0cbf9576a96293e",
+    "shared_protocol_sha256": "9e73645086acd7f05d946c29c382541eba731aba7c253c12d0cbf9576a96293e"
+  },
+  "study.py": {
+    "submitted_sha256": "4fd563e59b7a1800d5a540a54c1fac836494d008705c7c832ac07bab35c60a7f",
+    "shared_protocol_sha256": "4fd563e59b7a1800d5a540a54c1fac836494d008705c7c832ac07bab35c60a7f"
+  }
+}
