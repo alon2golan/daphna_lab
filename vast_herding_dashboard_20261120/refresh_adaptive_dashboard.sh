@@ -12,6 +12,12 @@ if [[ ! -f "$live_root/$app/app.py" ]]; then
 fi
 cd "$source_root"
 changed=false
+if [[ -s "$app/dec12_scores.csv" ]]; then
+    for module in dec12_comparison.py dec12_tab.py; do
+        if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+    done
+    rsync -aR "$app"/{dec12_comparison.py,dec12_tab.py,dec12_scores.csv} "$live_root/"
+fi
 for module in adaptive_coverage.py omega_study.py covherding.py graph_variance.py recent_acquisitions.py npc_paired_trials.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
@@ -99,8 +105,23 @@ if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     changed=true
 fi
 
+if [[ -s "$app/dec12_scores.csv" ]] && ! /usr/bin/grep -Fq 'url_path="12-12-temp"' "$live_root/$app/app.py"; then
+    patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/dec12_navigation.patch"
+    changed=true
+fi
+
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
-    launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
+    service=local.daphna.herding-dashboard-18510
+    target="gui/$(id -u)/$service"
+    if launchctl print "$target" >/dev/null 2>&1; then
+        launchctl kickstart -k "$target"
+    else
+        launchctl submit -l "$service" -o /private/tmp/daphna-herding-dashboard-18510.stdout.log \
+            -e /private/tmp/daphna-herding-dashboard-18510.stderr.log -- \
+            "$HOME/miniconda3/bin/python" -m streamlit run "$live_root/$app/app.py" \
+            --server.address 127.0.0.1 --server.port 18510 --server.headless true \
+            --server.enableStaticServing true --server.fileWatcherType none
+    fi
 fi
 for attempt in {1..60}; do
     if curl --noproxy '*' -fs --max-time 2 http://127.0.0.1:18510/_stcore/health; then
