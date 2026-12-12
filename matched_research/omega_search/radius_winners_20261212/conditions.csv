@@ -1,4 +1,5 @@
 bank,radius,method,reference,metric,condition,cells,wins,ties,mean_pp
+byol,0.600000,delegate_tuned,best_five,mlp,clean,1,0,0,-2.660000
 byol,0.600000,delegate_tuned,best_five,one_nn,asym20,14,0,0,-2.841429
 byol,0.600000,delegate_tuned,best_five,one_nn,asym30,14,0,0,-3.331429
 byol,0.600000,delegate_tuned,best_five,one_nn,asym40,14,0,0,-3.481429
@@ -9,6 +10,7 @@ byol,0.600000,delegate_tuned,best_five,one_nn,sym20,14,0,0,-4.727857
 byol,0.600000,delegate_tuned,best_five,one_nn,sym30,14,0,0,-4.374286
 byol,0.600000,delegate_tuned,best_five,one_nn,sym40,14,0,0,-4.864286
 byol,0.600000,delegate_tuned,best_five,one_nn,sym50,14,0,0,-4.429286
+byol,0.600000,delegate_tuned,best_nine,mlp,clean,1,0,0,-2.660000
 byol,0.600000,delegate_tuned,best_nine,one_nn,asym20,14,0,0,-6.468571
 byol,0.600000,delegate_tuned,best_nine,one_nn,asym30,14,0,0,-8.726429
 byol,0.600000,delegate_tuned,best_nine,one_nn,asym40,14,0,0,-7.438571
@@ -19,6 +21,7 @@ byol,0.600000,delegate_tuned,best_nine,one_nn,sym20,14,0,0,-10.742143
 byol,0.600000,delegate_tuned,best_nine,one_nn,sym30,14,0,0,-13.212143
 byol,0.600000,delegate_tuned,best_nine,one_nn,sym40,14,0,0,-15.759286
 byol,0.600000,delegate_tuned,best_nine,one_nn,sym50,14,0,0,-18.229286
+byol,0.600000,delegate_tuned,best_three,mlp,clean,1,0,0,-2.660000
 byol,0.600000,delegate_tuned,best_three,one_nn,asym20,14,0,0,-2.657857
 byol,0.600000,delegate_tuned,best_three,one_nn,asym30,14,0,0,-2.605000
 byol,0.600000,delegate_tuned,best_three,one_nn,asym40,14,0,0,-3.399286
@@ -29,6 +32,7 @@ byol,0.600000,delegate_tuned,best_three,one_nn,sym20,14,0,0,-4.727857
 byol,0.600000,delegate_tuned,best_three,one_nn,sym30,14,0,0,-4.374286
 byol,0.600000,delegate_tuned,best_three,one_nn,sym40,14,0,0,-4.864286
 byol,0.600000,delegate_tuned,best_three,one_nn,sym50,14,0,0,-4.429286
+byol,0.600000,delegate_tuned,pc_calibrated,mlp,clean,1,1,0,7.570000
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,asym20,14,3,0,-0.259286
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,asym30,14,2,0,-1.562143
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,asym40,14,1,0,-2.303571
@@ -39,6 +43,7 @@ byol,0.600000,delegate_tuned,pc_calibrated,one_nn,sym20,14,2,0,-0.542857
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,sym30,14,6,0,-0.027143
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,sym40,14,3,0,-0.597143
 byol,0.600000,delegate_tuned,pc_calibrated,one_nn,sym50,14,8,0,0.330714
+byol,0.600000,delegate_tuned,probcover,mlp,clean,1,0,0,-2.660000
 byol,0.600000,delegate_tuned,probcover,one_nn,asym20,14,0,0,-2.657857
 byol,0.600000,delegate_tuned,probcover,one_nn,asym30,14,0,0,-2.605000
 byol,0.600000,delegate_tuned,probcover,one_nn,asym40,14,0,0,-3.399286
@@ -49,6 +54,7 @@ byol,0.600000,delegate_tuned,probcover,one_nn,sym20,14,0,0,-4.727857
 byol,0.600000,delegate_tuned,probcover,one_nn,sym30,14,0,0,-4.374286
 byol,0.600000,delegate_tuned,probcover,one_nn,sym40,14,0,0,-4.864286
 byol,0.600000,delegate_tuned,probcover,one_nn,sym50,14,0,0,-4.429286
+byol,0.600000,delegate_tuned,unit_tuned,mlp,clean,1,0,1,0.000000
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,asym20,14,0,1,-2.334286
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,asym30,14,0,1,-3.257143
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,asym40,14,0,1,-2.674286
@@ -59,6 +65,7 @@ byol,0.600000,delegate_tuned,unit_tuned,one_nn,sym20,14,0,1,-2.645714
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,sym30,14,0,1,-2.938571
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,sym40,14,0,1,-1.856429
 byol,0.600000,delegate_tuned,unit_tuned,one_nn,sym50,14,0,1,-1.937143
+byol,0.600000,shared_tuned,best_five,mlp,clean,4,0,0,-1.167500
 byol,0.600000,shared_tuned,best_five,one_nn,asym20,14,0,0,-1.093571
 byol,0.600000,shared_tuned,best_five,one_nn,asym30,14,1,0,-0.707857
 byol,0.600000,shared_tuned,best_five,one_nn,asym40,14,0,0,-1.059286
@@ -69,6 +76,7 @@ byol,0.600000,shared_tuned,best_five,one_nn,sym20,14,0,0,-2.713571
 byol,0.600000,shared_tuned,best_five,one_nn,sym30,14,0,0,-2.820000
 byol,0.600000,shared_tuned,best_five,one_nn,sym40,14,0,0,-4.471429
 byol,0.600000,shared_tuned,best_five,one_nn,sym50,14,0,0,-4.012143
+byol,0.600000,shared_tuned,best_nine,mlp,clean,4,0,0,-1.167500
 byol,0.600000,shared_tuned,best_nine,one_nn,asym20,14,0,0,-4.720714
 byol,0.600000,shared_tuned,best_nine,one_nn,asym30,14,0,0,-6.102857
 byol,0.600000,shared_tuned,best_nine,one_nn,asym40,14,0,0,-5.016429
@@ -79,6 +87,7 @@ byol,0.600000,shared_tuned,best_nine,one_nn,sym20,14,0,0,-8.727857
 byol,0.600000,shared_tuned,best_nine,one_nn,sym30,14,0,0,-11.657857
 byol,0.600000,shared_tuned,best_nine,one_nn,sym40,14,0,0,-15.366429
 byol,0.600000,shared_tuned,best_nine,one_nn,sym50,14,0,0,-17.812143
+byol,0.600000,shared_tuned,best_three,mlp,clean,4,1,0,-0.937500
 byol,0.600000,shared_tuned,best_three,one_nn,asym20,14,1,0,-0.910000
 byol,0.600000,shared_tuned,best_three,one_nn,asym30,14,9,0,0.018571
 byol,0.600000,shared_tuned,best_three,one_nn,asym40,14,0,0,-0.977143
@@ -89,6 +98,7 @@ byol,0.600000,shared_tuned,best_three,one_nn,sym20,14,0,0,-2.713571
 byol,0.600000,shared_tuned,best_three,one_nn,sym30,14,0,0,-2.820000
 byol,0.600000,shared_tuned,best_three,one_nn,sym40,14,0,0,-4.471429
 byol,0.600000,shared_tuned,best_three,one_nn,sym50,14,0,0,-4.012143
+byol,0.600000,shared_tuned,pc_calibrated,mlp,clean,4,4,0,3.370000
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,asym20,14,12,0,1.488571
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,asym30,14,9,0,1.061429
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,asym40,14,6,0,0.118571
@@ -99,6 +109,7 @@ byol,0.600000,shared_tuned,pc_calibrated,one_nn,sym20,14,14,0,1.471429
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,sym30,14,14,0,1.527143
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,sym40,14,4,0,-0.204286
 byol,0.600000,shared_tuned,pc_calibrated,one_nn,sym50,14,8,0,0.747857
+byol,0.600000,shared_tuned,probcover,mlp,clean,4,1,0,-0.937500
 byol,0.600000,shared_tuned,probcover,one_nn,asym20,14,1,0,-0.910000
 byol,0.600000,shared_tuned,probcover,one_nn,asym30,14,9,0,0.018571
 byol,0.600000,shared_tuned,probcover,one_nn,asym40,14,0,0,-0.977143
@@ -109,6 +120,7 @@ byol,0.600000,shared_tuned,probcover,one_nn,sym20,14,0,0,-2.713571
 byol,0.600000,shared_tuned,probcover,one_nn,sym30,14,0,0,-2.820000
 byol,0.600000,shared_tuned,probcover,one_nn,sym40,14,0,0,-4.471429
 byol,0.600000,shared_tuned,probcover,one_nn,sym50,14,0,0,-4.012143
+byol,0.600000,shared_tuned,unit_tuned,mlp,clean,4,0,1,-0.477500
 byol,0.600000,shared_tuned,unit_tuned,one_nn,asym20,14,1,1,-0.586429
 byol,0.600000,shared_tuned,unit_tuned,one_nn,asym30,14,1,1,-0.633571
 byol,0.600000,shared_tuned,unit_tuned,one_nn,asym40,14,2,1,-0.252143
@@ -119,6 +131,7 @@ byol,0.600000,shared_tuned,unit_tuned,one_nn,sym20,14,2,1,-0.631429
 byol,0.600000,shared_tuned,unit_tuned,one_nn,sym30,14,0,1,-1.384286
 byol,0.600000,shared_tuned,unit_tuned,one_nn,sym40,14,0,1,-1.463571
 byol,0.600000,shared_tuned,unit_tuned,one_nn,sym50,14,0,1,-1.520000
+byol,0.600000,unit_tuned,best_three,mlp,clean,4,2,0,-0.460000
 byol,0.600000,unit_tuned,best_three,one_nn,asym20,14,6,0,-0.323571
 byol,0.600000,unit_tuned,best_three,one_nn,asym30,14,12,0,0.652143
 byol,0.600000,unit_tuned,best_three,one_nn,asym40,14,1,0,-0.725000
@@ -129,6 +142,7 @@ byol,0.600000,unit_tuned,best_three,one_nn,sym20,14,0,0,-2.082143
 byol,0.600000,unit_tuned,best_three,one_nn,sym30,14,0,0,-1.435714
 byol,0.600000,unit_tuned,best_three,one_nn,sym40,14,0,0,-3.007857
 byol,0.600000,unit_tuned,best_three,one_nn,sym50,14,0,0,-2.492143
+byol,0.600000,unit_tuned,pc_calibrated,mlp,clean,4,4,0,3.847500
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,asym20,14,14,0,2.075000
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,asym30,14,12,0,1.695000
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,asym40,14,8,0,0.370714
@@ -139,6 +153,7 @@ byol,0.600000,unit_tuned,pc_calibrated,one_nn,sym20,14,14,0,2.102857
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,sym30,14,14,0,2.911429
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,sym40,14,14,0,1.259286
 byol,0.600000,unit_tuned,pc_calibrated,one_nn,sym50,14,14,0,2.267857
+byol,0.600000,unit_tuned,probcover,mlp,clean,4,2,0,-0.460000
 byol,0.600000,unit_tuned,probcover,one_nn,asym20,14,6,0,-0.323571
 byol,0.600000,unit_tuned,probcover,one_nn,asym30,14,12,0,0.652143
 byol,0.600000,unit_tuned,probcover,one_nn,asym40,14,1,0,-0.725000
@@ -203,6 +218,7 @@ imagenet50,0.850000,delegate_tuned,unit_tuned,one_nn,sym20,14,1,1,-0.605714
 imagenet50,0.850000,delegate_tuned,unit_tuned,one_nn,sym30,14,8,2,0.260000
 imagenet50,0.850000,delegate_tuned,unit_tuned,one_nn,sym40,14,7,1,0.048571
 imagenet50,0.850000,delegate_tuned,unit_tuned,one_nn,sym50,14,6,1,-0.042857
+imagenet50,0.850000,shared_tuned,best_five,mlp,clean,3,0,1,-0.493333
 imagenet50,0.850000,shared_tuned,best_five,one_nn,asym20,14,1,1,-1.140000
 imagenet50,0.850000,shared_tuned,best_five,one_nn,asym30,14,10,2,0.385714
 imagenet50,0.850000,shared_tuned,best_five,one_nn,asym40,14,13,1,0.808571
@@ -212,6 +228,7 @@ imagenet50,0.850000,shared_tuned,best_five,one_nn,sym20,14,0,1,-1.728571
 imagenet50,0.850000,shared_tuned,best_five,one_nn,sym30,14,6,1,-0.131429
 imagenet50,0.850000,shared_tuned,best_five,one_nn,sym40,14,11,1,0.531429
 imagenet50,0.850000,shared_tuned,best_five,one_nn,sym50,14,9,1,0.220000
+imagenet50,0.850000,shared_tuned,best_nine,mlp,clean,3,0,0,-1.240000
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,asym20,14,0,1,-2.120000
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,asym30,14,6,2,-0.094286
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,asym40,14,6,1,-0.482857
@@ -221,6 +238,7 @@ imagenet50,0.850000,shared_tuned,best_nine,one_nn,sym20,14,0,1,-4.977143
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,sym30,14,3,1,-4.865714
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,sym40,14,1,1,-7.942857
 imagenet50,0.850000,shared_tuned,best_nine,one_nn,sym50,14,0,1,-6.722857
+imagenet50,0.850000,shared_tuned,best_three,mlp,clean,3,1,0,-0.440000
 imagenet50,0.850000,shared_tuned,best_three,one_nn,asym20,14,3,0,-0.817143
 imagenet50,0.850000,shared_tuned,best_three,one_nn,asym30,14,12,1,0.865714
 imagenet50,0.850000,shared_tuned,best_three,one_nn,asym40,14,14,0,1.682857
@@ -230,6 +248,7 @@ imagenet50,0.850000,shared_tuned,best_three,one_nn,sym20,14,1,0,-1.462857
 imagenet50,0.850000,shared_tuned,best_three,one_nn,sym30,14,7,0,0.351429
 imagenet50,0.850000,shared_tuned,best_three,one_nn,sym40,14,12,0,1.534286
 imagenet50,0.850000,shared_tuned,best_three,one_nn,sym50,14,11,0,1.217143
+imagenet50,0.850000,shared_tuned,pc_calibrated,mlp,clean,3,3,0,10.800000
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,asym20,14,14,0,3.511429
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,asym30,14,14,0,5.674286
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,asym40,14,14,0,4.882857
@@ -239,6 +258,7 @@ imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,sym20,14,14,0,3.277143
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,sym30,14,14,0,5.511429
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,sym40,14,14,0,4.751429
 imagenet50,0.850000,shared_tuned,pc_calibrated,one_nn,sym50,14,14,0,4.885714
+imagenet50,0.850000,shared_tuned,probcover,mlp,clean,3,3,0,10.800000
 imagenet50,0.850000,shared_tuned,probcover,one_nn,asym20,14,14,0,3.511429
 imagenet50,0.850000,shared_tuned,probcover,one_nn,asym30,14,14,0,5.674286
 imagenet50,0.850000,shared_tuned,probcover,one_nn,asym40,14,14,0,4.882857
@@ -248,6 +268,7 @@ imagenet50,0.850000,shared_tuned,probcover,one_nn,sym20,14,14,0,3.277143
 imagenet50,0.850000,shared_tuned,probcover,one_nn,sym30,14,14,0,5.511429
 imagenet50,0.850000,shared_tuned,probcover,one_nn,sym40,14,14,0,4.751429
 imagenet50,0.850000,shared_tuned,probcover,one_nn,sym50,14,14,0,4.885714
+imagenet50,0.850000,shared_tuned,unit_tuned,mlp,clean,3,2,1,0.693333
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,asym20,14,4,1,-0.322857
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,asym30,14,12,1,0.971429
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,asym40,14,13,1,1.368571
@@ -257,6 +278,7 @@ imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,sym20,14,2,1,-0.485714
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,sym30,14,12,1,0.788571
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,sym40,14,13,1,1.231429
 imagenet50,0.850000,shared_tuned,unit_tuned,one_nn,sym50,14,10,2,0.994286
+imagenet50,0.850000,unit_tuned,best_three,mlp,clean,4,1,0,-1.170000
 imagenet50,0.850000,unit_tuned,best_three,one_nn,asym20,14,5,0,-0.494286
 imagenet50,0.850000,unit_tuned,best_three,one_nn,asym30,14,4,0,-0.105714
 imagenet50,0.850000,unit_tuned,best_three,one_nn,asym40,14,6,0,0.314286
@@ -266,6 +288,7 @@ imagenet50,0.850000,unit_tuned,best_three,one_nn,sym20,14,1,1,-0.977143
 imagenet50,0.850000,unit_tuned,best_three,one_nn,sym30,14,2,1,-0.437143
 imagenet50,0.850000,unit_tuned,best_three,one_nn,sym40,14,6,0,0.302857
 imagenet50,0.850000,unit_tuned,best_three,one_nn,sym50,14,4,0,0.222857
+imagenet50,0.850000,unit_tuned,pc_calibrated,mlp,clean,4,4,0,9.400000
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,asym20,14,14,0,3.834286
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,asym30,14,14,0,4.702857
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,asym40,14,14,0,3.514286
@@ -275,6 +298,7 @@ imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,sym20,14,14,0,3.762857
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,sym30,14,14,0,4.722857
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,sym40,14,14,0,3.520000
 imagenet50,0.850000,unit_tuned,pc_calibrated,one_nn,sym50,14,14,0,3.891429
+imagenet50,0.850000,unit_tuned,probcover,mlp,clean,4,4,0,9.400000
 imagenet50,0.850000,unit_tuned,probcover,one_nn,asym20,14,14,0,3.834286
 imagenet50,0.850000,unit_tuned,probcover,one_nn,asym30,14,14,0,4.702857
 imagenet50,0.850000,unit_tuned,probcover,one_nn,asym40,14,14,0,3.514286
@@ -284,10 +308,16 @@ imagenet50,0.850000,unit_tuned,probcover,one_nn,sym20,14,14,0,3.762857
 imagenet50,0.850000,unit_tuned,probcover,one_nn,sym30,14,14,0,4.722857
 imagenet50,0.850000,unit_tuned,probcover,one_nn,sym40,14,14,0,3.520000
 imagenet50,0.850000,unit_tuned,probcover,one_nn,sym50,14,14,0,3.891429
+simclr,0.650000,delegate_tuned,best_five,mlp,asym20,4,0,1,-1.265000
+simclr,0.650000,delegate_tuned,best_five,mlp,asym30,4,1,1,-0.912500
+simclr,0.650000,delegate_tuned,best_five,mlp,asym40,4,1,0,-0.240000
+simclr,0.650000,delegate_tuned,best_five,mlp,asym50,4,0,0,-0.995000
 simclr,0.650000,delegate_tuned,best_five,mlp,cifar100n,4,1,1,-1.290000
 simclr,0.650000,delegate_tuned,best_five,mlp,clean,4,0,1,-0.860000
 simclr,0.650000,delegate_tuned,best_five,mlp,sym20,4,0,2,-1.112500
 simclr,0.650000,delegate_tuned,best_five,mlp,sym30,4,0,0,-1.655000
+simclr,0.650000,delegate_tuned,best_five,mlp,sym40,4,0,0,-1.432500
+simclr,0.650000,delegate_tuned,best_five,mlp,sym50,4,0,1,-1.655000
 simclr,0.650000,delegate_tuned,best_five,one_nn,asym20,14,2,1,-0.773571
 simclr,0.650000,delegate_tuned,best_five,one_nn,asym30,14,3,1,-0.840000
 simclr,0.650000,delegate_tuned,best_five,one_nn,asym40,14,4,1,-0.534286
@@ -298,10 +328,16 @@ simclr,0.650000,delegate_tuned,best_five,one_nn,sym20,14,2,1,-0.877143
 simclr,0.650000,delegate_tuned,best_five,one_nn,sym30,14,3,0,-1.047143
 simclr,0.650000,delegate_tuned,best_five,one_nn,sym40,14,1,0,-1.267143
 simclr,0.650000,delegate_tuned,best_five,one_nn,sym50,14,0,1,-0.919286
+simclr,0.650000,delegate_tuned,best_nine,mlp,asym20,4,0,0,-1.605000
+simclr,0.650000,delegate_tuned,best_nine,mlp,asym30,4,1,0,-1.455000
+simclr,0.650000,delegate_tuned,best_nine,mlp,asym40,4,1,0,-1.080000
+simclr,0.650000,delegate_tuned,best_nine,mlp,asym50,4,0,0,-1.860000
 simclr,0.650000,delegate_tuned,best_nine,mlp,cifar100n,4,0,0,-1.870000
 simclr,0.650000,delegate_tuned,best_nine,mlp,clean,4,0,1,-0.970000
 simclr,0.650000,delegate_tuned,best_nine,mlp,sym20,4,0,0,-2.335000
 simclr,0.650000,delegate_tuned,best_nine,mlp,sym30,4,0,0,-3.185000
+simclr,0.650000,delegate_tuned,best_nine,mlp,sym40,4,0,0,-2.495000
+simclr,0.650000,delegate_tuned,best_nine,mlp,sym50,4,0,0,-3.535000
 simclr,0.650000,delegate_tuned,best_nine,one_nn,asym20,14,1,0,-3.966429
 simclr,0.650000,delegate_tuned,best_nine,one_nn,asym30,14,0,0,-4.092143
 simclr,0.650000,delegate_tuned,best_nine,one_nn,asym40,14,1,0,-2.660714
@@ -312,10 +348,16 @@ simclr,0.650000,delegate_tuned,best_nine,one_nn,sym20,14,0,0,-6.985714
 simclr,0.650000,delegate_tuned,best_nine,one_nn,sym30,14,0,0,-9.753571
 simclr,0.650000,delegate_tuned,best_nine,one_nn,sym40,14,0,0,-11.395000
 simclr,0.650000,delegate_tuned,best_nine,one_nn,sym50,14,0,0,-13.689286
+simclr,0.650000,delegate_tuned,best_three,mlp,asym20,4,0,1,-1.265000
+simclr,0.650000,delegate_tuned,best_three,mlp,asym30,4,1,1,-0.912500
+simclr,0.650000,delegate_tuned,best_three,mlp,asym40,4,1,0,-0.170000
+simclr,0.650000,delegate_tuned,best_three,mlp,asym50,4,0,0,-0.995000
 simclr,0.650000,delegate_tuned,best_three,mlp,cifar100n,4,1,1,-1.290000
 simclr,0.650000,delegate_tuned,best_three,mlp,clean,4,0,1,-0.860000
 simclr,0.650000,delegate_tuned,best_three,mlp,sym20,4,0,2,-1.112500
 simclr,0.650000,delegate_tuned,best_three,mlp,sym30,4,0,0,-1.655000
+simclr,0.650000,delegate_tuned,best_three,mlp,sym40,4,0,0,-1.432500
+simclr,0.650000,delegate_tuned,best_three,mlp,sym50,4,0,1,-1.655000
 simclr,0.650000,delegate_tuned,best_three,one_nn,asym20,14,2,1,-0.773571
 simclr,0.650000,delegate_tuned,best_three,one_nn,asym30,14,3,1,-0.840000
 simclr,0.650000,delegate_tuned,best_three,one_nn,asym40,14,4,1,-0.534286
@@ -326,10 +368,16 @@ simclr,0.650000,delegate_tuned,best_three,one_nn,sym20,14,2,1,-0.877143
 simclr,0.650000,delegate_tuned,best_three,one_nn,sym30,14,3,0,-1.047143
 simclr,0.650000,delegate_tuned,best_three,one_nn,sym40,14,1,0,-1.267143
 simclr,0.650000,delegate_tuned,best_three,one_nn,sym50,14,0,1,-0.919286
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,asym20,4,3,0,2.047500
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,asym30,4,4,0,2.522500
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,asym40,4,3,0,1.460000
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,asym50,4,2,0,0.122500
 simclr,0.650000,delegate_tuned,pc_calibrated,mlp,cifar100n,4,2,0,1.255000
 simclr,0.650000,delegate_tuned,pc_calibrated,mlp,clean,4,4,0,3.637500
 simclr,0.650000,delegate_tuned,pc_calibrated,mlp,sym20,4,4,0,3.687500
 simclr,0.650000,delegate_tuned,pc_calibrated,mlp,sym30,4,4,0,3.030000
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,sym40,4,4,0,2.127500
+simclr,0.650000,delegate_tuned,pc_calibrated,mlp,sym50,4,4,0,2.707500
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,asym20,14,8,0,1.185000
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,asym30,14,12,0,1.738571
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,asym40,14,11,0,1.108571
@@ -340,10 +388,16 @@ simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,sym20,14,14,0,2.412857
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,sym30,14,13,0,1.968571
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,sym40,14,14,0,1.777143
 simclr,0.650000,delegate_tuned,pc_calibrated,one_nn,sym50,14,14,0,3.085000
+simclr,0.650000,delegate_tuned,probcover,mlp,asym20,4,0,1,-1.105000
+simclr,0.650000,delegate_tuned,probcover,mlp,asym30,4,1,1,-0.912500
+simclr,0.650000,delegate_tuned,probcover,mlp,asym40,4,1,1,-0.005000
+simclr,0.650000,delegate_tuned,probcover,mlp,asym50,4,0,1,-0.250000
 simclr,0.650000,delegate_tuned,probcover,mlp,cifar100n,4,1,1,-0.675000
 simclr,0.650000,delegate_tuned,probcover,mlp,clean,4,0,1,-0.860000
 simclr,0.650000,delegate_tuned,probcover,mlp,sym20,4,0,2,-0.945000
 simclr,0.650000,delegate_tuned,probcover,mlp,sym30,4,0,1,-1.292500
+simclr,0.650000,delegate_tuned,probcover,mlp,sym40,4,0,1,-1.380000
+simclr,0.650000,delegate_tuned,probcover,mlp,sym50,4,0,1,-1.655000
 simclr,0.650000,delegate_tuned,probcover,one_nn,asym20,14,2,1,-0.773571
 simclr,0.650000,delegate_tuned,probcover,one_nn,asym30,14,3,1,-0.840000
 simclr,0.650000,delegate_tuned,probcover,one_nn,asym40,14,4,1,-0.534286
@@ -354,10 +408,16 @@ simclr,0.650000,delegate_tuned,probcover,one_nn,sym20,14,2,1,-0.877143
 simclr,0.650000,delegate_tuned,probcover,one_nn,sym30,14,3,1,-0.902143
 simclr,0.650000,delegate_tuned,probcover,one_nn,sym40,14,3,1,-1.060714
 simclr,0.650000,delegate_tuned,probcover,one_nn,sym50,14,0,1,-0.919286
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,asym20,4,0,1,-1.105000
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,asym30,4,1,1,-0.912500
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,asym40,4,1,1,-0.005000
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,asym50,4,0,1,-0.250000
 simclr,0.650000,delegate_tuned,unit_tuned,mlp,cifar100n,4,1,1,-0.675000
 simclr,0.650000,delegate_tuned,unit_tuned,mlp,clean,4,0,1,-0.860000
 simclr,0.650000,delegate_tuned,unit_tuned,mlp,sym20,4,0,2,-0.945000
 simclr,0.650000,delegate_tuned,unit_tuned,mlp,sym30,4,0,1,-1.292500
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,sym40,4,0,1,-1.380000
+simclr,0.650000,delegate_tuned,unit_tuned,mlp,sym50,4,0,1,-1.655000
 simclr,0.650000,delegate_tuned,unit_tuned,one_nn,asym20,14,2,1,-0.773571
 simclr,0.650000,delegate_tuned,unit_tuned,one_nn,asym30,14,3,1,-0.840000
 simclr,0.650000,delegate_tuned,unit_tuned,one_nn,asym40,14,4,1,-0.534286

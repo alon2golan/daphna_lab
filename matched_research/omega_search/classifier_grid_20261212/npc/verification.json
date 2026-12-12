@@ -1,7 +1,7 @@
 {
   "byol": {
     "total": 200,
-    "mlp": 67,
+    "mlp": 111,
     "strict_five_nn": 200,
     "minimum_retained": 93,
     "prior_matches": {
@@ -32,7 +32,7 @@
   },
   "simclr": {
     "total": 200,
-    "mlp": 67,
+    "mlp": 111,
     "strict_five_nn": 200,
     "minimum_retained": 86,
     "prior_matches": {
@@ -63,7 +63,7 @@
   },
   "imagenet50": {
     "total": 175,
-    "mlp": 77,
+    "mlp": 133,
     "strict_five_nn": 167,
     "minimum_retained": 1,
     "prior_matches": {
@@ -94,14 +94,14 @@
   },
   "barlow": {
     "total": 200,
-    "mlp": 85,
+    "mlp": 140,
     "strict_five_nn": 200,
     "minimum_retained": 17,
     "prior_matches": {}
   },
   "moco": {
     "total": 200,
-    "mlp": 71,
+    "mlp": 112,
     "strict_five_nn": 200,
     "minimum_retained": 89,
     "prior_matches": {}

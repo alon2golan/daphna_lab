@@ -64,7 +64,7 @@ def join(features,neural,bank,audit,partial=False):
         x["one_nn"]=x.one_nn.fillna(x.raw_one_nn)
     else:
         assert x.mlp.notna().all()
-    assert (x.one_nn-x.raw_one_nn).abs().le(.021).all()
+    assert (x.one_nn-x.raw_one_nn).abs().lt(1e-5).all()
     for metric in HEADS:
         assert x[metric].dropna().between(0,100).all()
     return x

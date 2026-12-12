@@ -15,8 +15,8 @@ byol,symmetric,sym40,False,False
 byol,symmetric,sym50,False,False
 byol,asymmetric,asym20,False,False
 byol,asymmetric,asym30,False,False
-byol,asymmetric,asym40,,
-byol,asymmetric,asym50,,
+byol,asymmetric,asym40,False,False
+byol,asymmetric,asym50,False,False
 byol,human,cifar100n,False,False
 simclr,clean,clean,False,False
 simclr,symmetric,sym20,False,False
@@ -24,7 +24,7 @@ simclr,symmetric,sym30,False,False
 simclr,symmetric,sym40,False,False
 simclr,symmetric,sym50,False,False
 simclr,asymmetric,asym20,False,False
-simclr,asymmetric,asym30,,
-simclr,asymmetric,asym40,,
+simclr,asymmetric,asym30,False,False
+simclr,asymmetric,asym40,False,False
 simclr,asymmetric,asym50,,
-simclr,human,cifar100n,False,
+simclr,human,cifar100n,False,False

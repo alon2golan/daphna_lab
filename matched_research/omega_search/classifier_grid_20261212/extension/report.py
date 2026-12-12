@@ -41,7 +41,7 @@ def report():
             extra=extra.merge(native,on=KEY,how="left",validate="one_to_one",suffixes=("","_native"))
             have=extra.mlp.notna()
             assert have.sum()==len(native) and extra.mlp[have].between(0,100).all()
-            assert (extra.one_nn[have]-extra.one_nn_native[have]).abs().le(.021).all()
+            assert (extra.one_nn[have]-extra.one_nn_native[have]).abs().lt(1e-5).all()
             extra=extra.drop(columns="one_nn_native")
         else:
             extra["mlp"]=float("nan")

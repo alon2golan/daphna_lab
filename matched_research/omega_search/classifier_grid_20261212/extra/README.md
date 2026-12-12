@@ -2,6 +2,8 @@
 
 Every classifier receives the same ordered images and observed labels for each acquisition, budget, noise vector and seed. The local and global classifiers also use all 45,000 eligible **unlabeled** features to estimate their geometry. Their gains describe classification with access to those pool features. This experiment holds acquisition fixed.
 
+All five classifiers completed all 1,600 checkpoints, including 400 native MLP evaluations for the two calibrated selectors. Each native 1NN percentage agrees with its independent cosine replay.
+
 ## Primary comparison
 
 These rows pool MaxHerding, full-pool classifier U-Herding and ProbCover at the original radius 0.65 on both feature banks. They use 100 through 1,400 labels in steps of 100. Each cell gives strict wins and mean test accuracy gain in percentage points for local prototypes. The nested budgets, methods and banks share examples, so the counts are descriptive. There is one seed per condition.
@@ -13,7 +15,9 @@ These rows pool MaxHerding, full-pool classifier U-Herding and ProbCover at the 
 | Asymmetric 20–50% | 276/336, +0.53 | 318/336, +6.18 | 331/336, +6.12 | 332/336, +8.19 |
 | CIFAR-100N | 71/84, +0.60 | 84/84, +8.52 | 84/84, +7.62 | 84/84, +11.56 |
 
-The local covariance has a clearer advantage over global covariance under symmetric noise. On clean Barlow Twins each original acquisition favors global by 0.04–0.09 pp on average. [All 100–2,000 scores](accuracy.csv) and [measured counts](coverage.csv) also include the separately calibrated ProbCover histories. Missing native measurements stay blank.
+The local covariance has a clearer advantage over global covariance under symmetric noise. On clean Barlow Twins each original acquisition favors global by 0.04–0.09 pp on average. [All 100–2,000 scores](accuracy.csv) and [measured counts](coverage.csv) also include the separately calibrated ProbCover histories.
+
+On those calibrated histories, symmetric 20–50% noise and 100–1,400 labels, local beat global 49/56 on Barlow (+1.08 pp) and 54/56 on MoCo (+1.06 pp). It beat the native MLP at all 56 checkpoints on each bank (+8.11 and +8.93 pp respectively).
 
 ## Checks
 

@@ -9,6 +9,8 @@ STUDIES = {
     "Shared coverage in ProbCover": ("shared_replacements_20261212", ("original/paired.csv",)),
     "ProbCover · 95% purity radius": ("matched_radius_20261212", ("paired.csv",)),
     "ProbCover · exploratory radius": ("radius_winners_20261212", ("paired.csv",)),
+    "Neighborhood signal in MaxHerding": ("neighbor_signal_20261212", ("paired.csv",)),
+    "Background-adjusted classifier margin": ("chance_margin_20261212", ("paired.csv",)),
     "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
     "Isolated images in ProbCover": ("selection_pilot_20261212", ("paired.csv",)),
     "Underrepresented targets": ("kernel_deficit_20261212", ("paired.csv",)),
@@ -25,6 +27,11 @@ STUDIES = {
     "Angular neighborhood error": ("semantic_task_error_20261212", ("cifar/paired.csv", "stl/paired.csv")),
 }
 NAMES = {
+    "neighbor_signal":"MaxHerding · neighborhood signal", "neighbor_global":"Control · global covariance",
+    "self_signal":"Control · single image", "chance_margin":"Background-adjusted margin",
+    "pair_margin":"Top-two margin", "uherding_replay":"Replayed classifier U-Herding",
+    "pc_tuned":"ProbCover · exploratory radius", "best_matched":"Best of four and replayed U-Herding",
+    "best_with_tuned":"Best matched baseline including exploratory ProbCover",
     "shared_cal":"Shared coverage", "delegate_cal":"Votes from isolated images",
     "shared_tuned":"Shared coverage", "delegate_tuned":"Votes from isolated images",
     "unit_tuned":"Plain ProbCover at the exploratory radius",
@@ -71,7 +78,22 @@ def files(root, study):
 
 
 def pseudocode(study):
-    if study in ("ProbCover · 95% purity radius","ProbCover · exploratory radius"):
+    if study == "Neighborhood signal in MaxHerding":
+        st.markdown(r"""
+1. Normalize every eligible training feature $z_j$ and compute their average $\mu$. Let $m_j$ be the mean of its 13 closest other eligible images by cosine similarity.
+2. Compute one covariance $C=\operatorname{Cov}(z_j-m_j)$ over the training pool. Floor each eigenvalue at one millionth of their mean.
+3. MaxHerding gives each target weight one. **Change only this weight.** Let $s_j=(m_j-\mu)^\top C^{-1}(m_j-\mu)$ and $\omega_j=s_j/\operatorname{mean}(s)$. The global control uses $\operatorname{Cov}(z_j)$ instead. The single-image control replaces $m_j$ by $z_j$ only in $s_j$.
+4. Start with zero coverage $c_j$. Choose the available $i$ maximizing $\sum_j\omega_j[K_{ij}-c_j]_+$ and update $c_j=\max(c_j,K_{ij})$. Use the original raw $K_{ij}=\exp(-\|z_i-z_j\|^2)$ throughout.
+5. Label each batch of 100 once. Score the same raw-feature MLP and 1NN using all labeled images. No prototype classifier enters these scores.
+""")
+    elif study == "Background-adjusted classifier margin":
+        st.markdown(r"""
+1. Start every run with the same 100 ordinary MaxHerding labels. Fit the original calibrated acquisition classifier to each method's own labeled set. Sort its probabilities for each target as $p_1\ge p_2\ge\cdots\ge p_C$.
+2. U-Herding gives this target weight $1-(p_1-p_2)$. **Change only the weight** to $\omega=2(p_2-r)/(p_1+p_2-2r)$, where $r$ is the average probability of the remaining classes. Use 1 on an all-class tie. The top-two control sets $r=0$.
+3. Keep these weights fixed for the next 100 images. Greedily maximize $\sum_j\omega_j[K_{ij}-c_j]_+$ with the original raw Gaussian kernel at bandwidth 1. Update coverage after each choice.
+4. Label all 100 once, keep every labeled image and repeat. Each method uses the same original MLP and 1NN for testing. The first batch is a required tie with the replayed parent.
+""")
+    elif study in ("ProbCover · 95% purity radius","ProbCover · exploratory radius"):
         st.markdown(r"""
 1. Fix one radius per feature bank, before comparing any weights. The **95% purity** setting uses the largest radius where at least 95% of balls contain just one k-means cluster. It gives 0.50 for both CIFAR encoders and 0.65 for ImageNet50. The **exploratory** setting maximizes plain ProbCover's mean clean test 1NN accuracy from 100 to 1,400 labels. It gives 0.60 for CIFAR-100 BYOL, 0.65 for SimCLR and 0.85 for ImageNet50 BYOL. This uses test labels and cannot confirm generalization.
 2. Each arm selects the same 100 images from zero labels with ordinary ProbCover. For later batches define $I_j$ as the set of available centers whose ball would newly cover $j$. Let $N_j$ contain the 13 closest other eligible training images.
@@ -231,6 +253,10 @@ def render(root: Path, condition_name):
     l, r = st.columns(2)
     shared = study == "Neighborhood agreement with a shared classifier"
     first_ref = "best_six_shared" if shared else ("paired_npc" if candidate == "agreement_npc" else "best_three")
+    if study == "Neighborhood signal in MaxHerding":
+        first_ref = "maxherding"
+    if study == "Background-adjusted classifier margin":
+        first_ref = "uherding_replay"
     if study == "ProbCover · 95% purity radius":
         first_ref = "pc_calibrated"
         st.caption(f"95% purity radius · {0.65 if bank=='imagenet50' else 0.50:.2f} for both arms.")

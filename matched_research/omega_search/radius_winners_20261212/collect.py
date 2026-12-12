@@ -150,6 +150,7 @@ def main():
         write(summary,ROOT/(field+"s.csv"))
     print(summary.query("reference=='unit_tuned' and regime=='clean'").round(3).to_string(index=False))
     print("MLP screens",data[data.budget.isin(CHECK)].groupby(["bank","method"]).mlp.count().to_dict())
+    print("Plain ProbCover MLP across all budgets",data[data.method.eq("unit_tuned")].groupby("bank").mlp.count().to_dict())
 
 
 if __name__=="__main__":

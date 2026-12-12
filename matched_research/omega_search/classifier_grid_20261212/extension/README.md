@@ -4,7 +4,7 @@
 
 The BYOL evaluation uses the eligible vectors in `cifar100_published_controls_45k_20261129/inputs`. SimCLR uses `cifar100_covsplit_20261208/simclr/npc_reference/inputs`. The `prototype_transfer_20261211` bank loader verifies the full original clean training vector against the official human-label release before any eligible-row indexing. Each classifier uses all selected observed labels and the original clean 10,000-image test labels. The human condition remains separate from every synthetic rate.
 
-The shared [classifier definitions](../extra/README.md) also apply here. Only the six additional budgets are sent to the original 300-epoch evaluator. An absent MLP observation remains blank. The local report verifies the common prefix before merging the native records by annotation and membership digests. Collect results with `bash sync.sh && python3 report.py` from this folder.
+The shared [classifier definitions](../extra/README.md) also apply here. Only the six additional budgets were sent to the original 300-epoch evaluator. All 120 native fits are complete. The local report verifies the common prefix before merging the native records by annotation and membership digests. Collect results with `bash sync.sh && python3 report.py` from this folder.
 
 | Bank | Purity | Selection and four readouts | Native MLP |
 |---|---:|---:|---:|
