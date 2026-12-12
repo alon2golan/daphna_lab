@@ -1,0 +1,131 @@
+{
+  "bank": "imagenet50",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "feature_sha256": "c11bace97bb65fc4601346a0df5ee0f0098e1b6de50e00c22cbe2ee5dc660d5d",
+  "calibration": 0.65,
+  "clean_test_tuned": true,
+  "arms": {
+    "pc_r065": {
+      "radius": 0.65,
+      "edges": 351573,
+      "count": 1400,
+      "uncovered": 45022,
+      "archived": true,
+      "boundary_edge_differences": 0,
+      "order_sha256": "a3cbefce3943ebb41c66e4d85f41c62a7f870f0de3773ad5a8296e6e48f3f0fd",
+      "clean_mean": 70.22571428571429
+    },
+    "pc_r045": {
+      "radius": 0.45,
+      "edges": 61347,
+      "count": 1400,
+      "uncovered": 55547,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "37451b9f7db28b9005ddafc68aa45f9d7e03113166f6b614bfdf9063f086695c",
+      "clean_mean": 54.31142857142857
+    },
+    "pc_r050": {
+      "radius": 0.5,
+      "edges": 70909,
+      "count": 1400,
+      "uncovered": 54228,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "14cf2f72f9376a83f85a7c445e8cf05c538a18a1d5976ac16acaad7493e09289",
+      "clean_mean": 60.20857142857143
+    },
+    "pc_r055": {
+      "radius": 0.55,
+      "edges": 100683,
+      "count": 1400,
+      "uncovered": 52164,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "2c440f6647bff3d0ce17fedf8290ae35d3d2ae22d2336d55071f218517c61b87",
+      "clean_mean": 63.12857142857143
+    },
+    "pc_r060": {
+      "radius": 0.6,
+      "edges": 177101,
+      "count": 1400,
+      "uncovered": 49228,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "1c1bf83dc307709826ccb01ae991f0061a02e2b1eb22a11e80517a77cc7ff012",
+      "clean_mean": 67.14857142857144
+    },
+    "pc_r070": {
+      "radius": 0.7,
+      "edges": 729453,
+      "count": 1400,
+      "uncovered": 38889,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "88dd3825aaa9f47936bed5f3043e45b42279dae51b19b97f7767d395f131163a",
+      "clean_mean": 72.93714285714286
+    },
+    "pc_r075": {
+      "radius": 0.75,
+      "edges": 1493791,
+      "count": 1400,
+      "uncovered": 31004,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "79a92cc7a7401c02523865fe868259054bec10144a5ee20dfe258215ede72cdc",
+      "clean_mean": 73.79142857142858
+    },
+    "pc_r080": {
+      "radius": 0.8,
+      "edges": 2982257,
+      "count": 1400,
+      "uncovered": 21426,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "da0b35afdd4c618bfd74cbd19d34eec2e112b1c6b8e91d4532b35b59590da0b9",
+      "clean_mean": 75.96285714285715,
+      "graph_sha256": "ed837ff44935bf523b66b886aec445df727be557d9f9ad18b2e0e811a143f0cc"
+    },
+    "pc_r085": {
+      "radius": 0.85,
+      "edges": 5837531,
+      "count": 1400,
+      "uncovered": 11330,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "e8f6f494037b7ca63fd83c2a674960025f7e199ec1edfec824ab28fedda0b7f9",
+      "clean_mean": 76.00571428571429,
+      "graph_sha256": "9b097b2ef98637a242369de5f75087258dea9799a68fc48bf894bda085bd33fb"
+    },
+    "pc_r090": {
+      "radius": 0.9,
+      "edges": 11420497,
+      "count": 1400,
+      "uncovered": 3302,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "32296b47a4d4917461ba7c8f127a7010048d6a1bf618439e755326170ef61145",
+      "clean_mean": 75.07428571428571,
+      "graph_sha256": "48fccac9302d8c903a0ce095d5d00a58b999d8d72d4eb346ad1d80f5d41145bf"
+    },
+    "pc_r095": {
+      "radius": 0.95,
+      "edges": 23218785,
+      "count": 1400,
+      "uncovered": 18,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "a904d247b6b3762f88ea0b223096bf074056191ab30ef7bfab30e8d5d76218b2",
+      "clean_mean": 71.44857142857144
+    },
+    "pc_r100": {
+      "radius": 1.0,
+      "edges": 52277563,
+      "count": 510,
+      "uncovered": 0,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "863993109f65a100d7a80a13a424be08612eaad59289759fdf188bd4ca0634ae"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+bank,condition,cells,wins,mean_pp,ablation_pp,passes_screen
+byol,cifar100n,4,0,-1.682500,-0.935000,False
+byol,clean,4,0,-1.967500,-1.692500,False
+byol,sym20,4,0,-1.110000,-0.660000,False
+imagenet50,clean,4,0,-7.940000,1.580000,False
+imagenet50,sym20,4,0,-6.580000,1.020000,False
+imagenet50,sym30,4,0,-4.940000,0.480000,False
+simclr,cifar100n,4,1,-1.290000,-0.905000,False
+simclr,clean,4,0,-0.860000,-0.690000,False
+simclr,sym20,4,0,-1.112500,-0.182500,False
+simclr,sym30,4,0,-1.655000,,False

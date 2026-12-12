@@ -1,0 +1,9 @@
+# Radius-matched comparisons
+
+The [ProbCover paper, section 3.3 and Appendix C](https://arxiv.org/pdf/2205.11320) estimates the largest radius with at least 95% pure balls using k-means pseudolabels. Our previous 0.65 comparison was the historical fixed setting. The [archived calibration](../balanced_coverage_20261211/PROTOCOL.md) searches per dataset and per feature bank in steps of 0.05 on the eligible training images. The resulting radii for BYOL and SimCLR on CIFAR-100 are both 0.50. ImageNet50 BYOL uses 0.65 and reuses its identical verified geometry and orders. The paper used DINO on ImageNet. Treat BYOL calibration as a new application of the purity rule.
+
+Run the original greedy count, shared coverage and votes from isolated targets on the same raw graph for each feature bank. All three use the same first 100 images selected by the calibrated reference. Only the target weights change from the second batch. Replay 1,400 exact ordered choices, and count set differences. The historical 0.65 results remain available. Report both radii separately. Any test-tuned radius comparison is exploratory.
+
+Compare the same original 300-epoch MLP and raw 1NN on each method's full labeled set. Clean and symmetric and asymmetric 20–50% are each paired at identical budgets, test labels, seed zero and training annotation vector. Keep fixed official human CIFAR-100N separate and verify all 50,000 clean entries before indexing. Screen MLP at 100, 400, 800 and 1,400, 1NN at all 14 budgets. Compare directly against calibrated ProbCover, then the strongest of calibrated ProbCover, historical ProbCover, MaxHerding and classifier U-Herding. Keep the pre-existing screen of 3/4 strict wins with +0.50 pp mean versus the strongest control. A claim about the selector requires a gain beyond retuning plain ProbCover.
+
+[Shared coverage](../shared_replacements_20261212/PROTOCOL.md) · [Votes from isolated targets](../selection_pilot_20261212/PROTOCOL.md)

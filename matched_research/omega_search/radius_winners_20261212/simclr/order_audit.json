@@ -1,0 +1,27 @@
+{
+  "graph_sha256": "852b7a6db13d93fe56358b40d0e478254980203bc8c26535d6b2352ca65da62f",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "neighbors_sha256": "b0b1091e9b9aa94fb59ae83b6a638a142c88f625ff3c5fdf20f23509e74ac7a4",
+  "isolated": 20233,
+  "clean_test_tuned": true,
+  "bank": "simclr",
+  "radius": 0.65,
+  "arms": {
+    "unit_tuned": {
+      "reused": "unit",
+      "order_sha256": "62bfb55c15a9366cfab366a971f10aa4a1bfddf1e9ee8b6df0593fe442326767",
+      "unit_replay": 1400
+    },
+    "shared_tuned": {
+      "reused": "shared_pc",
+      "order_sha256": "4b15f4d07c5de7977f3ebab4704af670e530c428ba4e14e202dcc881283e79a1",
+      "unit_replay": 1400
+    },
+    "delegate_tuned": {
+      "reused": "delegate_pc",
+      "order_sha256": "43f29a4b5d64851dd9565814587971ee17390ec8affcd6b05f335749c8a1d773",
+      "unit_replay": 1400
+    }
+  }
+}

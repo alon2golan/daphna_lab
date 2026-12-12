@@ -1,0 +1,265 @@
+{
+  "bank": "simclr",
+  "feature_sha256": "78120c1979adb1b40f9c2ae7b11f290ce01f52d613d3abda56783ed51f293614",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "ball_sha256": "64ccda9e09a93196e50ab05b02fe77aec723aff4935bd4b30d26f86c25a34fb6",
+  "kernel_sha256": "aeb9b37305ee7f156c8b873f46237b7830b7fc21d2a99a539915645547692bea",
+  "classes": 100,
+  "n": 45000,
+  "radius": 0.65,
+  "arms": {
+    "unit": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 200,
+          "parent_overlap": 200,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 300,
+          "parent_overlap": 300,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 400,
+          "parent_overlap": 400,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 500,
+          "parent_overlap": 500,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 600,
+          "parent_overlap": 600,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 700,
+          "parent_overlap": 700,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 800,
+          "parent_overlap": 800,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 900,
+          "parent_overlap": 900,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 1000,
+          "parent_overlap": 1000,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 1100,
+          "parent_overlap": 1100,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 1200,
+          "parent_overlap": 1200,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 1300,
+          "parent_overlap": 1300,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        },
+        {
+          "budget": 1400,
+          "parent_overlap": 1400,
+          "mean_weight": 1.0,
+          "zero_weights": 0
+        }
+      ],
+      "order_sha256": "73f8476080619a043fe79ec8a262cd93061e24644597e1b512dd3a65a3499ee0"
+    },
+    "threshold_max": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 200,
+          "parent_overlap": 137,
+          "mean_weight": 0.16580954936709696,
+          "zero_weights": 441
+        },
+        {
+          "budget": 300,
+          "parent_overlap": 185,
+          "mean_weight": 0.11750241255126317,
+          "zero_weights": 934
+        },
+        {
+          "budget": 400,
+          "parent_overlap": 223,
+          "mean_weight": 0.09292041640730074,
+          "zero_weights": 1440
+        },
+        {
+          "budget": 500,
+          "parent_overlap": 272,
+          "mean_weight": 0.07773432635846005,
+          "zero_weights": 1954
+        },
+        {
+          "budget": 600,
+          "parent_overlap": 320,
+          "mean_weight": 0.06667271360665468,
+          "zero_weights": 2502
+        },
+        {
+          "budget": 700,
+          "parent_overlap": 370,
+          "mean_weight": 0.059040397906998054,
+          "zero_weights": 3026
+        },
+        {
+          "budget": 800,
+          "parent_overlap": 416,
+          "mean_weight": 0.052734351762226774,
+          "zero_weights": 3569
+        },
+        {
+          "budget": 900,
+          "parent_overlap": 461,
+          "mean_weight": 0.047730699288490816,
+          "zero_weights": 4090
+        },
+        {
+          "budget": 1000,
+          "parent_overlap": 509,
+          "mean_weight": 0.04353333608961969,
+          "zero_weights": 4645
+        },
+        {
+          "budget": 1100,
+          "parent_overlap": 568,
+          "mean_weight": 0.04015451942782467,
+          "zero_weights": 5148
+        },
+        {
+          "budget": 1200,
+          "parent_overlap": 629,
+          "mean_weight": 0.037065750005669126,
+          "zero_weights": 5707
+        },
+        {
+          "budget": 1300,
+          "parent_overlap": 682,
+          "mean_weight": 0.03466464117975951,
+          "zero_weights": 6214
+        },
+        {
+          "budget": 1400,
+          "parent_overlap": 734,
+          "mean_weight": 0.03249245171604291,
+          "zero_weights": 6697
+        }
+      ],
+      "order_sha256": "7755a118c3eafee32ceaf8a4234e7d636be7751293228b247c8dd1821b7bd59d"
+    },
+    "count_max": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 200,
+          "parent_overlap": 148,
+          "mean_weight": 0.38178054824164265,
+          "zero_weights": 107
+        },
+        {
+          "budget": 300,
+          "parent_overlap": 203,
+          "mean_weight": 0.3281889561199963,
+          "zero_weights": 219
+        },
+        {
+          "budget": 400,
+          "parent_overlap": 249,
+          "mean_weight": 0.2998449265892944,
+          "zero_weights": 338
+        },
+        {
+          "budget": 500,
+          "parent_overlap": 309,
+          "mean_weight": 0.2797583103519315,
+          "zero_weights": 455
+        },
+        {
+          "budget": 600,
+          "parent_overlap": 376,
+          "mean_weight": 0.264485933296522,
+          "zero_weights": 566
+        },
+        {
+          "budget": 700,
+          "parent_overlap": 424,
+          "mean_weight": 0.25310216278521336,
+          "zero_weights": 682
+        },
+        {
+          "budget": 800,
+          "parent_overlap": 484,
+          "mean_weight": 0.24276015375867502,
+          "zero_weights": 803
+        },
+        {
+          "budget": 900,
+          "parent_overlap": 545,
+          "mean_weight": 0.2340141563269249,
+          "zero_weights": 939
+        },
+        {
+          "budget": 1000,
+          "parent_overlap": 598,
+          "mean_weight": 0.2261054402193829,
+          "zero_weights": 1070
+        },
+        {
+          "budget": 1100,
+          "parent_overlap": 668,
+          "mean_weight": 0.21927413180067398,
+          "zero_weights": 1208
+        },
+        {
+          "budget": 1200,
+          "parent_overlap": 734,
+          "mean_weight": 0.2127249444696509,
+          "zero_weights": 1358
+        },
+        {
+          "budget": 1300,
+          "parent_overlap": 800,
+          "mean_weight": 0.20727400952246774,
+          "zero_weights": 1491
+        },
+        {
+          "budget": 1400,
+          "parent_overlap": 857,
+          "mean_weight": 0.2016771695022873,
+          "zero_weights": 1632
+        }
+      ],
+      "order_sha256": "86fe476df2347d31a8f088123e3ea116808fa60ce3d9bf8cd411c1b18300d7c8"
+    }
+  },
+  "neighbors_sha256": "b0b1091e9b9aa94fb59ae83b6a638a142c88f625ff3c5fdf20f23509e74ac7a4"
+}

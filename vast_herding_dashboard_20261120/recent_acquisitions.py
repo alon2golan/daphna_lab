@@ -8,6 +8,8 @@ import streamlit as st
 STUDIES = {
     "Shared coverage in ProbCover": ("shared_replacements_20261212", ("original/paired.csv",)),
     "Shared thresholds in MaxHerding": ("shared_threshold_20261212", ("paired.csv",)),
+    "Isolated images in ProbCover": ("selection_pilot_20261212", ("paired.csv",)),
+    "Underrepresented targets": ("kernel_deficit_20261212", ("paired.csv",)),
     "Local dimension": ("inverse_dimension_20261212", ("paired.csv",)),
     "Provisional neighborhood agreement": ("provisional_agreement_20261212", ("paired.csv", "confirmation/paired.csv")),
     "Neighborhood agreement inside Netta’s NPC": ("npc_region_agreement_20261212", ("paired.csv",)),
@@ -23,6 +25,9 @@ STUDIES = {
 NAMES = {
     "shared_pc":"Shared-coverage ProbCover", "independent_pc":"Independent-center control",
     "threshold_max":"MaxHerding with a shared threshold", "count_max":"MaxHerding with shared centers",
+    "delegate_pc":"ProbCover with votes from isolated images", "any_peer_pc":"Any uncovered neighbor can receive a vote",
+    "deficit_pc":"ProbCover · favor underrepresented targets", "opposite_pc":"ProbCover · reverse the weight",
+    "deficit_max":"MaxHerding · favor underrepresented targets", "opposite_max":"MaxHerding · reverse the weight",
     "ild_max":"MaxHerding with inverse local dimension", "ild_pc":"ProbCover with inverse local dimension",
     "learned_blend":"Learned mixture", "half_blend":"Fixed 50/50 mixture",
     "agreement_pc":"ProbCover with neighborhood agreement", "agreement_max":"MaxHerding with neighborhood agreement",
@@ -79,6 +84,20 @@ $$\omega_j=\frac{1}{13}\sum_{t\in N_j}\frac{|I_j\cap I_t|}{|I_j|}.$$
 $$\omega_j=\frac{\sum_{t\in N_j}\sum_i [\min(K_{ij},K_{it})-\max(C_j,C_t)]_+}{13\sum_i [K_{ij}-C_j]_+}.$$
 3. With a single center and neighbor, intervals $(0.4,0.8]$ and $(0.6,0.9]$ have overlap $0.2$ and weight $0.2/0.4=0.5$. The count control only asks if that center helps both, giving 1. Use zero for no remaining gain.
 4. Freeze the weights for 100 choices. Maximize $\sum_j \omega_j[K_{ij}-C_j]_+$ and update coverage after each pick. Label all 100 once. The original 300-epoch classifier and 1NN train on all selected labels.
+""")
+    elif study == "Isolated images in ProbCover":
+        st.markdown(r"""
+1. Use the original radius $0.65$ on unit features and the ordinary first 100 ProbCover labels. At each later batch start, give each uncovered target one vote. An **isolated** image is inside only its own ball. On ImageNet50 that holds for 38,349 of the 57,847 eligible images.
+2. **Move the votes of isolated targets.** Among the 13 nearest other training images of an isolated target $t$, keep the uncovered images that are inside at least one other image's ball. Call these $S_t$. If the set is empty, keep the vote at $t$. Otherwise give each recipient $1/|S_t|$ of the vote. In the control, recipients may themselves be isolated.
+3. Let $D$ be the targets that moved their votes. For uncovered $j$ use $\omega_j=1-\mathbf{1}[j\in D]+\sum_{t\in D:j\in S_t}1/|S_t|$. If one isolated image splits its vote between two neighbors with no other incoming votes, the three weights become $0,\ 1.5,\ 1.5$.
+4. Choose the center with the greatest sum of votes inside its ball from still-uncovered images. Mark only the actual ball covered. A vote gives no extra label or coverage. Repeat for 100 choices with fixed weights, get the labels, then recompute. Use all labels with the same original MLP and 1NN.
+""")
+    elif study == "Underrepresented targets":
+        st.markdown(r"""
+1. Use each original selector's first 100 images. From the eligible unit training features form $K_{ij}=\exp(-\|z_i-z_j\|^2)$. Center each row by its own average, giving $A_{ij}=K_{ij}-\frac{1}{N}\sum_t K_{it}$.
+2. At a batch start compare the mean of column $j$ over all $N$ images with its mean over the $m$ labeled images. Let $d_j$ be the first minus the second, and $v_j=\frac{N-m}{m(N-1)}\operatorname{Var}_i(A_{ij})$. This is the variance of the mean for a random sample of size $m$ without replacement.
+3. **Replace the unit vote** by $\omega_j=1+d_j|d_j|/(d_j^2+v_j)$. A deficit of two standard deviations gives $1.8$, an excess of two gives $0.2$, and a constant column gives 1. The control reverses the sign of the adjustment.
+4. Keep the weights fixed for each 100 choices. ProbCover sums votes for newly covered targets inside its usual radius. MaxHerding sums each vote times the positive gain in Gaussian similarity. Update coverage after each pick, then label all 100. Evaluate every selected label. This study began with 1NN. Missing MLP scores are unmeasured.
 """)
     elif study == "Local dimension":
         st.markdown(r"""
@@ -213,7 +232,7 @@ def render(root: Path, condition_name):
         block = rows[rows.metric.eq(metric)].sort_values("budget")
         st.markdown(f"**{label}**")
         if block.empty:
-            st.caption("Awaiting paired evaluations.")
+            st.caption("No paired scores for this classifier and setting yet.")
             continue
         if block.budget.duplicated().any():
             raise ValueError("Multiple scores for the same displayed budget")

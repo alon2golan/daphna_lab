@@ -1,0 +1,3 @@
+bank,mode,n,d,precision,cov_mib,search_s,residuals_s,covariance_s,eig_and_map_s,train_geometry_s,cached_neighbors_s,raw13_hash,identical_to_archive
+simclr,global,45000,512,float64,2.000000,0.000000,0.000001,0.060037,0.022699,0.082737,0.082737,eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f,True
+simclr,local,45000,512,float64,2.000000,19.263821,0.189650,0.059465,0.014974,19.527909,0.264088,eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f,True

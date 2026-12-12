@@ -1,10 +1,27 @@
 # Inverse-dimension target voting
 
-The geometry-only weight improves some parent methods. No arm clears the three-reference comparison for clean cosine 1NN on any feature bank.
+The geometry-only weight improves some parent methods. No clean arm clears the three-reference comparison on either classifier. Both tables show strict wins and mean test-accuracy gain in percentage points. At each budget the three references are MaxHerding, classifier U-Herding and ProbCover. The eight-control comparison adds released U-Herding, calibrated ProbCover, TypiClust and the two original NPC variants.
+
+## Primary evaluation with the original MLP
+
+All 24 clean MLP checkpoints finished at 100, 400, 800 and 1,400 labels. The SimCLR MaxHerding improvement comes almost entirely from the first 100. Its gains over its parent are +2.71, +0.12, −0.03 and +0.11 pp. Against the strongest three, only the first budget wins (+0.66 pp).
+
+| Clean labels | New target vote in | vs own parent | vs strongest of three | vs strongest of eight |
+|---|---|---:|---:|---:|
+| CIFAR-100 SimCLR | MaxHerding | 3/4, +0.73 | 1/4, −0.06 | 1/4, −0.17 |
+| CIFAR-100 BYOL | MaxHerding | 3/4, +0.34 | 0/4, −2.57 | 0/4, −2.57 |
+| ImageNet50 BYOL | MaxHerding | 1/4, −0.45 | 0/4, −1.37 | 0/4, −2.06 |
+| CIFAR-100 SimCLR | ProbCover | 1/4, −0.34 | 1/4, −0.34 | 1/4, −0.45 |
+| CIFAR-100 BYOL | ProbCover | 2/4, −0.93 | 2/4, −0.93 | 2/4, −0.93 |
+| ImageNet50 BYOL | ProbCover | 3/4, +0.56 | 0/4, −10.01 | 0/4, −10.70 |
+
+On the official fixed human CIFAR-100N annotations, weighted MaxHerding won 4/4 (+0.95 pp) vs MaxHerding on BYOL and 2/4 (+0.83 pp) on SimCLR. Against the strongest three these became 1/4 (−0.74 pp) and 2/4 (−0.045 pp). Weighted ProbCover lost to the strongest three at all eight human-label checkpoints.
+
+All 232 original 300-epoch classifier checkpoints were submitted. The [four-budget checks](conditions.csv) update as the fits finish. A complete screen needs four budget pairs for each of 58 arm–bank–annotation combinations. Evaluate each combination separately using the [frozen criteria](PROTOCOL.md). The [paired scores](paired.csv) and [regime summaries](summary.csv) keep 1NN and the MLP separate.
 
 ## Secondary evaluation with cosine 1NN
 
-All six unit-weight replays match the original 1,400 choices in order. The six new orders generated 812 paired checkpoints. Entries below show strict wins at 14 budgets and mean test-accuracy gain in percentage points. The strongest of three is the better accuracy at each budget among MaxHerding, classifier U-Herding and ProbCover. The eight-control comparison adds released U-Herding, calibrated ProbCover, TypiClust and the two original NPC variants.
+All six unit-weight replays match the original 1,400 choices in order. The six new orders generated 812 paired checkpoints over 14 budgets.
 
 | Clean labels | New target vote in | vs own parent | vs strongest of three | vs strongest of eight |
 |---|---|---:|---:|---:|
@@ -22,10 +39,6 @@ The largest improvement over MaxHerding was on SimCLR. With symmetric 20–50% n
 On clean SimCLR the paired 95% test-image interval for weighted MaxHerding is [+0.66, +1.63] pp vs MaxHerding and [−0.63, +0.44] vs ProbCover. For each test image, average the paired difference in correctness over the 14 budgets first. Compute the standard error of the equal-class average from within-class variances and report the mean ±1.96 SE. These descriptive intervals condition on the two fixed training orders, use one seed and omit training variation and selection among methods. [All intervals](paired_test_intervals.csv)
 
 The weights altered class balance. At 1,400 labels the effective class count, 1/Σ p² from labeled class fractions, dropped from 93.2 to 84.6 on SimCLR MaxHerding. ImageNet50 ProbCover increased from 35.6 to 42.3, while ImageNet50 MaxHerding reached 49.2. These are post-selection summaries and played no role in choosing images. [Candidate counts](class_coverage.csv) · [Parent counts](../graph_variance_weight_20261211/class_coverage.csv)
-
-## Primary evaluation with the original MLP
-
-All 232 original 300-epoch classifier checkpoints were submitted. The [four-budget checks](conditions.csv) update as the fits finish. A complete screen needs four budget pairs for each of 58 arm–bank–annotation combinations. Evaluate each combination separately using the [frozen criteria](PROTOCOL.md). The [paired scores](paired.csv) and [regime summaries](summary.csv) keep 1NN and the MLP separate.
 
 ## Reproduction
 

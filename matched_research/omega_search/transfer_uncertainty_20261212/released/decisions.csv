@@ -14,10 +14,10 @@ byol,symmetric,sym30,False,False
 byol,symmetric,sym40,False,False
 byol,symmetric,sym50,False,False
 byol,asymmetric,asym20,False,False
-byol,asymmetric,asym30,,
+byol,asymmetric,asym30,False,False
 byol,asymmetric,asym40,,
 byol,asymmetric,asym50,,
-byol,human,cifar100n,False,
+byol,human,cifar100n,False,False
 simclr,clean,clean,False,False
 simclr,symmetric,sym20,False,False
 simclr,symmetric,sym30,False,False

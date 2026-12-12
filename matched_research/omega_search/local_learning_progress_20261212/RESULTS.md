@@ -1,5 +1,7 @@
 # Local learning progress in ProbCover
 
+All 232 native and 812 raw 1NN scores passed the membership checks. Two of 29 bank and annotation combinations met the per-condition core threshold. Both were asymmetric BYOL cases. No bank met the clean or multi-rate advancement criterion.
+
 On clean ImageNet50 the native MLP gained 0.57 pp against plain ProbCover. The strongest core reference was still 10.00 pp ahead. No bank met the clean-data threshold.
 
 | Native MLP, clean | vs ProbCover | vs best three | vs best eight |
@@ -7,6 +9,18 @@ On clean ImageNet50 the native MLP gained 0.57 pp against plain ProbCover. The s
 | CIFAR-100 BYOL | 0/4, −0.40 pp | 0/4, −0.40 pp | 0/4, −0.40 pp |
 | CIFAR-100 SimCLR | 1/4, −0.19 pp | 1/4, −0.19 pp | 1/4, −0.30 pp |
 | ImageNet50 BYOL | 3/4, +0.57 pp | 0/4, −10.00 pp | 0/4, −10.69 pp |
+
+The symmetric-noise native evaluations gave no wins over the strongest of eight on any bank.
+
+| Native MLP, symmetric 20–50% | vs ProbCover | vs best three | vs best eight |
+|---|---:|---:|---:|
+| CIFAR-100 BYOL | 2/16, −0.65 pp | 2/16, −0.83 pp | 0/16, −1.81 pp |
+| CIFAR-100 SimCLR | 0/16, −0.90 pp | 0/16, −1.04 pp | 0/16, −2.47 pp |
+| ImageNet50 BYOL | 3/16, −0.77 pp | 0/16, −8.72 pp | 0/16, −9.29 pp |
+
+On BYOL asymmetric noise, 30% and 40% cleared the core threshold. Over 20–50% the method won 10/16 against ProbCover (+0.34 pp) and 7/16 against all eight (−0.14 pp). This secondary pattern fell short of three qualifying rates.
+
+On the official CIFAR-100N labels, learning progress lost to ProbCover by 0.455 pp on BYOL and 0.345 pp on SimCLR. Neither bank had a strict win among the four native checkpoints.
 
 The [training-label diagnostic](DIAGNOSTIC.md) justified testing a new ProbCover acquisition trajectory. On the original banks, the resulting 1NN predictions lost to ordinary ProbCover and to the control that permutes the progress evidence across labeled positions.
 

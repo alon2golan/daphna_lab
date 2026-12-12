@@ -1,0 +1,10 @@
+{
+  "geometry_manifest": null,
+  "neighbor_hash": "efd1e0c96c209d3256442d289ded57c42a4f4a2c4bbb8046898f9871fa4edd7d",
+  "origin": "Exact 13-neighbor routine on verified eligible features",
+  "frozen_sources": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  }
+}

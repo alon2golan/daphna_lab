@@ -1,0 +1,10 @@
+{
+  "geometry_manifest": "5334181909b6435b843fd2853a2d465b5a708e94c121bbb72360e7502d935473",
+  "neighbor_hash": "f400547c1377c2b219da81517bbfb3dbbbf5c20793f1adb7cc1642097eadeead",
+  "origin": "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/imagenet50/geometry",
+  "frozen_sources": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  }
+}

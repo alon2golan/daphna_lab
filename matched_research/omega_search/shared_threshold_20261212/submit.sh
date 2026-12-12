@@ -11,7 +11,7 @@ common=(--parsable -p short --nice=500 -c 3 --kill-on-invalid-dep=yes --chdir=/t
 for bank in simclr byol imagenet50; do
     mkdir -p "$bank"
     if [[ ! -s "$bank/order.id" ]]; then
-        sbatch "${common[@]}" --mem=44G -t 03:00:00 -J level-order -o "$PWD/$bank/order-%j.log" \
+        sbatch "${common[@]}" --mem=44G -t 01:15:00 -J level-order -o "$PWD/$bank/order-%j.log" \
             --wrap="bash '$PWD/job.sh' order $bank" > "$bank/order.id"
     fi
     end=19

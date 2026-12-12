@@ -1,0 +1,10 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -417,6 +417,7 @@
+         st.Page(js_followup, title="JS comparison", url_path="js-followup"),
+         st.Page(covherding_page, title="CovHerding", url_path="covherding"),
+         st.Page("dec12_tab.py", title="12.12 temp tab", url_path="12-12-temp"),
++        st.Page("classifier_tab.py", title="Classifier comparison", url_path="classifier-comparison"),
+         st.Page(all_label_page, title="All-label acquisition", url_path="all-label-acquisition"),
+         st.Page(npc_page, title="NPC acquisition weights", url_path="npc-acquisition-weights"),
+         st.Page(risk_page, title="Risk-only herding", url_path="risk-only-herding"),

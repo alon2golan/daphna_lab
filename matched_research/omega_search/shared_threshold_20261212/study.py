@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -86,6 +87,22 @@ def evaluate(stage, bank, index):
         evaluator.fit(bank, method, case, stage)
 
 
+def paired_report():
+    import pandas as pd
+    sys.path.insert(0, str(ROOT.parent))
+    from paired_acquisition_scores import compare, summarize, write
+    load("report", "2c1e8755af9867a0524a1692a5a2aae260bfd9411bddea40c6c96504b7b1754e").report(ROOT, PARENTS)
+    if not (ROOT / "accuracy.csv").exists():
+        return
+    scores = pd.read_csv(ROOT / "accuracy.csv")
+    pairs = compare(scores, pd.read_csv(BASE / "accuracy.csv"), PARENTS,
+                    {"threshold_max": ["count_max"]})
+    grouped = summarize(pairs)
+    write(pairs, ROOT / "paired.csv")
+    write(grouped, ROOT / "summary.csv")
+    print(grouped.query("candidate=='threshold_max' and regime=='clean' and reference in ['count_max','best_three']").round(3).to_string(index=False))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=("test","order","prepare","screen","full","report"))
@@ -96,7 +113,7 @@ if __name__ == "__main__":
         from threshold import check
         check()
     elif args.stage == "report":
-        load("report","2c1e8755af9867a0524a1692a5a2aae260bfd9411bddea40c6c96504b7b1754e").report(ROOT,PARENTS)
+        paired_report()
     elif args.stage == "order":
         acquire(args.bank)
     else:

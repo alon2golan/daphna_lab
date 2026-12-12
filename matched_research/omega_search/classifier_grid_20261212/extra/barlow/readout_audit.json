@@ -1,0 +1,31 @@
+{
+  "bank": "barlow",
+  "features": "2307fdafd4392bf040f651c2482b4af57cbf4a5eccc911096db7e4d8e17efe07",
+  "test": "49652980b0960d5da52ff107dd58607c8735caa89c86831c12e14c23c6e7b621",
+  "test_labels": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+  "eligible": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "maps": {
+    "local_train.npy": "c076d78e483b0f9ce8c98d97c388c2ce8b3a82e1bf84d6f9ac02fb78df1ce2ed",
+    "local_test.npy": "24d462a3bc155e319466167a5c5fb95683ed825850acb3dc25fcd6a2a3fb7c01",
+    "global_train.npy": "6634c5726e8b89920dc7bbac38fc65d73a49e7bcb22a6936e1dff42c44a6b903",
+    "global_test.npy": "09b0a5a379f2fa343da07cce2a1d4cd70b7b3a101aa22c13ff81fdba39c55cca"
+  },
+  "neighbor_order": "6f302f96ea72bfccfb6da15513327c6aaf7d843dc7ab7190796811ef516c3187",
+  "code": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  },
+  "annotations": {
+    "clean": "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b",
+    "sym20": "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92",
+    "sym30": "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6",
+    "sym40": "7cb22e80510bebd845a85fc9dccc18ea3e38a528e8bcf6306b665d510074c52b",
+    "sym50": "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175",
+    "asym20": "a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136",
+    "asym30": "31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6",
+    "asym40": "c82aa511731ee0fff3c17acdf9c2946e53a21b7dc35810c00a426eec6d961fe6",
+    "asym50": "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63",
+    "cifar100n": "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+  }
+}

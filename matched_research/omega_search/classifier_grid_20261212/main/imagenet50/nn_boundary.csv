@@ -1,0 +1,2 @@
+bank,condition,method,budget,old_one_nn,replay_one_nn,difference
+imagenet50,sym40,uherding,1500,48.600000,48.640000,0.040000

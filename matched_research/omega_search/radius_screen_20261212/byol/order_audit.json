@@ -1,0 +1,130 @@
+{
+  "bank": "byol",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "feature_sha256": "024214a373665aa76bdb1b5e4d94744d7d1a4080b158ebbafbf4d03c9879fb10",
+  "calibration": 0.5,
+  "clean_test_tuned": true,
+  "arms": {
+    "pc_r065": {
+      "radius": 0.65,
+      "edges": 870672,
+      "count": 1400,
+      "uncovered": 22336,
+      "archived": true,
+      "boundary_edge_differences": 0,
+      "order_sha256": "bdaf57881340f7ad6f08ef8c49a210be90395e35bd7e8f99002f50e58fa15033",
+      "clean_mean": 54.53000000000001,
+      "graph_sha256": "d1a3b518abd1f91cb6ee42464c5f2e82a85a854976fe2be6cf703316a9793bad"
+    },
+    "pc_r050": {
+      "radius": 0.5,
+      "edges": 246284,
+      "count": 1400,
+      "uncovered": 33185,
+      "archived": true,
+      "boundary_edge_differences": 0,
+      "order_sha256": "d392695135cd25ae594319967ee7db97bcb90232bc908f3cb0db8b9a56bbd397",
+      "clean_mean": 52.37357142857144
+    },
+    "pc_r045": {
+      "radius": 0.45,
+      "edges": 166306,
+      "count": 1400,
+      "uncovered": 36031,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "55c35be44194314d91bee658ec9ba82c158b4f13f375fce1f8f0dc16e7dd1d1f",
+      "clean_mean": 50.55
+    },
+    "pc_r055": {
+      "radius": 0.55,
+      "edges": 374844,
+      "count": 1400,
+      "uncovered": 29935,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "33ee4dffe90041d353c49b4d93226fa08dbc5ae6cafe1e4ba2cf015f4de5001a",
+      "clean_mean": 53.78214285714286,
+      "graph_sha256": "12aca72c07c02bb1ce3a7910f46224024515d5ac87ccad55e747bea3a29e2441"
+    },
+    "pc_r060": {
+      "radius": 0.6,
+      "edges": 573170,
+      "count": 1400,
+      "uncovered": 26179,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "b958ceaf8a6118a63e929172d5cd4a24c393c6d417a9f80fa01c68e3c01e384d",
+      "clean_mean": 54.63071428571429,
+      "graph_sha256": "3849fad68e9cd96323dcf6a87aed76df0d17450bd1536b45fbceaea5433f3e00"
+    },
+    "pc_r070": {
+      "radius": 0.7,
+      "edges": 1304164,
+      "count": 1400,
+      "uncovered": 18270,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "974f58ef51019cd39b54f36d2ffafb71c2bac5e8a01f880c013b477a45b450c3",
+      "clean_mean": 53.22785714285715
+    },
+    "pc_r075": {
+      "radius": 0.75,
+      "edges": 1921198,
+      "count": 1400,
+      "uncovered": 13664,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "9d0fc9c4c39ddd3cbf03579f16837f59eed7d5660b163514ac3862939bac53ac",
+      "clean_mean": 51.78571428571429
+    },
+    "pc_r080": {
+      "radius": 0.8,
+      "edges": 2802928,
+      "count": 1400,
+      "uncovered": 8377,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "1b75ed2c3e39464b41b64052db38949ec6413e5856908aaaa4dbea6fcf6e5a82",
+      "clean_mean": 50.03285714285714
+    },
+    "pc_r085": {
+      "radius": 0.85,
+      "edges": 4097680,
+      "count": 1400,
+      "uncovered": 3194,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "544c6200223deb99591aaa9d38135920ed29ca3f1e9c2805730e01bd0428cb8b",
+      "clean_mean": 48.223571428571425
+    },
+    "pc_r090": {
+      "radius": 0.9,
+      "edges": 6161516,
+      "count": 1400,
+      "uncovered": 214,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "4756b97fd9318d0bcd6904af87a0704dfeeaaad5808ecd83c87f33d8632a39dd",
+      "clean_mean": 45.27999999999999
+    },
+    "pc_r095": {
+      "radius": 0.95,
+      "edges": 9906924,
+      "count": 794,
+      "uncovered": 0,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "011697f52a8c2e8035a5e3367cc9ec3357aff5d5669578e224242b3b9ce685ed"
+    },
+    "pc_r100": {
+      "radius": 1.0,
+      "edges": 17629620,
+      "count": 440,
+      "uncovered": 0,
+      "archived": false,
+      "boundary_edge_differences": 0,
+      "order_sha256": "0d1020ddd68b4f7737a3896fdd184a550eab6e81cb07d6e50237ad8e81ba52f7"
+    }
+  }
+}

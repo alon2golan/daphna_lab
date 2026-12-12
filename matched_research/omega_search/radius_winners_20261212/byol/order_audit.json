@@ -1,0 +1,282 @@
+{
+  "bank": "byol",
+  "radius": 0.6,
+  "arms": {
+    "unit_tuned": {
+      "order_sha256": "b958ceaf8a6118a63e929172d5cd4a24c393c6d417a9f80fa01c68e3c01e384d",
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "covered": 6979,
+          "fallback": 0
+        },
+        {
+          "budget": 200,
+          "different": 0,
+          "covered": 9888,
+          "fallback": 0
+        },
+        {
+          "budget": 300,
+          "different": 0,
+          "covered": 11667,
+          "fallback": 0
+        },
+        {
+          "budget": 400,
+          "different": 0,
+          "covered": 12935,
+          "fallback": 0
+        },
+        {
+          "budget": 500,
+          "different": 0,
+          "covered": 13969,
+          "fallback": 0
+        },
+        {
+          "budget": 600,
+          "different": 0,
+          "covered": 14817,
+          "fallback": 0
+        },
+        {
+          "budget": 700,
+          "different": 0,
+          "covered": 15541,
+          "fallback": 0
+        },
+        {
+          "budget": 800,
+          "different": 0,
+          "covered": 16167,
+          "fallback": 0
+        },
+        {
+          "budget": 900,
+          "different": 0,
+          "covered": 16728,
+          "fallback": 0
+        },
+        {
+          "budget": 1000,
+          "different": 0,
+          "covered": 17228,
+          "fallback": 0
+        },
+        {
+          "budget": 1100,
+          "different": 0,
+          "covered": 17667,
+          "fallback": 0
+        },
+        {
+          "budget": 1200,
+          "different": 0,
+          "covered": 18067,
+          "fallback": 0
+        },
+        {
+          "budget": 1300,
+          "different": 0,
+          "covered": 18467,
+          "fallback": 0
+        },
+        {
+          "budget": 1400,
+          "different": 0,
+          "covered": 18821,
+          "fallback": 0
+        }
+      ]
+    },
+    "shared_tuned": {
+      "order_sha256": "ede8b12d5c6f64d1c9aaaa12c28937284172feb5ae615762cfe8224c69c853be",
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "covered": 6979,
+          "fallback": 0
+        },
+        {
+          "budget": 200,
+          "different": 39,
+          "covered": 9742,
+          "fallback": 0
+        },
+        {
+          "budget": 300,
+          "different": 78,
+          "covered": 11470,
+          "fallback": 0
+        },
+        {
+          "budget": 400,
+          "different": 118,
+          "covered": 12708,
+          "fallback": 0
+        },
+        {
+          "budget": 500,
+          "different": 156,
+          "covered": 13722,
+          "fallback": 0
+        },
+        {
+          "budget": 600,
+          "different": 195,
+          "covered": 14591,
+          "fallback": 0
+        },
+        {
+          "budget": 700,
+          "different": 233,
+          "covered": 15318,
+          "fallback": 0
+        },
+        {
+          "budget": 800,
+          "different": 260,
+          "covered": 15932,
+          "fallback": 0
+        },
+        {
+          "budget": 900,
+          "different": 294,
+          "covered": 16492,
+          "fallback": 0
+        },
+        {
+          "budget": 1000,
+          "different": 333,
+          "covered": 16979,
+          "fallback": 0
+        },
+        {
+          "budget": 1100,
+          "different": 370,
+          "covered": 17438,
+          "fallback": 0
+        },
+        {
+          "budget": 1200,
+          "different": 420,
+          "covered": 17802,
+          "fallback": 0
+        },
+        {
+          "budget": 1300,
+          "different": 435,
+          "covered": 18218,
+          "fallback": 0
+        },
+        {
+          "budget": 1400,
+          "different": 466,
+          "covered": 18571,
+          "fallback": 0
+        }
+      ]
+    },
+    "delegate_tuned": {
+      "order_sha256": "ed681d9d69318d8266174b6666301def9e58e5b1fb1e8234959f85af4b3e4b56",
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "covered": 6979,
+          "fallback": 0
+        },
+        {
+          "budget": 200,
+          "different": 58,
+          "covered": 9450,
+          "fallback": 0
+        },
+        {
+          "budget": 300,
+          "different": 105,
+          "covered": 10986,
+          "fallback": 0
+        },
+        {
+          "budget": 400,
+          "different": 154,
+          "covered": 12104,
+          "fallback": 0
+        },
+        {
+          "budget": 500,
+          "different": 211,
+          "covered": 12942,
+          "fallback": 0
+        },
+        {
+          "budget": 600,
+          "different": 278,
+          "covered": 13626,
+          "fallback": 0
+        },
+        {
+          "budget": 700,
+          "different": 336,
+          "covered": 14226,
+          "fallback": 0
+        },
+        {
+          "budget": 800,
+          "different": 394,
+          "covered": 14792,
+          "fallback": 0
+        },
+        {
+          "budget": 900,
+          "different": 446,
+          "covered": 15327,
+          "fallback": 0
+        },
+        {
+          "budget": 1000,
+          "different": 505,
+          "covered": 15786,
+          "fallback": 0
+        },
+        {
+          "budget": 1100,
+          "different": 551,
+          "covered": 16235,
+          "fallback": 0
+        },
+        {
+          "budget": 1200,
+          "different": 606,
+          "covered": 16653,
+          "fallback": 0
+        },
+        {
+          "budget": 1300,
+          "different": 658,
+          "covered": 17076,
+          "fallback": 0
+        },
+        {
+          "budget": 1400,
+          "different": 688,
+          "covered": 17496,
+          "fallback": 0
+        }
+      ]
+    }
+  },
+  "graph_sha256": "3849fad68e9cd96323dcf6a87aed76df0d17450bd1536b45fbceaea5433f3e00",
+  "feature_sha256": "4e91020dcd15d77dcbe35ad32e63020bd156ad610808866ae49eb696d2035476",
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "neighbors_sha256": "9596aab84159cd19467093d47064f5ce85a0f9a4eb5523790606a16d4315bec4",
+  "isolated": 19889,
+  "clean_test_tuned": true
+}

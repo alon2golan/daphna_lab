@@ -1,0 +1,10 @@
+{
+  "geometry_manifest": "7f3915420c384b482aaee6767d64e83f57a5e4e87ad7019c73aa2d80ee0ae097",
+  "neighbor_hash": "eb3f2722ccc22eed18ae56fc0cf337904059715d8c5a5f672e7c83400cc93b3f",
+  "origin": "/cs/labs/daphna/tomn/projects/prototype_transfer_20261211/confirmation/simclr/geometry",
+  "frozen_sources": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "bank": "imagenet50",
+  "feature_sha256": "a1721271472ba9b2731bf2261a2f10f4e6ee6ad089adc34402317bbac0c642ab",
+  "eligible_sha256": "1177350899915a39aeb691ff6b823873f9dcd4ed9bfeaae149427eb245570f3e",
+  "ball_sha256": "c7efa9053017b3e3945e50b2c487aa80c61d1458b352f1decc053de8831e88dc",
+  "kernel_sha256": "db88b0df5597073d953f1d72a7375c11a4d3b63aa8bb613854d340f650593516",
+  "classes": 50,
+  "n": 57847,
+  "radius": 0.65,
+  "arms": {
+    "unit": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "moved": 0,
+          "covered": 5218
+        },
+        {
+          "budget": 200,
+          "different": 0,
+          "moved": 0,
+          "covered": 6776
+        },
+        {
+          "budget": 300,
+          "different": 0,
+          "moved": 0,
+          "covered": 7783
+        },
+        {
+          "budget": 400,
+          "different": 0,
+          "moved": 0,
+          "covered": 8577
+        },
+        {
+          "budget": 500,
+          "different": 0,
+          "moved": 0,
+          "covered": 9233
+        },
+        {
+          "budget": 600,
+          "different": 0,
+          "moved": 0,
+          "covered": 9812
+        },
+        {
+          "budget": 700,
+          "different": 0,
+          "moved": 0,
+          "covered": 10312
+        },
+        {
+          "budget": 800,
+          "different": 0,
+          "moved": 0,
+          "covered": 10763
+        },
+        {
+          "budget": 900,
+          "different": 0,
+          "moved": 0,
+          "covered": 11163
+        },
+        {
+          "budget": 1000,
+          "different": 0,
+          "moved": 0,
+          "covered": 11563
+        },
+        {
+          "budget": 1100,
+          "different": 0,
+          "moved": 0,
+          "covered": 11925
+        },
+        {
+          "budget": 1200,
+          "different": 0,
+          "moved": 0,
+          "covered": 12225
+        },
+        {
+          "budget": 1300,
+          "different": 0,
+          "moved": 0,
+          "covered": 12525
+        },
+        {
+          "budget": 1400,
+          "different": 0,
+          "moved": 0,
+          "covered": 12825
+        }
+      ],
+      "order_sha256": "a3cbefce3943ebb41c66e4d85f41c62a7f870f0de3773ad5a8296e6e48f3f0fd"
+    },
+    "delegate_pc": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "moved": 0,
+          "covered": 5218
+        },
+        {
+          "budget": 200,
+          "different": 68,
+          "moved": 31465,
+          "covered": 6266
+        },
+        {
+          "budget": 300,
+          "different": 129,
+          "moved": 30315,
+          "covered": 7008
+        },
+        {
+          "budget": 400,
+          "different": 193,
+          "moved": 29389,
+          "covered": 7567
+        },
+        {
+          "budget": 500,
+          "different": 268,
+          "moved": 28359,
+          "covered": 8042
+        },
+        {
+          "budget": 600,
+          "different": 326,
+          "moved": 27273,
+          "covered": 8506
+        },
+        {
+          "budget": 700,
+          "different": 387,
+          "moved": 26310,
+          "covered": 9003
+        },
+        {
+          "budget": 800,
+          "different": 439,
+          "moved": 25464,
+          "covered": 9425
+        },
+        {
+          "budget": 900,
+          "different": 514,
+          "moved": 24688,
+          "covered": 9786
+        },
+        {
+          "budget": 1000,
+          "different": 548,
+          "moved": 23790,
+          "covered": 10196
+        },
+        {
+          "budget": 1100,
+          "different": 590,
+          "moved": 23031,
+          "covered": 10567
+        },
+        {
+          "budget": 1200,
+          "different": 659,
+          "moved": 22267,
+          "covered": 10911
+        },
+        {
+          "budget": 1300,
+          "different": 728,
+          "moved": 21404,
+          "covered": 11280
+        },
+        {
+          "budget": 1400,
+          "different": 789,
+          "moved": 20621,
+          "covered": 11576
+        }
+      ],
+      "order_sha256": "b1f42488692b5bf63ae39c6e14a88cd6e800b91afabe3500f472d34808c4aff9"
+    },
+    "any_peer_pc": {
+      "unit_replay": 1400,
+      "trace": [
+        {
+          "budget": 100,
+          "different": 0,
+          "moved": 0,
+          "covered": 5218
+        },
+        {
+          "budget": 200,
+          "different": 36,
+          "moved": 38327,
+          "covered": 6694
+        },
+        {
+          "budget": 300,
+          "different": 76,
+          "moved": 38313,
+          "covered": 7647
+        },
+        {
+          "budget": 400,
+          "different": 101,
+          "moved": 38301,
+          "covered": 8439
+        },
+        {
+          "budget": 500,
+          "different": 133,
+          "moved": 38287,
+          "covered": 9104
+        },
+        {
+          "budget": 600,
+          "different": 166,
+          "moved": 38271,
+          "covered": 9641
+        },
+        {
+          "budget": 700,
+          "different": 197,
+          "moved": 38254,
+          "covered": 10134
+        },
+        {
+          "budget": 800,
+          "different": 228,
+          "moved": 38240,
+          "covered": 10584
+        },
+        {
+          "budget": 900,
+          "different": 279,
+          "moved": 38219,
+          "covered": 10988
+        },
+        {
+          "budget": 1000,
+          "different": 293,
+          "moved": 38206,
+          "covered": 11359
+        },
+        {
+          "budget": 1100,
+          "different": 329,
+          "moved": 38192,
+          "covered": 11699
+        },
+        {
+          "budget": 1200,
+          "different": 381,
+          "moved": 38180,
+          "covered": 12026
+        },
+        {
+          "budget": 1300,
+          "different": 435,
+          "moved": 38169,
+          "covered": 12345
+        },
+        {
+          "budget": 1400,
+          "different": 477,
+          "moved": 38153,
+          "covered": 12634
+        }
+      ],
+      "order_sha256": "9451e3876d059da94e5b6f6e8d26b03de49cbfacd243e8f3cfc41af79e15ba32"
+    }
+  },
+  "neighbors_sha256": "7f62eca644252292886ba85656f1304823232d9561622d028101c483857ccc56",
+  "isolated": 38349
+}

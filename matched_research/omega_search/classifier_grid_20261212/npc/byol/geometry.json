@@ -1,0 +1,10 @@
+{
+  "geometry_manifest": "d641885cdab43964d744fe893fd031e3fbe51a751b97f26d29a45e8cc2264c63",
+  "neighbor_hash": "20c0bcd6db46ff70ef629df9e1914da7954ff05abbbee24e8aab7f64e989f16f",
+  "origin": "/cs/labs/daphna/tomn/projects/prototype_transfer_20261211/confirmation/byol/geometry",
+  "frozen_sources": {
+    "score.py": "d8f0a450ff15fc12176f3dad532ccc1590943d51d3d523a64e2f093899a1ac28",
+    "geometry.py": "26905f77c39304926147b7af7b256bc720e00be8cb9eed79ce901339973399b0",
+    "prototypes.py": "72a17dd7544abbf9f36da3d7d94a6a6b3c269e8be5e151f799b610351d77868a"
+  }
+}
