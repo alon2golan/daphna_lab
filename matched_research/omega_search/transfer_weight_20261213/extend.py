@@ -12,17 +12,17 @@ from tasks import HERE, cells, SCREEN, GRID
 EVAL = HERE.parent/"graph_variance_weight_20261211"/"evaluate.py"
 
 
-def run(index, group="extend", allowed=None):
+def run(index, group="extend", allowed=None, root=HERE):
     assert hashlib.sha256(EVAL.read_bytes()).hexdigest() == "9286d9f853fa15b75eb79875519d78ee8469046c4c3b2988b96348dd0a38f92a"
     spec = importlib.util.spec_from_file_location("frozen_eval", EVAL)
     ev = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ev)
     study,bank,case,arm = (HERE/f"{group}.txt").read_text().splitlines()[index].split()
     assert (study,bank,case,arm) in (cells() if allowed is None else allowed)
-    ev.ROOT = HERE
+    ev.ROOT = root
     _,src,view,eligible,ann,observed,truth = ev.t.archive(bank)
     old = HERE.parent/study/bank
-    new = HERE/bank
+    new = root/bank
     meta = ev.t.read(new/"evaluation_manifest.json")
     assert meta["feature_sha256"] == ev.t.sha(view/"train_features.npy")
     assert meta["annotations"][case][1] == ann[case][1]

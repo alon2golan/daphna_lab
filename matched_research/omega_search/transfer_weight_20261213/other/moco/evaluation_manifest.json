@@ -1,0 +1,68 @@
+{
+  "bank": "moco",
+  "eligible_count": 45000,
+  "test_count": 10000,
+  "eligible_sha256": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+  "test_targets_sha256": "7827272d0fbeee517a81b235f35fae2128af64393371c2fdde1c8f9a638e4a1a",
+  "test_features_sha256": "42ca2353b3203126eba93526ce2042df762eb73884e032a88731533957c84419",
+  "feature_sha256": "c1c7ba23277873a5d67d9e82f06cfafb09ee97f671ef2f1f65a358321532121e",
+  "source": "/cs/labs/daphna/tomn/projects/cifar100_covsplit_20261208/moco",
+  "annotations": {
+    "clean": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/clean_observed.npy",
+      "233cdd4afc94cd00f3ddec6f8640168bf76a6872168cf6c5a9990ac9f144be3b"
+    ],
+    "sym20": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym20_observed.npy",
+      "b353279cc464bfb8bf9a95bd3a73d1af874a6808fbb60bb1f9d99fbbe7493f92"
+    ],
+    "sym30": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym30_observed.npy",
+      "bfadde141bc8ee738e5f94c2f9205813f2833be17b5c45468c5acc63ba5cf3d6"
+    ],
+    "sym40": [
+      "/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/sym40_observed.npy",
+      "7cb22e80510bebd845a85fc9dccc18ea3e38a528e8bcf6306b665d510074c52b"
+    ],
+    "sym50": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/sym50_observed.npy",
+      "f67429d46e76ba2654e1d49355ae8c964667bc65c991cf85a51ec1b02ed51175"
+    ],
+    "asym20": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym20_observed.npy",
+      "a7350efa2b1312fbd78a8cf6e841322bea76bb0f8a14fdf8c030fe617c4aa136"
+    ],
+    "asym30": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym30_observed.npy",
+      "31772d48d7114323cf64941331563a25dbbb64caf297bc82342ccc8e7272daa6"
+    ],
+    "asym40": [
+      "/cs/labs/daphna/tomn/projects/cifar100_grid_fill_20261201/asym40_observed.npy",
+      "c82aa511731ee0fff3c17acdf9c2946e53a21b7dc35810c00a426eec6d961fe6"
+    ],
+    "asym50": [
+      "/cs/labs/daphna/tomn/projects/cifar100_herding_20261119/study/inputs/asym50_observed.npy",
+      "4f76cdc7d03f92f19da0b14b1ff608de5334ea503bd3742c6cdfbf9a7a62cc63"
+    ],
+    "cifar100n": [
+      "/cs/labs/daphna/tomn/projects/cifar100n_expansion_20261129/inputs/human.npy",
+      "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
+    ]
+  },
+  "local_hash": "91ea5cbced03f69cd81f698ba91d9320d347566d98ab36dc1b2022ed46a06d05",
+  "neighbor_hash": "841e89c35beb4165599e2fda896d37e999f33345cd8b3eb3fefbe1e77601612b",
+  "supported": 0.7245555555555555,
+  "chosen_parent": "probcover",
+  "reference_memberships": 84,
+  "replay": 1400,
+  "geometry": {
+    "rbf": "bb61e1edddc4d2e37ccb06a99396bfb0c4603269dde27ffecfacbcc7e4d634f8",
+    "radius": "9f4a4e85b1c7c44d997fb281f417dc09ba282b7236ad06ea3e88643aa88f0cd4",
+    "feature_sha": "77da9a219ef15bb11aba801bfed38a06971e83a204ca383bd07702216be9771b",
+    "test_sha": "42ca2353b3203126eba93526ce2042df762eb73884e032a88731533957c84419",
+    "eligible_sha": "95fc64b216a9ab2c3794df0022ce7784ad1cf69022437b0a703b1aac72a7961c",
+    "edges": 923402,
+    "first_sha": "2b60baf4cda47ace149ab31c7f604463e32ae23952c4a8f29f3db9a23274fb82",
+    "radius_distance": 0.65
+  }
+}

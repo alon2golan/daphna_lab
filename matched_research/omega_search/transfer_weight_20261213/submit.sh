@@ -16,8 +16,21 @@ done
 group="${1:-extend}"
 [[ "$group" =~ ^[a-z0-9_]+$ && -s "$group.txt" ]]
 count=$(wc -l < "$group.txt")
+resources=(--gres=gpu:a10:1)
+if [[ "$group" == prepare ]];then
+    resources=()
+    mkdir -p other
+    if [[ ! -e other/archive_native.csv ]];then cp other_controls.csv other/archive_native.csv;fi
+    cmp other_controls.csv other/archive_native.csv
+elif [[ "$group" == selfvote ]];then
+    test -s extend.id
+    resources+=("--dependency=afterany:$(cat extend.id)")
+elif [[ "$group" == encoders ]];then
+    test -s prepare.id
+    resources+=("--dependency=afterok:$(cat prepare.id)" --kill-on-invalid-dep=yes)
+fi
 if [[ ! -s "$group.id" ]];then
-    sbatch --parsable -p short --nice=2300 --chdir=/tmp --gres=gpu:a10:1 -c 3 --mem=25G -t 01:20:00 \
+    sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t 01:20:00 \
         --array="0-$((count-1))%${2:-3}" -J "plug-$group" -o "$PWD/logs/$group-%A_%a.log" \
         --wrap="bash '$PWD/job.sh' '$group' \$SLURM_ARRAY_TASK_ID" > "$group.id.pending"
     mv "$group.id.pending" "$group.id"

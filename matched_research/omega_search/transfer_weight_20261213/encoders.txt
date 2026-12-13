@@ -1,0 +1,8 @@
+barlow clean cross_pc
+barlow clean cross_max
+moco clean cross_pc
+moco clean cross_max
+barlow cifar100n cross_pc
+barlow cifar100n cross_max
+moco cifar100n cross_pc
+moco cifar100n cross_max

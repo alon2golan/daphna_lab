@@ -19,8 +19,8 @@ STUDIES = {
 ID = KEY + ["method"]
 MATCH = ID + ["membership_key","test_count"]
 HUMAN = "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
-FAMILY = (*FAMILIES,"either","sharedgini")
-ALLOWED = {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
+FAMILY = (*FAMILIES,"either","sharedgini","direct","own")
+ALLOWED = {"calreg_pc","cross_release"} | {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
 
 
 def read_scores():
@@ -60,8 +60,9 @@ def validate(d,ref):
     assert d.one_nn.between(0,100).all() and d.mlp.dropna().between(0,100).all()
     assert d.groupby(["bank","method","condition"]).budget.apply(lambda z:tuple(sorted(z))==GRID).all()
     assert d.set_index(KEY).index.isin(ref.set_index(KEY).index).all()
-    d["parent"] = np.select([d.method.str.endswith("_pc"),d.method.isin(["either_release","released_chance"])],
-                            ["probcover","released_uherding"],default="maxherding")
+    d["parent"] = np.select([d.method.eq("calreg_pc"),d.method.str.endswith("_pc"),
+                             d.method.isin(["either_release","cross_release","released_chance"])],
+                            ["pc_calibrated","probcover","released_uherding"],default="maxherding")
     assert not ref.duplicated(ID).any()
     first = d[d.budget==100].drop(columns="method").rename(columns={"parent":"method"})
     paired = first.merge(ref,on=ID+["membership_key"],how="inner",validate="many_to_one")
@@ -73,7 +74,13 @@ def validate(d,ref):
     assert len(complete)==len(d)-len(first)
     assert complete.parent_key.notna().all()
     assert complete.membership_key.ne(complete.parent_key).all()
+    for path in HERE.glob("*/certificates/*cross_release.json"):
+        meta=json.loads(path.read_text())
+        assert meta["rounds"][0]["shared_released_start"] and len(meta["rounds"])==14
+        assert all(x["native_margin_sha256"]!=x["effective_weight_sha256"] for x in meta["rounds"][1:])
     for path in HERE.glob("*/rounds/*/*/*.json"):
+        if path.parent.name=="cross_release":
+            continue
         rec=json.loads(path.read_text())
         hit=d[(d.bank==rec["bank"]) & (d.condition==rec["condition"]) & (d.method==rec["method"]) & (d.budget==rec["budget"])]
         if len(hit):
@@ -87,7 +94,8 @@ def contrast(d,ref,metric):
     controls["best_eight"]=controls[PAPERS].max(axis=1,skipna=False)
     x=d[d[metric].notna()].set_index(KEY).join(controls,how="left",validate="many_to_one")
     assert x.best_three.notna().all()
-    x["parent_accuracy"]=np.select([x.parent.eq("maxherding"),x.parent.eq("probcover")],[x.maxherding,x.probcover],default=x.released_uherding)
+    x["parent_accuracy"]=np.select([x.parent.eq("maxherding"),x.parent.eq("probcover"),x.parent.eq("pc_calibrated")],
+                                    [x.maxherding,x.probcover,x.pc_calibrated],default=x.released_uherding)
     x["metric"]=metric
     x["accuracy"]=x[metric]
     x["family"]=x.method.str.split("_").str[0]
