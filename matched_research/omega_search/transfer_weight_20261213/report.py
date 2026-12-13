@@ -20,7 +20,7 @@ ID = KEY + ["method"]
 MATCH = ID + ["membership_key","test_count"]
 HUMAN = "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
 FAMILY = (*FAMILIES,"either","sharedgini","direct","own","blend")
-ALLOWED = {"calreg_pc","cross_release","blend_release"} | {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
+ALLOWED = {"calreg_pc","cross_release","exact_release","blend_release"} | {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
 
 
 def read_scores():
@@ -42,6 +42,12 @@ def read_scores():
         assert len(native)==x.mlp.count()
     else:
         x["mlp"]=np.nan
+    # Keep the two early adaptive-kernel runs for diagnosis only. Their
+    # similarity matrix lost the ordering of neighbors at narrow bandwidths.
+    quarantine=x.method.eq("cross_release") & x.bank.ne("imagenet50")
+    if quarantine.any():
+        write(x[quarantine],HERE/"excluded_rbf_neighbors.csv")
+        x=x[~quarantine].copy()
     all_rows = pd.concat([archive,x],ignore_index=True)
     all_rows[["one_nn","mlp"]]=all_rows[["one_nn","mlp"]].round(6)
     group = all_rows.groupby(ID)
@@ -61,7 +67,7 @@ def validate(d,ref):
     assert d.groupby(["bank","method","condition"]).budget.apply(lambda z:tuple(sorted(z))==GRID).all()
     assert d.set_index(KEY).index.isin(ref.set_index(KEY).index).all()
     d["parent"] = np.select([d.method.eq("calreg_pc"),d.method.str.endswith("_pc"),
-                             d.method.isin(["either_release","cross_release","blend_release","released_chance"])],
+                             d.method.isin(["either_release","cross_release","exact_release","blend_release","released_chance"])],
                             ["pc_calibrated","probcover","released_uherding"],default="maxherding")
     assert not ref.duplicated(ID).any()
     first = d[d.budget==100].drop(columns="method").rename(columns={"parent":"method"})
@@ -77,7 +83,14 @@ def validate(d,ref):
     for path in HERE.glob("*/certificates/*_release.json"):
         meta=json.loads(path.read_text())
         assert meta["rounds"][0]["shared_released_start"] and len(meta["rounds"])==14
-        assert all(x["native_margin_sha256"]!=x["effective_weight_sha256"] for x in meta["rounds"][1:])
+        if meta["bank"]!="imagenet50" and meta["method"]=="cross_release":continue
+        for rec in meta["rounds"][1:]:
+            if meta["bank"]!="imagenet50":
+                assert rec["neighbor_source"]=="unit cosine before RBF"
+                assert 0<=rec["underflow_rows"]<=rec["sampled_targets"]
+            same=rec["native_margin_sha256"]==rec["effective_weight_sha256"]
+            assert same==rec["fallback"]
+            if same:assert rec["max_proposed_weight"]<=1.00001e-12
     for path in HERE.glob("*/rounds/*/*/*.json"):
         if path.parent.name.endswith("_release"):
             continue
@@ -98,7 +111,7 @@ def contrast(d,ref,metric):
                                     [x.maxherding,x.probcover,x.pc_calibrated],default=x.released_uherding)
     x["metric"]=metric
     x["accuracy"]=x[metric]
-    x["family"]=x.method.str.split("_").str[0]
+    x["family"]=x.method.str.split("_").str[0].replace({"exact":"cross"})
     x["part"]=np.where(x.index.get_level_values("budget").isin(SCREEN),"screen","additional")
     x["strongest_three"]=x[CORE].idxmax(axis=1)
     for name in ("parent_accuracy","best_three","best_eight","uherding","released_uherding"):

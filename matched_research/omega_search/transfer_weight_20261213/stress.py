@@ -86,7 +86,7 @@ def run(index,scope="screen"):
         for f in ("cold.npz","certified.json"):
             link(LIB/"transfer_uncertainty_20261212/released"/bank/f,HERE/bank/f)
         from adaptive_weight import evaluate
-        evaluate(bank,case,arm,scope)
+        evaluate(bank,case,"exact_release" if bank!="imagenet50" else arm,scope)
 
 
 if __name__=="__main__":

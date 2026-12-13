@@ -52,3 +52,7 @@ Each array has a group name, a text file of tasks in zero-based index order, and
 | selfvote, blend | Test how to value an improvement with few other beneficiaries. |
 
 The checked-in scripts keep prior experiments read-only. The original four-point checks are retained. Only measured budgets enter a comparison. The same 14 budgets along one order are correlated. The full CIFAR-100N alignment is verified before applying the eligible subset, and its human-label measurements are always reported separately.
+
+## Adaptive U-Herding audit
+
+The first clean CIFAR runs of the optional released U-Herding variant are excluded from the comparisons. Shrinking the kernel bandwidth produced tied zeros in the matrix used to find nearest neighbors. The exact group reruns clean CIFAR with neighbors ranked on normalized features. Pending human and blend jobs use the same correction. The original RBF matrix still defines coverage. The two main families use separate fixed cosine neighbor lists and are unaffected. See [the numerical check](PROTOCOL.md#numerical-check-for-the-released-adaptive-selector).

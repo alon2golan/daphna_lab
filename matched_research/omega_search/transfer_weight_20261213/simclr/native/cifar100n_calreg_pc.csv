@@ -1,0 +1,2 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+simclr,calreg_pc,cifar100n,100,0,fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319,27e3a0395f03d6a7ef85c6eaa70932310d67088cd04ddd9225119c8e1d45aa11,22.21,10000,exact archived native membership

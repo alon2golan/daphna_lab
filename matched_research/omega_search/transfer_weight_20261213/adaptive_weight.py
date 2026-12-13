@@ -17,7 +17,7 @@ def digest(arr):
     return hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
 
 
-def geometry(kernel,coverage,n,block=128):
+def geometry(kernel,coverage,n,block=128,unit=None,trace=None):
     """Use exact released gains in sparse form. Never form another N by N dense matrix."""
     import torch
     N=len(coverage)
@@ -26,13 +26,26 @@ def geometry(kernel,coverage,n,block=128):
     cols,vals=[],[]
     counts=np.empty(N,dtype=np.int64)
     floor=coverage.detach().cpu().numpy().astype(float)
+    if unit is not None:
+        assert len(unit)==N
+        features=torch.as_tensor(np.ascontiguousarray(unit),device=kernel.device,dtype=torch.float32)
+        features=torch.nn.functional.normalize(features,dim=1)
+        underflow=0
     for lo in range(0,N,block):
         hi=min(lo+block,N)
         tile=kernel[lo:hi]
         this=tile.clone()
         k=torch.arange(hi-lo,device=kernel.device)
         this[k,k+lo]=-1
-        near[lo:hi]=this.topk(13,dim=1).indices.cpu().numpy()
+        if unit is None:
+            near[lo:hi]=this.topk(13,dim=1).indices.cpu().numpy()
+        else:
+            # A tiny released bandwidth can turn most distinct similarities into
+            # identical floating-point zeros. Rank by cosine before the RBF.
+            underflow+=int((this.topk(13,dim=1).values[:,-1]<=torch.finfo(this.dtype).tiny).sum().item())
+            cosine=features[lo:hi] @ features.T
+            cosine[k,k+lo]=-torch.inf
+            near[lo:hi]=cosine.topk(13,dim=1).indices.cpu().numpy()
         mask=tile>coverage
         mask[:max(0,n-lo)]=False
         mask[:,:n]=False
@@ -43,10 +56,13 @@ def geometry(kernel,coverage,n,block=128):
     ptr=np.r_[0,np.cumsum(counts)]
     graph=csr_matrix((np.concatenate(vals),np.concatenate(cols),ptr),shape=(N,N))
     assert graph.has_canonical_format and not (near==np.arange(N)[:,None]).any()
+    if unit is not None and trace is not None:
+        trace.update(neighbor_source="unit cosine before RBF",underflow_rows=underflow,
+                     sampled_targets=N,neighbor_digest=digest(near))
     return product.gaussian.share(graph,floor,np.arange(n),near),near
 
 
-def install(base,trace,chosen,proto,identity=False,combine=None):
+def install(base,trace,chosen,proto,identity=False,combine=None,unit=None):
     """The original selector already computes the labeled-to-target bandwidth and similarities."""
     import torch
     src=textwrap.dedent(inspect.getsource(base.select_samples))
@@ -74,17 +90,20 @@ def install(base,trace,chosen,proto,identity=False,combine=None):
             p/=p.sum(1,keepdims=True)
             raw=ordinary.detach().cpu().numpy().ravel()
             np.testing.assert_allclose(product.binary.chance.uncertainty(p[n:],"uherding"),raw[n:],atol=2.e-6)
-            s,near=geometry(self.kernel_all,maximum.ravel(),n)
+            s,near=geometry(self.kernel_all,maximum.ravel(),n,
+                            unit=unit[order] if unit is not None else None,trace=trace)
             r,mode=product.regret.score(p,proto[order][near],"regret_max")
             w=(s*r if combine is None else combine(p,s,r)).astype(raw.dtype)
             w[:n]=0.
+            peak=float(w.max())
             fallback=not np.any(w>1e-12)
             if fallback:
                 w=raw.copy()
             assert np.isfinite(w).all() and w.min()>=0 and w.max()<=1.000001
             trace.update(native_margin_sha256=digest(raw),effective_weight_sha256=digest(w),
                          mean_shared=float(s.mean()),mean_regret=float(r.mean()),
-                         mean_mode=float(mode.mean()),fallback=bool(fallback))
+                         mean_mode=float(mode.mean()),fallback=bool(fallback),
+                         max_proposed_weight=peak)
             self.batch_scores=torch.as_tensor(w,device=ordinary.device).reshape_as(ordinary)
             return self.batch_scores
     return ChangeOnlyWeight
@@ -113,7 +132,8 @@ def route_byol(lab,case):
 
 
 def evaluate(bank,case,arm,stage,combine=None):
-    assert (arm,combine is None) in (("cross_release",True),("blend_release",False))
+    assert (arm,combine is None) in (("cross_release",True),("exact_release",True),("blend_release",False))
+    assert arm!="cross_release" or bank=="imagenet50"
     prior=LIB/"classifier_leverage_20261212"
     sys.path[:]=[str(prior)]+[p for p in sys.path if str(HERE)!=p]
     lab=product.binary.pinned(prior/"study.py","b606a888ac474ce3c728ed08e1a7f43acba49b817a9ad72bfa81c9b04ea7cdeb","released_runner")
@@ -133,7 +153,8 @@ def evaluate(bank,case,arm,stage,combine=None):
                 proto=pred(embed,embed,chosen,known)
                 def changed(base,name,trace):
                     assert name==method==arm
-                    return install(base,trace,chosen,proto,combine=combine)
+                    return install(base,trace,chosen,proto,combine=combine,
+                                   unit=self.unit if bank!="imagenet50" else None)
                 lab.changed_selector=changed
                 return super().round(method,rng,chosen,known,left)
 
@@ -152,6 +173,17 @@ def check():
             return uncertainties
 
     rng=np.random.default_rng(892)
+    # A realistically tiny bandwidth converts all off-diagonal entries
+    # into zeros. Cosine neighbors should still match the float64 reference.
+    features=rng.normal(size=(45,50))
+    unit=features/np.linalg.norm(features,axis=1,keepdims=True)
+    raw=unit@unit.T
+    expected=np.argsort(-raw,axis=1)[:,1:14]
+    small=torch.tensor(np.exp(-np.maximum(0.,2-2*raw)/.04**2),dtype=torch.float32)
+    trace={}
+    _,near=geometry(small,small[0],1,block=7,unit=unit,trace=trace)
+    assert trace["underflow_rows"]==45
+    np.testing.assert_array_equal(near,expected)
     for n in (1,8,20):
         features=rng.normal(size=(49,3))
         d=((features[:,None]-features[None,:])**2).sum(-1)

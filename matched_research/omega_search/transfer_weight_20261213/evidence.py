@@ -74,6 +74,14 @@ def report():
             rows.append([label,PARENTS[p],summary(v),int(v.eq(0).sum()),int(v.lt(0).sum()),
                          summary(g.best_three_pp),summary(g.best_eight_pp)])
     table(lines,["Dataset / features","Parent","vs parent","Ties","Losses","vs best of 3","vs best of 8"],rows)
+    if len(clean)==140:
+        assert not clean.duplicated(["bank","parent","budget"]).any()
+        assert clean.groupby(["bank","parent"]).size().eq(14).all()
+        main_effect=clean.groupby(["bank","parent"]).parent_pp
+        passed=((main_effect.mean()>0)&(main_effect.apply(lambda g:g.gt(0).sum())>7)).sum()
+        strong=((main_effect.mean()>=.50)&(main_effect.apply(lambda g:g.gt(0).sum())>=12)).sum()
+        v=clean.parent_pp
+        lines+=[f"Across all five setups, {passed}/10 combinations improved on a majority of budgets with positive mean gain. {strong}/10 reached 12 wins and +0.50 pp. In total there were {v.gt(0).sum()} strict wins, {v.eq(0).sum()} first-batch ties and {v.lt(0).sum()} losses against the respective parent. The wide reference panel is unavailable on the two extra encoders.", ""]
     origin=clean[clean.bank.isin(list(BANKS)[:3])]
     assert len(origin)==84
     extra=origin[~origin.budget.isin(SCREEN)].parent_pp
