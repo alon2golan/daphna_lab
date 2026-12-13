@@ -1,6 +1,6 @@
 # Can one target weight improve two acquisition methods?
 
-**Across three new training seeds, Shared Prototype Regret wins 74/84 clean comparisons with its own parent**. There are 6 ties and 4 losses. Each comparison averages the paired differences for one dataset, encoder, selector and budget. The pilot is excluded.
+**Shared Prototype Regret wins 74/84 clean comparisons with its own parent for +1.01 percentage points on average.** There are 6 ties and 4 losses. Each comparison averages the paired differences for one dataset, encoder, selector and budget across training seeds 1–3. The pilot is excluded.
 
 The [frozen check](VALIDATION.md) requires at least 8 wins in 14 budgets and a gain of at least 0.50 percentage points on every clean setup. Seed 3 clears 6/6 comparisons. The mean of seeds 1–3 clears 6/6.
 
@@ -12,7 +12,7 @@ Cells give strict wins / budgets (mean accuracy change in percentage points). Th
 
 Each row applies the same new weight to the named selector. The last column takes the best of the four individual references **before** averaging over seeds. This is a demanding comparison since a different reference can win each time.
 
-| Data and encoder | Weighted selector | Mean accuracy | vs ProbCover | vs MaxHerding | vs U-Herding full pool | vs U-Herding released | vs best of four |
+| Data and encoder | Selector with shared regret | Mean accuracy | vs ProbCover | vs MaxHerding | vs U-Herding full pool | vs U-Herding released | vs best of four |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CIFAR-100 BYOL | ProbCover | 56.23% | 13/14 (+0.73) | 14/14 (+3.66) | 14/14 (+3.29) | 14/14 (+3.50) | 13/14 (+0.73) |
 | CIFAR-100 BYOL | MaxHerding | 53.90% | 0/14 (-1.61) | 13/14 (+1.33) | 13/14 (+0.96) | 13/14 (+1.17) | 0/14 (-1.61) |
@@ -21,6 +21,7 @@ Each row applies the same new weight to the named selector. The last column take
 | ImageNet50 BYOL | ProbCover | 82.18% | 12/14 (+0.91) | 11/14 (+1.05) | 4/14 (-0.14) | 6/14 (-0.19) | 2/14 (-0.54) |
 | ImageNet50 BYOL | MaxHerding | 82.10% | 10/14 (+0.83) | 10/14 (+0.97) | 7/14 (-0.22) | 8/14 (-0.26) | 3/14 (-0.62) |
 
+**Best clean result.** The ProbCover version clears the four-reference threshold on both CIFAR-100 encoders, winning 13 of 14 budgets on each. On ImageNet50 it improves the same-radius parent but loses to both forms of U-Herding on average. The most defensible finding is that a common target weight improves two established selectors across banks when using the original MLP.
 ## What changes in the algorithm?
 
 1. Start with an empty labeled set and coverage $C_j=0$. ProbCover uses $K_{ij}=1$ inside its ball and zero outside. MaxHerding uses $K_{ij}=\exp(-\|z_i-z_j\|^2)$ on normalized features. Keep the parent's first 100 selections with unit weights.
@@ -52,6 +53,24 @@ Seeds 1 and 2 only. The unshared version replaces $S_jR_j$ with $R_j$. A positiv
 | CIFAR-100 SimCLR | Human | MaxHerding | 13/14 (+1.17) | 13/14 (+1.16) | 11/14 (+0.52) | 5/14 (+0.00) |
 
 The simpler regret score won 73/84 clean comparisons with its own parent for +0.95 points. Adding sharing to that score gave only +0.08 points overall. Its benefit depended on the encoder. It helped both selectors on SimCLR and hurt both on ImageNet50. This explains why the comparison with a unit weight alone is insufficient to justify the sharing calculation.
+## Exploratory repeat of plain prototype regret on MaxHerding
+
+The two earlier seeds favored the simpler method on ImageNet50. The third seed below was added **after seeing the reference scores**. It is separate from the frozen test above. All entries use the MLP unless marked 1NN. Both selectors still use their original first batch. A different method per dataset would need a selection rule tested on fresh data.
+
+| Data and encoder | Labels | Seeds | vs ProbCover | vs MaxHerding | vs U-Herding full pool | vs U-Herding released | vs best four | 1NN vs MaxHerding |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CIFAR-100 BYOL | Clean | 3 | 2/14 (-1.52) | 12/14 (+1.35) | 12/14 (+0.99) | 13/14 (+1.48) | 2/14 (-1.52) | 13/14 (+0.78) |
+| CIFAR-100 SimCLR | Clean | 3 | 10/14 (+0.12) | 13/14 (+0.81) | 13/14 (+0.75) | 12/14 (+0.92) | 10/14 (-0.02) | 9/14 (+0.18) |
+| ImageNet50 BYOL | Clean | 3 | 12/14 (+1.08) | 11/14 (+1.20) | 6/14 (-0.27) | 8/14 (-0.11) | 5/14 (-0.46) | 4/14 (-0.45) |
+| CIFAR-100 BYOL | Clean | 1–3 | 2/14 (-1.48) | 13/14 (+1.46) | 12/14 (+1.09) | 12/14 (+1.30) | 2/14 (-1.48) | 13/14 (+0.74) |
+| CIFAR-100 SimCLR | Clean | 1–3 | 10/14 (+0.13) | 13/14 (+0.77) | 13/14 (+0.68) | 13/14 (+1.09) | 10/14 (+0.01) | 10/14 (+0.30) |
+| ImageNet50 BYOL | Clean | 1–3 | 12/14 (+1.32) | 12/14 (+1.46) | 11/14 (+0.28) | 10/14 (+0.23) | 7/14 (-0.13) | 3/14 (-0.49) |
+| CIFAR-100 BYOL | Human | 3 | 8/14 (+0.01) | 13/14 (+1.14) | 13/14 (+0.80) | 11/14 (+0.28) | 8/14 (-0.64) | 13/14 (+1.66) |
+| CIFAR-100 SimCLR | Human | 3 | 13/14 (+1.54) | 11/14 (+0.84) | 12/14 (+1.22) | 11/14 (+0.87) | 9/14 (+0.33) | 8/14 (+0.12) |
+| CIFAR-100 BYOL | Human | 1–3 | 7/14 (+0.11) | 13/14 (+1.26) | 13/14 (+0.86) | 10/14 (+0.85) | 7/14 (-0.51) | 13/14 (+1.52) |
+| CIFAR-100 SimCLR | Human | 1–3 | 13/14 (+1.72) | 13/14 (+1.06) | 13/14 (+1.09) | 12/14 (+1.80) | 11/14 (+0.46) | 11/14 (+0.41) |
+
+Plain regret on MaxHerding gives **38/42 (+1.23)** over MaxHerding on clean data and 26/28 (+1.16) on CIFAR-100N. On ImageNet50 its gain over released U-Herding went from +0.40 on seeds 1–2 to −0.11 on seed 3. The three-seed mean beats each fixed reference individually, yet loses 0.13 points to the strongest reference selected separately at each budget and seed. The unshared version is a useful simpler alternative. Its lead over U-Herding is too small and variable for a SOTA claim.
 ## Do the same labels help a nearest-neighbor classifier?
 
 The first column counts images in the new set that are absent from the parent's equally sized set. A pure reordering counts as zero. The 1NN classifier uses the same exact labeled sets as the MLP, with cosine similarity and no fitted classifier. The split at 400 labels is exploratory. Seeds 1–3 are averaged.

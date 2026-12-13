@@ -95,14 +95,15 @@ def render():
     verdict=(", ".join(qualified)+" met the four-reference threshold with replication." if qualified
              else "Neither fixed selector clears the requirement on all three banks with replication.")
     lines=["# Can one target weight improve two acquisition methods?",
-      "",f"**Across three new training seeds, Shared Prototype Regret wins {sum(avg.parent_pp.round(6)>0)}/84 clean comparisons with its own parent**. There are {sum(avg.parent_pp.round(6)==0)} ties and {sum(avg.parent_pp.round(6)<0)} losses. Each comparison averages the paired differences for one dataset, encoder, selector and budget. The pilot is excluded.",
+      "",f"**Shared Prototype Regret wins {sum(avg.parent_pp.round(6)>0)}/84 clean comparisons with its own parent for {fmt(avg.parent_pp.mean())} percentage points on average.** There are {sum(avg.parent_pp.round(6)==0)} ties and {sum(avg.parent_pp.round(6)<0)} losses. Each comparison averages the paired differences for one dataset, encoder, selector and budget across training seeds 1–3. The pilot is excluded.",
       "",f"The [frozen check](VALIDATION.md) requires at least 8 wins in 14 budgets and a gain of at least 0.50 percentage points on every clean setup. Seed 3 clears {hits[0]}/6 comparisons. The mean of seeds 1–3 clears {hits[1]}/6.",
       "",f"**SOTA remains unproven.** Against the strongest of four methods at each budget and seed, {claim[0]}/6 comparisons clear 12 wins and 0.50 points on seed 3 and {claim[1]}/6 on the three-seed mean. {verdict} Radius tuning used pilot test accuracy and all runs reuse the same test images.",
       "", "## Clean labels with the original evaluation MLP",
       "", "Cells give strict wins / budgets (mean accuracy change in percentage points). The original classifier trains for 300 epochs on every labeled image in the current set. All curves start at 100 and end at 1,400 in steps of 100. The common first batch counts as a tie. The budgets share images and are correlated.",
       "", "Each row applies the same new weight to the named selector. The last column takes the best of the four individual references **before** averaging over seeds. This is a demanding comparison since a different reference can win each time."]
-    table(lines,["Data and encoder","Weighted selector","Mean accuracy",*["vs "+s for s in BASE.values()],"vs best of four"],
+    table(lines,["Data and encoder","Selector with shared regret","Mean accuracy",*["vs "+s for s in BASE.values()],"vs best of four"],
       [[title,p,f"{g.mlp.mean():.2f}%",*[stat(g["vs_"+m]) for m in BASE],stat(g.best_four_pp)] for _,title,p,g in cells(avg)])
+    lines+=["**Best clean result.** The ProbCover version clears the four-reference threshold on both CIFAR-100 encoders, winning 13 of 14 budgets on each. On ImageNet50 it improves the same-radius parent but loses to both forms of U-Herding on average. The most defensible finding is that a common target weight improves two established selectors across banks when using the original MLP."]
     lines+=["## What changes in the algorithm?", "",
       "1. Start with an empty labeled set and coverage $C_j=0$. ProbCover uses $K_{ij}=1$ inside its ball and zero outside. MaxHerding uses $K_{ij}=\\exp(-\\|z_i-z_j\\|^2)$ on normalized features. Keep the parent's first 100 selections with unit weights.",
       "2. At each later batch, fit the calibrated acquisition MLP on the labeled images to obtain class probabilities $p_j$. Form one center per observed class in the fixed, partially whitened feature space. Assign each of the 13 closest other training images to its nearest center. Their class fractions are $q_j$. No extra labels are requested.",
@@ -136,6 +137,9 @@ def render():
                     rows.append([title,"Clean" if case=="clean" else "Human","3" if seeds==[3] else "1–3",
                                   *[stat(g["vs_"+k]) for k in BASE],stat(g.best_four_pp),stat(g.nn_gain)])
         table(lines,["Data and encoder","Labels","Seeds",*["vs "+s for s in BASE.values()],"vs best four","1NN vs MaxHerding"],rows)
+        simple=combine(d,"regret",[1,2,3],"clean",True)
+        simple_human=combine(d,"regret",[1,2,3],"cifar100n",True)
+        lines+=[f"Plain regret on MaxHerding gives **{stat(simple.parent_pp)}** over MaxHerding on clean data and {stat(simple_human.parent_pp)} on CIFAR-100N. On ImageNet50 its gain over released U-Herding went from +0.40 on seeds 1–2 to −0.11 on seed 3. The three-seed mean beats each fixed reference individually, yet loses 0.13 points to the strongest reference selected separately at each budget and seed. The unshared version is a useful simpler alternative. Its lead over U-Herding is too small and variable for a SOTA claim."]
     lines+=["## Do the same labels help a nearest-neighbor classifier?", "",
       "The first column counts images in the new set that are absent from the parent's equally sized set. A pure reordering counts as zero. The 1NN classifier uses the same exact labeled sets as the MLP, with cosine similarity and no fitted classifier. The split at 400 labels is exploratory. Seeds 1–3 are averaged."]
     table(lines,["Data and encoder","Parent","Different at 1,400","MLP 100–400","MLP 500–1,400","1NN all 14"],

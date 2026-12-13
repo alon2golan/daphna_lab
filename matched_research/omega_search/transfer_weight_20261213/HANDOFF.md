@@ -2,9 +2,12 @@
 
 ## Current evidence
 
+The study stopped on 13 December. The six final arrays completed all 63 tasks and the Phoenix study queue was empty at 23:11 Israel time. The later screening study has 107 complete four-budget screens and 37 fully measured extensions. The ablation and confirmation results are already in the review. No work is scheduled.
+
 Use the [research review](RESEARCH_REVIEW.md) and [verified selections](selection_audit.csv) for the current paired analysis. ProbCover uses its pilot clean MLP radius of 0.65 on CIFAR-100 BYOL and SimCLR and 0.85 on ImageNet50 BYOL. The two near-tied ImageNet50 radii appear in [the radius audit](RADIUS_RESULTS.md). The older fixed 0.65 ImageNet50 results below are historical.
 
 * Shared Prototype Regret changes acquisition and leaves the readout fixed. It passed all six direct comparisons on the frozen third seed. On the three-seed mean it won 74/84 over its own parent, with 6 tied first batches and 4 early ImageNet50 losses. The clean 500–1,400 range gave 60/60 wins on that mean. This narrower interval was examined after seeing the data.
+* Removing the sharing factor from MaxHerding gave 38/42 wins over ordinary MaxHerding for +1.23 pp on clean labels. Its seed 3 result was collected after inspecting the controls. On ImageNet50 it lost 0.11 points to the released U-Herding on that seed. Against the strongest per-budget reference it lost 0.13 points on the three-seed mean.
 * The tuned ProbCover version cleared the strongest-reference criterion on both clean CIFAR-100 banks. Neither version did so on ImageNet50. The clean advantage also depended on the classifier. In particular the MaxHerding version lost to its parent at all 13 changed budgets on ImageNet50 under 1NN. There is no cross-dataset SOTA result.
 * [Streamlit](http://127.0.0.1:18510/acquisition-results) opens on the clean three-seed mean. Select **Confirmation · seed 3** for the paired intervals and **Mean of seeds 1–2** for the effect of removing shared coverage. Select **Pilot · seed 0** for synthetic noise. Human labels are always a separate condition.
 * Branch `codex/transfer-weight-20261213` contains the reproduction scripts and results. The [README](README.md) lists how to rebuild the tables. The labels and predictions stay within their respective arms. Never use one seed's chosen set as another seed's new acquisition.
