@@ -1,0 +1,15 @@
+byol clean 0
+simclr clean 0
+imagenet50 clean 0
+byol clean 1
+simclr clean 1
+imagenet50 clean 1
+byol clean 2
+simclr clean 2
+imagenet50 clean 2
+byol cifar100n 0
+simclr cifar100n 0
+byol cifar100n 1
+simclr cifar100n 1
+byol cifar100n 2
+simclr cifar100n 2

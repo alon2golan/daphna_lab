@@ -62,6 +62,8 @@ def geometry(bank,src,view,eligible,scope,external=None):
         original,weighted=pc.selectors()
         assert t.sha(path/'ball_edges.npy')==geom['saved']['ball_edges.npy']
         edges=np.load(path/'ball_edges.npy',mmap_mode='r')
+        if hasattr(external,'ball_geometry'):
+            ids,edges=external.ball_geometry(eligible,nn)
         ones=np.ones(len(eligible))
         if external is not None:
             weighted=external.setup(pc,edges,nn)
