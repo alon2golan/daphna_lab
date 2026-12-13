@@ -1,0 +1,110 @@
+# Does the gain survive the published U-Herding control?
+
+Every comparison uses the original 300-epoch evaluation MLP, ordinary labeled images and the same annotation vector within each pair. The first 100 labeled images are identical within a parent. Each cell gives strict wins / budgets and mean change in percentage points. Nested budgets share selected images. These counts are descriptive.
+
+The primary three references are MaxHerding, classifier U-Herding on the full pool, and ProbCover with radius 0.65 on both CIFAR-100 encoders or 0.85 on ImageNet50. Those radii were selected using clean test accuracy. The fourth is the authors' sampled adaptive U-Herding. The comparison remains exploratory.
+
+## Fresh seeds 1 and 2
+
+Each seed retrains the acquisition and evaluation classifiers. For published U-Herding each also draws its own candidate stream, including the cold start. The strongest reference is determined at every seed and budget before averaging the gains across the two seeds. A row needs all 14 budgets on both seeds. CIFAR-100N uses the fixed official human vector and the original clean test targets.
+
+### Clean labels
+
+| Bank | Parent | Weight | vs parent | vs published U | vs best of 3 | vs best of 4 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | ProbCover | Shared prototype regret | 13/14 (+0.76) | 14/14 (+3.42) | 13/14 (+0.76) | 13/14 (+0.76) |
+| ImageNet50 BYOL | ProbCover | Shared prototype regret | 12/14 (+0.85) | 6/14 (-0.20) | 4/14 (-0.30) | 1/14 (-0.56) |
+| ImageNet50 BYOL | ProbCover | Shared adjusted margin | 12/14 (+0.92) | 4/14 (-0.12) | 2/14 (-0.22) | 2/14 (-0.48) |
+| ImageNet50 BYOL | ProbCover | Prototype regret | 12/14 (+1.05) | 7/14 (+0.01) | 7/14 (-0.09) | 3/14 (-0.35) |
+| ImageNet50 BYOL | Released U-Herding | Adjusted Gini | 6/14 (-0.06) | 6/14 (-0.06) | 7/14 (-0.16) | 2/14 (-0.43) |
+| CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 13/14 (+0.85) | 14/14 (+1.88) | 13/14 (+0.74) | 13/14 (+0.74) |
+
+
+### CIFAR-100N
+
+| Bank | Parent | Weight | vs parent | vs published U | vs best of 3 | vs best of 4 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | ProbCover | Shared prototype regret | 12/14 (+1.66) | 14/14 (+2.63) | 12/14 (+1.07) | 12/14 (+1.05) |
+| CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 13/14 (+0.95) | 14/14 (+1.40) | 4/14 (-0.27) | 3/14 (-0.34) |
+
+
+| Bank | Parent | Weight | vs parent 1 | vs parent 2 | vs best of 4 on 1 | vs best of 4 on 2 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | ProbCover | Shared prototype regret | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.87) | 12/14 (+0.65) |
+| ImageNet50 BYOL | ProbCover | Shared prototype regret | 12/14 (+0.73) | 12/14 (+0.97) | 2/14 (-0.65) | 3/14 (-0.47) |
+| ImageNet50 BYOL | ProbCover | Shared adjusted margin | 11/14 (+0.82) | 12/14 (+1.03) | 3/14 (-0.56) | 4/14 (-0.41) |
+| ImageNet50 BYOL | ProbCover | Prototype regret | 12/14 (+1.05) | 12/14 (+1.06) | 5/14 (-0.33) | 5/14 (-0.37) |
+| ImageNet50 BYOL | Released U-Herding | Adjusted Gini | 7/14 (-0.03) | 6/14 (-0.09) | 3/14 (-0.69) | 6/14 (-0.17) |
+| CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 12/14 (+0.86) | 13/14 (+0.84) | 12/14 (+0.73) | 13/14 (+0.75) |
+
+## Pilot results with seed 0
+
+29 of 51 planned four-budget pilot curves have all four MLP measurements. The main table includes existing controls. The wider panel adds the archived radius, the purity radius, TypiClust and both NPC controls. Both NPC controls keep their own original training code. All 14 measured budgets are required for this table.
+
+| Bank | Parent | Weight | vs parent | vs published U | vs best of 3 | vs best of 4 | vs wider panel |
+|---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Shared prototype regret | 13/14 (+1.17) | 12/14 (+0.95) | 1/14 (-1.54) | 1/14 (-1.54) | 1/14 (-1.54) |
+| CIFAR-100 BYOL | MaxHerding | Adjusted Gini | 10/14 (+0.44) | 11/14 (+0.21) | 0/14 (-2.27) | 0/14 (-2.27) | 0/14 (-2.27) |
+| CIFAR-100 BYOL | MaxHerding | Shared adjusted margin | 11/14 (+0.98) | 11/14 (+0.75) | 0/14 (-1.74) | 0/14 (-1.74) | 0/14 (-1.74) |
+| CIFAR-100 BYOL | MaxHerding | Prototype regret | 12/14 (+1.25) | 12/14 (+1.02) | 3/14 (-1.46) | 3/14 (-1.46) | 3/14 (-1.46) |
+| CIFAR-100 BYOL | ProbCover | Shared prototype regret | 13/14 (+0.68) | 14/14 (+3.16) | 13/14 (+0.68) | 13/14 (+0.68) | 13/14 (+0.68) |
+| CIFAR-100 BYOL | ProbCover | Adjusted Gini | 6/14 (-0.04) | 14/14 (+2.44) | 6/14 (-0.04) | 6/14 (-0.04) | 6/14 (-0.04) |
+| CIFAR-100 BYOL | ProbCover | Shared adjusted margin | 9/14 (+0.10) | 14/14 (+2.58) | 9/14 (+0.10) | 9/14 (+0.10) | 9/14 (+0.10) |
+| CIFAR-100 BYOL | ProbCover | Prototype regret | 13/14 (+0.83) | 14/14 (+3.32) | 13/14 (+0.83) | 13/14 (+0.83) | 13/14 (+0.83) |
+| CIFAR-100 BYOL | ProbCover | Total disagreement | 10/14 (+0.24) | 14/14 (+2.73) | 10/14 (+0.24) | 10/14 (+0.24) | 10/14 (+0.24) |
+| ImageNet50 BYOL | MaxHerding | Shared prototype regret | 10/14 (+1.19) | 6/14 (-0.52) | 9/14 (+0.05) | 6/14 (-0.53) | 6/14 (-0.53) |
+| ImageNet50 BYOL | MaxHerding | Adjusted Gini | 12/14 (+1.56) | 8/14 (-0.15) | 11/14 (+0.43) | 8/14 (-0.16) | 8/14 (-0.16) |
+| ImageNet50 BYOL | MaxHerding | Shared adjusted margin | 12/14 (+1.18) | 4/14 (-0.53) | 8/14 (+0.05) | 4/14 (-0.54) | 4/14 (-0.54) |
+| ImageNet50 BYOL | MaxHerding | Prototype regret | 13/14 (+1.30) | 4/14 (-0.41) | 7/14 (+0.17) | 4/14 (-0.42) | 4/14 (-0.42) |
+| ImageNet50 BYOL | ProbCover | Shared prototype regret | 11/14 (+0.76) | 3/14 (-0.71) | 5/14 (-0.13) | 3/14 (-0.72) | 3/14 (-0.72) |
+| ImageNet50 BYOL | ProbCover | Shared adjusted margin | 13/14 (+1.06) | 2/14 (-0.41) | 5/14 (+0.16) | 2/14 (-0.43) | 2/14 (-0.43) |
+| ImageNet50 BYOL | ProbCover | Prototype regret | 13/14 (+1.32) | 6/14 (-0.15) | 10/14 (+0.42) | 6/14 (-0.17) | 6/14 (-0.17) |
+| ImageNet50 BYOL | Released U-Herding | Adjusted Gini | 10/14 (+0.27) | 10/14 (+0.27) | 14/14 (+0.85) | 10/14 (+0.26) | 10/14 (+0.26) |
+| ImageNet50 BYOL | Released U-Herding | Pair disagreement | 6/14 (-0.06) | 6/14 (-0.06) | 13/14 (+0.52) | 6/14 (-0.07) | 6/14 (-0.07) |
+| CIFAR-100 SimCLR | MaxHerding | Shared prototype regret | 13/14 (+1.08) | 12/14 (+1.35) | 11/14 (+0.35) | 11/14 (+0.24) | 11/14 (+0.24) |
+| CIFAR-100 SimCLR | MaxHerding | Adjusted Gini | 6/14 (-0.06) | 8/14 (+0.21) | 1/14 (-0.79) | 1/14 (-0.90) | 1/14 (-0.90) |
+| CIFAR-100 SimCLR | MaxHerding | Shared adjusted margin | 13/14 (+1.46) | 12/14 (+1.72) | 12/14 (+0.72) | 12/14 (+0.61) | 12/14 (+0.61) |
+| CIFAR-100 SimCLR | MaxHerding | Prototype regret | 13/14 (+0.98) | 12/14 (+1.25) | 10/14 (+0.25) | 10/14 (+0.14) | 10/14 (+0.14) |
+| CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 13/14 (+0.94) | 12/14 (+1.86) | 13/14 (+0.86) | 11/14 (+0.75) | 11/14 (+0.75) |
+| CIFAR-100 SimCLR | ProbCover | Adjusted Gini | 11/14 (+0.23) | 12/14 (+1.15) | 11/14 (+0.16) | 10/14 (+0.05) | 10/14 (+0.05) |
+| CIFAR-100 SimCLR | ProbCover | Shared adjusted margin | 13/14 (+1.16) | 14/14 (+2.08) | 13/14 (+1.08) | 13/14 (+0.97) | 13/14 (+0.97) |
+| CIFAR-100 SimCLR | ProbCover | Prototype regret | 9/14 (+0.11) | 11/14 (+1.04) | 9/14 (+0.04) | 7/14 (-0.07) | 7/14 (-0.07) |
+| CIFAR-100 SimCLR | ProbCover | Total disagreement | 9/14 (+0.31) | 11/14 (+1.23) | 9/14 (+0.24) | 8/14 (+0.13) | 8/14 (+0.13) |
+
+## Clean labels at 100, 400, 800 and 1,400
+
+All differences below use only the four original budgets. The last column counts measured budgets including any later extensions. Each component comparison uses the same selector. A dash means no comparable measurements.
+
+| Bank | Parent | Weight | vs parent | vs best of 3 | vs best of 4 | vs regret | vs adjusted Gini | Measured |
+|---|---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Conditional regret | 2/4 (+0.47) | 0/4 (-2.44) | 0/4 (-2.44) | 0/4 (-0.80) | 0/4 (-0.20) | 4 |
+| CIFAR-100 BYOL | ProbCover | Conditional regret | 3/4 (+0.37) | 3/4 (+0.37) | 3/4 (+0.37) | 1/4 (-0.11) | 1/4 (+0.20) | 4 |
+| CIFAR-100 BYOL | Released U-Herding | Conditional regret | 1/4 (-0.93) | 0/4 (-3.42) | 0/4 (-3.42) | 3/4 (+0.41) | 1/4 (-0.82) | 4 |
+| CIFAR-100 BYOL | MaxHerding | Pair disagreement | 3/4 (+0.49) | 0/4 (-2.42) | 0/4 (-2.42) | 0/4 (-0.77) | 1/4 (-0.18) | 4 |
+| CIFAR-100 BYOL | ProbCover | Pair disagreement | 3/4 (+0.26) | 3/4 (+0.26) | 3/4 (+0.26) | 1/4 (-0.22) | 1/4 (+0.09) | 4 |
+| CIFAR-100 BYOL | Released U-Herding | Pair disagreement | 0/4 (-0.63) | 0/4 (-3.12) | 0/4 (-3.12) | 2/4 (+0.71) | 0/4 (-0.52) | 4 |
+| CIFAR-100 BYOL | Released U-Herding | Prototype regret | 0/4 (-1.34) | 0/4 (-3.83) | 0/4 (-3.83) | 0/4 (+0.00) | 1/4 (-1.24) | 4 |
+| CIFAR-100 BYOL | Released U-Herding | Total disagreement | 1/4 (-0.62) | 0/4 (-3.11) | 0/4 (-3.11) | 3/4 (+0.72) | 1/4 (-0.52) | 4 |
+| ImageNet50 BYOL | MaxHerding | Multiclass excess Gini | 3/4 (+1.31) | 3/4 (+0.35) | 1/4 (-0.30) | 2/4 (+0.30) | 1/4 (-0.06) | 5 |
+| ImageNet50 BYOL | ProbCover | Multiclass excess Gini | 3/4 (+0.97) | 0/4 (-0.24) | 0/4 (-0.89) | 0/4 (-0.51) | 1/4 (-0.25) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Multiclass excess Gini | 0/4 (-0.68) | 1/4 (-0.03) | 0/4 (-0.68) | 2/4 (+0.43) | 0/4 (-1.24) | 4 |
+| ImageNet50 BYOL | MaxHerding | Conditional regret | 3/4 (+1.27) | 3/4 (+0.31) | 3/4 (-0.34) | 3/4 (+0.26) | 1/4 (-0.10) | 4 |
+| ImageNet50 BYOL | ProbCover | Conditional regret | 3/4 (+1.10) | 1/4 (-0.11) | 1/4 (-0.76) | 1/4 (-0.38) | 2/4 (-0.12) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Conditional regret | 2/4 (-0.02) | 3/4 (+0.63) | 2/4 (-0.02) | 3/4 (+1.09) | 0/4 (-0.58) | 4 |
+| ImageNet50 BYOL | ProbCover | Adjusted Gini | 3/4 (+1.22) | 1/4 (+0.01) | 1/4 (-0.64) | 1/4 (-0.26) | 0/4 (+0.00) | 4 |
+| ImageNet50 BYOL | MaxHerding | Pair disagreement | 3/4 (+1.37) | 3/4 (+0.41) | 3/4 (-0.24) | 3/4 (+0.36) | 1/4 (+0.00) | 4 |
+| ImageNet50 BYOL | ProbCover | Pair disagreement | 3/4 (+1.19) | 2/4 (-0.02) | 0/4 (-0.67) | 1/4 (-0.29) | 1/4 (-0.03) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Pair disagreement | 1/4 (+0.09) | 4/4 (+0.74) | 1/4 (+0.09) | 3/4 (+1.20) | 0/4 (-0.47) | 14 |
+| ImageNet50 BYOL | Released U-Herding | Prototype regret | 0/4 (-1.11) | 1/4 (-0.46) | 0/4 (-1.11) | 0/4 (+0.00) | 0/4 (-1.67) | 4 |
+| ImageNet50 BYOL | MaxHerding | Leader versus rest | 3/4 (+1.16) | 2/4 (+0.20) | 1/4 (-0.45) | 2/4 (+0.15) | 1/4 (-0.21) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Leader versus rest | 1/4 (+0.08) | 4/4 (+0.73) | 1/4 (+0.08) | 3/4 (+1.19) | 0/4 (-0.48) | 4 |
+| ImageNet50 BYOL | MaxHerding | Ordinary Gini | 3/4 (+0.96) | 1/4 (+0.00) | 1/4 (-0.65) | 1/4 (-0.05) | 0/4 (-0.41) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Ordinary Gini | 0/4 (-0.11) | 3/4 (+0.54) | 0/4 (-0.11) | 3/4 (+1.00) | 0/4 (-0.67) | 4 |
+| ImageNet50 BYOL | ProbCover | Total disagreement | 3/4 (+1.02) | 1/4 (-0.19) | 0/4 (-0.84) | 1/4 (-0.46) | 1/4 (-0.20) | 4 |
+| ImageNet50 BYOL | Released U-Herding | Total disagreement | 0/4 (-0.66) | 1/4 (-0.01) | 0/4 (-0.66) | 2/4 (+0.45) | 0/4 (-1.22) | 4 |
+| CIFAR-100 SimCLR | MaxHerding | Conditional regret | 1/4 (-0.12) | 1/4 (-0.91) | 0/4 (-1.02) | 0/4 (-0.79) | 1/4 (-0.07) | 4 |
+| CIFAR-100 SimCLR | ProbCover | Conditional regret | 3/4 (+0.47) | 3/4 (+0.47) | 3/4 (+0.36) | 2/4 (+0.34) | 2/4 (+0.38) | 4 |
+| CIFAR-100 SimCLR | MaxHerding | Pair disagreement | 2/4 (+0.20) | 1/4 (-0.59) | 1/4 (-0.70) | 0/4 (-0.48) | 2/4 (+0.25) | 4 |
+| CIFAR-100 SimCLR | ProbCover | Pair disagreement | 2/4 (+0.17) | 2/4 (+0.17) | 1/4 (+0.06) | 1/4 (+0.04) | 1/4 (+0.08) | 4 |
+
+[Protocol and formulas](VOTE_PROTOCOL.md) · [Original pairs](vote_pairs.csv) · [Screening rule](vote_screen.csv) · [Fresh released measurements](released_seeds.csv) · [Repeated pairs](vote_repeats.csv) · [Averages on common budgets](vote_repeats_mean.csv)

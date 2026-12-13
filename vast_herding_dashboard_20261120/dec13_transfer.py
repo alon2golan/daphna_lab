@@ -10,6 +10,12 @@ from vast_herding_dashboard_20261120.dec12_comparison import CASES,condition_nam
 
 FAMILIES={
     "cross":("Shared Prototype Regret",r"S_j R_j"),
+    "conditional":("Conditional regret",r"R_j+(1-m_j)g_j"),
+    "pairvote":("Pair disagreement",r"\tfrac12[1-d_j(q_j(A)-q_j(B))]"),
+    "total":("Total disagreement",r"1-p_j^\top q_j"),
+    "allgini":("Multiclass excess Gini",r"1-\sum_c v_j(c)^2"),
+    "rest":("Leader versus rest",r"2v_j(A)(1-v_j(A))"),
+    "standard":("Ordinary Gini",r"1-\sum_c p_j(c)^2"),
     "rule":("Choose by training coverage",r"S_jR_j\ \text{or}\ u_j"),
     "regret":("Prototype Regret",r"R_j"),
     "joint":("Shared adjusted margin",r"S_j u_j"),
@@ -28,8 +34,10 @@ BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"Im
       "barlow":"CIFAR-100 · Barlow Twins","moco":"CIFAR-100 · MoCo v2+"}
 COLOR={"byol":"#10AE88","simclr":"#E68319","imagenet50":"#7088F4","barlow":"#D44989","moco":"#17BBD0"}
 REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8",
-     "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding"}
+     "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding","released_uherding":"Released U-Herding"}
 STUDY={"Original":"Main comparison","Purity":"ProbCover · purity radius","Test-tuned":"ProbCover · test-tuned radius",
+       "Tuned":"Tuned ProbCover · original seed","Fresh mean":"Tuned ProbCover · mean of seeds 1–2",
+       "Fresh 1":"Tuned ProbCover · seed 1","Fresh 2":"Tuned ProbCover · seed 2",
        "Pilot":"Pilot · original seed","All seeds":"Mean of seeds 0–2","Additional":"Mean of seeds 1–2",
        **{f"Rule {n}":f"Matched run · seed {n}" for n in range(3)},
        "Repeat mean":"New selection · mean of seeds 0–2",
@@ -65,7 +73,8 @@ def panel():
     case=c.selectbox("Label condition",[k for k in CASES if k in set(x.condition)],format_func=condition_name,key="transfer_case")
     x=x[x.condition.eq(case)]
     ref_names=dict(REF)
-    if mode=="Test-tuned":
+    tuned=mode=="Tuned" or mode.startswith("Fresh")
+    if mode=="Test-tuned" or tuned:
         ref_names["best_eight"]="Best of 8 + test-tuned ProbCover"
     ref=st.radio("Compare against",[k for k in REF if x[k].notna().any()],format_func=ref_names.get,
                  horizontal=True,key="transfer_ref")
@@ -75,7 +84,11 @@ def panel():
             st.caption("The original results helped choose this rule. Check the additional seeds separately. The wider reference panel is available on BYOL, SimCLR and ImageNet50.")
         else:
             st.caption("Matched 300-epoch MLP runs. Seeds 1 and 2 change both acquisition and evaluation. Means require every indicated seed at that budget. The best of three is computed within each seed before averaging.")
-    if mode=="Test-tuned":
+    if tuned:
+        st.caption("ProbCover uses the radius selected on the clean test MLP for each bank. Both CIFAR-100 encoders use 0.65 and ImageNet50 uses 0.85. These exploratory choices stay fixed across budgets and seeds.")
+        if mode.startswith("Fresh"):
+            st.caption("Both classifiers are retrained. Released U-Herding also redraws its candidate set. Only budgets with a measured released reference appear. Means require both seeds and use each seed’s strongest control before averaging.")
+    elif mode=="Test-tuned":
         st.warning("The radius was chosen on clean test 1NN. This comparison is exploratory.")
     elif mode=="Purity":
         st.caption("The largest training radius meeting the 95% pseudo-label purity threshold is used in both arms.")
@@ -91,6 +104,8 @@ def panel():
         st.caption("Only the uncertainty formula changes. The adjusted Gini run uses the same selector, feature bank, seed and annotation vector. Only measured pairs appear.")
     elif ref=="full_u":
         st.caption("Full-pool U-Herding keeps the MaxHerding kernel and weights each target by the classifier margin uncertainty.")
+    elif ref=="released_uherding":
+        st.caption("Compare to the authors’ sampled U-Herding with adaptive bandwidth. Only a row with this same parent isolates the weight change.")
     else:
         caption="The reference is the highest accuracy at each budget among MaxHerding, full-pool U-Herding and ProbCover."
         if ref!="best_eight" and mode in ("Test-tuned","Purity"):
@@ -99,7 +114,7 @@ def panel():
             caption+=" The released adaptive U-Herding implementation also competes."
         if ref=="best_eight":
             caption+=" This includes ProbCover at 0.65, plus released U-Herding, purity-calibrated ProbCover, TypiClust, NPC and weighted NPC."
-            if mode=="Test-tuned":
+            if mode=="Test-tuned" or tuned:
                 caption+=" The test-tuned ProbCover control also competes."
         st.caption(caption)
     if x[ref].isna().any():
@@ -132,6 +147,27 @@ def panel():
     with st.expander("How the rule chooses a selector" if f=="rule" else "How the same weight changes selection"):
         st.markdown(r"At each pick, add up the weighted coverage improvements. Write $C_j$ for the highest similarity already achieved for target $j$.")
         st.latex(r"i^*=\arg\max_i\sum_j\omega_j\,[K_{ij}-C_j]_+,\qquad \omega_j="+FAMILIES[f][1])
+        if f in ("conditional","pairvote","total","allgini","rest","standard") or (tuned and f=="regret"):
+            st.markdown(r"""
+1. Start with the parent's first 100 images. ProbCover uses binary balls, MaxHerding uses a full Gaussian with bandwidth 1, and released U-Herding samples candidates and adjusts the bandwidth. The first two use weight 1. Released U-Herding uses $1-p_A+p_B$.
+2. Train and calibrate the same acquisition classifier on the labeled set. For each training target, let $p$ be its class probabilities, $A,B$ the top two classes and $r$ the average probability of the remaining classes.
+""")
+            if f in ("allgini","rest","standard"):
+                st.markdown(r"""
+3. Ordinary Gini measures how often two independent draws from $p$ disagree. For the other two rules subtract $r$ from each class, clip negative values to zero and normalize. Set $v_c=[p_c-r]_+/\sum_k[p_k-r]_+$, using a uniform vector when the sum vanishes.
+4. **Change the target weight.** Multiclass excess Gini counts any disagreement between two draws from $v$. Leader versus rest counts only disagreements where one draw is $A$. For $v=(0.6,0.2,0.2,0)$ the weights are $0.56$ and $0.48$.
+""")
+            else:
+                st.markdown(r"""
+3. Use only the observed labels to fit the class prototypes described under Pseudocode. Find the 13 nearest other eligible training images by raw cosine similarity. Predict their classes with the prototypes. Let $q_c$ be the fraction voting for class $c$, $m=\max_c q_c$ and $R=m-p^\top q$. Compute $d=(p_A-p_B)/(p_A+p_B-2r)$ and $g=1-d^2$. Set $d=0$ when the leaders tie.
+4. **Change the target weight.** Prototype regret counts excess disagreement $R$. Total disagreement adds the unavoidable vote split $1-m$. Conditional regret counts that split in proportion to $g$. Pair disagreement uses the probability that a model draw and a vote disagree on $A$ versus $B$, splitting outside votes equally. Average over tied runners-up.
+
+   For $p=(0.70,0.20,0.10)$ and 13 votes for the second class, $R=0.80$, $m=1$ and $d=5/7$. Conditional regret gives $0.80$ and Pair disagreement gives $6/7$.
+""")
+            st.markdown(r"""
+5. Freeze the weights for 100 picks. After each pick set $C_j=\max(C_j,K_{i^*j})$ and remove the selected image. Label the batch once and keep every annotation. Evaluate the unchanged 300-epoch MLP. Repeat through 1,400 labels.
+""")
+            return
         if f=="rule":
             st.markdown(r"""
 1. On unit training features, let $d_j$ count **other** images within 0.65 of $j$. Compute $D=\frac{1}{n}\sum_j \mathbf{1}[d_j>0]$ once. The selected method stays fixed for every budget.

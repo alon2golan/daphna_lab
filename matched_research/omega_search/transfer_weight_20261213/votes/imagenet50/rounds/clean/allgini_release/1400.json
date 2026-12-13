@@ -1,0 +1,22 @@
+{
+  "mode": "allgini_release",
+  "input": 1300,
+  "reference_prefix": false,
+  "archived_classifier": false,
+  "active_classes": 8.3156,
+  "avg_max": 0.9084596325791021,
+  "formula": "allgini",
+  "native_margin_sha256": "457e87729d1ec1e7463ad8f4268311bffed371198f121fe3630b12aaf360f004",
+  "effective_weight_sha256": "60ceaf7bbd744ea1e9282ef6a0f70e04fa61a5830ee5ac0f9bbc5211fd6de1bc",
+  "mean_weight": 0.1311800628900528,
+  "fallback": false,
+  "neighbors": "full eligible",
+  "probe_sha256": "cd6642a226f8af05c4fe42bfeec656b08b9f80bde52242fee04c023fda7256de",
+  "candidate_sha256": "d8bf52811ee9897a8c92ab3c04e891ce46ec6a60aabdc4c5902deaa3233cbb3b",
+  "bandwidth": 0.46126556396484375,
+  "temperature": 0.5,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": false,
+  "next_archive_overlap": 0
+}

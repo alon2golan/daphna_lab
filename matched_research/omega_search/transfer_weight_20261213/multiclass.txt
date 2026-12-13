@@ -1,0 +1,9 @@
+imagenet50 clean allgini_release
+imagenet50 clean rest_release
+imagenet50 clean standard_release
+imagenet50 clean allgini_max
+imagenet50 clean rest_max
+imagenet50 clean standard_max
+imagenet50 clean allgini_pc
+imagenet50 clean rest_pc
+imagenet50 clean standard_pc

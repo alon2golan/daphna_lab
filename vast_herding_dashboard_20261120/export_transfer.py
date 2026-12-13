@@ -49,13 +49,26 @@ def export():
         radius=pd.read_csv(DATA/"radius_pairs.csv")
         radius=radius[~radius.origin.eq("Original")].copy()
         parts.append(radius.assign(family="cross",parent="probcover",study=radius.origin))
+    # Keep fresh, re-selected orders separate from pilot scores and MLP-only refits.
+    if (DATA/"vote_pairs.csv").is_file():
+        pilot=pd.read_csv(DATA/"vote_pairs.csv")
+        pilot.loc[pilot.family.eq("either"),"gini"]=float("nan")
+        parts.append(pilot.assign(study="Tuned"))
+    if (DATA/"vote_repeats.csv").is_file():
+        fresh=pd.read_csv(DATA/"vote_repeats.csv")
+        assert fresh.seed.isin([1,2]).all()
+        parts.append(fresh.assign(study="Fresh "+fresh.seed.astype(str)))
+        mean=pd.read_csv(DATA/"vote_repeats_mean.csv")
+        if len(mean):parts.append(mean.assign(study="Fresh mean"))
     d=pd.concat(parts,ignore_index=True)
-    d.loc[~d.study.isin(["Purity","Test-tuned"]) & d.parent.eq("probcover"),"radius"]=.65
-    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u"]
+    current=d.study.eq("Tuned")|d.study.str.startswith("Fresh")
+    d.loc[~d.study.isin(["Purity","Test-tuned"]) & ~current & d.parent.eq("probcover"),"radius"]=.65
+    d.loc[~current,"released_uherding"]=float("nan")
+    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u","released_uherding"]
     assert not d.duplicated(fields[:6]).any()
     assert d.accuracy.between(0,100).all() and d.parent_accuracy.between(0,100).all()
     assert d[d.budget==100].eval("accuracy == parent_accuracy").all()
-    assert d[~d.study.str.startswith("Repeat") & d.family.ne("rule")].seed.eq(0).all()
+    assert d[~d.study.str.startswith(("Repeat","Fresh")) & d.family.ne("rule")].seed.eq(0).all()
     assert d.best_three.dropna().between(0,100).all()
     assert d.loc[d.best_three.notna() & d.parent.isin(CORE)].eval("best_three >= parent_accuracy").all()
     d[fields].sort_values(fields[:6]).to_csv(HERE/"dec13_transfer.csv",index=False,float_format="%.6f")

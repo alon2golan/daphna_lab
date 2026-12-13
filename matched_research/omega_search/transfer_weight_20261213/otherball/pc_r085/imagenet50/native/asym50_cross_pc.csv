@@ -1,0 +1,2 @@
+bank,method,condition,budget,seed,annotation_sha256,membership_key,mlp,test_count,provenance
+imagenet50,cross_pc,asym50,100,0,24f6c2a05004275c3b470b71aef2ab055987328eb1b8a5b1d5c6fff308c9f1c0,1ab9fc2e0386b700e84422b2b08fb162d4d8db0cbc5aee7d86fcaac8209ce440,42.120000000000005,2500,native 300-epoch

@@ -30,6 +30,7 @@ def read(name):
 
 
 def collect():
+    import vote_report
     scan=pd.concat([pd.read_csv(SCAN/bank/"accuracy.csv") for bank in BANKS],ignore_index=True)
     assert not scan.duplicated(RAD).any()
     assert scan.groupby(["bank","radius","condition"]).budget.apply(lambda v:tuple(sorted(v))==GRID).all()
@@ -59,7 +60,7 @@ def collect():
     m["radius"]=np.where(m.method.str.endswith("_pc"),.65,np.nan)
     m.loc[m.method.eq("calreg_pc"),"radius"]=m.bank.map(purity)
     m["method"]=m.method.replace({"calreg_pc":"cross_pc","exact_release":"cross_release"})
-    parts.append(m)
+    parts.extend([m,vote_report.read()])
     # NPC used its own classifier and lacks the native MLP membership hash.
     # It remains an external control in the separate eight-reference view.
     parts.append(archive[archive.method.isin(["maxherding","uherding","released_uherding","typiclust"])].assign(radius=np.nan))

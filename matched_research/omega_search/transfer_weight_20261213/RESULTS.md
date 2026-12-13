@@ -1,5 +1,7 @@
 # Does the same weight help each selector?
 
+See the [new selection seeds and the published U-Herding comparison](VOTE_RESULTS.md).
+
 For optimized plain ProbCover, see the [radius search and matched comparisons](RADIUS_RESULTS.md).
 
 Strict wins / measured budgets, then mean change in percentage points. Ties count in the denominator. Each main curve uses one acquisition seed and the same original 300-epoch MLP within a pair. Only full curves enter the first two tables. See the Transfer view in Streamlit for partial curves.
@@ -137,9 +139,11 @@ Each budget compares the candidate with the strongest of the same three controls
 
 | Dataset / features | Labels | Seed 0 | Seed 1 | Seed 2 | New seeds | All seeds |
 |---|---|---|---|---|---|---|
-| CIFAR-100 BYOL | Clean | — | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.76) | — |
+| CIFAR-100 BYOL | CIFAR-100N | — | 13/14 (+0.72) | 12/14 (+1.41) | 12/14 (+1.07) | — |
+| CIFAR-100 SimCLR | CIFAR-100N | — | 4/14 (-0.19) | 4/14 (-0.35) | 4/14 (-0.27) | — |
+| CIFAR-100 BYOL | Clean | 13/14 (+0.68) | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.76) | 13/14 (+0.73) |
 | ImageNet50 BYOL | Clean | 11/14 (+0.61) | 4/14 (-0.27) | 9/14 (+0.44) | 7/14 (+0.09) | 11/14 (+0.26) |
-| CIFAR-100 SimCLR | Clean | — | 12/14 (+0.73) | 13/14 (+0.75) | 13/14 (+0.74) | — |
+| CIFAR-100 SimCLR | Clean | 13/14 (+0.86) | 12/14 (+0.73) | 13/14 (+0.75) | 13/14 (+0.74) | 13/14 (+0.78) |
 
 ## Top-two weights on clean labels
 
@@ -213,6 +217,8 @@ The last column records which four-point advancement criterion was met. Only the
 | CIFAR-100 SimCLR | MaxHerding | Evidence | 1/4 (-0.59) | 1/4 (-0.68) | 1/4 (-0.48) | 1/4 (-1.46) | 1/4 (-1.54) | 0/4 (-2.04) | No |
 | CIFAR-100 SimCLR | ProbCover | Affinity | 3/4 (+0.57) | 2/4 (+0.34) | 3/4 (+0.94) | 1/4 (-0.05) | 1/4 (-0.12) | 0/4 (-0.63) | Parent |
 | CIFAR-100 SimCLR | ProbCover | Evidence | 0/4 (-0.77) | 0/4 (-1.00) | 1/4 (-0.40) | 0/4 (-1.39) | 0/4 (-1.46) | 0/4 (-1.97) | No |
+| CIFAR-100 SimCLR | Released U-Herding | Affinity | 0/4 (-0.59) | 2/4 (+0.28) | 1/4 (-0.62) | 0/4 (-1.60) | 0/4 (-1.68) | 0/4 (-2.18) | No |
+| CIFAR-100 SimCLR | Released U-Herding | Evidence | 0/4 (-2.97) | 0/4 (-2.10) | 1/4 (-2.99) | 0/4 (-3.98) | 0/4 (-4.05) | 0/4 (-4.56) | No |
 
 ## Effects of one extra term on CIFAR-100N
 
@@ -320,6 +326,7 @@ Compare the 14-budget result to the ten added budgets alone. All four rates were
 | CIFAR-100 BYOL | ProbCover | 50% | 9/14 (+0.57) | 7/10 (+0.75) | 9/14 (+0.21) | 0/14 (-2.46) |
 | ImageNet50 BYOL | MaxHerding | 20% | 12/14 (+2.40) | 9/10 (+2.52) | 10/14 (+0.89) | 7/14 (+0.13) |
 | ImageNet50 BYOL | MaxHerding | 30% | 12/14 (+1.79) | 9/10 (+1.87) | 12/14 (+0.97) | 7/14 (+0.08) |
+| ImageNet50 BYOL | MaxHerding | 40% | 9/14 (+1.13) | 6/10 (+1.12) | 5/14 (-0.19) | 5/14 (-0.42) |
 | ImageNet50 BYOL | MaxHerding | 50% | 2/14 (-1.31) | 1/10 (-1.32) | 0/14 (-1.95) | 0/14 (-2.68) |
 | ImageNet50 BYOL | ProbCover | 20% | 13/14 (+5.53) | 10/10 (+6.06) | 0/14 (-3.90) | 0/14 (-4.66) |
 | ImageNet50 BYOL | ProbCover | 30% | 13/14 (+3.60) | 10/10 (+4.04) | 0/14 (-3.92) | 0/14 (-4.81) |

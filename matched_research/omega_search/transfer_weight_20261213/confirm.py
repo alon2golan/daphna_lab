@@ -144,6 +144,10 @@ def main():
     encoders()
     rule_report.main()
     radius_report.main()
+    import vote_report
+    vote_report.main()
+    import released_panels
+    released_panels.main()
 
 
 if __name__=="__main__":

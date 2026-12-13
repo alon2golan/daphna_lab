@@ -1,0 +1,22 @@
+{
+  "mode": "rest_release",
+  "input": 600,
+  "reference_prefix": false,
+  "archived_classifier": false,
+  "active_classes": 9.867571428571429,
+  "avg_max": 0.8736554167627785,
+  "formula": "rest",
+  "native_margin_sha256": "59e08a2e2154f191b7d1f3a4f7b5784bc8ff9b231ea47342f3f98f4a127234dd",
+  "effective_weight_sha256": "87e74254874d2417d6948b06fc11eb98e21c4152d4e2618e44780d816fec4acf",
+  "mean_weight": 0.14760847389698029,
+  "fallback": false,
+  "neighbors": "full eligible",
+  "probe_sha256": "2d8566dfefd2a1b9622f609c93fbfe6b17f36ddd84e5e2b7d2c7b229dc8efdd4",
+  "candidate_sha256": "f7df69121e7ef1b5cb4ee0a91dc97c7318106476aa411bcd736752873398f3b5",
+  "bandwidth": 0.46682918071746826,
+  "temperature": 0.5,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": false,
+  "next_archive_overlap": 3
+}

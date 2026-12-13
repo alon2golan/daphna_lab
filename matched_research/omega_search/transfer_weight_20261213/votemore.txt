@@ -1,0 +1,9 @@
+imagenet50 clean allgini_max
+imagenet50 clean conditional_max
+imagenet50 clean conditional_pc
+imagenet50 clean either_pc
+imagenet50 clean pairvote_max
+imagenet50 clean pairvote_pc
+imagenet50 clean rest_max
+imagenet50 clean rest_release
+imagenet50 clean total_pc

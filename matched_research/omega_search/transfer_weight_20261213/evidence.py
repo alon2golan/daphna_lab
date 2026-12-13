@@ -24,7 +24,9 @@ def radius_results():
     grid=pd.read_csv(HERE/"radius_grid.csv")
     pairs=pd.read_csv(HERE/"radius_comparisons.csv")
     raw=pd.read_csv(HERE/"radius_scores.csv")
-    labels={"cross_pc":"Shared prototype regret","regret_pc":"Prototype regret","joint_pc":"Shared adjusted margin",
+    labels={"conditional_pc":"Conditional regret","pairvote_pc":"Pair disagreement","total_pc":"Total disagreement",
+            "allgini_pc":"Multiclass excess Gini","standard_pc":"Ordinary Gini","rest_pc":"Leader versus rest",
+            "cross_pc":"Shared prototype regret","regret_pc":"Prototype regret","joint_pc":"Shared adjusted margin",
             "direct_pc":"Direct uncertainty + shared regret","sharedgini_pc":"Shared adjusted Gini",
             "either_pc":"Adjusted Gini","rawjoint_pc":"Shared margin","shared_pc":"Shared coverage",
             "delegate_pc":"Delegated coverage","margin_pc":"Classifier margin","chance_pc":"Adjusted margin",
@@ -268,12 +270,62 @@ def transfer(main):
     return out
 
 
+def vote_results():
+    from vote_report import FAMILY,TASKS
+    x=pd.read_csv(HERE/"vote_pairs.csv")
+    trial=pd.read_csv(HERE/"vote_screen.csv")
+    data=pd.read_csv(HERE/"vote_repeats.csv")
+    means=pd.read_csv(HERE/"vote_repeats_mean.csv")
+    lines=["# Does the gain survive the published U-Herding control?","",
+           "Every comparison uses the original 300-epoch evaluation MLP, ordinary labeled images and the same annotation vector within each pair. The first 100 labeled images are identical within a parent. Each cell gives strict wins / budgets and mean change in percentage points. Nested budgets share selected images. These counts are descriptive.","",
+           "The primary three references are MaxHerding, classifier U-Herding on the full pool, and ProbCover with radius 0.65 on both CIFAR-100 encoders or 0.85 on ImageNet50. Those radii were selected using clean test accuracy. The fourth is the authors' sampled adaptive U-Herding. The comparison remains exploratory.","",
+           "## Fresh seeds 1 and 2","",
+           "Each seed retrains the acquisition and evaluation classifiers. For published U-Herding each also draws its own candidate stream, including the cold start. The strongest reference is determined at every seed and budget before averaging the gains across the two seeds. A row needs all 14 budgets on both seeds. CIFAR-100N uses the fixed official human vector and the original clean test targets."]
+    header=["Bank","Parent","Weight","vs parent","vs published U","vs best of 3","vs best of 4"]
+    def row(bank,parent,family,g):
+        return [BANKS[bank],PARENTS[parent],FAMILY[family],*[summary(g[k+"_pp"]) for k in ("parent","released_uherding","best_three","best_four")]]
+    for cond,title in [("clean","Clean labels"),("cifar100n","CIFAR-100N")]:
+        rows=[row(b,p,f,g) for (b,p,f),g in means[means.condition.eq(cond)].groupby(["bank","parent","family"]) if len(g)==14]
+        if rows:
+            lines+=["","### "+title]
+            table(lines,header,rows)
+    rows=[]
+    for (bank,parent,family),g in data[data.condition.eq("clean")].groupby(["bank","parent","family"]):
+        if len(g)!=28:continue
+        rows.append([BANKS[bank],PARENTS[parent],FAMILY[family],
+                     *[summary(g[g.seed.eq(seed)][m]) for m in ("parent_pp","best_four_pp") for seed in (1,2)]])
+    table(lines,["Bank","Parent","Weight","vs parent 1","vs parent 2","vs best of 4 on 1","vs best of 4 on 2"],rows)
+    lines+=["## Pilot results with seed 0","",
+            f"{trial.trial.sum()} of {len(TASKS)} planned four-budget pilot curves have all four MLP measurements. The main table includes existing controls. The wider panel adds the archived radius, the purity radius, TypiClust and both NPC controls. Both NPC controls keep their own original training code. All 14 measured budgets are required for this table."]
+    rows=[]
+    for (bank,parent,family),g in x[x.condition.eq("clean")].groupby(["bank","parent","family"]):
+        if len(g)!=14:continue
+        g=g.assign(released_uherding_pp=g.accuracy-g.released_uherding)
+        rows.append(row(bank,parent,family,g)+[summary(g.best_eight_pp)])
+    table(lines,header+["vs wider panel"],rows)
+    for cond,title in [("clean","Clean labels"),("cifar100n","CIFAR-100N")]:
+        rows=[]
+        for rec in trial[trial.trial & trial.condition.eq(cond)].itertuples():
+            g=x[x.condition.eq(cond)&x.method.eq(rec.method)&x.bank.eq(rec.bank)&x.budget.isin(SCREEN)]
+            assert len(g)==len(SCREEN)
+            rows.append([BANKS[rec.bank],PARENTS[rec.parent],FAMILY[g.family.iat[0]],
+                         *[summary(g[k+"_pp"]) for k in ("parent","best_three","best_four","regret","gini")],rec.measured])
+        if rows:
+            lines+=["## "+title+" at 100, 400, 800 and 1,400","",
+                    "All differences below use only the four original budgets. The last column counts measured budgets including any later extensions. Each component comparison uses the same selector. A dash means no comparable measurements."]
+            table(lines,["Bank","Parent","Weight","vs parent","vs best of 3","vs best of 4","vs regret","vs adjusted Gini","Measured"],rows)
+    lines+=["[Protocol and formulas](VOTE_PROTOCOL.md) · [Original pairs](vote_pairs.csv) · [Screening rule](vote_screen.csv) · [Fresh released measurements](released_seeds.csv) · [Repeated pairs](vote_repeats.csv) · [Averages on common budgets](vote_repeats_mean.csv)",""]
+    (HERE/"VOTE_RESULTS.md").write_text("\n".join(lines))
+
+
 def report():
     radius_results()
+    if (HERE/"vote_repeats_mean.csv").exists():vote_results()
     main=pd.read_csv(HERE/"paired.csv").query("metric=='mlp'")
     x=transfer(main)
     clean=x[x.condition.eq("clean")]
     lines=["# Does the same weight help each selector?", "",
+           "See the [new selection seeds and the published U-Herding comparison](VOTE_RESULTS.md).","",
            "For optimized plain ProbCover, see the [radius search and matched comparisons](RADIUS_RESULTS.md).", "",
            "Strict wins / measured budgets, then mean change in percentage points. Ties count in the denominator. Each main curve uses one acquisition seed and the same original 300-epoch MLP within a pair. Only full curves enter the first two tables. See the Transfer view in Streamlit for partial curves.",
            "", "## Shared Prototype Regret on clean labels","",
