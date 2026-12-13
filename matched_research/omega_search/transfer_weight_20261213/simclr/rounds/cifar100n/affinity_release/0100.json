@@ -1,0 +1,14 @@
+{
+  "mode": "affinity_release",
+  "input": 0,
+  "reference_prefix": true,
+  "archived_classifier": false,
+  "candidate_sha256": "94d4367c8916b8c21e9954bacd0a686484e8e0b2a2c376dfbb2351e3ce37dd6f",
+  "bandwidth": 1.0,
+  "temperature": 1.0,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": true,
+  "next_archive_overlap": 100,
+  "shared_released_start": true
+}

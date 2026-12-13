@@ -30,7 +30,7 @@ def radius_results():
             "delegate_pc":"Delegated coverage","margin_pc":"Classifier margin","chance_pc":"Adjusted margin",
             "affinity_pc":"Affinity","evidence_pc":"Evidence","own_pc":"Own regret","blend_pc":"Unshared fallback"}
     main=["cross_pc","regret_pc","joint_pc","direct_pc","sharedgini_pc"]
-    lines=["# Beating plain ProbCover at the same radius","",
+    lines=["# Can a new weight beat tuned ProbCover?","",
            "Choose one radius per bank using only plain ProbCover. Use all 14 clean budgets, equally weighted from 100 through 1,400. Keep that radius at every budget and every noise level. Results chosen using test accuracy are exploratory. No variant chooses its own radius.",
            "", "The grid contains 12 radii from 0.45 to 1.00 per bank. Five orders ran out of uncovered images too early. All 31 remaining orders have complete cosine 1NN measurements. The training-purity alternative uses the largest radius tested with at least 95% pure balls under pseudo-labels, following [ProbCover section 3.3](https://arxiv.org/pdf/2205.11320). The paper's ImageNet experiment used DINO. This study uses BYOL on ImageNet50.",
            "", "## Plain clean accuracy by radius","",
@@ -43,6 +43,7 @@ def radius_results():
         rows.append([BANKS[bank],f"{g.complete.sum()}/{len(g)}",f"{g[g.paper].radius.item():.2f}",f"{nn.radius:.2f}",
                      f"{best.radius:.2f}",f"{best.mlp_mean:.3f}%",f"{next_best.radius:.2f}",f"{best.mlp_mean-next_best.mlp_mean:.3f}"])
     table(lines,["Bank","MLP curves","Purity","1NN choice","MLP leader","Mean MLP","Runner-up","Gap (pp)"],rows)
+    top=len(lines)
     sensitivity=pd.read_csv(HERE/"radius_sensitivity.csv")
     head=sensitivity[sensitivity.method.isin(main)].merge(grid[["bank","radius","mlp_rank","mlp_mean"]],
                                                         on=["bank","radius"],validate="many_to_one")
@@ -64,6 +65,19 @@ def radius_results():
     for k in ["best_three","best_eight"]:
         matched[k+"_tuned"]=matched[[k,"control"]].max(axis=1,skipna=False)
     write(matched,HERE/"radius_diagnostics.csv")
+    banks=["byol","simclr","imagenet50"]
+    rows=[]
+    for method in main:
+        d=matched[matched.method.eq(method)]
+        if not all(tuple(sorted(d.loc[d.bank.eq(b),"budget"]))==GRID for b in banks):continue
+        wins=[summary(d.loc[d.bank.eq(b),"pp"]) for b in banks]
+        rows.append([labels[method],*wins,summary(d.pp),int(d.pp.eq(0).sum()),int(d.pp.lt(0).sum()),
+                     summary(d.accuracy-d.strongest)])
+    if rows:
+        overview=["## One weight across all three setups","",
+                  "The only change is which uncovered targets count more from the second batch on. Each cell shows strict wins / budgets (mean clean MLP gain in percentage points). The shared first 100 labels always tie. The last column allows plain ProbCover to use its best tested radius separately at every budget, while each candidate keeps its single radius. Results use seed 0. [Check the repeats](#new-acquisition-and-classifier-seeds)."]
+        table(overview,["Weight",*[BANKS[b] for b in banks],"All 42","Ties","Losses","vs best per budget"],rows)
+        lines[top:top]=overview
     lines+=["## Same-radius weight changes","",
             "Each entry gives strict wins / budgets and mean gain in percentage points. The initial 100 images are identical. Ties count in the denominator. Only full curves are shown. The last two columns add tuned ProbCover to the corresponding fixed reference panels. The strongest radius at each budget is a separate, deliberately demanding diagnostic that chooses after seeing every score."]
     rows=[]

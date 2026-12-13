@@ -137,9 +137,9 @@ Each budget compares the candidate with the strongest of the same three controls
 
 | Dataset / features | Labels | Seed 0 | Seed 1 | Seed 2 | New seeds | All seeds |
 |---|---|---|---|---|---|---|
-| CIFAR-100 BYOL | Clean | — | 13/14 (+0.87) | — | — | — |
-| ImageNet50 BYOL | Clean | — | 4/14 (-0.27) | 9/14 (+0.44) | 7/14 (+0.09) | — |
-| CIFAR-100 SimCLR | Clean | — | 12/14 (+0.73) | — | — | — |
+| CIFAR-100 BYOL | Clean | — | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.76) | — |
+| ImageNet50 BYOL | Clean | 11/14 (+0.61) | 4/14 (-0.27) | 9/14 (+0.44) | 7/14 (+0.09) | 11/14 (+0.26) |
+| CIFAR-100 SimCLR | Clean | — | 12/14 (+0.73) | 13/14 (+0.75) | 13/14 (+0.74) | — |
 
 ## Top-two weights on clean labels
 
@@ -207,6 +207,12 @@ The last column records which four-point advancement criterion was met. Only the
 | CIFAR-100 BYOL | MaxHerding | Evidence | 2/4 (+0.60) | 2/4 (+0.36) | 1/4 (+0.02) | 0/4 (-1.09) | 0/4 (-1.09) | 0/4 (-1.46) | No |
 | CIFAR-100 BYOL | ProbCover | Affinity | 3/4 (+1.19) | 3/4 (+0.58) | 4/4 (+1.45) | 3/4 (+0.34) | 3/4 (+0.34) | 1/4 (-0.03) | Parent |
 | CIFAR-100 BYOL | ProbCover | Evidence | 1/4 (-0.52) | 0/4 (-1.13) | 2/4 (-0.26) | 0/4 (-1.37) | 0/4 (-1.37) | 0/4 (-1.74) | No |
+| CIFAR-100 BYOL | Released U-Herding | Affinity | 3/4 (+1.12) | 2/4 (+0.15) | 2/4 (-0.30) | 1/4 (-1.41) | 1/4 (-1.41) | 0/4 (-1.78) | Parent |
+| CIFAR-100 BYOL | Released U-Herding | Evidence | 0/4 (-3.98) | 0/4 (-4.95) | 0/4 (-5.40) | 0/4 (-6.51) | 0/4 (-6.51) | 0/4 (-6.88) | No |
+| CIFAR-100 SimCLR | MaxHerding | Affinity | 1/4 (-0.14) | 1/4 (-0.24) | 2/4 (-0.03) | 1/4 (-1.02) | 1/4 (-1.09) | 1/4 (-1.60) | No |
+| CIFAR-100 SimCLR | MaxHerding | Evidence | 1/4 (-0.59) | 1/4 (-0.68) | 1/4 (-0.48) | 1/4 (-1.46) | 1/4 (-1.54) | 0/4 (-2.04) | No |
+| CIFAR-100 SimCLR | ProbCover | Affinity | 3/4 (+0.57) | 2/4 (+0.34) | 3/4 (+0.94) | 1/4 (-0.05) | 1/4 (-0.12) | 0/4 (-0.63) | Parent |
+| CIFAR-100 SimCLR | ProbCover | Evidence | 0/4 (-0.77) | 0/4 (-1.00) | 1/4 (-0.40) | 0/4 (-1.39) | 0/4 (-1.46) | 0/4 (-1.97) | No |
 
 ## Effects of one extra term on CIFAR-100N
 
@@ -214,9 +220,14 @@ Direct uncertainty adds a classifier vote to shared regret. Shared Gini adds the
 
 | Dataset / features | Parent | Weight | vs parent | vs previous weight | Ten added vs previous | vs 3 | vs 8 |
 |---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Direct uncertainty | 11/14 (+0.64) | 5/14 (-0.14) | 3/10 (-0.18) | 6/14 (-1.08) | 1/14 (-1.99) |
+| CIFAR-100 BYOL | MaxHerding | Shared Gini | 8/14 (+0.14) | 6/14 (-0.46) | 4/10 (-0.67) | 4/14 (-1.58) | 0/14 (-2.50) |
 | CIFAR-100 BYOL | ProbCover | Direct uncertainty | 11/14 (+1.15) | 7/14 (-0.23) | 5/10 (-0.22) | 9/14 (+0.51) | 3/14 (-0.40) |
 | CIFAR-100 BYOL | ProbCover | Shared Gini | 10/14 (+0.60) | 9/14 (+0.27) | 6/10 (+0.23) | 9/14 (-0.03) | 3/14 (-0.95) |
+| CIFAR-100 SimCLR | MaxHerding | Direct uncertainty | 13/14 (+1.52) | 8/14 (+0.26) | 7/10 (+0.32) | 13/14 (+1.18) | 12/14 (+0.66) |
+| CIFAR-100 SimCLR | MaxHerding | Shared Gini | 8/14 (+0.70) | 9/14 (+0.63) | 7/10 (+0.64) | 6/14 (+0.36) | 5/14 (-0.16) |
 | CIFAR-100 SimCLR | ProbCover | Direct uncertainty | 13/14 (+1.04) | 6/14 (-0.06) | 5/10 (-0.02) | 7/14 (+0.25) | 5/14 (-0.27) |
+| CIFAR-100 SimCLR | ProbCover | Shared Gini | 13/14 (+1.10) | 13/14 (+0.67) | 10/10 (+0.72) | 9/14 (+0.31) | 3/14 (-0.21) |
 
 ## Classifier sensitivity on the same clean orders
 
@@ -301,21 +312,26 @@ Compare the 14-budget result to the ten added budgets alone. All four rates were
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | 20% | 12/14 (+0.67) | 9/10 (+0.61) | 0/14 (-2.10) | 0/14 (-2.91) |
 | CIFAR-100 BYOL | MaxHerding | 30% | 6/14 (-0.07) | 5/10 (-0.12) | 1/14 (-2.70) | 0/14 (-3.54) |
+| CIFAR-100 BYOL | MaxHerding | 40% | 13/14 (+2.29) | 10/10 (+2.30) | 1/14 (-1.72) | 0/14 (-2.53) |
 | CIFAR-100 BYOL | MaxHerding | 50% | 13/14 (+1.56) | 10/10 (+1.63) | 6/14 (-0.45) | 0/14 (-3.12) |
 | CIFAR-100 BYOL | ProbCover | 20% | 12/14 (+1.04) | 9/10 (+1.15) | 12/14 (+1.04) | 9/14 (+0.23) |
 | CIFAR-100 BYOL | ProbCover | 30% | 5/14 (-0.54) | 4/10 (-0.64) | 4/14 (-0.68) | 3/14 (-1.52) |
+| CIFAR-100 BYOL | ProbCover | 40% | 1/14 (-0.78) | 1/10 (-0.89) | 1/14 (-0.78) | 0/14 (-1.59) |
 | CIFAR-100 BYOL | ProbCover | 50% | 9/14 (+0.57) | 7/10 (+0.75) | 9/14 (+0.21) | 0/14 (-2.46) |
 | ImageNet50 BYOL | MaxHerding | 20% | 12/14 (+2.40) | 9/10 (+2.52) | 10/14 (+0.89) | 7/14 (+0.13) |
 | ImageNet50 BYOL | MaxHerding | 30% | 12/14 (+1.79) | 9/10 (+1.87) | 12/14 (+0.97) | 7/14 (+0.08) |
 | ImageNet50 BYOL | MaxHerding | 50% | 2/14 (-1.31) | 1/10 (-1.32) | 0/14 (-1.95) | 0/14 (-2.68) |
 | ImageNet50 BYOL | ProbCover | 20% | 13/14 (+5.53) | 10/10 (+6.06) | 0/14 (-3.90) | 0/14 (-4.66) |
 | ImageNet50 BYOL | ProbCover | 30% | 13/14 (+3.60) | 10/10 (+4.04) | 0/14 (-3.92) | 0/14 (-4.81) |
+| ImageNet50 BYOL | ProbCover | 40% | 12/14 (+2.98) | 9/10 (+3.05) | 0/14 (-5.33) | 0/14 (-5.55) |
 | ImageNet50 BYOL | ProbCover | 50% | 13/14 (+4.32) | 10/10 (+4.92) | 0/14 (-4.28) | 0/14 (-5.01) |
 | CIFAR-100 SimCLR | MaxHerding | 20% | 13/14 (+1.06) | 10/10 (+1.06) | 7/14 (+0.28) | 2/14 (-1.06) |
 | CIFAR-100 SimCLR | MaxHerding | 30% | 9/14 (+0.32) | 7/10 (+0.38) | 2/14 (-0.70) | 1/14 (-2.20) |
+| CIFAR-100 SimCLR | MaxHerding | 40% | 13/14 (+1.49) | 10/10 (+1.71) | 4/14 (-0.22) | 1/14 (-1.46) |
 | CIFAR-100 SimCLR | MaxHerding | 50% | 8/14 (-0.02) | 6/10 (-0.11) | 0/14 (-2.48) | 0/14 (-4.66) |
 | CIFAR-100 SimCLR | ProbCover | 20% | 12/14 (+1.22) | 9/10 (+1.30) | 12/14 (+1.08) | 3/14 (-0.26) |
 | CIFAR-100 SimCLR | ProbCover | 30% | 11/14 (+0.33) | 8/10 (+0.35) | 11/14 (+0.22) | 1/14 (-1.28) |
+| CIFAR-100 SimCLR | ProbCover | 40% | 11/14 (+0.50) | 9/10 (+0.61) | 11/14 (+0.48) | 4/14 (-0.75) |
 | CIFAR-100 SimCLR | ProbCover | 50% | 4/14 (-0.72) | 4/10 (-0.67) | 4/14 (-0.72) | 0/14 (-2.90) |
 
 [Protocol and hypotheses](PROTOCOL.md) · [All matched comparisons](paired.csv) · [Matched radius checks](radius_pairs.csv) · [Frozen rule and both parents](transfer_check.csv) · [Classifier refits](fresh_pairs.csv) · [Independent acquisition seeds](replica_pairs.csv)
