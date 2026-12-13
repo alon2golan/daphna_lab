@@ -132,6 +132,17 @@ if [[ -s "$app/dec13_scores.csv" ]]; then
     fi
 fi
 
+if [[ -s "$app/acquisition_review.csv" ]]; then
+    for module in acquisition_review.py acquisition_review_tab.py; do
+        if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+    done
+    rsync -aR "$app"/{acquisition_review.py,acquisition_review_tab.py,acquisition_review.csv} "$live_root/"
+    if ! /usr/bin/grep -Fq 'url_path="acquisition-results"' "$live_root/$app/app.py"; then
+        patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/acquisition_review_navigation.patch"
+        changed=true
+    fi
+fi
+
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     service=local.daphna.herding-dashboard-18510
     target="gui/$(id -u)/$service"

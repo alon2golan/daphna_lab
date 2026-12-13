@@ -1,0 +1,3 @@
+imagenet50 clean meanrest_release
+imagenet50 clean meanrest_pc
+imagenet50 clean meanmargin_pc

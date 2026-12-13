@@ -1,0 +1,2 @@
+imagenet50 clean adjusted_pc
+imagenet50 clean miss_pc

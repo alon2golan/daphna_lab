@@ -1,0 +1,3 @@
+imagenet50 clean crossfit_max
+imagenet50 clean meanrest_max
+imagenet50 clean meanmargin_max

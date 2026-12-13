@@ -1,0 +1,6 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -420,2 +420,3 @@
+         st.Page("dec13_tab.py", title="4 methods 13.12", url_path="4-methods-13-12"),
++        st.Page("acquisition_review_tab.py", title="Acquisition results · 13.12", url_path="acquisition-results"),
+         st.Page("classifier_tab.py", title="Classifier comparison", url_path="classifier-comparison"),

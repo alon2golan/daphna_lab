@@ -25,6 +25,9 @@ def radius_results():
     pairs=pd.read_csv(HERE/"radius_comparisons.csv")
     raw=pd.read_csv(HERE/"radius_scores.csv")
     labels={"conditional_pc":"Conditional regret","pairvote_pc":"Pair disagreement","total_pc":"Total disagreement",
+            "brier_pc":"Brier regret","distinct_pc":"Distinct-neighbor Brier regret",
+            "crossfit_pc":"Separate classifier draws","meanrest_pc":"Pooled leader probability","meanmargin_pc":"Pooled margin",
+            "rawrest_pc":"Unadjusted leader versus rest","duel_pc":"Leader versus runner-up",
             "adjusted_pc":"Adjusted margin","hit_pc":"Adjusted margin × hit probability",
             "miss_pc":"Adjusted margin × miss probability",
             "allgini_pc":"Multiclass excess Gini","standard_pc":"Ordinary Gini","rest_pc":"Leader versus rest",
@@ -297,6 +300,17 @@ def vote_results():
         rows.append([BANKS[bank],PARENTS[parent],FAMILY[family],
                      *[summary(g[g.seed.eq(seed)][m]) for m in ("parent_pp","best_four_pp") for seed in (1,2)]])
     table(lines,["Bank","Parent","Weight","vs parent 1","vs parent 2","vs best of 4 on 1","vs best of 4 on 2"],rows)
+    which=data[data.parent.eq("released_uherding")&data.condition.eq("clean")&data.bank.eq("imagenet50")]
+    matched=which.pivot(index=["budget","seed","annotation_sha256"],columns="family",values="accuracy")
+    if {"rest","adjusted","either"}<=set(matched):
+        margin=(matched.rest-matched.adjusted).unstack("seed")
+        gini=(matched.rest-matched.either).unstack("seed")
+        if len(margin)==14 and not margin.isna().any().any() and not gini.isna().any().any():
+            lines+=["### What does the multiclass correction add on ImageNet50?",
+                    "Keep the released sampling rule, candidate streams, batch sizes, classifier and evaluation fixed. Compare leader versus rest to the same parent's two-class alternatives."]
+            table(lines,["Comparison","Seed 1","Seed 2","Mean by budget"],
+                  [[title,summary(t[1]),summary(t[2]),summary(t.mean(axis=1))]
+                   for title,t in (("vs adjusted margin",margin),("vs adjusted Gini",gini))])
     lines+=["## Pilot results with seed 0","",
             f"{trial.trial.sum()} of {len(TASKS)} planned four-budget pilot curves have all four MLP measurements. The main table includes existing controls. The wider panel adds the archived radius, the purity radius, TypiClust and both NPC controls. Both NPC controls keep their own original training code. All 14 measured budgets are required for this table."]
     rows=[]
@@ -316,6 +330,29 @@ def vote_results():
         lines+=["## Can a random batch improve this target?","",
                 "Each row uses only the budgets measured with and without the probability factor. The adjusted margin column isolates its effect. The other comparisons use the same budgets."]
         table(lines,["Bank","Parent","Weight","vs adjusted margin","vs parent","vs best of 3","vs best of 4"],rows)
+    rows=[]
+    for (bank,parent,family),g in x[x.family.isin(["rawrest","duel"])].groupby(["bank","parent","family"]):
+        q=g.dropna(subset=["leader"])
+        if not len(q):continue
+        assert q.loc[q.budget.eq(100),"leader_pp"].eq(0).all()
+        rows.append([BANKS[bank],PARENTS[parent],FAMILY[family],
+                     *[summary(q[k+"_pp"]) for k in ("leader","parent","best_three","best_four")]])
+    if rows:
+        lines+=["## Are the background and the other classes useful?","",
+                "The first comparison isolates one change to leader versus rest. A positive number favors removing that component. Only common budgets count."]
+        table(lines,["Bank","Parent","Weight","vs leader versus rest","vs parent","vs best of 3","vs best of 4"],rows)
+    for arm,comp,title,headers in [
+        ("crossfit",["meanmargin","meanrest"],"Do separate classifier draws help?",["vs pooled margin","vs pooled leader"]),
+        ("distinct",["regret","brier"],"Does excluding self-pairs help?",["vs prototype regret","vs Brier regret"])]:
+        rows=[]
+        for (bank,parent,c),g in x[x.family.eq(arm)].groupby(["bank","parent","condition"]):
+            q=g.dropna(subset=comp)
+            if not len(q):continue
+            rows.append([BANKS[bank],PARENTS[parent],c,
+                         *[summary(q[k+"_pp"]) for k in (*comp,"parent","best_four")]])
+        if rows:
+            lines+=["## "+title,"","Only budgets with measurements for all listed methods appear in a row."]
+            table(lines,["Bank","Parent","Condition",*headers,"vs parent","vs best of 4"],rows)
     for cond,title in [("clean","Clean labels"),("cifar100n","CIFAR-100N")]:
         rows=[]
         for rec in trial[trial.trial & trial.condition.eq(cond)].itertuples():

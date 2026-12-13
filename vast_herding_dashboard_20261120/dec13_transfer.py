@@ -15,6 +15,13 @@ FAMILIES={
     "total":("Total disagreement",r"1-p_j^\top q_j"),
     "allgini":("Multiclass excess Gini",r"1-\sum_c v_j(c)^2"),
     "rest":("Leader versus rest",r"2v_j(A)(1-v_j(A))"),
+    "rawrest":("Leader versus rest without adjustment",r"2p_j(A)(1-p_j(A))"),
+    "duel":("Leader versus runner-up",r"2v_j(A)v_j(B)"),
+    "meanmargin":("Pooled margin",r"1-\bar p_j(A)+\bar p_j(B)"),
+    "meanrest":("Pooled leader probability",r"2m_j(1-m_j)"),
+    "crossfit":("Separate classifier draws",r"a_j(1-b_j)+b_j(1-a_j)"),
+    "brier":("Brier regret",r"\tfrac12\sum_c [p_j(c)-q_j(c)]^2"),
+    "distinct":("Distinct-neighbor Brier regret",r"[\tfrac12\|p_j-q_j\|^2-\tfrac{1-\|q_j\|^2}{2(k-1)}]_+"),
     "standard":("Ordinary Gini",r"1-\sum_c p_j(c)^2"),
     "adjusted":("Adjusted margin",r"u_j"),
     "miss":("Adjusted margin × miss probability",r"u_j M_j"),
@@ -38,7 +45,9 @@ BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"Im
 COLOR={"byol":"#10AE88","simclr":"#E68319","imagenet50":"#7088F4","barlow":"#D44989","moco":"#17BBD0"}
 REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8",
      "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding","released_uherding":"Released U-Herding",
-     "adjusted":"Adjusted margin · same parent"}
+     "adjusted":"Adjusted margin · same parent","leader":"Leader versus rest · same parent",
+     "meanmargin":"Pooled margin · same parent","meanrest":"Pooled leader · same parent",
+     "brier":"Brier regret · same parent","regret":"Prototype Regret · same parent"}
 STUDY={"Original":"Main comparison","Purity":"ProbCover · purity radius","Test-tuned":"ProbCover · test-tuned radius",
        "Tuned":"Tuned ProbCover · original seed","Fresh mean":"Tuned ProbCover · mean of seeds 1–2",
        "Fresh 1":"Tuned ProbCover · seed 1","Fresh 2":"Tuned ProbCover · seed 2",
@@ -108,6 +117,12 @@ def panel():
         st.caption("Only the uncertainty formula changes. The adjusted Gini run uses the same selector, feature bank, seed and annotation vector. Only measured pairs appear.")
     elif ref=="adjusted":
         st.caption("Only the probability factor changes. Each control uses the adjusted margin alone on the same selector. Only measured pairs appear.")
+    elif ref=="leader":
+        st.caption("Use the same selector and change only the weight. Positive means the alternative beat the adjusted leader-versus-rest weight.")
+    elif ref in ("meanrest","meanmargin"):
+        st.caption("Both arms train two acquisition classifiers with disjoint calibration sets. Only the target weight changes. The evaluation always uses one original MLP.")
+    elif ref in ("brier","regret"):
+        st.caption("Same neighbors, prototypes and selector. Comparing against Brier regret isolates the small-sample correction. Comparing against Prototype Regret tests the change in scoring rule.")
     elif ref=="full_u":
         st.caption("Full-pool U-Herding keeps the MaxHerding kernel and weights each target by the classifier margin uncertainty.")
     elif ref=="released_uherding":
@@ -153,7 +168,24 @@ def panel():
     with st.expander("How the rule chooses a selector" if f=="rule" else "How the same weight changes selection"):
         st.markdown(r"At each pick, add up the weighted coverage improvements. Write $C_j$ for the highest similarity already achieved for target $j$.")
         st.latex(r"i^*=\arg\max_i\sum_j\omega_j\,[K_{ij}-C_j]_+,\qquad \omega_j="+FAMILIES[f][1])
-        if f in ("conditional","pairvote","total","allgini","rest","standard","hit","miss","adjusted") or (tuned and f=="regret"):
+        if f in ("brier","distinct"):
+            st.markdown(r"""
+1. Keep the parent's first 100 images, original similarity and coverage updates. Fit the same acquisition classifier and write its class probabilities as $p$.
+2. Use the labeled set to fit the local prototypes in Pseudocode. Assign each of the $k=13$ other nearest training images a prototype class. Their vote fractions form $q$.
+3. **Change only the weight.** Brier regret is half the squared distance between $p$ and $q$. For distinct-neighbor Brier regret subtract $(1-\|q\|^2)/(2(k-1))$ and clip at zero. This removes self-pairs from the estimate before clipping. Neighbor votes may be correlated.
+4. With $p=(0.3,0.7)$ and 10 cat votes out of 13, the score drops from about 0.220 to 0.205. Freeze the weights for 100 picks, update coverage after every pick and label once. Evaluate the original MLP on every 100-image prefix through 1,400.
+""")
+            return
+        if f in ("crossfit","meanmargin","meanrest"):
+            st.markdown(r"""
+1. Keep the first 100 images from the parent. Use its original similarity, candidate pool, bandwidth rule and greedy updates.
+2. Fit the usual MLP on 80% of the labeled set and calibrate on the remaining 20%. **Fit a second MLP** with a different fifth held out. This costs more training time. Both models see the same set of annotations. Let their predictions be $p,q$.
+3. **Change the weight.** For pooled margin use the top-two margin uncertainty of $\bar p=(p+q)/2$. For the two other rules adjust each prediction by subtracting the mean probability outside its top two, clipping at zero and normalizing. Use uniform probabilities for a flat row.
+4. Choose the leading class after averaging the adjusted predictions. Let $a,b$ be the individual adjusted probabilities for that class and $m=(a+b)/2$. Pooled leader uses $2m(1-m)$. Separate draws uses $2m(1-m)+(a-b)^2/2$, the probability that one draw from each fit disagrees about the leader. Average over tied leaders. At $a=0.9,b=0.1$ the two weights are $0.50$ and $0.82$.
+5. Freeze the weights for 100 picks. Update coverage after each pick. Label once, repeat to 1,400, and evaluate with the original single 300-epoch MLP.
+""")
+            return
+        if f in ("conditional","pairvote","total","allgini","rest","rawrest","duel","standard","hit","miss","adjusted") or (tuned and f=="regret"):
             st.markdown(r"""
 1. Start with the parent's first 100 images. ProbCover uses binary balls, MaxHerding uses a full Gaussian with bandwidth 1, and released U-Herding samples candidates and adjusts the bandwidth. The first two use weight 1. Released U-Herding uses $1-p_A+p_B$.
 2. Train and calibrate the same acquisition classifier on the labeled set. For each training target, let $p$ be its class probabilities, $A,B$ the top two classes and $r$ the average probability of the remaining classes.
@@ -165,10 +197,12 @@ def panel():
 
    Suppose 2 out of 5 centers could help. Three of the 10 possible pairs miss them both. If $u_j=0.8$, the two weights for a batch of 2 would be $0.8(0.3)=0.24$ and $0.8(0.7)=0.56$.
 """)
-            elif f in ("allgini","rest","standard"):
+            elif f in ("allgini","rest","standard","rawrest","duel"):
                 st.markdown(r"""
-3. Ordinary Gini measures how often two independent draws from $p$ disagree. For the other two rules subtract $r$ from each class, clip negative values to zero and normalize. Set $v_c=[p_c-r]_+/\sum_k[p_k-r]_+$, using a uniform vector when the sum vanishes.
-4. **Change the target weight.** Multiclass excess Gini counts any disagreement between two draws from $v$. Leader versus rest counts only disagreements where one draw is $A$. For $v=(0.6,0.2,0.2,0)$ the weights are $0.56$ and $0.48$.
+3. For adjusted weights subtract $r$ from each class, clip negative values to zero and normalize. Set $v_c=[p_c-r]_+/\sum_k[p_k-r]_+$, using a uniform vector when the sum vanishes.
+4. **Change the target weight.** Imagine two independent class draws. Ordinary Gini counts any disagreement under $p$. Multiclass excess Gini counts any disagreement under $v$. Leader versus rest asks whether exactly one draw is the top class $A$. Its unadjusted version uses $p$. Leader versus runner-up counts only pairs containing $A$ and $B$.
+
+   For $p=(0.50,0.25,0.25,0)$, the adjusted distribution is $v=(0.6,0.2,0.2,0)$. Leader versus rest gets $2(0.6)(0.4)=0.48$. Without the adjustment it gets $2(0.5)(0.5)=0.50$. Counting only the strongest rival gives $2(0.6)(0.2)=0.24$.
 """)
             else:
                 st.markdown(r"""

@@ -24,4 +24,7 @@ if [[ "$group" == nearball ]];then
     rsync -rtz -e "$gateway" "$folder/" "$host:$dest/radii/scan/"
 fi
 rsync -rt -e "$gateway" ../prototype_regret_20261212/{run_regret,regret}.py ./*.py other_controls.csv ./*.txt ./*.md job.sh submit.sh "$host:$dest/"
-$gateway "$host" "cd '$dest' && bash submit.sh '$group' '$slots'"
+if [[ -n "${STUDY_CUTOFF:-}" ]];then
+    [[ "$STUDY_CUTOFF" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]]
+fi
+$gateway "$host" "cd '$dest' && STUDY_CUTOFF='${STUDY_CUTOFF:-}' bash submit.sh '$group' '$slots'"

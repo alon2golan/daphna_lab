@@ -79,7 +79,7 @@ def check():
                             title="Plain 0.90 vs 0.85" if m=="pc_r090" else name(m)
                             assert block.loc[title,f"Seed {seed}"]==f"{data.pp.gt(0).sum()}/{len(data)} ({display(data.pp.mean()):+.2f})"
                         for m,data in rep[rep.method.ne("pc_r090")].groupby("method"):
-                            for field,col in [("vs_both","vs better radius"),("vs_best_full","vs best of 3")]:
+                            for field,col in [("vs_both","vs better radius"),("vs_best_full","vs best of 3"),("best_four_pp","vs best of 4")]:
                                 if data[field].count()==28:
                                     means=data.groupby("budget")[field].mean().round(6)
                                     assert block.loc[name(m),col]==f"{means.gt(0).sum()}/14 ({display(means.mean()):+.2f})"

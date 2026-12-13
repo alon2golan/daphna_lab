@@ -44,7 +44,12 @@ elif [[ "$group" == ballnoise ]];then
     resources+=("--dependency=afterany:$(cat otherball.id)")
 fi
 if [[ ! -s "$group.id" ]];then
-    sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t 01:20:00 \
+    limit=01:20:00
+    if [[ "$group" == validu ]];then limit=00:28:00;fi
+    if [[ "$group" == validation ]];then limit=00:55:00;fi
+    if [[ "$group" == commfull || "$group" == rivalfull || "$group" == quadratic || "$group" == quadfull ]];then limit=00:20:00;fi
+    if [[ -n "${STUDY_CUTOFF:-}" ]];then resources+=("--deadline=$STUDY_CUTOFF");fi
+    sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t "$limit" \
         --array="0-$((count-1))%${2:-3}" -J "plug-$group" -o "$PWD/logs/$group-%A_%a.log" \
         --wrap="bash '$PWD/job.sh' '$group' \$SLURM_ARRAY_TASK_ID" > "$group.id.pending"
     mv "$group.id.pending" "$group.id"

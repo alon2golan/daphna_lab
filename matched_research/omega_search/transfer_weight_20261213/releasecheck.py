@@ -28,7 +28,7 @@ def setup(bank,case,seed,name):
     for file,pin in [("repeat","77016bfa6362a14ca747a3a120f521fb1aa199c25b5360761df6ab05e2284a19"),
                      ("canonical","113354562413c1f3f649ced302ede2d1cf43434b120dad8f04d1687234f61db0")]:
         assert hashlib.sha256((PRIOR/(file+".py")).read_bytes()).hexdigest()==pin
-    work=HERE/"releasecheck"/str(seed)/name
+    work=HERE/("validation_u" if seed==3 else "releasecheck")/str(seed)/name
     sys.path.insert(0,str(PRIOR))
     import repeat
     repeat.ROOT=work/"eval"
@@ -43,7 +43,8 @@ def setup(bank,case,seed,name):
     job=lab.Experiment(bank,case)
     data=work/bank/case
     data.mkdir(parents=True,exist_ok=True)
-    assert seed in (1,2) and agent.pin==job.annotation
+    assert seed in (1,2,3) and agent.pin==job.annotation
+    if seed==3:assert name==PLAIN
     if case=="cifar100n":assert agent.pin==HUMAN
     np.testing.assert_array_equal(agent.eligible,job.eligible)
     np.testing.assert_array_equal(agent.truth,job.truth)

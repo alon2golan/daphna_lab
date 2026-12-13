@@ -50,6 +50,37 @@ def fresh():
     return d
 
 
+def max_repeat():
+    paths=sorted(HERE.glob("maxrepeat/*/*/*/current.csv"))
+    parts=[]
+    for f in paths:
+        seed,bank,case=f.relative_to(HERE/"maxrepeat").parts[:3]
+        v=pd.read_csv(f)
+        assert v.bank.eq(bank).all() and v.seed.eq(int(seed)).all() and int(seed) in (1,2)
+        assert v.condition.eq(case).all() and v.method.eq("cross_max").all()
+        assert v.previous.eq(v.budget.isin([100,300,700,1100])).all()
+        assert v.test_count.eq(2500 if bank=="imagenet50" else 10000).all()
+        assert tuple(v.budget)==GRID[:len(v)] and v.mlp.between(0,100).all()
+        if case=="cifar100n":assert v.annotation_sha256.eq(HUMAN).all()
+        archived=pd.read_csv(HERE/"replicas"/seed/bank/case/"current.csv")
+        g=archived[archived.method.eq("cross_max")].rename(columns={"eval_seed":"seed"})
+        matching=KEY+["membership_key","prediction_sha256","mlp"]
+        assert len(v.merge(g,on=matching,validate="one_to_one"))==v.previous.sum()
+        original=pd.read_csv(HERE/"geometry"/seed/bank/case/"current.csv")
+        parent=original[original.method.eq("maxherding")]
+        t=v.merge(parent[matching],on=KEY,suffixes=("","_parent"),validate="one_to_one")
+        assert len(t)==len(v) and t.membership_key.eq(t.membership_key_parent).eq(t.budget.eq(100)).all()
+        assert t[t.budget.eq(100)].eval("prediction_sha256==prediction_sha256_parent").all()
+        # The raw replay stores 100 * mean(correct), while rule_pairs serializes
+        # six decimal places. Recover integer test counts before matching them.
+        for label in ("mlp","mlp_parent"):
+            counts=t[label]*t.test_count/100
+            np.testing.assert_allclose(counts,counts.round(),atol=1.e-8,rtol=0.)
+            t[label]=(100*counts.round()/t.test_count).round(6)
+        parts.append(t.assign(parent="maxherding",radius=np.nan,accuracy=t.mlp,parent_accuracy=t.mlp_parent))
+    return pd.concat(parts,ignore_index=True) if parts else None
+
+
 def main():
     d=fresh()
     if d is None:return
@@ -71,7 +102,7 @@ def main():
     margin=refs[refs.method.eq("chance_margin")&refs.bank.eq("imagenet50")].copy()
     assert margin.parent.eq("uherding").all() and margin.parent_accuracy.eq(margin.uherding).all()
     margin=margin.assign(method="adjusted_max",radius=np.nan,parent="maxherding",parent_accuracy=margin.maxherding)
-    h=pd.concat([pc,human,margin],ignore_index=True)
+    h=pd.concat([pc,human,margin,max_repeat()],ignore_index=True)
     variants=d[d.method.ne(BASE)].merge(base,on=KEY,validate="many_to_one")
     variants=variants.assign(parent=BASE,radius=np.nan,accuracy=variants.mlp,parent_accuracy=variants[BASE])
     chosen=pd.concat([t[KEY+["method","parent","radius","accuracy","parent_accuracy"]] for t in [h,variants]],ignore_index=True)

@@ -1,0 +1,5 @@
+imagenet50 clean 3 released_uherding
+byol clean 3 released_uherding
+simclr clean 3 released_uherding
+byol cifar100n 3 released_uherding
+simclr cifar100n 3 released_uherding

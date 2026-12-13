@@ -69,7 +69,7 @@ def new_seeds(bank,r):
         gains=common.loc[common["count"].eq(2),"mean"].round(6)
         if len(gains):row["New seeds together"]=f"{gains.gt(0).sum()}/{len(gains)} ({display(gains.mean()):+.2f})"
         if method!="pc_r090":
-            for field,title in [("vs_both","vs better radius"),("vs_best_full","vs best of 3")]:
+            for field,title in [("vs_both","vs better radius"),("vs_best_full","vs best of 3"),("best_four_pp","vs best of 4")]:
                 if field not in g:continue
                 valid=g.groupby("budget")[field].agg(["mean","count"])
                 pp=valid.loc[valid["count"].eq(2),"mean"].round(6)
@@ -79,7 +79,7 @@ def new_seeds(bank,r):
         st.caption("Strict wins / paired budgets (mean gain in pp). These runs retrain the acquisition and evaluation classifiers. Seed 0 was used in the search and is excluded here. Each joint result counts a budget once after averaging the two gains.")
         st.dataframe(pd.DataFrame(rows).fillna("—"),hide_index=True,width="stretch",height="content")
         if any("vs best of 3" in row for row in rows):
-            st.caption("Best of 3 uses the strongest of this plain graph, MaxHerding and full-pool U-Herding at each seed and budget. The extra comparisons require both full curves.")
+            st.caption("Best of 3 uses the strongest of this plain graph, MaxHerding and full-pool U-Herding at each seed and budget. Best of 4 adds released U-Herding. Both seeds must have all 14 budgets.")
         if bank=="imagenet50":
             st.caption("All weights use 0.85. The separate plain 0.90 row checks the sensitivity of the baseline itself. Better radius uses whichever plain graph, 0.85 or 0.90, scored higher at each seed and budget.")
 

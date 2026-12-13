@@ -55,3 +55,37 @@ With N=5, b=2, k=2 there are 10 distinct pairs and only 3 avoid both centers. Fo
 ## Multiclass repeats
 
 The leader-versus-rest score cleared the four-point gate against the main three on the released selector. On all 14 pilot budgets it won against those three with a mean 1.00 point gain. The advantage against the strongest of four was 0.41 at 9/14, short of the desired criterion. Check whether its direction survives the same two independently generated candidate streams as the other repeats. Run the two-class adjusted margin at the same two seeds as a controlled ablation. Compare against the actual released parent and previous adjusted Gini as well. Do not change the lead threshold, pool, noise or seed selection.
+
+## Which alternatives matter?
+
+Use the same leader-versus-rest rule on CIFAR-100 BYOL and SimCLR with all three parents. Carry CIFAR-100N in parallel in every case. The official training clean-label vector is verified at full length before the eligible indices are applied. All comparisons use the original clean test labels. For ImageNet50 isolate the two operations using one substitution at a time on all three parents. Use the original screening and promotion rule.
+
+* Without background correction, replace v by p. The two independent draws now disagree on the leading class with probability 2 p_A (1−p_A).
+* Keep the correction but count a disagreement only between A and B. The probability is 2 v_A v_B. It drops 2 v_A (1−v_A−v_B), the mass of leader-versus-rest events involving lower-ranked classes. Under ties, every valid choice of two leaders has the same product.
+
+For p=(0.5,0.25,0.25,0), v=(0.6,0.2,0.2,0). The original corrected leader-versus-rest score is 0.48. The uncorrected score is 0.50 and the two-leader-only score is 0.24. This is a test of the acquisition rule. The underlying binary Gini formula is standard.
+
+## Does the calibration split hide hard examples?
+
+The ImageNet50 released leader-versus-rest pilot did not survive its independent candidate streams. The standard acquisition MLP fits on four fifths of the labeled images. Its other fifth calibrates temperature. Hold out a second, disjoint fifth using the next block of the same permutation and fit exactly the same MLP with the same seed, training epochs and temperature rule. Use no extra labels. The ordinary first fit, selector, evaluation and training-label vector stay fixed within each parent. The extra acquisition fit costs more computation. Publish both controls below, including the simple averaged classifier, for each of the original three kernels. Compare directly with ordinary U-Herding in both settings. General use of classifier committees in active learning is established, for example [Beluch et al., CVPR 2018](https://openaccess.thecvf.com/content_cvpr_2018/papers/Beluch_The_Power_of_CVPR_2018_paper.pdf).
+
+Let p and q be the predicted distributions of the two fits. Apply the same multiclass excess correction separately to get z and t. Let A be the largest entry of (z+t)/2. Write a=z_A, b=t_A, m=(a+b)/2. Average the scores across tied A.
+
+* Mean margin uses the original classifier U-Herding weight on (p+q)/2. This control changes only the source of the probabilities.
+* Mean leader uses 2m(1−m), the two-draw leader-versus-rest weight on the averaged adjusted predictions.
+* Separate draws use a(1−b)+b(1−a). They disagree on the leading class if one votes for it and the other does not. This equals 2m(1−m)+(a−b)²/2. Thus a=0.9, b=0.1 gives 0.82 while a=b=0.5 gives 0.50 even though both means are 0.5. If the fits agree exactly the extra term vanishes and the one-fit leader score is recovered.
+
+Begin with ImageNet50 clean and the same three kernels. Re-use the original screen rule. Require the separate draws to improve on both two-fit controls as well as the published references for a claim about the disagreement term. Require fresh seeds before drawing conclusions. The evaluator uses a single original 300-epoch fit as in every other experiment.
+
+## Does the same acquisition weight improve both parent methods?
+
+Complete the ten unscored MLP budgets on each of the ten existing fresh Shared Prototype Regret MaxHerding orders. Keep the four existing readouts at 100, 300, 700 and 1,100. The orders and readouts are reused only after checking annotation and selected-set hashes, with prediction-level equality to plain MaxHerding at 100. Use the previously held-out seeds for both clean CIFAR encoders, ImageNet50 and fixed human annotations on both CIFAR encoders. The parallel ProbCover study uses the existing matched optimized-radius arms. Compare each to its own direct parent and also show the strongest four. The three setups and both parents are all mandatory for the clean transfer claim. Differences on nested budgets are descriptive.
+
+## Is the apparent disagreement just vote sampling?
+
+Freeze this last exploratory screen while the separate seed 3 confirmation runs. Its results cannot change which weight gets confirmed. Preserve the existing unshared Prototype Regret geometry, 13 neighbors, model and original selectors. Change the scoring rule, then reduce the bias from a small number of votes. Use all three kernels on clean ImageNet50. Use tuned ProbCover and MaxHerding on both clean CIFAR-100 encoders with their paired human-label conditions. Follow the same four-point extension rule and report the comparator with and without the correction. The two Gaussian versions and ProbCover have their own matched controls.
+
+* **Brier regret.** For a local prototype vote distribution q, use half the squared Euclidean distance between p and q. This is the difference in expected half-Brier loss of predictions p and q when the label is drawn from q. It is zero when the classifier and peer distribution agree exactly.
+* **Distinct-neighbor correction.** Subtract (1−Σq²)/(2(k−1)), where k=13, and clip at zero. Before clipping this equals the average over ordered distinct neighbors r and s of (p−e_r)·(p−e_s)/2, where e is the one-hot class prediction. Under independent votes from a fixed distribution and fixed p the expectation is its true half-squared distance to p. Actual neighbor predictions are correlated, and clipping introduces bias. The rule is an acquisition heuristic.
+
+For p=(0.3,0.7) and votes (10,3), ordinary prototype regret is approximately 0.377, the Brier regret is approximately 0.220 and the corrected score approximately 0.205. Proper scoring rules in active learning have precedent, including [Tan, Du and Buntine, NeurIPS 2021](https://proceedings.neurips.cc/paper/2021/hash/5a7b238ba0f6502e5d6be14424b20ded-Abstract.html). The specific use of local prototype vote residuals inside these marginal coverage sums is the component under study.

@@ -148,6 +148,8 @@ def main():
     vote_report.main()
     import released_panels
     released_panels.main()
+    import validation_report
+    validation_report.main()
 
 
 if __name__=="__main__":

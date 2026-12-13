@@ -6,12 +6,17 @@ import pandas as pd
 from report import HERE,LIB,KEY,GRID,SCREEN,HUMAN,write
 
 BASE=HERE/"votes"
-TASKS=[tuple(row.split()) for f in ("vote.txt","multiclass.txt","opportunity.txt") for row in (HERE/f).read_text().splitlines()]
+GROUPS=("vote","multiclass","opportunity","rivals","committee","quadratic")
+TASKS=[tuple(row.split()) for g in GROUPS for row in (HERE/(g+".txt")).read_text().splitlines()]
 assert len(TASKS)==len(set(TASKS))
 FAMILY={"conditional":"Conditional regret","pairvote":"Pair disagreement","total":"Total disagreement",
         "regret":"Prototype regret","either":"Adjusted Gini","cross":"Shared prototype regret",
         "joint":"Shared adjusted margin","standard":"Ordinary Gini","rest":"Leader versus rest",
         "allgini":"Multiclass excess Gini","adjusted":"Adjusted margin",
+        "rawrest":"Leader versus rest without adjustment","duel":"Leader versus runner-up",
+        "crossfit":"Separate classifier draws","meanrest":"Pooled leader probability",
+        "meanmargin":"Pooled margin",
+        "brier":"Brier regret","distinct":"Distinct-neighbor Brier regret",
         "hit":"Adjusted margin × hit probability","miss":"Adjusted margin × miss probability"}
 PARENT={"pc":"probcover","max":"maxherding","release":"released_uherding"}
 PANELS=["maxherding","uherding","probcover","released_uherding"]
@@ -22,6 +27,17 @@ def verify_counts(entry):
     assert entry["batch"]==100 and 1<=entry["improvable"]<=entry["remaining"]
     assert 1<=entry["mean_count"]<=entry["remaining"]
     assert 0<=entry["mean_miss"]<=1 and 0<=entry["mean_adjusted"]<=1
+
+
+def verify_second(entry,bank,case,arm,b,first):
+    if arm.split("_")[0] not in ("meanmargin","meanrest","crossfit"):return
+    assert entry["two_fits"] and entry["holdout_size"]==b//5 and entry["second_seed"]==0
+    assert entry["first_holdout"]!=entry["second_holdout"] and entry["second_temperature"]>0
+    assert len(entry["second_predictions"])==64
+    if b==100:
+        keys=["first_holdout","second_holdout","second_predictions","second_temperature"]
+        values=tuple(entry[k] for k in keys)
+        assert first.setdefault((bank,case,arm.split("_")[1],"second"),values)==values
 
 
 def read():
@@ -53,6 +69,7 @@ def read():
                 assert r["neighbors"]=="full eligible" and not r["fallback"]
                 assert r["native_margin_sha256"]!=r["effective_weight_sha256"]
                 assert r["candidate_count"]>100 and 0<r["bandwidth"]<2
+                verify_second(r,bank,c,arm,100*i,first)
                 if r["formula"] in ("hit","miss"):
                     verify_counts(r)
                     assert r["remaining"]==r["candidate_count"]
@@ -62,7 +79,7 @@ def read():
             if "vote_sha256" in logs[1]:
                 assert first.setdefault((bank,c,"votes"),logs[1]["vote_sha256"])==logs[1]["vote_sha256"]
             else:
-                assert arm.split("_")[0] in ("standard","rest","allgini","hit","miss")
+                assert arm.split("_")[0] in ("standard","rest","allgini","hit","miss","rawrest","duel","meanrest","meanmargin","crossfit")
         else:
             for b in GRID[1:]:
                 rec=json.loads((root/"rounds"/c/arm/f"{b-100:04d}.json").read_text())
@@ -70,6 +87,7 @@ def read():
                 assert rec["annotation_sha256"]==q.annotation_sha256.unique().item()
                 assert not rec["fallback"] and rec["fallbacks_so_far"]==0
                 assert len(set(rec["selected_global"]))==100
+                verify_second(rec,bank,c,arm,b-100,first)
                 if arm.split("_")[0] in ("hit","miss","adjusted"):
                     verify_counts(rec)
         fits=root/"native"/(stem+".csv")
@@ -126,8 +144,8 @@ def panel(raw,grid):
     for field in ("best_three","best_four","best_eight"):
         x[field+"_pp"]=(x.mlp-x[field]).round(6)
     x["full_u"]=x.uherding.where(x.kernel.eq("max"))
-    for family in ("regret","total","either","adjusted"):
-        ref="gini" if family=="either" else family
+    for family in ("regret","total","either","adjusted","rest","meanmargin","meanrest","brier"):
+        ref={"either":"gini","rest":"leader"}.get(family,family)
         values=x[x.family.eq(family)][keys+["accuracy"]].rename(columns={"accuracy":ref})
         x=x.merge(values,on=keys,how="left",validate="many_to_one")
         x[ref+"_pp"]=(x.accuracy-x[ref]).round(6)

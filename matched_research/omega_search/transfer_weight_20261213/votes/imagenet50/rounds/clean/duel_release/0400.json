@@ -1,0 +1,23 @@
+{
+  "mode": "duel_release",
+  "input": 300,
+  "reference_prefix": false,
+  "archived_classifier": false,
+  "mean_leader": 0.8090589483963558,
+  "mean_runner": 0.09357161312658115,
+  "tail_weight": 0.09560308584740189,
+  "formula": "duel",
+  "native_margin_sha256": "517cc18c455f5f24beb2d16d8992afebf768f63367c99c91ec5060d8fe18b04e",
+  "effective_weight_sha256": "7fdfd68af05efe0fe4391271322c005283543321a5f9347d1bfa6a3d20fd57eb",
+  "mean_weight": 0.10752882063388824,
+  "fallback": false,
+  "neighbors": "full eligible",
+  "probe_sha256": "6a91d3c1048c9fd5b7045d3c28fa695747afbe806eb9f9d5876634f53d301dbc",
+  "candidate_sha256": "fcd13822eb3a1a6176986c0215feb19261acab3d3098588411fc557b04787c44",
+  "bandwidth": 0.5522457957267761,
+  "temperature": 0.5,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": false,
+  "next_archive_overlap": 3
+}

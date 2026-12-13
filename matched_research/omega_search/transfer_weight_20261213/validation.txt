@@ -1,0 +1,5 @@
+imagenet50 clean 3
+simclr clean 3
+byol clean 3
+simclr cifar100n 3
+byol cifar100n 3

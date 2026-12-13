@@ -1,0 +1,5 @@
+imagenet50 clean rawrest_pc
+imagenet50 clean rawrest_max
+imagenet50 clean duel_max
+byol clean rest_max
+byol cifar100n rest_max

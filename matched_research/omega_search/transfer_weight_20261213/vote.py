@@ -13,10 +13,13 @@ from stress import LIB,link
 from otherball import geometry
 import multiclass
 import opportunity
+import rivals
+import committee
+import quadratic
 
 ROOT=HERE/"votes"
 NEW=("conditional","pairvote")
-SINGLE=("either",*multiclass.KINDS,*opportunity.KINDS)
+SINGLE=("either",*multiclass.KINDS,*opportunity.KINDS,*rivals.KINDS,*committee.KINDS)
 KERNELS=("release","pc","max")
 NEAR={"simclr":"b0b1091e9b9aa94fb59ae83b6a638a142c88f625ff3c5fdf20f23509e74ac7a4",
       "byol":"9596aab84159cd19467093d47064f5ce85a0f9a4eb5523790606a16d4315bec4",
@@ -48,6 +51,12 @@ def jobs():
 def weight(p,votes,kind,counts=None,size=None):
     """q is the histogram of 13 local prototype predictions."""
     if kind in multiclass.KINDS:return multiclass.weigh(p,kind)
+    if kind in rivals.KINDS:return rivals.weigh(p,kind)
+    if kind in committee.KINDS:return committee.weigh(p,votes,kind)
+    if kind in quadratic.KINDS:
+        result,info=quadratic.weigh(p,votes,kind)
+        info["vote_sha256"]=digest(votes)
+        return result,info
     u=product.binary.chance.uncertainty(p,"chance_margin")
     if kind in opportunity.KINDS:return opportunity.weigh(u,kind,counts,size)
     g=u*(2-u)
@@ -90,6 +99,9 @@ class FullPool(product.Product):
         assert arm==self.kind+"_"+self.kernel and self.needs_teacher==(votes is not None)
         np.testing.assert_allclose(product.binary.chance.uncertainty(p,"uherding"),margin,atol=1.e-6)
         counts=None
+        if self.kind in committee.KINDS:
+            votes=self.additional
+            del self.additional
         if self.kind in opportunity.KINDS:
             if self.kernel=="pc":
                 floor=np.zeros(len(p))
@@ -131,6 +143,7 @@ def hook(base,chosen,votes,kind,trace,identity=False):
             np.testing.assert_allclose(product.binary.chance.uncertainty(p[n:],"uherding"),raw[n:],atol=2.e-6)
             w=np.zeros_like(raw)
             selected=None if kind in SINGLE else votes[order[n:]]
+            if kind in committee.KINDS:selected=votes[0][order[n:]],votes[1]
             counts=opportunity.dense_counts(self.kernel_all,floor,n) if floor is not None else None
             w[n:],info=weight(p[n:],selected,kind,counts,len(order)-n)
             fallback=not np.any(w[n:]>1.e-12)
@@ -167,6 +180,8 @@ def release(bank,case,arm,stage):
             def round(self,method,rng,chosen,known,left):
                 assert len(self.eligible)==len(local) and method==arm
                 votes=None if arm.split("_")[0] in SINGLE else pred(local,local,chosen,known)[near]
+                if len(chosen) and arm.split("_")[0] in committee.KINDS:
+                    votes=committee.release_predictions(lab,self,chosen,known)
                 def changed(base,which,trace):
                     assert which==method
                     return hook(base,chosen,votes,method.split("_")[0],trace)
@@ -177,14 +192,23 @@ def release(bank,case,arm,stage):
     lab.fit(bank,case,arm,stage)
 
 
+def all_jobs():
+    combined=[*jobs(),*multiclass.jobs(),*opportunity.jobs(),*rivals.jobs(),*committee.jobs(),*quadratic.jobs()]
+    assert len(combined)==len(set(combined))
+    return set(combined)
+
+
 def run(i,stage="screen",group="vote"):
     rows=[tuple(r.split()) for r in (HERE/(group+".txt")).read_text().splitlines()]
     if group=="vote":assert rows==list(jobs())
     if group=="multiclass":assert rows==list(multiclass.jobs())
     bank,case,arm=rows[i]
     if group=="opportunity":assert rows==list(opportunity.jobs())
-    assert (bank,case,arm) in set(jobs())|set(multiclass.jobs())|set(opportunity.jobs())
-    if bank!="imagenet50":assert (bank,"cifar100n",arm) in set(jobs())
+    if group=="rivals":assert rows==list(rivals.jobs())
+    if group=="committee":assert rows==list(committee.jobs())
+    if group=="quadratic":assert rows==list(quadratic.jobs())
+    assert (bank,case,arm) in all_jobs()
+    if bank!="imagenet50":assert (bank,"cifar100n",arm) in all_jobs()
     link(HERE/"archive_native.csv",ROOT/"archive_native.csv")
     link(HERE/bank/"evaluation_manifest.json",ROOT/bank/"evaluation_manifest.json")
     if arm.endswith("_release"):
@@ -195,6 +219,8 @@ def run(i,stage="screen",group="vote"):
         assert core.NEAR==NEAR
         core.ROOT,core.ARMS=ROOT,(arm,)
         policy=FullPool(arm)
+        if policy.kind in committee.KINDS:
+            core.native_posterior=committee.capture(core.native_posterior,policy)
         if bank=="imagenet50" and arm.endswith("_pc"):
             policy.ball_geometry=lambda eligible,nn:geometry(bank,"pc_r085",eligible)
         core.run(bank,case,arm,stage,external=policy)
@@ -247,10 +273,13 @@ def check_hook():
     counts=kernel[2:,2:].numpy().sum(0).astype(int)
     p=rng.dirichlet(np.ones(4),size=len(ids))
     votes=rng.integers(0,4,(len(ids),13))
-    for kind in (*NEW,"regret","total",*SINGLE):
+    other=rng.dirichlet(np.ones(4),size=len(ids))
+    for kind in (*NEW,"regret","total",*SINGLE,*quadratic.KINDS):
+        signal=(other,{}) if kind in committee.KINDS else votes
+        expected=(other[ids[2:]],{}) if kind in committee.KINDS else votes[ids[2:]]
         for identical in (True,False):
             tr={}
-            model=hook(Sample,chosen,votes,kind,tr,identity=identical)()
+            model=hook(Sample,chosen,signal,kind,tr,identity=identical)()
             model.lSet=chosen
             model.kernel_all=kernel
             model.relevant_indices=ids
@@ -261,7 +290,7 @@ def check_hook():
             if identical:
                 np.testing.assert_array_equal(got,model.raw.numpy())
             else:
-                np.testing.assert_allclose(got,np.r_[0.,0.,weight(p[2:],votes[ids[2:]],kind,counts,len(counts))[0]])
+                np.testing.assert_allclose(got,np.r_[0.,0.,weight(p[2:],expected,kind,counts,len(counts))[0]])
                 assert not tr["fallback"]
                 model.logits.zero_()
                 np.testing.assert_array_equal(model.select_samples().numpy(),got)

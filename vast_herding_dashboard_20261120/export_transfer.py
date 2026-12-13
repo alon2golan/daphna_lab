@@ -54,6 +54,11 @@ def export():
         pilot=pd.read_csv(DATA/"vote_pairs.csv")
         pilot.loc[pilot.family.eq("either"),"gini"]=float("nan")
         pilot.loc[~pilot.family.isin(["miss","hit"]),"adjusted"]=float("nan")
+        pilot.loc[~pilot.family.isin(["rawrest","duel"]),"leader"]=float("nan")
+        for k in ("meanrest","meanmargin"):
+            pilot.loc[~pilot.family.eq("crossfit"),k]=float("nan")
+        pilot.loc[~pilot.family.eq("distinct"),"brier"]=float("nan")
+        pilot.loc[~pilot.family.isin(["brier","distinct"]),"regret"]=float("nan")
         parts.append(pilot.assign(study="Tuned"))
     if (DATA/"vote_repeats.csv").is_file():
         fresh=pd.read_csv(DATA/"vote_repeats.csv")
@@ -65,7 +70,7 @@ def export():
     current=d.study.eq("Tuned")|d.study.str.startswith("Fresh")
     d.loc[~d.study.isin(["Purity","Test-tuned"]) & ~current & d.parent.eq("probcover"),"radius"]=.65
     d.loc[~current,"released_uherding"]=float("nan")
-    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u","released_uherding","adjusted"]
+    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u","released_uherding","adjusted","leader","meanrest","meanmargin","brier","regret"]
     assert not d.duplicated(fields[:6]).any()
     assert d.accuracy.between(0,100).all() and d.parent_accuracy.between(0,100).all()
     assert d[d.budget==100].eval("accuracy == parent_accuracy").all()
@@ -92,6 +97,11 @@ def export():
         assert repeat.seed.isin([1,2]).all() and repeat.condition.eq("clean").all()
         repeat["control_radius"]=repeat.radius.where(repeat.method.ne("pc_r090"),.85)
         assert not repeat.duplicated(["bank","method","seed","budget"]).any()
+        if (DATA/"vote_repeats.csv").exists():
+            matches=pd.read_csv(DATA/"vote_repeats.csv")
+            keys=["bank","condition","budget","seed","method","annotation_sha256"]
+            repeat=repeat.merge(matches[keys+["best_four_pp"]],on=keys,how="left",validate="one_to_one")
+            assert repeat.best_four_pp.dropna().le(repeat.vs_best_full.loc[repeat.best_four_pp.notna()]).all()
         repeat.to_csv(HERE/"dec13_radius_repeats.csv",index=False,float_format="%.6f")
 
 
