@@ -66,6 +66,12 @@ def export():
     assert pairs[pairs.kind.eq("matched")&pairs.budget.eq(100)].pp.eq(0).all()
     ranks.to_csv(HERE/"dec13_radius_grid.csv",index=False,float_format="%.6f")
     pairs[cols].to_csv(HERE/"dec13_radius_pairs.csv",index=False,float_format="%.6f")
+    if (DATA/"radius_repeats.csv").exists():
+        repeat=pd.read_csv(DATA/"radius_repeats.csv")
+        assert repeat.seed.isin([1,2]).all() and repeat.condition.eq("clean").all()
+        repeat["control_radius"]=repeat.radius.where(repeat.method.ne("pc_r090"),.85)
+        assert not repeat.duplicated(["bank","method","seed","budget"]).any()
+        repeat.to_csv(HERE/"dec13_radius_repeats.csv",index=False,float_format="%.6f")
 
 
 if __name__=="__main__":export()

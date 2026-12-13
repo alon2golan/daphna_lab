@@ -68,6 +68,20 @@ def radius_results():
         rows.append([BANKS[bank],labels[m],scheme,f"{g.radius.iloc[0]:.2f}",summary(g.loc[g.metric.eq("mlp"),"pp"]),
                      summary(g.loc[g.metric.eq("one_nn"),"pp"])])
     table(lines,["Bank","Weight","Choice","Radius","MLP vs plain","1NN vs plain"],rows)
+    rep=HERE/"radius_repeats.csv"
+    if rep.exists():
+        repeats=pd.read_csv(rep)
+        rows=[]
+        for (bank,m),g in repeats.groupby(["bank","method"]):
+            result={seed:summary(t.pp) for seed,t in g.groupby("seed") if len(t)==14}
+            if not result:continue
+            means=summary(g.groupby("budget").pp.mean()) if len(result)==2 else "—"
+            name=labels.get(m,"Plain 0.90 vs plain 0.85")
+            rows.append([BANKS[bank],name,"0.85" if bank=="imagenet50" else "0.65",result.get(1,"—"),result.get(2,"—"),means])
+        if rows:
+            lines+=["## New acquisition and classifier seeds","",
+                    "Fixed radii throughout. Keep each original plain order, recompute all later selections for every weighted method, and retrain both MLPs with the same seed. Only full curves appear. Count each budget once after averaging its two paired gains. Exclude the seed that informed the radius search. Plain 0.90 vs 0.85 measures radius sensitivity separately. [Measured repeat pairs](radius_repeats.csv)."]
+            table(lines,["Bank","Weight or check","Control radius","Seed 1","Seed 2","Mean across new seeds"],rows)
     lines+=["## Transfer to other label conditions","",
             "Use the clean MLP control radius throughout. Report only complete matched 14-budget MLP comparisons. A missing pair is absent evidence. Human labels are the same verified official CIFAR-100N vector for each arm. The original clean test set remains fixed."]
     rows=[]

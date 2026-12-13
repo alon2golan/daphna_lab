@@ -39,6 +39,29 @@ def table(group):
     return pd.DataFrame(out).sort_values(["Full","Mean gain (pp)"],ascending=False).drop(columns="Full")
 
 
+def new_seeds(bank,r):
+    path=HERE/"dec13_radius_repeats.csv"
+    if not path.is_file():return
+    z=pd.read_csv(path)
+    z=z[z.bank.eq(bank)&z.control_radius.eq(r)]
+    if z.empty:return
+    rows=[]
+    for method,g in z.groupby("method"):
+        label="Plain 0.90 vs 0.85" if method=="pc_r090" else name(method)
+        row={"Candidate":label}
+        for seed,v in g.groupby("seed"):
+            row[f"Seed {seed}"]=f"{v.pp.gt(0).sum()}/{len(v)} ({display(v.pp.mean()):+.2f})"
+        common=g.groupby("budget").pp.agg(["mean","count"])
+        gains=common.loc[common["count"].eq(2),"mean"].round(6)
+        if len(gains):row["New seeds together"]=f"{gains.gt(0).sum()}/{len(gains)} ({display(gains.mean()):+.2f})"
+        rows.append(row)
+    with st.expander("Did the gain repeat with new seeds?"):
+        st.caption("Strict wins / paired budgets (mean gain in pp). These runs retrain the acquisition and evaluation classifiers. Seed 0 was used in the search and is excluded here. Each joint result counts a budget once after averaging the two gains.")
+        st.dataframe(pd.DataFrame(rows).fillna("—"),hide_index=True,width="stretch",height="content")
+        if bank=="imagenet50":
+            st.caption("All weights use 0.85. The separate plain 0.90 row checks the sensitivity of the baseline itself.")
+
+
 def panel():
     grid=pd.read_csv(HERE/"dec13_radius_grid.csv")
     pairs=pd.read_csv(HERE/"dec13_radius_pairs.csv")
@@ -88,6 +111,8 @@ def panel():
     st.dataframe(result,width="stretch",hide_index=True,height="content",
                  column_config={"Mean gain (pp)":st.column_config.NumberColumn(format="%+.2f")})
     st.caption("Strict wins / measured budgets. Each mean uses only the paired budgets in that row. Full 14-budget curves appear first. All results use seed 0.")
+    if case=="clean" and metric=="mlp" and kind=="matched":
+        new_seeds(bank,r)
     choices=result.Candidate.tolist()
     selected=st.multiselect("Show on the plot",choices,default=choices[:4],key="radius_curves")
     if not selected:return

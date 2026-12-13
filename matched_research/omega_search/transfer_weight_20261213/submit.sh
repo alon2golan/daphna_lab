@@ -39,6 +39,9 @@ elif [[ "$group" == asymmetric ]];then
     done < asymmetric.txt
     test -s radiusmlp.id
     resources+=("--dependency=afterany:$(cat radiusmlp.id)")
+elif [[ "$group" == ballnoise ]];then
+    test -s otherball.id
+    resources+=("--dependency=afterany:$(cat otherball.id)")
 fi
 if [[ ! -s "$group.id" ]];then
     sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t 01:20:00 \

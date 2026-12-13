@@ -25,6 +25,9 @@ def check():
     app=AppTest.from_file(str(HERE/"dec13_tab.py"),default_timeout=20).run()
     app.segmented_control(key="four_view").set_value("ProbCover radius").run()
     assert not app.exception and app.selectbox(key="radius_case").value=="clean"
+    repeat=pd.read_csv(HERE/"dec13_radius_repeats.csv")
+    assert set(repeat.seed.unique())<={1,2}
+    assert (repeat.accuracy-repeat.control).round(6).eq(repeat.pp).all()
     for scheme in SCHEME:
         app.selectbox(key="radius_scheme").set_value(scheme).run()
         for bank,g in grid.groupby("bank"):
@@ -47,6 +50,12 @@ def check():
                         assert row.Ties==part.pp.eq(0).sum() and row.Losses==part.pp.lt(0).sum()
                         assert row["Mean gain (pp)"]==display(part.pp.mean())
                         assert row["Plain (%)"]==display(part.control.mean())
+                    rep=repeat[repeat.bank.eq(bank)&repeat.control_radius.eq(r)]
+                    if metric=="mlp" and kind=="matched" and not rep.empty:
+                        block=app.dataframe[2].value.set_index("Candidate")
+                        for (m,seed),data in rep.groupby(["method","seed"]):
+                            title="Plain 0.90 vs 0.85" if m=="pc_r090" else name(m)
+                            assert block.loc[title,f"Seed {seed}"]==f"{data.pp.gt(0).sum()}/{len(data)} ({display(data.pp.mean()):+.2f})"
     app.selectbox(key="radius_scheme").set_value("1NN").run()
     app.selectbox(key="radius_bank").set_value("byol").run()
     for case in ("sym20","asym50","cifar100n","clean"):

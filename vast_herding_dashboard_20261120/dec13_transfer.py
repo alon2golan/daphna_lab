@@ -145,7 +145,7 @@ $$\omega_j=u_j=\frac{2(p_2-r)}{p_1+p_2-2r}.$$
 
 Use 1 for a uniform prediction. For $(.60,.30,.05,.05)$ the original U-Herding uncertainty is $.70$. The adjusted margin is $.625$.
 
-**Dense branch** uses $K_{ij}=\mathbf{1}[\lVert z_i-z_j\rVert\le .65]$. At the start of the batch $C_j$ is 1 if an already labeled image covers $j$. Let $N_j$ be the 13 nearest other training images. Classify the training pool by class prototypes fitted only on the labeled images, as in the Shared Prototype Regret pseudocode. Let $q_j$ be the class fractions of those 13 predictions. Count how often the same available center $i$ can newly cover both $j$ and a neighbor.
+**Dense branch** uses $K_{ij}=\mathbf{1}[\lVert z_i-z_j\rVert<0.65]$. At the start of the batch $C_j$ is 1 if an already labeled image covers $j$. Let $N_j$ be the 13 nearest other training images. Classify the training pool by class prototypes fitted only on the labeled images, as in the Shared Prototype Regret pseudocode. Let $q_j$ be the class fractions of those 13 predictions. Count how often the same available center $i$ can newly cover both $j$ and a neighbor.
 
 $$S_j=\frac{\sum_{t\in N_j}\sum_i K_{ij}K_{it}(1-C_j)(1-C_t)}{13\sum_i K_{ij}(1-C_j)},\quad
 \omega_j=S_j\left(\max_c q_j(c)-\sum_c p_j(c)q_j(c)\right).$$

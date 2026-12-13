@@ -125,7 +125,7 @@ if [[ -s "$app/dec13_scores.csv" ]]; then
     for module in dec13_comparison.py dec13_tab.py dec13_transfer.py dec13_radius.py; do
         if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
     done
-    rsync -aR "$app"/{dec13_comparison.py,dec13_tab.py,dec13_scores.csv,dec13_transfer.py,dec13_transfer.csv,dec13_radius.py,dec13_radius_grid.csv,dec13_radius_pairs.csv} "$live_root/"
+    rsync -aR "$app"/{dec13_comparison.py,dec13_tab.py,dec13_scores.csv,dec13_transfer.py,dec13_transfer.csv,dec13_radius.py,dec13_radius_grid.csv,dec13_radius_pairs.csv,dec13_radius_repeats.csv} "$live_root/"
     if ! /usr/bin/grep -Fq 'url_path="4-methods-13-12"' "$live_root/$app/app.py"; then
         patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/dec13_navigation.patch"
         changed=true

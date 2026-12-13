@@ -1,0 +1,2 @@
+imagenet50 clean 1
+imagenet50 clean 2

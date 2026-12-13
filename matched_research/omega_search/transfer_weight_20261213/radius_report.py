@@ -135,6 +135,48 @@ def contrast(plain,weights,choice,scheme,metric):
     return x[ID+["membership_key","metric","scheme","kind","control_radius","control_key","accuracy","control","pp"]]
 
 
+def repeat_pairs(raw):
+    """Keep new acquisitions separate from the pilot and pair each with its seed."""
+    frames=[]
+    cols=KEY+["method","radius","accuracy","control","pp"]
+    if (HERE/"rule_pairs.csv").is_file():
+        r=pd.read_csv(HERE/"rule_pairs.csv")
+        r=r[r.method.eq("cross_pc")&r.seed.isin([1,2])&r.condition.eq("clean")].copy()
+        if len(r):
+            assert r.bank.isin(["byol","simclr"]).all()
+            frames.append(r.assign(radius=.65,control=r.parent_accuracy,pp=r.parent_pp)[cols])
+    archive=raw[raw.bank.eq("imagenet50")&raw.condition.eq("clean")]
+    for f in sorted(HERE.glob("ballrep/*/imagenet50/clean/current.csv")):
+        g=pd.read_csv(f)
+        assert g.seed.eq(int(f.parents[2].name)).all() and g.seed.isin([1,2]).all()
+        assert g.bank.eq("imagenet50").all() and g.condition.eq("clean").all()
+        assert g.test_count.eq(2500).all() and g.mlp.between(0,100).all()
+        assert g.device.nunique()==1 and g.annotation_sha256.nunique()==1
+        assert g.prediction_sha256.str.fullmatch("[a-f0-9]{64}").all()
+        assert g.budget.isin(GRID).all() and g.groupby("budget").size().eq(5).all()
+        assert g[g.budget.eq(100)&g.radius.eq(.85)].prediction_sha256.nunique()==1
+        assert set(g.method)=={"pc_r085","pc_r090","cross_pc","regret_pc","joint_pc"}
+        assert g.radius.eq(np.where(g.method.eq("pc_r090"),.90,.85)).all()
+        v=g.copy()
+        v["method"]=v.method.replace({"pc_r085":"plain","pc_r090":"plain"})
+        v=v.merge(archive[["budget","annotation_sha256","method","radius","membership_key"]].rename(columns={"membership_key":"old"}),
+                  on=["budget","annotation_sha256","method","radius"],validate="one_to_one")
+        assert len(v)==len(g)
+        same=v.method.eq("plain")|v.budget.eq(100)
+        assert v[same].old.eq(v[same].membership_key).all()
+        if g.budget.nunique()==14:
+            assert v[~same].old.ne(v[~same].membership_key).groupby(v.loc[~same,"method"]).any().all()
+        base=g[g.method.eq("pc_r085")][KEY+["mlp","membership_key"]].rename(columns={"mlp":"control","membership_key":"control_key"})
+        z=g[g.method.ne("pc_r085")].merge(base,on=KEY,validate="many_to_one")
+        assert z.control_key.eq(z.membership_key).eq(z.budget.eq(100)&z.radius.eq(.85)).all()
+        frames.append(z.assign(accuracy=z.mlp,pp=(z.mlp-z.control).round(6))[cols])
+    if frames:
+        d=pd.concat(frames,ignore_index=True)
+        assert not d.duplicated(KEY+["method"]).any()
+        assert d[d.budget.eq(100)&d.method.ne("pc_r090")].pp.eq(0).all()
+        write(d,HERE/"radius_repeats.csv")
+
+
 def main():
     plain,weights,purity=collect()
     grid=rank(plain,purity)
@@ -147,6 +189,7 @@ def main():
     all_pairs=pd.concat(comparisons,ignore_index=True)
     assert not all_pairs.duplicated(ID+["metric","scheme"]).any()
     raw=pd.concat([plain.assign(method=REFERENCE),weights],ignore_index=True)
+    repeat_pairs(raw)
     write(grid,HERE/"radius_grid.csv")
     write(raw,HERE/"radius_scores.csv")
     write(all_pairs,HERE/"radius_comparisons.csv")

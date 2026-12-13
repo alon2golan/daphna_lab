@@ -55,6 +55,8 @@ Each array has a group name, a text file of tasks in zero-based index order, and
 | radiusmlp | Evaluate all remaining plain ProbCover orders with the original classifier. |
 | sameball | Complete two weighted methods on the radius chosen by the previous 1NN scan. |
 | otherball | Compare weights on the ImageNet50 graphs at 0.85 and 0.90. |
+| ballrep | Repeat both near-tied ImageNet50 plain curves and three same-radius weights with seeds 1 and 2. |
+| ballnoise | Repeat two weights on the ImageNet50 0.85 graph with symmetric and asymmetric noise. |
 | stress, followup, humanradius | Check matched radii and the released selector. Followup index 0 replaces failed stress index 6. |
 | selfvote, blend | Test how to value an improvement with few other beneficiaries. |
 
