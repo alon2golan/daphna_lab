@@ -47,7 +47,7 @@ def transfer(main):
     if "chosen_parent" in x:
         ext=x.chosen_parent.notna()
         assert x.loc[ext,"chosen_parent"].eq(x.loc[ext,"rule_parent"]).all()
-    out=x[KEY+["method","parent","fraction_supported","rule_parent","chosen","accuracy","parent_accuracy",
+    out=x[KEY+["method","parent","membership_key","fraction_supported","rule_parent","chosen","accuracy","parent_accuracy",
               "parent_pp","best_three","best_three_pp","best_eight","best_eight_pp"]]
     for c in ("parent_pp","best_three_pp","best_eight_pp"):
         np.testing.assert_allclose(out.accuracy-out[c.replace("_pp","_accuracy" if c=="parent_pp" else "")],out[c],atol=1e-6,equal_nan=True)
@@ -100,6 +100,8 @@ def report():
         overlap=pd.read_csv(HERE/"selection_overlap.csv")
         assert overlap.shared_images.add(overlap.different_images).eq(overlap.budget).all()
         assert overlap.different_images.gt(0).eq(overlap.budget.gt(100)).all()
+        matches=overlap.merge(clean,on=KEY+["parent","method","membership_key"],validate="one_to_one")
+        assert len(matches)==len(clean)
         endpoints=overlap[overlap.budget.eq(1400)]
         lines+=["## Did the labeled sets actually change?","",
                 "Compare the two sets of image IDs directly after verifying their ordered membership hashes. Each pair starts with the same 100 images. The counts below show how many of the 1,400 images selected with the new weight were absent from that parent's 1,400."]

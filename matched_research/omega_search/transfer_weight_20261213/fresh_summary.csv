@@ -32,9 +32,13 @@ imagenet50,clean,rawjoint_pc,0,3,1,4,5.200000
 imagenet50,clean,rawjoint_pc,1,3,1,4,5.610000
 imagenet50,clean,rawjoint_pc,2,3,1,4,5.590000
 simclr,cifar100n,cross_max,0,3,1,4,0.887500
+simclr,cifar100n,cross_max,1,3,1,4,1.227500
 simclr,cifar100n,cross_pc,0,3,1,4,1.305000
+simclr,cifar100n,cross_pc,1,3,1,4,1.612500
 simclr,cifar100n,rawjoint_max,0,3,1,4,0.967500
+simclr,cifar100n,rawjoint_max,1,3,1,4,1.057500
 simclr,cifar100n,rawjoint_pc,0,3,1,4,1.027500
+simclr,cifar100n,rawjoint_pc,1,3,1,4,1.160000
 simclr,clean,cross_max,0,3,1,4,0.652500
 simclr,clean,cross_max,1,3,1,4,0.807500
 simclr,clean,cross_max,2,3,1,4,0.657500
