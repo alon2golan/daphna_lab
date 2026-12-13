@@ -121,6 +121,17 @@ if [[ -s "$app/classifier_scores.csv" ]] && ! /usr/bin/grep -Fq 'url_path="class
     changed=true
 fi
 
+if [[ -s "$app/dec13_scores.csv" ]]; then
+    for module in dec13_comparison.py dec13_tab.py; do
+        if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+    done
+    rsync -aR "$app"/{dec13_comparison.py,dec13_tab.py,dec13_scores.csv} "$live_root/"
+    if ! /usr/bin/grep -Fq 'url_path="4-methods-13-12"' "$live_root/$app/app.py"; then
+        patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/dec13_navigation.patch"
+        changed=true
+    fi
+fi
+
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     service=local.daphna.herding-dashboard-18510
     target="gui/$(id -u)/$service"
