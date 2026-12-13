@@ -39,6 +39,9 @@ def ledger():
     if (HERE/"validation_observed.csv").exists():
         d=pd.concat([d,pd.read_csv(HERE/"validation_observed.csv")],ignore_index=True)
         assert len(d)==1428+(252 if simpler is not None else 0)
+    if (HERE/"followmax_observed.csv").exists():
+        d=pd.concat([d,complete(extra=True)],ignore_index=True)
+        assert len(d)==1750
     assert not d.duplicated(KEY).any()
     assert d.groupby(KEY[:4]).budget.apply(lambda s:tuple(sorted(s))==GRID).all()
     return d[KEY+["membership_key","mlp","test_count"]]

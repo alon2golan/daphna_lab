@@ -150,6 +150,8 @@ def main():
     released_panels.main()
     import validation_report
     validation_report.main()
+    from ablation_report import export_followup
+    export_followup()
 
 
 if __name__=="__main__":

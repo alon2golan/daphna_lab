@@ -19,6 +19,17 @@ def test_review():
     fresh=raw[raw.seed.gt(0)]
     assert fresh.one_nn.between(0,100).all() and fresh.changed.between(0,fresh.budget).all()
     assert raw[raw.seed.eq(0)].changed.isna().all()
+    if "regret_max" in fresh.loc[fresh.seed.eq(3),"method"].unique():
+        assert len(fresh)==1750
+        for cond,n in (("clean",3),("cifar100n",2)):
+            pooled=slice_scores(raw,"pooled",cond)
+            detail=sharing_comparison(pooled)
+            assert len(detail)==n and detail.Selector.eq("MaxHerding").all()
+            check=fresh[fresh.condition.eq(cond)&fresh.method.eq("regret_max")]
+            expected=check.groupby(["bank","budget"]).mlp.mean().sort_index()
+            pooled=pooled[pooled.method.eq("regret_max")].set_index(["bank","budget"]).sort_index()
+            assert pooled.index.equals(expected.index)
+            np.testing.assert_allclose(pooled.mlp,expected,rtol=0,atol=1.e-6)
     repeat=diagnostics(slice_scores(raw,"fresh","clean"))
     assert len(repeat)==6 and repeat["Different images at 1,400"].between(1,1300).all()
     if "regret_max" in fresh.method.unique():

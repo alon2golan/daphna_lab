@@ -1,10 +1,21 @@
 # 13 December transfer study
 
+## Current evidence
+
+Use the [research review](RESEARCH_REVIEW.md) and [verified selections](selection_audit.csv) for the current paired analysis. ProbCover uses its pilot clean MLP radius of 0.65 on CIFAR-100 BYOL and SimCLR and 0.85 on ImageNet50 BYOL. The two near-tied ImageNet50 radii appear in [the radius audit](RADIUS_RESULTS.md). The older fixed 0.65 ImageNet50 results below are historical.
+
+* Shared Prototype Regret changes acquisition and leaves the readout fixed. It passed all six direct comparisons on the frozen third seed. On the three-seed mean it won 74/84 over its own parent, with 6 tied first batches and 4 early ImageNet50 losses. The clean 500–1,400 range gave 60/60 wins on that mean. This narrower interval was examined after seeing the data.
+* The tuned ProbCover version cleared the strongest-reference criterion on both clean CIFAR-100 banks. Neither version did so on ImageNet50. The clean advantage also depended on the classifier. In particular the MaxHerding version lost to its parent at all 13 changed budgets on ImageNet50 under 1NN. There is no cross-dataset SOTA result.
+* [Streamlit](http://127.0.0.1:18510/acquisition-results) opens on the clean three-seed mean. Select **Confirmation · seed 3** for the paired intervals and **Mean of seeds 1–2** for the effect of removing shared coverage. Select **Pilot · seed 0** for synthetic noise. Human labels are always a separate condition.
+* Branch `codex/transfer-weight-20261213` contains the reproduction scripts and results. The [README](README.md) lists how to rebuild the tables. The labels and predictions stay within their respective arms. Never use one seed's chosen set as another seed's new acquisition.
+
+## Earlier pilot record
+
 The ten clean curves for the primary transfer question are complete. The same shared regret weight improved both parents on all five banks with 61 strict wins, five ties and four losses per parent over 70 budgets. Each tie was at 100. The first batch is identical within the pair. The same weight improves MaxHerding and ProbCover across these specific clean settings. For a claim about the best reference at each budget, read the separate best-three and best-eight columns of [Results](RESULTS.md). The fixed training-support parent rule does not establish a cross-dataset SOTA result. In particular, ImageNet50 ProbCover is weak at 0.65. When changing the radius to 0.85 in both arms, the matched gain falls from +5.52 to +0.76. The test-tuned 0.60 CIFAR BYOL exception loses on average.
 
 The separate unshared uncertainty variant inside released U-Herding on ImageNet50 wins 13/14 for +0.71 pp over the three main lab controls. On the meaningful matched comparison it wins 9/14 by +0.11 pp. The original released selector already starts +1.96 ahead of those three at 100 labels. Switching to this variant only for ImageNet50 after looking at these results would be exploratory. A result on the same seed cannot establish SOTA.
 
-## Continue
+### Earlier collection notes
 
 1. Use branch `codex/transfer-weight-20261213`. The study root on Phoenix is `/cs/labs/daphna/tomn/projects/transfer_weight_20261213`. The group ID files and task manifests keep all array indices. The log pattern is `logs/group-arrayid_index.log`. Check the current queue and errors before resubmitting anything. Do not start duplicate arrays.
 2. Extend, ambiguity and prepare finished. The one failed stress index 6 was retried through followup index 0 and completed. The two early CIFAR clean released histories are excluded for numerical reasons described in [the protocol](PROTOCOL.md). Exact indices 0 and 1 are replacements. Human and subsequent blend jobs use the corrected cosine neighbor code. Verify nonzero counts of affected targets and inspect fallback traces before interpreting any such auxiliary outcomes.

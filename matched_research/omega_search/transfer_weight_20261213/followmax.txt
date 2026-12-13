@@ -1,0 +1,5 @@
+byol clean 3 regret_max
+simclr clean 3 regret_max
+imagenet50 clean 3 regret_max
+byol cifar100n 3 regret_max
+simclr cifar100n 3 regret_max

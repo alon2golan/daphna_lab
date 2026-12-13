@@ -55,13 +55,14 @@ def paired(data):
     return d
 
 
-def combine(d,family,seeds,condition):
+def combine(d,family,seeds,condition,only_max=False):
     z=d[d.method.str.startswith(family+"_")&d.seed.isin(seeds)&d.condition.eq(condition)]
+    if only_max:z=z[z.parent.eq("maxherding")]
     assert z.annotation_sha256.groupby(z.bank).nunique().eq(1).all()
     g=z.groupby(GROUP)
     assert g.seed.nunique().eq(len(seeds)).all()
     v=g[["mlp","parent_pp","best_four_pp","nn_gain","changed",*["vs_"+m for m in BASE]]].mean().reset_index()
-    assert len(v)==(56 if condition=="cifar100n" else 84)
+    assert len(v)==(56 if condition=="cifar100n" else 84)//(2 if only_max else 1)
     return v
 
 
@@ -122,10 +123,27 @@ def render():
             rows.append([title,"Clean" if case=="clean" else "Human",p,stat(h.parent_pp),stat(g.parent_pp),
                          stat(h.best_four_pp),stat(pd.Series(diff))])
     table(lines,["Data and encoder","Labels","Parent","Regret vs parent","Shared vs parent","Regret vs best four","Shared vs regret"],rows)
+    lines+=["The simpler regret score won 73/84 clean comparisons with its own parent for +0.95 points. Adding sharing to that score gave only +0.08 points overall. Its benefit depended on the encoder. It helped both selectors on SimCLR and hurt both on ImageNet50. This explains why the comparison with a unit weight alone is insufficient to justify the sharing calculation."]
+    if (HERE/"followmax_observed.csv").exists():
+        lines+=["## Exploratory repeat of plain prototype regret on MaxHerding", "",
+              "The two earlier seeds favored the simpler method on ImageNet50. The third seed below was added **after seeing the reference scores**. It is separate from the frozen test above. All entries use the MLP unless marked 1NN. Both selectors still use their original first batch. A different method per dataset would need a selection rule tested on fresh data."]
+        rows=[]
+        for case in ("clean","cifar100n"):
+            for seeds in ([3],[1,2,3]):
+                v=combine(d,"regret",seeds,case,True)
+                for _,title,p,g in cells(v):
+                    assert p=="MaxHerding"
+                    rows.append([title,"Clean" if case=="clean" else "Human","3" if seeds==[3] else "1–3",
+                                  *[stat(g["vs_"+k]) for k in BASE],stat(g.best_four_pp),stat(g.nn_gain)])
+        table(lines,["Data and encoder","Labels","Seeds",*["vs "+s for s in BASE.values()],"vs best four","1NN vs MaxHerding"],rows)
     lines+=["## Do the same labels help a nearest-neighbor classifier?", "",
       "The first column counts images in the new set that are absent from the parent's equally sized set. A pure reordering counts as zero. The 1NN classifier uses the same exact labeled sets as the MLP, with cosine similarity and no fitted classifier. The split at 400 labels is exploratory. Seeds 1–3 are averaged."]
     table(lines,["Data and encoder","Parent","Different at 1,400","MLP 100–400","MLP 500–1,400","1NN all 14"],
           [[title,p,f"{g.changed.iloc[-1]:.1f}",stat(g.parent_pp.iloc[:4]),stat(g.parent_pp.iloc[4:]),stat(g.nn_gain)] for _,title,p,g in cells(avg)])
+    later=avg.loc[avg.budget.ge(500),"parent_pp"]
+    each=d[d.seed.isin([1,2,3])&d.budget.ge(500)&d.condition.eq("clean")&d.method.isin(["cross_max","cross_pc"])]
+    assert len(later)==60 and len(each)==180
+    lines+=[f"At 500–1,400 labels the clean MLP results against the respective parents are **{stat(later)}** on the three-seed mean. Counting individual seeds gives {stat(each.parent_pp)}. All four losses on the averaged full curves occur on ImageNet50 at 200–400 labels. The 1NN results differ sharply, particularly for MaxHerding on ImageNet50."]
     lines+=["## Confirmation on the third training seed", "",
       "Each paired bootstrap resamples whole test images 10,000 times, keeping each image's 14 budgets together. Intervals condition on the fitted models. They exclude variation from training, method selection and radius tuning. Seed 3 is a fresh training and acquisition seed on the original test set."]
     rows=[]
@@ -145,6 +163,10 @@ def render():
             all_rates=pd.concat([v for _,_,_,v in items])
             rows.append([name,title,p,*[stat(v.parent_pp) for _,_,_,v in items],stat(all_rates.parent_pp),stat(all_rates.best_four_pp)])
     table(lines,["Noise","Data and encoder","Parent","20%","30%","40%","50%","vs parent","vs best of four"],rows)
+    z=d[d.condition.str.startswith("sym")]
+    lines+=["Across all three banks with 20–50% symmetric noise, the shared weight gives "+
+            " and ".join(f"{stat(z[z.method.eq('cross_'+tag)].parent_pp)} against {BASE[m]}" for tag,m in PARENTS.items())+
+            ". The MaxHerding result is the more promising noisy-label lead. Neither clears the strongest-reference criterion."]
     lines+=["### How do the noisy results compare with Netta's NPC?", "",
       "These are end-to-end pilot comparisons. The two [NPC controls](https://arxiv.org/abs/2504.04506) keep their own original classifiers and selection rules. Both run on the same annotation vector as the candidate. Only the comparisons with the direct parent isolate the target weight. The wide panel additionally includes TypiClust and alternative ProbCover radii."]
     npc=raw[raw.seed.eq(0)&raw.method.isin(["npc_original","weighted_npc_original"])].pivot(index=KEY,columns="method",values="mlp")

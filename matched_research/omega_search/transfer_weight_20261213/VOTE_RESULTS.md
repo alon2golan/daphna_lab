@@ -13,9 +13,12 @@ Each seed retrains the acquisition and evaluation classifiers. For published U-H
 | Bank | Parent | Weight | vs parent | vs published U | vs best of 3 | vs best of 4 |
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | Shared prototype regret | 13/14 (+1.39) | 13/14 (+1.08) | 0/14 (-1.58) | 0/14 (-1.58) |
+| CIFAR-100 BYOL | MaxHerding | Prototype regret | 13/14 (+1.51) | 12/14 (+1.21) | 2/14 (-1.46) | 2/14 (-1.46) |
 | CIFAR-100 BYOL | ProbCover | Shared prototype regret | 13/14 (+0.76) | 14/14 (+3.42) | 13/14 (+0.76) | 13/14 (+0.76) |
+| CIFAR-100 BYOL | ProbCover | Prototype regret | 12/14 (+0.52) | 14/14 (+3.18) | 12/14 (+0.52) | 12/14 (+0.52) |
 | ImageNet50 BYOL | MaxHerding | Adjusted margin | 12/14 (+1.28) | 6/14 (+0.09) | 7/14 (-0.01) | 3/14 (-0.27) |
 | ImageNet50 BYOL | MaxHerding | Shared prototype regret | 10/14 (+1.08) | 9/14 (-0.12) | 7/14 (-0.22) | 6/14 (-0.48) |
+| ImageNet50 BYOL | MaxHerding | Prototype regret | 12/14 (+1.60) | 10/14 (+0.40) | 11/14 (+0.30) | 8/14 (+0.04) |
 | ImageNet50 BYOL | ProbCover | Shared prototype regret | 12/14 (+0.85) | 6/14 (-0.20) | 4/14 (-0.30) | 1/14 (-0.56) |
 | ImageNet50 BYOL | ProbCover | Shared adjusted margin | 12/14 (+0.92) | 4/14 (-0.12) | 2/14 (-0.22) | 2/14 (-0.48) |
 | ImageNet50 BYOL | ProbCover | Prototype regret | 12/14 (+1.05) | 7/14 (+0.01) | 7/14 (-0.09) | 3/14 (-0.35) |
@@ -23,7 +26,9 @@ Each seed retrains the acquisition and evaluation classifiers. For published U-H
 | ImageNet50 BYOL | Released U-Herding | Adjusted Gini | 6/14 (-0.06) | 6/14 (-0.06) | 7/14 (-0.16) | 2/14 (-0.43) |
 | ImageNet50 BYOL | Released U-Herding | Leader versus rest | 4/14 (-0.26) | 4/14 (-0.26) | 3/14 (-0.36) | 1/14 (-0.62) |
 | CIFAR-100 SimCLR | MaxHerding | Shared prototype regret | 13/14 (+1.28) | 14/14 (+1.69) | 12/14 (+0.54) | 12/14 (+0.54) |
+| CIFAR-100 SimCLR | MaxHerding | Prototype regret | 13/14 (+0.75) | 13/14 (+1.17) | 10/14 (+0.02) | 10/14 (+0.02) |
 | CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 13/14 (+0.85) | 14/14 (+1.88) | 13/14 (+0.74) | 13/14 (+0.74) |
+| CIFAR-100 SimCLR | ProbCover | Prototype regret | 11/14 (+0.26) | 14/14 (+1.29) | 10/14 (+0.15) | 10/14 (+0.15) |
 
 
 ### CIFAR-100N
@@ -31,17 +36,24 @@ Each seed retrains the acquisition and evaluation classifiers. For published U-H
 | Bank | Parent | Weight | vs parent | vs published U | vs best of 3 | vs best of 4 |
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | Shared prototype regret | 10/14 (+0.35) | 7/14 (+0.17) | 2/14 (-1.40) | 2/14 (-1.42) |
+| CIFAR-100 BYOL | MaxHerding | Prototype regret | 13/14 (+1.32) | 10/14 (+1.14) | 7/14 (-0.43) | 7/14 (-0.45) |
 | CIFAR-100 BYOL | ProbCover | Shared prototype regret | 12/14 (+1.66) | 14/14 (+2.63) | 12/14 (+1.07) | 12/14 (+1.05) |
+| CIFAR-100 BYOL | ProbCover | Prototype regret | 12/14 (+1.06) | 14/14 (+2.04) | 12/14 (+0.47) | 12/14 (+0.45) |
 | CIFAR-100 SimCLR | MaxHerding | Shared prototype regret | 13/14 (+1.16) | 13/14 (+2.26) | 12/14 (+0.59) | 12/14 (+0.52) |
+| CIFAR-100 SimCLR | MaxHerding | Prototype regret | 13/14 (+1.17) | 13/14 (+2.26) | 13/14 (+0.59) | 11/14 (+0.52) |
 | CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 13/14 (+0.95) | 14/14 (+1.40) | 4/14 (-0.27) | 3/14 (-0.34) |
+| CIFAR-100 SimCLR | ProbCover | Prototype regret | 13/14 (+1.29) | 14/14 (+1.75) | 5/14 (+0.08) | 5/14 (+0.01) |
 
 
 | Bank | Parent | Weight | vs parent 1 | vs parent 2 | vs best of 4 on 1 | vs best of 4 on 2 |
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | Shared prototype regret | 13/14 (+1.36) | 13/14 (+1.42) | 0/14 (-1.68) | 0/14 (-1.49) |
+| CIFAR-100 BYOL | MaxHerding | Prototype regret | 13/14 (+1.61) | 13/14 (+1.41) | 2/14 (-1.42) | 1/14 (-1.49) |
 | CIFAR-100 BYOL | ProbCover | Shared prototype regret | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.87) | 12/14 (+0.65) |
+| CIFAR-100 BYOL | ProbCover | Prototype regret | 11/14 (+0.47) | 13/14 (+0.56) | 11/14 (+0.47) | 13/14 (+0.56) |
 | ImageNet50 BYOL | MaxHerding | Adjusted margin | 11/14 (+1.13) | 12/14 (+1.44) | 2/14 (-0.51) | 7/14 (-0.03) |
 | ImageNet50 BYOL | MaxHerding | Shared prototype regret | 9/14 (+0.83) | 10/14 (+1.33) | 1/14 (-0.81) | 6/14 (-0.15) |
+| ImageNet50 BYOL | MaxHerding | Prototype regret | 12/14 (+1.59) | 12/14 (+1.60) | 7/14 (-0.05) | 10/14 (+0.13) |
 | ImageNet50 BYOL | ProbCover | Shared prototype regret | 12/14 (+0.73) | 12/14 (+0.97) | 2/14 (-0.65) | 3/14 (-0.47) |
 | ImageNet50 BYOL | ProbCover | Shared adjusted margin | 11/14 (+0.82) | 12/14 (+1.03) | 3/14 (-0.56) | 4/14 (-0.41) |
 | ImageNet50 BYOL | ProbCover | Prototype regret | 12/14 (+1.05) | 12/14 (+1.06) | 5/14 (-0.33) | 5/14 (-0.37) |
@@ -49,7 +61,9 @@ Each seed retrains the acquisition and evaluation classifiers. For published U-H
 | ImageNet50 BYOL | Released U-Herding | Adjusted Gini | 7/14 (-0.03) | 6/14 (-0.09) | 3/14 (-0.69) | 6/14 (-0.17) |
 | ImageNet50 BYOL | Released U-Herding | Leader versus rest | 5/14 (-0.18) | 3/14 (-0.33) | 2/14 (-0.83) | 2/14 (-0.41) |
 | CIFAR-100 SimCLR | MaxHerding | Shared prototype regret | 13/14 (+1.40) | 13/14 (+1.15) | 12/14 (+0.71) | 12/14 (+0.38) |
+| CIFAR-100 SimCLR | MaxHerding | Prototype regret | 13/14 (+0.60) | 12/14 (+0.91) | 7/14 (-0.09) | 9/14 (+0.13) |
 | CIFAR-100 SimCLR | ProbCover | Shared prototype regret | 12/14 (+0.86) | 13/14 (+0.84) | 12/14 (+0.73) | 13/14 (+0.75) |
+| CIFAR-100 SimCLR | ProbCover | Prototype regret | 8/14 (+0.10) | 12/14 (+0.43) | 6/14 (-0.03) | 11/14 (+0.33) |
 
 ### What does the multiclass correction add on ImageNet50?
 Keep the released sampling rule, candidate streams, batch sizes, classifier and evaluation fixed. Compare leader versus rest to the same parent's two-class alternatives.

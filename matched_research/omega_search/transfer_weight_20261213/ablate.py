@@ -17,15 +17,21 @@ def jobs():
                     yield bank,case,seed,"regret_"+key
 
 
-def run(i):
+def third_seed():
+    for b,c,s,m in jobs():
+        if s=="1" and m=="regret_max":yield b,c,"3",m
+
+
+def run(i,extra=False):
     import torch
     from recheck import PRIOR
     from reseed import seeded,product
     from stress import link
-    frozen=(HERE/"ablate.txt").read_text().splitlines()
-    assert frozen==[" ".join(j) for j in jobs()]
-    bank,case,s,m=list(jobs())[i]
-    if bank!="imagenet50":assert (bank,"cifar100n",s,m) in set(jobs())
+    manifest=list(third_seed() if extra else jobs())
+    frozen=(HERE/("followmax.txt" if extra else "ablate.txt")).read_text().splitlines()
+    assert frozen==[" ".join(j) for j in manifest]
+    bank,case,s,m=manifest[i]
+    if bank!="imagenet50":assert (bank,"cifar100n",s,m) in manifest
     seed=int(s)
     ref="probcover" if m.endswith("_pc") else "maxherding"
     arm=m.replace("regret","cross")
@@ -49,10 +55,11 @@ def run(i):
     repeat.ROOT=out/"eval"
     agent=(repeat.Replay if bank=="imagenet50" else Canonical)(bank,case)
     if case=="cifar100n":assert agent.pin==HUMAN
-    with (HERE/"geometry"/s/bank/case/"current.csv").open() as f:
+    comparison=HERE/"validation" if extra else HERE/"geometry"/s
+    with (comparison/bank/case/"current.csv").open() as f:
         parents={int(r["budget"]):r for r in csv.DictReader(f) if r["method"]==ref}
     assert tuple(sorted(parents))==GRID
-    prior=HERE/"replicas"/s/bank/case/"scratch"/bank
+    prior=(comparison if extra else HERE/"replicas"/s)/bank/case/"scratch"/bank
     original=core.t.read(prior/"rounds"/case/arm/"0100.json")
     assert original["annotation_sha256"]==agent.pin
     core.ROOT=out/"scratch"

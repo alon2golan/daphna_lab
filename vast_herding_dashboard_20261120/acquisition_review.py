@@ -17,7 +17,7 @@ REFS={"maxherding":"MaxHerding","uherding":"U-Herding · full pool","probcover":
       "weighted_npc_original":"Weighted NPC","typiclust":"TypiClust"}
 PARENT={"max":"MaxHerding","pc":"ProbCover","release":"Released U"}
 SPECIAL={"margin":"Classifier margin","shared":"Shared coverage","delegate":"Delegated coverage"}
-FOCUS=["cross_pc","cross_max","regret_pc","joint_pc","sharedgini_pc","adjusted_max",
+FOCUS=["cross_pc","cross_max","regret_max","regret_pc","joint_pc","sharedgini_pc","adjusted_max",
        "either_release","rest_release","adjusted_release","crossfit_max","crossfit_release","crossfit_pc"]
 COLORS={"maxherding":"#979DA5","uherding":"#AA6ADF","probcover":"#00BBD5","released_uherding":"#B89524",
         "npc_original":"#E15858","weighted_npc_original":"#8D99FD","typiclust":"#D88557",
@@ -166,7 +166,7 @@ def charts(data,mode,delta):
     methods=list(dict.fromkeys([*REFS,*FOCUS,*sorted(set(data.method))]))
     available=set(d.method)
     options=[m for m in methods if m in available]
-    default=[m for m in [*list(REFS)[:5],"cross_pc","cross_max","regret_pc","rest_release"] if m in available]
+    default=[m for m in [*list(REFS)[:5],"cross_pc","cross_max","regret_max","regret_pc","rest_release"] if m in available]
     # The selection persists through condition changes, including unavailable arms.
     remembered=st.session_state.get("review_saved",default)
     initial=[m for m in remembered if m in available]
@@ -256,7 +256,9 @@ def page():
     if mode=="pilot":
         st.caption("Seed 0. Each synthetic rate has its own fixed draw. CIFAR-100N uses the official human labels and clean test labels.")
     elif mode in ("pooled","three"):
-        st.caption("The confirmation fixed Shared Prototype Regret on both parents before training seed 3. Means require all three seeds. Other alternatives and synthetic noise are in Pilot.")
+        st.caption("The confirmation fixed Shared Prototype Regret on both parents before training seed 3. The three-seed mean excludes the pilot. Synthetic noise is in Pilot.")
+        if raw.loc[raw.seed.eq(3),"method"].eq("regret_max").any():
+            st.caption("MaxHerding + Prototype Regret was added after seeing the seed 3 controls. It is exploratory. For the two-selector ablation choose Mean of seeds 1–2.")
     elif mode=="fresh":
         st.caption("New selections and new acquisition and evaluation fits. The mean requires both seeds at the same budget. Synthetic noise and the wider reference panel are in Pilot.")
     else:

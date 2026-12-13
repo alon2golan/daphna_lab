@@ -77,11 +77,16 @@ def confirmation():
     if not (DATA/"validation_means.csv").is_file():return
     scores=pd.read_csv(DATA/"validation_observed.csv")
     assert len(scores)==420 and scores.seed.eq(3).all() and scores.groupby(KEY).size().eq(6).all()
+    if (DATA/"followmax_observed.csv").exists():
+        extra=pd.read_csv(DATA/"followmax_observed.csv")
+        assert len(extra)==70 and extra.method.eq("regret_max").all() and extra.seed.eq(3).all()
+        scores=pd.concat([scores,extra[scores.columns]],ignore_index=True)
+        assert scores.groupby(KEY).size().eq(7).all()
     panel=scores[scores.method.isin(REFS)].pivot(index=KEY,columns="method",values="mlp")
     assert panel[REFS].notna().all().all()
     panel["best_four"]=panel[REFS].max(axis=1)
     q=scores.merge(panel.reset_index(),on=KEY,validate="many_to_one")
-    q["parent"]=q.method.replace({"cross_pc":"probcover","cross_max":"maxherding"})
+    q["parent"]=q.method.replace({"cross_pc":"probcover","cross_max":"maxherding","regret_max":"maxherding"})
     for name,g in q.groupby("parent"):
         q.loc[g.index,"parent_accuracy"]=g[name]
     bounds=pd.read_csv(DATA/"validation_intervals.csv")

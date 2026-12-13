@@ -59,6 +59,7 @@ Each array has a group name, a text file of tasks in zero-based index order, and
 |---|---|
 | validation, validu | Confirm one fixed weight on both selectors against four matched controls, with paired test-image intervals. |
 | ablate | Remove the shared-coverage calculation on seeds 1 and 2. Reuse the two earlier ImageNet50 ProbCover results. |
+| followmax | Repeat plain regret on MaxHerding with seed 3 after inspecting the controls. This is separate from the frozen confirmation. |
 | vote, multiclass, opportunity, rivals, committee, quadratic | Screen competing uncertainty weights on frozen histories. See the [formulas](VOTE_PROTOCOL.md) and [extension audit](promotions.py). |
 | extend, ambiguity | Complete earlier clean and paired human histories. Screen adjusted Gini separately. |
 | recheck | Change the classifier training seed with acquisition fixed. |

@@ -1,0 +1,11 @@
+bank,condition,method,parent,seed,mean_pp,low_pp,high_pp,n,wins,ties,wins_four,gain_four
+byol,cifar100n,cross_max,maxherding,3,0.757857,0.354982,1.177161,10000,12,1,5,-1.023571
+byol,cifar100n,cross_pc,probcover,3,1.540000,1.156429,1.927161,10000,12,1,11,0.895000
+byol,clean,cross_max,maxherding,3,1.210000,0.827839,1.597875,10000,13,1,0,-1.660714
+byol,clean,cross_pc,probcover,3,0.662143,0.354982,0.980018,10000,12,1,12,0.662143
+imagenet50,clean,cross_max,maxherding,3,0.754286,0.162857,1.337143,2500,10,1,0,-0.902857
+imagenet50,clean,cross_pc,probcover,3,1.025714,0.442857,1.602857,2500,12,1,2,-0.508571
+simclr,cifar100n,cross_max,maxherding,3,1.466429,1.032143,1.912161,10000,12,1,12,0.960000
+simclr,cifar100n,cross_pc,probcover,3,1.270000,0.880000,1.650036,10000,12,1,7,0.065000
+simclr,clean,cross_max,maxherding,3,1.157143,0.731429,1.573571,10000,13,1,12,0.327143
+simclr,clean,cross_pc,probcover,3,0.990000,0.660000,1.319286,10000,13,1,13,0.859286
