@@ -1,0 +1,15 @@
+imagenet50 clean blend_release
+imagenet50 clean blend_max
+imagenet50 clean blend_pc
+byol clean blend_pc
+byol clean blend_max
+byol clean blend_release
+simclr clean blend_pc
+simclr clean blend_max
+simclr clean blend_release
+byol cifar100n blend_pc
+byol cifar100n blend_max
+byol cifar100n blend_release
+simclr cifar100n blend_pc
+simclr cifar100n blend_max
+simclr cifar100n blend_release

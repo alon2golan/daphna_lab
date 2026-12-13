@@ -53,3 +53,29 @@ Let k=13, S the probability of co-coverage, R prototype regret and u the backgro
 * Direct uncertainty gives the image a vote u from the classifier, keeping k S R. Use (u + k S R)/(k+1).
 
 A constant denominator changes no ranking. ProbCover and MaxHerding use identical formulas and their original gains. Check only the direct term against shared regret, then its choice against own regret. Leave q's 13 votes unchanged. Keep the original shared-factor fallback when all factors vanish. Screen clean and CIFAR-100N at the same budgets before expanding. Compare to the original parents, the best references, and both components separately.
+
+## Repeat the acquisition, including the classifier used to select images
+
+The first transfer experiment has only one acquisition seed. Repeat selection with seeds 1 and 2 on BYOL, SimCLR and ImageNet50. Keep the exact original cold starts, calibrated training procedure and internal validation rule. Change the training RNG seed in the acquisition head and check each saved checkpoint. Recompute all 13 later batches using the labels seen by each arm. Include original full-pool U-Herding using that same seed and its unmodified margin. The MaxHerding and ProbCover unit selectors are deterministic, so retrieve their identical verified histories.
+
+Fit the original 300-epoch MLP for all five arms using the same seed as the acquisition, in one process per bank, condition and seed. Use 100, 300, 700 and 1,100 for clean and human labels, the same four budgets as the contemporaneous seed-zero replays. Save membership and test prediction hashes. Keep the 100-label tie and require equality of the ordered IDs, labels and predictions in each comparison. Confirm new acquisition histories differ from the seed-zero orders. Compare the new shared regret selectors with each parent and the strongest of the three primary controls at the same budget and seed. Record mean gain by seed, fraction of budgets improving on average across seeds and any reversal at a different seed. Never count 12 correlated cells as 12 independent repeats. This tests acquisition and evaluation randomness on the same split and the same human annotation vector. Only use complete sets of five arms. These repeats provide no new evidence for the released adaptive variant or for synthetic noise.
+
+## What should a target contribute when it helps no neighbors?
+
+A targeted follow-up after inspecting the clean four-point ImageNet50 result for shared regret on released U-Herding (a tie then three losses). Mean shared probability on that selector falls from 0.136 to 0.019. Even a high-regret example can contribute almost nothing. Keep the shared contribution S R unchanged. Replace the zero contribution in its complementary event by ordinary classifier disagreement.
+
+For each possible improvement of target j, consider a random one of its 13 neighbors. When both benefit, value the improvement at R. Otherwise value it at the probability that two samples from the adjusted top-two distribution disagree. That distribution is (1−u/2, u/2), so disagreement is D=u(2−u)/2. The expected value of this two-case rule is **S R + (1−S) D**. No threshold, radius choice, learned coefficient or change to the classifier. This expectation motivates the heuristic. It gives no guarantee on test accuracy.
+
+Try this one additional term inside all three selectors on clean BYOL, SimCLR and ImageNet50, with the paired official human-label condition on each CIFAR bank. Reuse exactly the released U-Herding adapter tested above. Compare to each matched parent, shared regret, and Gini alone where measured. The latter has the same ranking as D. Use four screen checkpoints, the original MLP, all labels, acquisition seed 0. Expand for 3/4 and at least +0.50 pp over the strongest three plus positive gain over the matched parent. Keep released U-Herding in the wider comparisons, even where it narrows the headline margin.
+
+## Full symmetric-noise curves
+
+The 20% symmetric screen passed all 18 post-initialization checks against the two unit parents. The other rates were mixed. Expand the original screen irrespective of outcome to all four symmetric rates. This is explicitly a follow-up to that observation. Freeze both acquisition histories, retain the original four checkpoints and score the ten other checkpoints for each rate and each of the six bank / selector pairs. Verify all memberships, labels and classifier settings, including the human fine-label hash and full clean vector check before indexing. Paired CIFAR-100N full curves are already complete. Use the prespecified four-point rule for asymmetric cases. Report the four rates separately and the matched parent and strongest reference tests independently.
+
+## Follow-up checks on the parent
+
+The clean BYOL released selector stores per-round histories in a separate archive. Stress index 6 stopped at an absent path before selection. Reuse the previously reconstructed released order, validating each selected batch, label and all 14 reference hashes against the original histories. Only the failed index is retried. Preserve the failed log.
+
+The ImageNet50 blend on released U-Herding met the four-budget advancement rule, so complete its ten other budgets. For radius sensitivity, extend the two clean purity-calibrated ProbCover curves as well regardless of the result. These radius checks are for transfer to a matched parent. Keep the CIFAR-100N companion screens from the same study separate.
+
+Match the added clean purity-radius budgets with full human-label curves. Queue them behind the earlier stress array. Validate that the four original human scores already exist, the full official vectors match the feature bank and the ordered labels agree with the shared human vector before fitting the ten missing checkpoints.

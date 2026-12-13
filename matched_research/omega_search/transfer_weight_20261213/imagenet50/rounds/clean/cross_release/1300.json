@@ -1,0 +1,20 @@
+{
+  "mode": "cross_release",
+  "input": 1200,
+  "reference_prefix": false,
+  "archived_classifier": false,
+  "native_margin_sha256": "882b2bad729fc61a117e3eebf04c828c5260b0a01d73be454a6c95d872abc12b",
+  "effective_weight_sha256": "e82e027250ea8556936231bdf61997257e6a4f940357b4bf7464466b2f66cf03",
+  "mean_shared": 0.019783282991254345,
+  "mean_regret": 0.07369495515351535,
+  "mean_mode": 0.8552209944751381,
+  "fallback": false,
+  "probe_sha256": "db9229e4eb543422de8f228532e0a2b640696d817190807417bc0d5eefc10568",
+  "candidate_sha256": "0a26aedc0354207d651b914863b1a16be06ffdb119fdf8b4e14b3420f64581c7",
+  "bandwidth": 0.4201931953430176,
+  "temperature": 0.5,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": false,
+  "next_archive_overlap": 0
+}

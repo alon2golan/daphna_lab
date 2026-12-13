@@ -133,9 +133,11 @@ def encoders():
 
 
 def main():
+    import replicas
     scores=pd.read_csv(HERE/"accuracy.csv")
     ref=pd.read_csv(LIB/"graph_variance_weight_20261211/accuracy.csv")
     fresh(scores,ref)
+    replicas.main()
     radii(pd.read_csv(HERE/"paired.csv"),ref)
     encoders()
 

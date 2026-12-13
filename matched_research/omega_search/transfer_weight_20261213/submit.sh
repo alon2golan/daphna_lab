@@ -28,6 +28,9 @@ elif [[ "$group" == selfvote ]];then
 elif [[ "$group" == encoders ]];then
     test -s prepare.id
     resources+=("--dependency=afterok:$(cat prepare.id)" --kill-on-invalid-dep=yes)
+elif [[ "$group" == humanradius ]];then
+    test -s stress.id
+    resources+=("--dependency=afterany:$(cat stress.id)")
 fi
 if [[ ! -s "$group.id" ]];then
     sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t 01:20:00 \

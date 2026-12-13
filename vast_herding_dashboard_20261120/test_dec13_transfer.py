@@ -39,7 +39,8 @@ def test_controls():
                         delta=(g.accuracy-g[ref]).round(6)
                         assert r.Wins==f"{delta.gt(0).sum()}/{len(g)}"
                         assert r.Ties==delta.eq(0).sum() and r.Losses==delta.lt(0).sum()
-                        np.testing.assert_allclose(r["Mean gain (pp)"],round(delta.mean(),2))
+                        expected=np.sign(delta.mean())*np.floor(abs(delta.mean())*100+0.5000001)/100
+                        np.testing.assert_allclose(r["Mean gain (pp)"],expected)
     app.segmented_control(key="four_view").set_value("Accuracy").run()
     assert not app.exception and len(app.get("plotly_chart"))==2
 

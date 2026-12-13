@@ -46,7 +46,7 @@ def geometry(kernel,coverage,n,block=128):
     return product.gaussian.share(graph,floor,np.arange(n),near),near
 
 
-def install(base,trace,chosen,proto,identity=False):
+def install(base,trace,chosen,proto,identity=False,combine=None):
     """The original selector already computes the labeled-to-target bandwidth and similarities."""
     import torch
     src=textwrap.dedent(inspect.getsource(base.select_samples))
@@ -76,7 +76,7 @@ def install(base,trace,chosen,proto,identity=False):
             np.testing.assert_allclose(product.binary.chance.uncertainty(p[n:],"uherding"),raw[n:],atol=2.e-6)
             s,near=geometry(self.kernel_all,maximum.ravel(),n)
             r,mode=product.regret.score(p,proto[order][near],"regret_max")
-            w=(s*r).astype(raw.dtype)
+            w=(s*r if combine is None else combine(p,s,r)).astype(raw.dtype)
             w[:n]=0.
             fallback=not np.any(w>1e-12)
             if fallback:
@@ -90,12 +90,35 @@ def install(base,trace,chosen,proto,identity=False):
     return ChangeOnlyWeight
 
 
-def evaluate(bank,case,arm,stage):
-    assert arm=="cross_release"
+def route_byol(lab,case):
+    """BYOL release histories live in the verified per-round archive."""
+    import csv
+    archive=LIB/"transfer_uncertainty_20261212/released/byol/reference"/case
+    with (HERE/"archive_native.csv").open() as f:
+        pins={int(r["budget"]):r["membership_key"] for r in csv.DictReader(f)
+              if r["bank"]=="byol" and r["condition"]==case and r["seed"]=="0" and r["method"]=="released_uherding"}
+    with np.load(archive/"order.npz") as d:
+        for b in lab.BUDGETS:
+            assert pins[b]==lab.worker.study.membership_key(d["rows"][:b],d["known"][:b])
+            with np.load(archive/f"{b:04d}"/"history.npz") as original:
+                np.testing.assert_array_equal(d["local"][b-100:b],original["picked"])
+                np.testing.assert_array_equal(d["known"][b-100:b],original["answers"])
+    lab.PAPER=HERE/"released_reference"
+    root=lab.PAPER/"byol"
+    for link,source in [(root/"orders"/case/"released_uherding.npz",archive/"order.npz"),
+                        (root/"rounds"/case,archive)]:
+        link.parent.mkdir(parents=True,exist_ok=True)
+        try:link.symlink_to(source,target_is_directory=source.is_dir())
+        except FileExistsError:assert link.resolve()==source.resolve()
+
+
+def evaluate(bank,case,arm,stage,combine=None):
+    assert (arm,combine is None) in (("cross_release",True),("blend_release",False))
     prior=LIB/"classifier_leverage_20261212"
     sys.path[:]=[str(prior)]+[p for p in sys.path if str(HERE)!=p]
     lab=product.binary.pinned(prior/"study.py","b606a888ac474ce3c728ed08e1a7f43acba49b817a9ad72bfa81c9b04ea7cdeb","released_runner")
     lab.ROOT,lab.METHODS=HERE,(arm,)
+    if bank=="byol":route_byol(lab,case)
     if stage=="screen":
         root=(LIB/"prototype_maxherding_20261211"/bank if bank=="imagenet50"
               else LIB/"prototype_transfer_20261211/confirmation"/bank)/"geometry"
@@ -110,7 +133,7 @@ def evaluate(bank,case,arm,stage):
                 proto=pred(embed,embed,chosen,known)
                 def changed(base,name,trace):
                     assert name==method==arm
-                    return install(base,trace,chosen,proto)
+                    return install(base,trace,chosen,proto,combine=combine)
                 lab.changed_selector=changed
                 return super().round(method,rng,chosen,known,left)
 
@@ -145,8 +168,8 @@ def check():
         orig=product.binary.chance.uncertainty(probs,"uherding")
         orig[:n]=0.
         r,_=product.regret.score(probs,labels[order][nn],"regret_max")
-        for identity in (True,False):
-            obj=install(Example,{},order[:n],labels,identity)()
+        for identity,combine in [(True,None),(False,None),(False,lambda p,s,r:s*r+(1-s)*.3)]:
+            obj=install(Example,{},order[:n],labels,identity,combine)()
             obj.kernel_all=torch.tensor(K)
             obj.floor=torch.tensor(c)
             obj.lSet=order[:n]
@@ -154,7 +177,9 @@ def check():
             obj.logits=torch.tensor(np.log(probs))
             obj.uncertainty=torch.tensor(orig)[None,:]
             actual=obj.select_samples().numpy().ravel()
-            np.testing.assert_allclose(actual,orig if identity else s*r,rtol=1e-12,atol=1e-12)
+            expected=orig.copy() if identity else (s*r if combine is None else combine(probs,s,r))
+            expected[:n]=0
+            np.testing.assert_allclose(actual,expected,rtol=1e-12,atol=1e-12)
             np.testing.assert_array_equal(obj.kernel_all.numpy(),K)
             obj.floor=torch.ones(49)
             np.testing.assert_array_equal(actual,obj.select_samples().numpy().ravel())

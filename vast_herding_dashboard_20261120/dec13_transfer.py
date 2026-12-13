@@ -1,5 +1,6 @@
 """Inspect one acquisition weight across matched parents and feature banks."""
 from pathlib import Path
+from decimal import Decimal, ROUND_HALF_UP
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -16,6 +17,7 @@ FAMILIES={
     "sharedgini":("Shared adjusted Gini",r"S_j g_j"),
     "own":("Shared regret including self",r"(1+13 S_j)R_j/14"),
     "direct":("Direct uncertainty + shared regret",r"(u_j+13 S_j R_j)/14"),
+    "blend":("Uncertainty when coverage is unshared",r"S_j R_j+(1-S_j)g_j/2"),
 }
 METHODS={"probcover":"ProbCover","maxherding":"MaxHerding","released_uherding":"U-Herding · released"}
 BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"ImageNet50 · BYOL",
@@ -23,6 +25,8 @@ BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"Im
 COLOR={"byol":"#10AE88","simclr":"#E68319","imagenet50":"#7088F4","barlow":"#D44989","moco":"#17BBD0"}
 REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8"}
 STUDY={"Original":"Main comparison","Purity":"ProbCover · purity radius","Test-tuned":"ProbCover · test-tuned radius",
+       "Repeat mean":"New selection · mean of seeds 0–2",
+       **{f"Repeat {n}":f"New selection · seed {n}" for n in range(3)},
        **{f"Refit {n}":f"Matched MLP refit · seed {n}" for n in range(3)}}
 
 
@@ -37,7 +41,7 @@ def scoreboard(d):
                 label+=f" · {g.radius.iloc[0]:.2f}"
             rows.append({"Dataset and features":BANK[bank],"Parent":label,"Wins":f"{int(v.gt(0).sum())}/{len(v)}",
                          "Ties":int(v.eq(0).sum()),"Losses":int(v.lt(0).sum()),
-                         "Mean gain (pp)":round(v.mean(),2)})
+                         "Mean gain (pp)":float(Decimal(f"{v.mean():.9f}").quantize(Decimal(".01"),rounding=ROUND_HALF_UP))})
     return pd.DataFrame(rows)
 
 
@@ -64,6 +68,10 @@ def panel():
         st.caption("The largest training radius meeting the 95% pseudo-label purity threshold is used in both arms.")
     elif mode.startswith("Refit"):
         st.caption("Candidates and controls were retrained together at 100, 300, 700 and 1,100 labels. The labeled sets stay fixed across classifier seeds.")
+    elif mode.startswith("Repeat"):
+        st.caption("Seeds 1 and 2 rerun acquisition and evaluation. Seed 0 uses the original selections and a fresh evaluation. MaxHerding and ProbCover select deterministically. Every pair uses the same split and label vector.")
+        if mode=="Repeat mean":
+            st.caption("Only complete three-seed comparisons appear. Each budget counts once. The strongest reference is determined separately for each seed before averaging the gains.")
     if ref=="parent_accuracy":
         st.caption("Each row compares a method with the original selector named in that row. A win means the new weight improved that selector.")
     else:
@@ -83,7 +91,7 @@ def panel():
     x["gain"]=(x.accuracy-x[ref]).round(6)
     st.dataframe(scoreboard(x),width="stretch",height="content",hide_index=True,
                  column_config={"Mean gain (pp)":st.column_config.NumberColumn(format="%+.2f")})
-    st.caption("Each entry counts measured budgets only. The first 100 labels are shared within each parent. The main comparison uses one acquisition seed and the original 300-epoch MLP. A full curve has 14 budgets.")
+    st.caption("Each row counts measured budgets only. The first 100 labels are shared within each parent. The main comparison uses one acquisition seed and the original 300-epoch MLP. A full curve has 14 budgets.")
     if mode=="Original" and (x.bank.eq("imagenet50")&x.parent.eq("probcover")).any():
         st.caption("ImageNet50 has many isolated images at radius 0.65. A gain over this ProbCover control can coexist with a loss to U-Herding.")
     for parent,label in METHODS.items():
@@ -113,7 +121,7 @@ ProbCover uses a 0 or 1 radius test. MaxHerding uses $K_{ij}=\exp(-\lVert z_i-z_
 
 $$S_j=\frac{\sum_{t\in N_j}\sum_i[\min(K_{ij},K_{it})-\max(C_j,C_t)]_+}{13\sum_i[K_{ij}-C_j]_+}.$$
 
-Use zero for an empty denominator. With binary balls this counts shared new coverage. With MaxHerding, a center that improves $j$ from 0.4 to 0.8 and a neighbor from 0.6 to 0.9 shares 0.2 out of 0.4 for that pair.
+Use zero for an empty denominator. If the whole vector is zero, set all sharing factors to one. With binary balls this counts shared new coverage. With MaxHerding, a center that improves $j$ from 0.4 to 0.8 and a neighbor from 0.6 to 0.9 shares 0.2 out of 0.4 for that pair.
 
 3. Let $p_j$ be the classifier probabilities and $q_j$ the class frequencies of the 13 neighbors' prototype predictions. Write $p_1,p_2$ for the top two probabilities and $r$ for the mean of the rest. Compute the ingredients needed by the selected weight.
 

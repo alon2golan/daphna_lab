@@ -9,7 +9,7 @@ CORE=["maxherding","uherding","probcover"]
 
 def export():
     frame=pd.read_csv(DATA/"paired.csv")
-    methods=["cross","regret","rawjoint","joint","sharedgini","either","direct","own"]
+    methods=["cross","regret","rawjoint","joint","sharedgini","either","direct","own","blend"]
     x=frame[frame.family.isin(methods) & frame.metric.eq("mlp")].copy()
     x["study"]="Original"
     x["best_four"]=x[CORE+["released_uherding"]].max(axis=1,skipna=False)
@@ -22,17 +22,27 @@ def export():
         current["family"]=current.method.str.split("_").str[0]
         current["study"]="Refit "+current.eval_seed.astype(str)
         parts.append(current)
+    if (DATA/"replica_pairs.csv").exists():
+        runs=pd.read_csv(DATA/"replica_pairs.csv")
+        assert runs.seed.isin([0,1,2]).all()
+        runs["study"]="Repeat "+runs.seed.astype(str)
+        parts.append(runs.assign(family="cross"))
+        means=pd.read_csv(DATA/"replica_means.csv")
+        if not means.empty:
+            parts.append(means.assign(family="cross",study="Repeat mean"))
     if (DATA/"radius_pairs.csv").exists():
         radius=pd.read_csv(DATA/"radius_pairs.csv")
         radius=radius[~radius.origin.eq("Original")].copy()
         parts.append(radius.assign(family="cross",parent="probcover",study=radius.origin))
     d=pd.concat(parts,ignore_index=True)
-    d.loc[d.study.isin(["Original","Refit 0","Refit 1","Refit 2"]) & d.parent.eq("probcover"),"radius"]=.65
+    d.loc[~d.study.isin(["Purity","Test-tuned"]) & d.parent.eq("probcover"),"radius"]=.65
     fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight"]
     assert not d.duplicated(fields[:6]).any()
     assert d.accuracy.between(0,100).all() and d.parent_accuracy.between(0,100).all()
     assert d[d.budget==100].eval("accuracy == parent_accuracy").all()
-    assert d.seed.eq(0).all()
+    assert d[~d.study.str.startswith("Repeat")].seed.eq(0).all()
+    assert d.best_three.dropna().between(0,100).all()
+    assert d.loc[d.best_three.notna() & d.parent.isin(CORE)].eval("best_three >= parent_accuracy").all()
     d[fields].sort_values(fields[:6]).to_csv(HERE/"dec13_transfer.csv",index=False,float_format="%.6f")
 
 

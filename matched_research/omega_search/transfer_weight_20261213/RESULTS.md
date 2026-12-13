@@ -1,0 +1,159 @@
+# Does the same weight help each selector?
+
+Strict wins / measured budgets, then mean change in percentage points. Ties count in the denominator. Each main curve uses one acquisition seed and the same original 300-epoch MLP within a pair. Only full curves enter the first two tables. See the Transfer view in Streamlit for partial curves.
+
+## Shared Prototype Regret on clean labels
+
+Both selectors use the same target weight. The best of three is the highest accuracy at each budget among MaxHerding, full-pool classifier U-Herding and ProbCover at 0.65. The wider panel adds released U-Herding, training-calibrated ProbCover, TypiClust, NPC and weighted NPC. The two NPC references retain their own training procedure.
+
+| Dataset / features | Parent | vs parent | Ties | Losses | vs best of 3 | vs best of 8 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | ProbCover | 13/14 (+0.68) | 1 | 0 | 13/14 (+0.68) | 13/14 (+0.68) |
+| CIFAR-100 BYOL | MaxHerding | 13/14 (+1.17) | 1 | 0 | 1/14 (-1.54) | 1/14 (-1.54) |
+| CIFAR-100 SimCLR | ProbCover | 13/14 (+0.94) | 1 | 0 | 13/14 (+0.86) | 11/14 (+0.75) |
+| CIFAR-100 SimCLR | MaxHerding | 13/14 (+1.08) | 1 | 0 | 11/14 (+0.35) | 11/14 (+0.24) |
+| ImageNet50 BYOL | ProbCover | 13/14 (+5.52) | 1 | 0 | 0/14 (-4.62) | 0/14 (-5.23) |
+| ImageNet50 BYOL | MaxHerding | 10/14 (+1.19) | 1 | 3 | 9/14 (+0.07) | 6/14 (-0.53) |
+| CIFAR-100 Barlow Twins | ProbCover | 11/14 (+0.58) | 1 | 2 | 9/14 (+0.33) | — |
+| CIFAR-100 Barlow Twins | MaxHerding | 12/14 (+1.98) | 1 | 1 | 12/14 (+0.13) | — |
+| CIFAR-100 MoCo v2+ | ProbCover | 11/14 (+0.51) | 1 | 2 | 11/14 (+0.51) | — |
+
+On the original three banks the two parent comparisons combined give 75 wins, 6 ties and 3 losses. The ten budgets outside the initial four-point screen give 58 wins out of 60. The orders are nested, so these counts describe the curves. They are not independent trials.
+
+## Can training geometry choose the parent?
+
+Use ProbCover when at least half the training targets have another point inside radius 0.65. Otherwise use MaxHerding. Apply Shared Prototype Regret throughout. This heuristic was chosen after seeing the first three banks and fixed before the two additional encoders. A pass requires 12/14 wins and +0.50 pp against the best of three on each bank.
+
+| Dataset / features | Has a neighbor | Parent | vs best of 3 | vs best of 8 | Pass vs 3 |
+|---|---|---|---|---|---|
+| CIFAR-100 BYOL | 66.0% | ProbCover | 13/14 (+0.68) | 13/14 (+0.68) | Yes |
+| CIFAR-100 SimCLR | 55.0% | ProbCover | 13/14 (+0.86) | 11/14 (+0.75) | Yes |
+| ImageNet50 BYOL | 33.7% | MaxHerding | 9/14 (+0.07) | 6/14 (-0.53) | No |
+| CIFAR-100 Barlow Twins | 56.8% | ProbCover | 9/14 (+0.33) | — | No |
+| CIFAR-100 MoCo v2+ | 72.5% | ProbCover | 11/14 (+0.51) | — | No |
+
+## Did the labeled sets actually change?
+
+Compare the two sets of image IDs directly after verifying their ordered membership hashes. Each pair starts with the same 100 images. The counts below show how many of the 1,400 images selected with the new weight were absent from that parent's 1,400.
+
+| Dataset / features | MaxHerding | ProbCover |
+|---|---|---|
+| CIFAR-100 BYOL | 739 | 692 |
+| CIFAR-100 SimCLR | 789 | 673 |
+| ImageNet50 BYOL | 965 | 864 |
+| CIFAR-100 Barlow Twins | 758 | 627 |
+| CIFAR-100 MoCo v2+ | 794 | 706 |
+
+## Does the shared term help beyond prototype regret alone?
+
+Hold the parent and the prototype vote calculation fixed. The only step changed here is multiplying the regret by the shared coverage factor. Compare this with adding the whole weight to a unit parent.
+
+| Dataset / features | Parent | vs regret alone | vs shared adjusted margin | vs shared margin |
+|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | 7/14 (-0.08) | 9/14 (+0.20) | 13/14 (+0.89) |
+| CIFAR-100 BYOL | ProbCover | 3/14 (-0.15) | 13/14 (+0.58) | 8/14 (+0.21) |
+| ImageNet50 BYOL | MaxHerding | 8/14 (-0.12) | 7/14 (+0.01) | 9/14 (-0.17) |
+| ImageNet50 BYOL | ProbCover | 5/14 (-0.10) | 3/14 (-0.82) | 3/14 (-0.55) |
+| CIFAR-100 SimCLR | MaxHerding | 8/14 (+0.10) | 4/14 (-0.37) | 9/14 (+0.11) |
+| CIFAR-100 SimCLR | ProbCover | 11/14 (+0.82) | 2/14 (-0.22) | 6/14 (-0.08) |
+
+## Limits of transfer
+
+The ImageNet50 reference at 0.65 leaves 66% of images isolated. Choosing a radius by clean test 1NN introduces test selection bias, so those results are exploratory. Purity uses training geometry. Rows with a common radius reuse the same measurement. Released U-Herding starts with a different first batch than the two full-pool parents and retains its own adaptive bandwidth.
+
+| Dataset / features | ProbCover radius rule | Radius | vs same radius | vs 3 with same radius |
+|---|---|---|---|---|
+| CIFAR-100 BYOL | Original | 0.65 | 13/14 (+0.68) | 13/14 (+0.68) |
+| ImageNet50 BYOL | Original | 0.65 | 13/14 (+5.52) | 0/14 (-4.62) |
+| CIFAR-100 SimCLR | Original | 0.65 | 13/14 (+0.94) | 13/14 (+0.86) |
+| CIFAR-100 BYOL | Purity | 0.50 | 2/4 (+0.69) | 1/4 (-1.64) |
+| ImageNet50 BYOL | Purity | 0.65 | 13/14 (+5.52) | 0/14 (-4.62) |
+| CIFAR-100 SimCLR | Purity | 0.50 | 3/4 (+1.36) | 0/4 (-2.35) |
+| CIFAR-100 BYOL | Test-tuned | 0.60 | 3/14 (-0.10) | 3/14 (-0.10) |
+| ImageNet50 BYOL | Test-tuned | 0.85 | 11/14 (+0.76) | 5/14 (-0.13) |
+| CIFAR-100 SimCLR | Test-tuned | 0.65 | 13/14 (+0.94) | 13/14 (+0.86) |
+
+
+| Shared regret in released U-Herding | vs released U-Herding | vs best of 3 |
+|---|---|---|
+| ImageNet50 BYOL | 0/4 (-1.37) | 1/4 (-0.68) |
+
+## Giving a vote to isolated targets
+
+When a full curve is pending, use the four prespecified budgets. Released U-Herding can beat the other three at the initial 100 labels before the weight has any effect. Use the matched parent column to isolate the contribution of the weight.
+
+| Dataset / features | Parent | Weight | vs parent | vs best of 3 | vs best of 8 |
+|---|---|---|---|---|---|
+| ImageNet50 BYOL | MaxHerding | Uncertainty when coverage is unshared | 3/4 (+1.16) | 2/4 (+0.24) | 2/4 (-0.45) |
+| ImageNet50 BYOL | Released U-Herding | Uncertainty when coverage is unshared | 2/4 (+0.22) | 4/4 (+0.91) | 2/4 (+0.22) |
+| ImageNet50 BYOL | MaxHerding | Direct uncertainty | 3/4 (+0.81) | 1/4 (-0.11) | 0/4 (-0.80) |
+| ImageNet50 BYOL | ProbCover | Direct uncertainty | 3/4 (+4.49) | 0/4 (-6.08) | 0/4 (-6.77) |
+| ImageNet50 BYOL | MaxHerding | Own regret | 2/4 (+0.56) | 2/4 (-0.36) | 1/4 (-1.05) |
+| ImageNet50 BYOL | ProbCover | Own regret | 3/4 (+4.22) | 0/4 (-6.35) | 0/4 (-7.04) |
+| CIFAR-100 SimCLR | MaxHerding | Direct uncertainty | 3/4 (+0.38) | 2/4 (-0.41) | 2/4 (-0.52) |
+| CIFAR-100 SimCLR | ProbCover | Direct uncertainty | 3/4 (+0.71) | 3/4 (+0.71) | 2/4 (+0.60) |
+| CIFAR-100 SimCLR | MaxHerding | Own regret | 3/4 (+0.90) | 3/4 (+0.11) | 2/4 (-0.00) |
+| CIFAR-100 SimCLR | ProbCover | Own regret | 3/4 (+0.61) | 3/4 (+0.61) | 3/4 (+0.50) |
+
+## Classifier sensitivity on the same clean orders
+
+Refit all arms together at 100, 300, 700 and 1,100 labels. A row requires all three evaluation seeds. Count a win at each budget after averaging paired changes across the seeds. These repeats hold the selected images fixed.
+
+| Dataset / features | Parent | vs parent | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | 3/4 (+1.07) | +0.88 | +1.25 | +1.08 |
+| CIFAR-100 BYOL | ProbCover | 3/4 (+0.47) | +0.57 | +0.34 | +0.51 |
+| ImageNet50 BYOL | MaxHerding | 2/4 (+0.59) | +0.77 | +0.39 | +0.61 |
+| ImageNet50 BYOL | ProbCover | 3/4 (+5.13) | +4.99 | +5.14 | +5.27 |
+| CIFAR-100 SimCLR | MaxHerding | 3/4 (+0.71) | +0.65 | +0.81 | +0.66 |
+| CIFAR-100 SimCLR | ProbCover | 3/4 (+0.84) | +0.71 | +0.96 | +0.84 |
+
+Over 84 fresh seed-zero clean fits, the absolute difference from the archived accuracy averaged 0.016 pp and reached 0.32 pp. Its cause is unresolved. Each fresh comparison uses contemporaneous controls.
+
+## New acquisition runs
+
+Each cell compares the weighted selector with its own parent on four budgets. Seed zero uses the original labeled sets and a fresh matched evaluation. Subsequent seeds retrain both the acquisition head and the evaluation MLP, including a fresh full-pool U-Herding trajectory. The split and label vector stay fixed.
+
+| Dataset / features | Parent | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | 3/4 (+0.88) | 3/4 (+1.23) | — |
+| CIFAR-100 BYOL | ProbCover | 3/4 (+0.57) | 3/4 (+0.67) | — |
+| ImageNet50 BYOL | MaxHerding | 2/4 (+0.77) | — | — |
+| ImageNet50 BYOL | ProbCover | 3/4 (+4.99) | — | — |
+| CIFAR-100 SimCLR | MaxHerding | 3/4 (+0.65) | 3/4 (+0.90) | — |
+| CIFAR-100 SimCLR | ProbCover | 3/4 (+0.71) | 3/4 (+0.77) | — |
+
+## Human annotations
+
+CIFAR-100N uses the same official human fine labels for every seed and arm, with the full clean vector checked before indexing. Test labels stay clean. Only completed 14-budget curves are shown.
+
+| Dataset / features | Parent | vs parent | vs best of 3 |
+|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | 11/14 (+0.78) | 5/14 (-0.94) |
+| CIFAR-100 BYOL | ProbCover | 13/14 (+1.37) | 10/14 (+0.74) |
+| CIFAR-100 SimCLR | MaxHerding | 13/14 (+1.26) | 13/14 (+0.92) |
+| CIFAR-100 SimCLR | ProbCover | 13/14 (+1.10) | 7/14 (+0.31) |
+
+## Synthetic noise
+
+A cell needs 100, 400, 800 and 1,400 labels. Each rate uses the same fixed noise vector across methods. Entries compare with the matched parent. A dash means the four-point check is incomplete.
+
+| Dataset / features | Parent | Noise | 20% | 30% | 40% | 50% |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Symmetric | 3/4 (+0.82) | 1/4 (+0.04) | 3/4 (+2.28) | 3/4 (+1.38) |
+| CIFAR-100 BYOL | ProbCover | Symmetric | 3/4 (+0.76) | 1/4 (-0.30) | 0/4 (-0.49) | 2/4 (+0.10) |
+| CIFAR-100 BYOL | ProbCover | Asymmetric | — | 2/4 (+0.61) | — | — |
+| ImageNet50 BYOL | MaxHerding | Symmetric | 3/4 (+2.10) | 3/4 (+1.60) | 3/4 (+1.17) | 1/4 (-1.26) |
+| ImageNet50 BYOL | ProbCover | Symmetric | 3/4 (+4.18) | 3/4 (+2.49) | 3/4 (+2.79) | 3/4 (+2.82) |
+| CIFAR-100 SimCLR | MaxHerding | Symmetric | 3/4 (+1.04) | 2/4 (+0.16) | 3/4 (+0.95) | 2/4 (+0.21) |
+| CIFAR-100 SimCLR | ProbCover | Symmetric | 3/4 (+1.03) | 3/4 (+0.30) | 2/4 (+0.21) | 0/4 (-0.84) |
+
+## Completed symmetric curves
+
+Compare the 14-budget result to the ten added budgets alone. All four rates were queued regardless of the initial differences. Omitted rows are incomplete.
+
+| Dataset / features | Parent | Rate | vs parent | Ten added vs parent | vs best of 3 | vs best of 8 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | ProbCover | 20% | 12/14 (+1.04) | 9/10 (+1.15) | 12/14 (+1.04) | 9/14 (+0.23) |
+
+[Protocol and hypotheses](PROTOCOL.md) · [All matched comparisons](paired.csv) · [Matched radius checks](radius_pairs.csv) · [Frozen rule and both parents](transfer_check.csv) · [Classifier refits](fresh_pairs.csv) · [Independent acquisition seeds](replica_pairs.csv)

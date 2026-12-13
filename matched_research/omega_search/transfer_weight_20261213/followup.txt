@@ -1,0 +1,4 @@
+stress 6 screen byol cross_release
+blend 0 full imagenet50 blend_release
+stress 4 full byol calreg_pc
+stress 5 full simclr calreg_pc
