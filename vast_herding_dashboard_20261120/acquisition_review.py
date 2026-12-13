@@ -39,7 +39,7 @@ def slice_scores(raw,mode,case):
     seeds={"fresh":[1,2],"pilot":[0],"one":[1],"two":[2],"three":[3],"pooled":[1,2,3]}[mode]
     d=raw[raw.seed.isin(seeds)&raw.condition.eq(case)]
     keys=["bank","method","parent","budget"]
-    values=["mlp","one_nn","parent_pp","best_four_pp","wider_pp"]
+    values=["mlp","one_nn","parent_pp","best_four_pp","wider_pp","changed"]
     if mode=="three":values+=["low_pp","high_pp"]
     g=d.groupby(keys)
     v=g[values].mean().round(6)
@@ -68,8 +68,49 @@ def summary_table(data,full=True):
     return result.drop(columns=["order","n"])
 
 
+def diagnostics(data):
+    rows=[]
+    for b,bank in BANKS.items():
+        d=data[data.bank.eq(b)]
+        for m in ("cross_pc","cross_max"):
+            g=d[d.method.eq(m)].set_index("budget").sort_index()
+            if len(g)!=14 or g.changed.isna().any():continue
+            name=g.parent.iloc[0]
+            ref=d[d.method.eq(name)].set_index("budget").sort_index()
+            assert ref.index.equals(g.index)
+            rows.append({"Dataset and features":bank,"Selector":REFS[name],
+                "Different images at 1,400":round(g.at[1400,"changed"],1),
+                "MLP · 100–400":stat(g.parent_pp.loc[:400]),
+                "MLP · 500–1,400":stat(g.parent_pp.loc[500:]),
+                "1NN · all budgets":stat(g.one_nn-ref.one_nn)})
+    return pd.DataFrame(rows)
+
+
+def sharing_comparison(data):
+    rows=[]
+    for b,bank in BANKS.items():
+        d=data[data.bank.eq(b)]
+        for tag in ("pc","max"):
+            a,z=(d[d.method.eq(f+"_"+tag)].set_index("budget").sort_index()
+                 for f in ("cross","regret"))
+            if len(a)!=14 or not a.index.equals(z.index):continue
+            rows.append({"Dataset and features":bank,"Selector":PARENT[tag],
+                         "Regret vs parent":stat(z.parent_pp),
+                         "Shared vs parent":stat(a.parent_pp),
+                         "Shared vs regret":stat(a.mlp-z.mlp)})
+    return pd.DataFrame(rows)
+
+
 def overview(data,mode):
     st.subheader("Does the weight improve both selectors?")
+    if mode in ("pooled","three","fresh") and data.bank.nunique()==3:
+        pairs=data[data.method.isin(["cross_pc","cross_max"])]
+        groups=pairs.groupby(["bank","method"])
+        if groups.ngroups==6 and groups.budget.size().eq(14).all():
+            direct=sum(g.parent_pp.gt(0).sum()>=8 and g.parent_pp.mean()>=.5-1e-7 for _,g in groups)
+            strong=sum(g.best_four_pp.gt(0).sum()>=12 and g.best_four_pp.mean()>=.5-1e-7 for _,g in groups)
+            st.markdown(f"**{direct}/6** comparisons pass the parent check. **{strong}/6** pass the stronger four-reference check.")
+            st.caption("Each comparison uses one selector and one dataset with one encoder. Both checks require a mean gain of at least 0.50 points. The parent check requires 8 wins in 14 budgets. The stronger check requires 12 wins over the best reference at each budget.")
     st.caption("Strict wins / measured budgets (mean gain in percentage points). Each first batch of 100 is identical to its parent and counts as a tie.")
     rows=[]
     for b,bank in BANKS.items():
@@ -93,6 +134,19 @@ def overview(data,mode):
                      "95% interval (pp)":f"{display(lo):+.2f} to {display(hi):+.2f}"})
             st.dataframe(pd.DataFrame(details),hide_index=True,width="stretch",height="content")
             st.caption("Each resample keeps the same test image together across all 14 budgets and both methods. The interval uses 10,000 paired bootstrap draws. It omits variation from training, the choice of methods and radius tuning.")
+    detail=diagnostics(data)
+    if not detail.empty:
+        with st.expander("Which images changed and does the gain carry over to 1NN?"):
+            st.dataframe(detail,hide_index=True,width="stretch",height="content")
+            st.caption("Different images counts selected IDs absent from the parent’s equally sized set. A change of order alone counts as zero. Each evaluator scores exactly the same selected images. Both compare to their own parent. The split at 400 labels is exploratory.")
+    simple=sharing_comparison(data)
+    if not simple.empty:
+        with st.expander("Does adding shared coverage help?"):
+            st.latex(r"\omega_j=1\quad\longrightarrow\quad R_j\quad\longrightarrow\quad S_j R_j")
+            st.dataframe(simple,hide_index=True,width="stretch",height="content")
+            st.caption("The last column compares the shared weight directly with plain prototype regret. A negative mean favors dropping the sharing calculation. Only complete paired curves appear.")
+    elif mode in ("pooled","three"):
+        st.caption("To isolate the effect of shared coverage, choose Mean of seeds 1–2 and open Does adding shared coverage help?")
     st.subheader("Which methods beat the strongest reference?")
     partial=st.toggle("Include incomplete curves",value=False,key="review_partial")
     result=summary_table(data,not partial)
@@ -126,7 +180,6 @@ def charts(data,mode,delta):
         base=d.pivot(index="budget",columns="method",values=metric).sort_index()
         valid=[m for m in chosen if base[m].notna().any()]
         if not valid or not base.maxherding.notna().any():continue
-        if metric=="one_nn" and mode!="pilot":continue
         st.subheader(title)
         values=base.sub(base.maxherding,axis=0).round(6) if delta else base
         values=values[valid]
@@ -182,6 +235,7 @@ Full-pool U-Herding uses the same $h=1$ Gaussian with weight $1-p_1+p_2$ from th
 * **Adjusted margin.** Let $r$ be the average probability below the two leaders. Set $u=2(p_2-r)/(p_1+p_2-2r)$, taking 1 at a tie. Shared adjusted margin uses $S_j u$. Shared adjusted Gini uses $S_j u(2-u)$.
 * **Leader versus rest.** Subtract $r$ from all probabilities, clip negative values and normalize to $v$, using a uniform vector for a flat row. Let $a=\max v$. Weight $2a(1-a)$ is the chance exactly one of two draws picks the top class.
 * **Separate classifier draws.** Train a second acquisition classifier with a disjoint calibration subset. If $a,b$ are the adjusted probabilities for the common leading class, use $a(1-b)+b(1-a)$. The two controls use the ordinary margin of the averaged raw probabilities and the leader score on the averaged adjusted probabilities. Evaluation still uses one MLP.
+* **Brier regret.** Replace $R_j$ by half the squared difference between class probabilities and local vote shares, $B_j=\frac12\sum_c(p_j(c)-q_j(c))^2$. The distinct-neighbor version uses $[B_j-(1-\sum_c q_j(c)^2)/24]_+$. The correction reduces disagreement due to having only 13 votes. Both of these variants use the resulting weight directly, without the sharing factor.
 
 For the other weights, see **4 methods 13.12 → Transfer → How the same weight changes selection**. The original [ProbCover](https://arxiv.org/abs/2205.11320), [MaxHerding](https://arxiv.org/abs/2407.12212) and [U-Herding](https://arxiv.org/abs/2412.20644) papers describe the reference objectives.
 """)
@@ -203,8 +257,10 @@ def page():
         st.caption("Seed 0. Each synthetic rate has its own fixed draw. CIFAR-100N uses the official human labels and clean test labels.")
     elif mode in ("pooled","three"):
         st.caption("The confirmation fixed Shared Prototype Regret on both parents before training seed 3. Means require all three seeds. Other alternatives and synthetic noise are in Pilot.")
+    elif mode=="fresh":
+        st.caption("New selections and new acquisition and evaluation fits. The mean requires both seeds at the same budget. Synthetic noise and the wider reference panel are in Pilot.")
     else:
-        st.caption("New selections and new acquisition and evaluation fits. Means compare within each seed first. Both seeds must be observed at the same budget. Synthetic noise and the wider reference panel are in Pilot.")
+        st.caption("Single acquisition and evaluation seed. For both repeats together, choose Mean of seeds 1–2.")
     st.caption("Test-set tuning · Plain ProbCover chose one radius per feature bank on the pilot clean MLP. Both arms keep that radius throughout. Repeated seeds reuse the test images.")
     data=slice_scores(raw,mode,case)
     if view=="Summary":overview(data,mode)

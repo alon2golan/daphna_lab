@@ -9,13 +9,30 @@ from streamlit.testing.v1 import AppTest
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from vast_herding_dashboard_20261120.acquisition_review import (
-    DATA,SEEDS,VIEWS,REFS,summary_table,slice_scores,label,stat,BANKS)
+    DATA,SEEDS,VIEWS,REFS,summary_table,slice_scores,label,stat,BANKS,diagnostics,sharing_comparison)
 
 
 def test_review():
     raw=pd.read_csv(DATA)
     assert all(label(m) for m in raw.method.unique())
     assert len(set(raw.method.map(label)))==raw.method.nunique()
+    fresh=raw[raw.seed.gt(0)]
+    assert fresh.one_nn.between(0,100).all() and fresh.changed.between(0,fresh.budget).all()
+    assert raw[raw.seed.eq(0)].changed.isna().all()
+    repeat=diagnostics(slice_scores(raw,"fresh","clean"))
+    assert len(repeat)==6 and repeat["Different images at 1,400"].between(1,1300).all()
+    if "regret_max" in fresh.method.unique():
+        for cond,n in (("clean",6),("cifar100n",4)):
+            full=slice_scores(raw,"fresh",cond)
+            comparison=sharing_comparison(full)
+            assert len(comparison)==n
+            for b,title in BANKS.items():
+                s=full[full.bank.eq(b)]
+                if s.empty:continue
+                scores=s.pivot(index="budget",columns="method",values="mlp")
+                for tag,name in (("pc","ProbCover"),("max","MaxHerding")):
+                    row=comparison[comparison["Dataset and features"].eq(title)&comparison.Selector.eq(name)]
+                    assert row["Shared vs regret"].item()==stat(scores["cross_"+tag]-scores["regret_"+tag])
     key=["bank","condition","budget","seed","annotation_sha256"]
     base=raw[raw.method.isin(list(REFS)[:4])].pivot(index=key,columns="method",values="mlp")
     assert base.notna().all().all()
@@ -56,11 +73,13 @@ def test_review():
             for bank in BANKS:
                 app.selectbox(key="review_bank").set_value(bank).run()
                 app.radio(key="review_show").set_value("Figures").run()
-                assert not app.exception and len(app.get("plotly_chart"))==(2 if mode=="pilot" else 1)
+                assert not app.exception and len(app.get("plotly_chart"))==2
                 app.radio(key="review_show").set_value("Scoreboard").run()
                 values=app.dataframe[0].value
                 assert len(values)==14 and not app.exception
-                if view==VIEWS[1]:assert values["MaxHerding"].eq(0).all()
+                if view==VIEWS[1]:
+                    assert values["MaxHerding"].eq(0).all()
+                    assert app.dataframe[1].value["MaxHerding"].eq(0).all()
         app.segmented_control(key="review_view").set_value("Summary").run()
         if mode=="three":
             assert len(app.dataframe[1].value)==6 and "95% interval (pp)" in app.dataframe[1].value

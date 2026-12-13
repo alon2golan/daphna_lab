@@ -66,6 +66,7 @@ Each entry gives strict wins / budgets and mean gain in percentage points. The i
 | ImageNet50 BYOL | 0.85 | Conditional regret | 12/14 (+0.74) | 10/14 (+0.33) | 5/14 (-0.16) | 2/14 (-0.75) |
 | ImageNet50 BYOL | 0.85 | Shared prototype regret | 11/14 (+0.76) | 9/14 (+0.35) | 5/14 (-0.13) | 3/14 (-0.72) |
 | ImageNet50 BYOL | 0.85 | Direct uncertainty + shared regret | 11/14 (+0.60) | 9/14 (+0.19) | 5/14 (-0.29) | 1/14 (-0.88) |
+| ImageNet50 BYOL | 0.85 | Distinct-neighbor Brier regret | 10/14 (+0.43) | 8/14 (+0.02) | 5/14 (-0.46) | 3/14 (-1.05) |
 | ImageNet50 BYOL | 0.85 | Adjusted Gini | 10/14 (+0.83) | 9/14 (+0.42) | 5/14 (-0.06) | 2/14 (-0.65) |
 | ImageNet50 BYOL | 0.85 | Shared adjusted margin | 13/14 (+1.06) | 13/14 (+0.65) | 5/14 (+0.16) | 2/14 (-0.43) |
 | ImageNet50 BYOL | 0.85 | Pooled margin | 11/14 (+0.78) | 10/14 (+0.37) | 3/14 (-0.12) | 0/14 (-0.71) |

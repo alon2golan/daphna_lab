@@ -102,7 +102,8 @@ def main():
     margin=refs[refs.method.eq("chance_margin")&refs.bank.eq("imagenet50")].copy()
     assert margin.parent.eq("uherding").all() and margin.parent_accuracy.eq(margin.uherding).all()
     margin=margin.assign(method="adjusted_max",radius=np.nan,parent="maxherding",parent_accuracy=margin.maxherding)
-    h=pd.concat([pc,human,margin,max_repeat()],ignore_index=True)
+    from ablation_report import complete
+    h=pd.concat([pc,human,margin,max_repeat(),complete()],ignore_index=True)
     variants=d[d.method.ne(BASE)].merge(base,on=KEY,validate="many_to_one")
     variants=variants.assign(parent=BASE,radius=np.nan,accuracy=variants.mlp,parent_accuracy=variants[BASE])
     chosen=pd.concat([t[KEY+["method","parent","radius","accuracy","parent_accuracy"]] for t in [h,variants]],ignore_index=True)

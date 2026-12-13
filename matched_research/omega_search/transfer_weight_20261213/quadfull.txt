@@ -1,0 +1,8 @@
+imagenet50 clean brier_max
+imagenet50 clean distinct_pc
+byol clean brier_max
+byol clean distinct_max
+simclr clean brier_max
+byol cifar100n brier_max
+byol cifar100n distinct_max
+simclr cifar100n brier_max

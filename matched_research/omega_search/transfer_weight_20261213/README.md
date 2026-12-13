@@ -1,6 +1,8 @@
 # Shared Prototype Regret across acquisition methods
 
-[Results](RESULTS.md) · [Study design and follow-ups](PROTOCOL.md) · [Per-budget comparisons](transfer_check.csv) · [Image-set overlap](selection_overlap.csv)
+[Final research review](RESEARCH_REVIEW.md) · [Tuned ProbCover](RADIUS_RESULTS.md) · [Seed 3 protocol](VALIDATION.md) · [Ablation](ABLATION.md) · [Screening results](VOTE_RESULTS.md)
+
+[Original fixed-radius pilot](RESULTS.md) · [Study design and follow-ups](PROTOCOL.md) · [Per-budget comparisons](transfer_check.csv) · [Image-set overlap](selection_overlap.csv)
 
 The first question is whether one change helps an existing method. The second is whether a fixed selector beats every competing reference across datasets. Keep the two questions separate. The Streamlit page **4 methods 13.12 → Transfer** provides both comparisons for the same measurements. Select **Shared Prototype Regret**, **Main comparison**, **Clean**, then **Matched parent** or a reference panel. All curves use 100-label increments from 100 through 1,400. A short screen only has four points. The best-of-three panel uses the lab's full-pool, fixed-bandwidth classifier U-Herding. The next panel adds the released adaptive selector.
 
@@ -22,28 +24,42 @@ For binary balls $S_j$ counts how often a center newly covering $j$ also covers 
 
 ## Reproduce the analysis
 
+The local [Acquisition results · 13.12](http://127.0.0.1:18510/acquisition-results) page opens on clean data. **Mean of seeds 1–3** shows the primary comparison. **Confirmation · seed 3** also includes paired test-image intervals. Select **Mean of seeds 1–2** for the ablation or **Pilot · seed 0** for synthetic noise. Both accuracy views offer figures and a scoreboard. The **Pseudocode** view contains the full method.
+
+For a standalone copy from this branch, run `python3 -m streamlit run vast_herding_dashboard_20261120/acquisition_review_tab.py` at the repository root. The main dashboard is in the separate existing app checkout. The [navigation patch](../../../vast_herding_dashboard_20261120/acquisition_review_navigation.patch) registers the page there.
+
 Run the following from this directory. The checked-in CSVs and logs of membership hashes are enough for the local summaries. Python with NumPy and pandas is required. The dashboard checks additionally use Streamlit and Plotly.
 
 ```sh
 python3 report.py
 python3 confirm.py
 python3 evidence.py
+python3 promotions.py --complete
 cd ../../../vast_herding_dashboard_20261120
 python3 export_transfer.py
 python3 export_dec13.py
+python3 export_acquisition_review.py
+python3 test_acquisition_review.py
 python3 test_dec13_transfer.py
 python3 test_dec13.py
 python3 test_dec13_radius.py
+cd ../matched_research/omega_search/transfer_weight_20261213
+python3 research_review.py
 ```
 
 For a new snapshot, run `bash sync.sh` and then `bash overlap.sh` before the analysis, with the Phoenix gateway connection active. The first command retrieves study records. The second verifies order hashes and calculates overlap counts from frozen histories. The archive name, seed and annotation hashes are part of the comparison. The application reads exported CSVs on rerun. After installing the Transfer and ProbCover radius views, export the score, transfer, radius grid and radius pair CSVs together. [Radius results](RADIUS_RESULTS.md) separate exploratory radius tuning and training-only purity selection.
 
 ## Phoenix runs
 
+To regenerate the separate repeat-seed ID and 1NN audit, run `bash fetch_diagnostics.sh` after `confirm.py` and then `python3 selection_audit.py` with SciPy installed. This uses the private validated feature cache populated by [the feature fetcher](../selection_pilot_20261212/fetch.py). Each checkpoint verifies the ordered training indices and labels against its original MLP membership hash. The saved `selection_audit.csv` lets the dashboard regenerate without the feature cache. Seed 3 appears only after all six arms have finished in all five conditions. The unshared ablation appears in the repeated comparison only after all 18 new curves and both earlier ImageNet50 ProbCover curves are complete.
+
 Each array has a group name, a text file of tasks in zero-based index order, and a Slurm ID saved alongside. The existing jobs are in the isolated Phoenix directory `/cs/labs/daphna/tomn/projects/transfer_weight_20261213`. Feature banks, archived source, GPU runtime and other experiment histories stay there. Launchers depend on those resources. App exports and paired comparisons can be reproduced without copying the banks.
 
 | Groups | Purpose |
 |---|---|
+| validation, validu | Confirm one fixed weight on both selectors against four matched controls, with paired test-image intervals. |
+| ablate | Remove the shared-coverage calculation on seeds 1 and 2. Reuse the two earlier ImageNet50 ProbCover results. |
+| vote, multiclass, opportunity, rivals, committee, quadratic | Screen competing uncertainty weights on frozen histories. See the [formulas](VOTE_PROTOCOL.md) and [extension audit](promotions.py). |
 | extend, ambiguity | Complete earlier clean and paired human histories. Screen adjusted Gini separately. |
 | recheck | Change the classifier training seed with acquisition fixed. |
 | reseed | Rerun both acquisition and evaluation for seeds 1 and 2. The new-selection view requires all five arms per seed. |

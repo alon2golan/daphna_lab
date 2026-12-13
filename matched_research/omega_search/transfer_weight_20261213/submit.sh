@@ -47,6 +47,7 @@ if [[ ! -s "$group.id" ]];then
     limit=01:20:00
     if [[ "$group" == validu ]];then limit=00:28:00;fi
     if [[ "$group" == validation ]];then limit=00:55:00;fi
+    if [[ "$group" == ablate ]];then limit=00:18:00;fi
     if [[ "$group" == commfull || "$group" == rivalfull || "$group" == quadratic || "$group" == quadfull ]];then limit=00:20:00;fi
     if [[ -n "${STUDY_CUTOFF:-}" ]];then resources+=("--deadline=$STUDY_CUTOFF");fi
     sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t "$limit" \

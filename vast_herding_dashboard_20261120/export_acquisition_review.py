@@ -91,6 +91,24 @@ def confirmation():
     return q.assign(one_nn=np.nan,wider=np.nan)
 
 
+def include_diagnostics(df):
+    audit=pd.read_csv(DATA/"selection_audit.csv")
+    keys=KEY+["method","parent"]
+    expected=df.loc[df.seed.gt(0)].set_index(keys).sort_index()
+    actual=audit.set_index(keys).sort_index()
+    assert expected.index.equals(actual.index) and actual.index.is_unique
+    np.testing.assert_allclose(expected.mlp,actual.mlp,rtol=0,atol=1.e-6)
+    assert actual.one_nn.between(0,100).all()
+    joined=df.merge(audit[keys+["changed","one_nn"]],on=keys,how="left",
+                    validate="one_to_one",suffixes=("","_audit"))
+    assert joined.one_nn_audit.notna().eq(joined.seed.gt(0)).all()
+    joined["one_nn"]=joined.one_nn.fillna(joined.one_nn_audit)
+    paired=joined[joined.method.isin(["cross_pc","cross_max"]) & joined.seed.gt(0)]
+    assert paired.changed.between(0,paired.budget-100).all()
+    assert paired.changed.eq(0).eq(paired.budget.eq(100)).all()
+    return joined
+
+
 def export():
     df=pd.concat([pilot(),repeats(),confirmation()],ignore_index=True)
     assert df.loc[df.condition.eq("cifar100n"),"annotation_sha256"].eq(HUMAN).all()
@@ -112,6 +130,8 @@ def export():
         assert z.index.equals(expected.index) and len(z)==140
         for k in ("parent_pp","best_four_pp"):
             np.testing.assert_allclose(z[k],expected[k],atol=1.e-6)
+    df=include_diagnostics(df)
+    fields+=["changed"]
     dest=HERE/"acquisition_review.csv"
     df[fields].sort_values(["bank","condition","seed","method","budget"]).to_csv(
         dest,index=False,float_format="%.6f")
