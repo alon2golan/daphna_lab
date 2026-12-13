@@ -1,0 +1,7 @@
+simclr clean pc_r070 cross_pc
+imagenet50 clean pc_r080 cross_pc
+byol clean pc_r070 cross_pc
+simclr clean pc_r060 cross_pc
+simclr cifar100n pc_r070 cross_pc
+byol cifar100n pc_r070 cross_pc
+simclr cifar100n pc_r060 cross_pc

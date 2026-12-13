@@ -60,6 +60,13 @@ def export():
     assert d.loc[d.best_three.notna() & d.parent.isin(CORE)].eval("best_three >= parent_accuracy").all()
     d[fields].sort_values(fields[:6]).to_csv(HERE/"dec13_transfer.csv",index=False,float_format="%.6f")
     ranks=pd.read_csv(DATA/"radius_grid.csv")
+    sensitivity=pd.read_csv(DATA/"radius_sensitivity.csv")
+    assert (sensitivity.mlp-sensitivity.control).round(6).eq(sensitivity.pp).all()
+    groups=sensitivity.groupby(["bank","radius","method"])
+    assert groups.size().eq(14).all() and groups.budget.nunique().eq(14).all()
+    changes=groups.pp.agg(gain="mean",wins=lambda d:d.gt(0).sum()).unstack("method")
+    changes.columns=[f"{stat}_{method}" for stat,method in changes.columns]
+    ranks=ranks.merge(changes.reset_index(),on=["bank","radius"],how="left",validate="one_to_one")
     pairs=pd.read_csv(DATA/"radius_comparisons.csv")
     cols=["scheme","kind","metric","bank","condition","budget","method","radius","control_radius","control","accuracy","pp"]
     assert not pairs.duplicated(cols[:8]).any()

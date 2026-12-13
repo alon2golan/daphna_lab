@@ -1,1 +1,2 @@
 bank,condition,budget,annotation_sha256,method,parent,accuracy,parent_accuracy,best_three,parent_pp,best_three_pp
+imagenet50,clean,100,0f84d22ef9392ca8bd1f1a85d2c08e2ec28d43352699912861fa9379016f0f36,chance_margin,uherding,67.600000,67.600000,67.600000,0.000000,0.000000

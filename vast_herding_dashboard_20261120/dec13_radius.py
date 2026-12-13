@@ -28,6 +28,20 @@ def display(x):
     return float(Decimal(f"{x:.9f}").quantize(Decimal(".01"),rounding=ROUND_HALF_UP))
 
 
+def sensitivity(d):
+    rows=[]
+    for method in ["cross_pc","regret_pc","joint_pc","direct_pc","sharedgini_pc"]:
+        col="gain_"+method
+        if col not in d or d[col].isna().all():continue
+        row={"Weight":name(method)}
+        for _,r in d[d[col].notna()].iterrows():
+            row[f"{r.radius:.2f}"]=f"{int(r['wins_'+method])}/14 ({display(r[col]):+.2f})"
+        rows.append(row)
+    if not rows:return pd.DataFrame()
+    result=pd.DataFrame(rows).set_index("Weight")
+    return result[sorted(result.columns)].fillna("—")
+
+
 def table(group):
     out=[]
     for method,g in group.groupby("label"):
@@ -54,12 +68,20 @@ def new_seeds(bank,r):
         common=g.groupby("budget").pp.agg(["mean","count"])
         gains=common.loc[common["count"].eq(2),"mean"].round(6)
         if len(gains):row["New seeds together"]=f"{gains.gt(0).sum()}/{len(gains)} ({display(gains.mean()):+.2f})"
+        if method!="pc_r090":
+            for field,title in [("vs_both","vs better radius"),("vs_best_full","vs best of 3")]:
+                if field not in g:continue
+                valid=g.groupby("budget")[field].agg(["mean","count"])
+                pp=valid.loc[valid["count"].eq(2),"mean"].round(6)
+                if len(pp)==14:row[title]=f"{pp.gt(0).sum()}/14 ({display(pp.mean()):+.2f})"
         rows.append(row)
     with st.expander("Did the gain repeat with new seeds?"):
         st.caption("Strict wins / paired budgets (mean gain in pp). These runs retrain the acquisition and evaluation classifiers. Seed 0 was used in the search and is excluded here. Each joint result counts a budget once after averaging the two gains.")
         st.dataframe(pd.DataFrame(rows).fillna("—"),hide_index=True,width="stretch",height="content")
+        if any("vs best of 3" in row for row in rows):
+            st.caption("Best of 3 uses the strongest of this plain graph, MaxHerding and full-pool U-Herding at each seed and budget. The extra comparisons require both full curves.")
         if bank=="imagenet50":
-            st.caption("All weights use 0.85. The separate plain 0.90 row checks the sensitivity of the baseline itself.")
+            st.caption("All weights use 0.85. The separate plain 0.90 row checks the sensitivity of the baseline itself. Better radius uses whichever plain graph, 0.85 or 0.90, scored higher at each seed and budget.")
 
 
 def panel():
@@ -87,6 +109,12 @@ def panel():
         g=d[["radius","mlp_mean","nn_mean","measured","paper"]].copy()
         g.columns=["Radius","Clean MLP (%)","Clean 1NN (%)","MLP budgets","Purity choice"]
         st.dataframe(g.round(3),width="stretch",hide_index=True,height="content")
+        effects=sensitivity(d)
+        if not effects.empty:
+            st.markdown("**Which weights still help when the radius changes?**")
+            st.caption("Each column compares against plain ProbCover at that same radius on clean labels. "
+                       "Cells show wins / 14 budgets (mean MLP gain in pp) for seed 0. A dash means the full comparison is unavailable.")
+            st.table(effects)
     x=pairs[pairs.scheme.eq(scheme)&pairs.metric.eq(metric)&pairs.bank.eq(bank)].copy()
     if x.empty:
         st.info("No complete reference curve is available for this setting yet.")

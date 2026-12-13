@@ -134,3 +134,7 @@ The complete plain curves for 0.85 and 0.90 scored 81.40% and 81.36% respectivel
 ## ImageNet50 synthetic labels at the fixed 1NN-selected radius
 
 The original 0.65 ImageNet50 balls were a weak parent. Re-evaluate the common shared regret weight and the strongest clean ImageNet50 pilot, regret alone, on the 0.85 graph. Keep the clean choice frozen for symmetric and asymmetric rates of 20, 30, 40 and 50 percent, the seed, evaluator, annotation hashes, cold start and all 14 budgets. This is a test of transfer to noise, independent of whether that graph wins the separate plain MLP grid. Use only same-radius comparisons for crediting an improvement in the weight.
+
+## One grid step either side
+
+The 0.60 BYOL and 0.90 ImageNet50 comparisons already show sensitivity. Complete the neighboring radius checks on the same shared prototype regret weight. Use 0.60, 0.65 and 0.70 on both CIFAR-100 encoders, including the paired fixed CIFAR-100N vector, and 0.80, 0.85 and 0.90 on ImageNet50. Fill only the missing four clean and three human curves. Each comparison uses the plain graph at exactly the same radius, verified against all 1,400 ordered selections and the same initial batch. These checks have no effect on the rule for selecting the radius. Report negative results as well as positive ones. For ImageNet50 repeat seeds also compare the weighted 0.85 curves to plain 0.90 separately, because their seed-zero means differ by only 0.04 percentage points.

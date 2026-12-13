@@ -174,7 +174,39 @@ def repeat_pairs(raw):
         d=pd.concat(frames,ignore_index=True)
         assert not d.duplicated(KEY+["method"]).any()
         assert d[d.budget.eq(100)&d.method.ne("pc_r090")].pp.eq(0).all()
+        # Two separate diagnostic comparisons, never mixed into the paired gain.
+        # Both ImageNet50 jobs use the same pinned Replay class, seeds and A10s.
+        if (HERE/"rule_pairs.csv").is_file():
+            refs=pd.read_csv(HERE/"rule_pairs.csv")[KEY+["maxherding","uherding","probcover"]]
+            d=d.merge(refs,on=KEY,how="left",validate="many_to_one")
+            cifar=d.bank.ne("imagenet50")
+            assert d.loc[cifar,"control"].eq(d.loc[cifar,"probcover"]).all()
+            d["best_full"]=d[["maxherding","uherding","control"]].max(axis=1,skipna=False)
+            d["vs_best_full"]=(d.accuracy-d.best_full).round(6)
+        extra=d.loc[d.method.eq("pc_r090"),KEY+["accuracy"]].rename(columns={"accuracy":"plain_090"})
+        d=d.merge(extra,on=KEY,how="left",validate="many_to_one")
+        assert d.plain_090.notna().eq(d.bank.eq("imagenet50")).all()
+        d["vs_090"]=(d.accuracy-d.plain_090).round(6)
+        d["vs_both"]=(d.accuracy-d[["control","plain_090"]].max(axis=1,skipna=False)).round(6)
         write(d,HERE/"radius_repeats.csv")
+
+
+def sensitivity(plain,weights):
+    """Compare complete clean curves to their own graph even off the winning radius."""
+    controls=plain.loc[plain.condition.eq("clean"),RAD+["membership_key","mlp"]].rename(
+        columns={"membership_key":"control_key","mlp":"control"})
+    trials=weights[weights.condition.eq("clean")&weights.radius.notna()&weights.mlp.notna()]
+    paired=trials.merge(controls,on=RAD,validate="many_to_one",how="left",indicator=True)
+    assert paired._merge.eq("both").all()
+    paired=paired.dropna(subset=["control"])
+    starts=paired.budget.eq(100)
+    assert paired.membership_key.eq(paired.control_key).eq(starts).all()
+    paired["pp"]=(paired.mlp-paired.control).round(6)
+    assert paired.loc[starts,"pp"].eq(0).all()
+    groups=["bank","radius","method"]
+    full=paired[paired.groupby(groups).budget.transform("size").eq(len(GRID))]
+    assert full.groupby(groups).budget.apply(lambda v:tuple(sorted(v))==GRID).all()
+    write(full[ID+["membership_key","control_key","mlp","control","pp"]],HERE/"radius_sensitivity.csv")
 
 
 def main():
@@ -190,6 +222,7 @@ def main():
     assert not all_pairs.duplicated(ID+["metric","scheme"]).any()
     raw=pd.concat([plain.assign(method=REFERENCE),weights],ignore_index=True)
     repeat_pairs(raw)
+    sensitivity(plain,weights)
     write(grid,HERE/"radius_grid.csv")
     write(raw,HERE/"radius_scores.csv")
     write(all_pairs,HERE/"radius_comparisons.csv")

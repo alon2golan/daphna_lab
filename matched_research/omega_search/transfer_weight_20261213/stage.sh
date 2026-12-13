@@ -16,5 +16,12 @@ if [[ "$group" == otherball ]];then
     shasum -a 256 "$graph"|grep -q '^48fccac9302d8c903a0ce095d5d00a58b999d8d72d4eb346ad1d80f5d41145bf '
     rsync -rtz -e "$gateway" "$graph" "$host:$dest/radii/scan/imagenet50/pc_r090.npz"
 fi
+if [[ "$group" == nearball ]];then
+    cache=/private/tmp/selection-pilot-20261212/radius_screen_20261212
+    folder="$(mktemp -d /private/tmp/transfer-nearball-dec13.XXXXXXXX)"
+    "${PYTHON:-python3}" nearball.py prepare "$cache" "$folder"
+    shasum -a 256 "$folder/byol/pc_r070.npz" | grep -q '^8dbe4baf1bd717c570edf8d490848559d768cb2d1a8a000dd6deea961257afd6 '
+    rsync -rtz -e "$gateway" "$folder/" "$host:$dest/radii/scan/"
+fi
 rsync -rt -e "$gateway" ../prototype_regret_20261212/{run_regret,regret}.py ./*.py other_controls.csv ./*.txt ./*.md job.sh submit.sh "$host:$dest/"
 $gateway "$host" "cd '$dest' && bash submit.sh '$group' '$slots'"

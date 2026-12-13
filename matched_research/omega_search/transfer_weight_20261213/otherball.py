@@ -28,7 +28,12 @@ def geometry(bank,name,eligible):
     info=scan["arms"][name]
     assert info["radius"]==int(name[-3:])/100 and info["count"]==1400
     src=HERE.parent/"radius_product_20261212"/bank/"graph.npz" if (bank,name)==("imagenet50","pc_r085") else root/(name+".npz")
-    assert hashlib.sha256(src.read_bytes()).hexdigest()==info["graph_sha256"]
+    if (bank,name)==("byol","pc_r070"):
+        # This graph was rebuilt from the pinned training distances in nearball.py.
+        digest="8dbe4baf1bd717c570edf8d490848559d768cb2d1a8a000dd6deea961257afd6"
+    else:
+        digest=info["graph_sha256"]
+    assert hashlib.sha256(src.read_bytes()).hexdigest()==digest
     graph=sparse.load_npz(src).tocsr()
     assert graph.has_canonical_format and graph.diagonal().all() and graph.nnz==info["edges"]
     assert graph.shape==(len(eligible),len(eligible))

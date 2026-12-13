@@ -43,6 +43,17 @@ def radius_results():
         rows.append([BANKS[bank],f"{g.complete.sum()}/{len(g)}",f"{g[g.paper].radius.item():.2f}",f"{nn.radius:.2f}",
                      f"{best.radius:.2f}",f"{best.mlp_mean:.3f}%",f"{next_best.radius:.2f}",f"{best.mlp_mean-next_best.mlp_mean:.3f}"])
     table(lines,["Bank","MLP curves","Purity","1NN choice","MLP leader","Mean MLP","Runner-up","Gap (pp)"],rows)
+    sensitivity=pd.read_csv(HERE/"radius_sensitivity.csv")
+    head=sensitivity[sensitivity.method.isin(main)].merge(grid[["bank","radius","mlp_rank","mlp_mean"]],
+                                                        on=["bank","radius"],validate="many_to_one")
+    lines+=["## What happens at nearby radii?","",
+            "Each row compares each weight to plain ProbCover on that row's graph. The radius marked in bold has the highest plain mean in its bank. Each result gives strict wins / 14 budgets and mean MLP gain in percentage points. A dash means there is no complete matched curve. [All matched budgets](radius_sensitivity.csv)."]
+    rows=[]
+    for (bank,r),g in head.groupby(["bank","radius"]):
+        assert np.isclose(g.control.mean(),g.mlp_mean.iloc[0])
+        label=f"**{r:.2f}**" if g.mlp_rank.iloc[0]==1 else f"{r:.2f}"
+        rows.append([BANKS[bank],label,f"{g.control.mean():.3f}%",*[summary(g.loc[g.method.eq(m),"pp"]) for m in main]])
+    table(lines,["Bank","Radius","Plain MLP",*[labels[m] for m in main]],rows)
     clean=pairs[pairs.condition.eq("clean")&pairs.kind.eq("matched")]
     scores=raw[raw.condition.eq("clean")&raw.method.eq("plain")].dropna(subset=["mlp"])
     scores=scores[scores.groupby(["bank","radius"]).mlp.transform("size").eq(14)]
@@ -82,6 +93,17 @@ def radius_results():
             lines+=["## New acquisition and classifier seeds","",
                     "Fixed radii throughout. Keep each original plain order, recompute all later selections for every weighted method, and retrain both MLPs with the same seed. Only full curves appear. Count each budget once after averaging its two paired gains. Exclude the seed that informed the radius search. Plain 0.90 vs 0.85 measures radius sensitivity separately. [Measured repeat pairs](radius_repeats.csv)."]
             table(lines,["Bank","Weight or check","Control radius","Seed 1","Seed 2","Mean across new seeds"],rows)
+        if "vs_best_full" in repeats:
+            rows=[]
+            for (bank,m),g in repeats[repeats.method.ne("pc_r090")].groupby(["bank","method"]):
+                if len(g)!=2*len(GRID) or g.vs_best_full.isna().any():continue
+                assert g.groupby("budget").seed.nunique().eq(2).all()
+                mean=g.groupby("budget")[["pp","vs_090","vs_both","vs_best_full"]].mean()
+                rows.append([BANKS[bank],labels[m],*[summary(mean[col]) for col in mean]])
+            if rows:
+                lines+=["## Do the new seeds beat stronger controls?","",
+                        "The first column compares each method to its matched plain graph. On ImageNet50 we also check plain 0.90 and whichever of 0.85 or 0.90 did better at each seed and budget. The last column uses the best of the matched plain graph, MaxHerding and full-pool U-Herding. Take the maximum before averaging gains over the two new seeds. Released U-Herding has only the original seed in this comparison."]
+                table(lines,["Bank","Weight","vs matched","vs 0.90","vs stronger radius","vs strongest of 3"],rows)
     lines+=["## Transfer to other label conditions","",
             "Use the clean MLP control radius throughout. Report only complete matched 14-budget MLP comparisons. A missing pair is absent evidence. Human labels are the same verified official CIFAR-100N vector for each arm. The original clean test set remains fixed."]
     rows=[]
@@ -92,7 +114,7 @@ def radius_results():
         rows.append([BANKS[bank],labels[m],f"{g.radius.iloc[0]:.2f}",c,summary(g.pp)])
     table(lines,["Bank","Weight","Radius","Labels","MLP vs plain"],rows)
     lines+=["## Checks and limitations","",
-            "The MLP is the original 300-epoch evaluator trained on every selected label. All comparisons here use seed 0 and preserve the split and annotation hashes. These nested budgets are correlated. The human split is separate from simulated corruption. Two older repeated fits on the same initial SimCLR labels at training-purity radius 0.50 and asymmetric 20% differed by one prediction. Both weights use the parent fit for that identical start. [Original measurements](radius_initial_refits.csv).",
+            "The MLP is the original 300-epoch evaluator trained on every selected label. The radius search and main comparisons use seed 0. The repeat section uses seeds 1 and 2 on the same test images. We verify the split and annotation hashes. These nested budgets are correlated. The human split is separate from simulated corruption. Two older repeated fits on the same initial SimCLR labels at training-purity radius 0.50 and asymmetric 20% differed by one prediction. Both weights use the parent fit for that identical start. [Original measurements](radius_initial_refits.csv).",
             "", "See [the complete grid](radius_grid.csv), [all radius scores](radius_scores.csv), [paired gains](radius_comparisons.csv), [summary by regime](radius_summary.csv) and [per-budget diagnostic](radius_diagnostics.csv). The comparison files distinguish the same radius, a different radius and other selectors. Only the same-radius rows support a claim about the effect of a weight."]
     (HERE/"RADIUS_RESULTS.md").write_text("\n".join(lines)+"\n")
 
