@@ -6,14 +6,22 @@ import pandas as pd
 from report import HERE,LIB,KEY,GRID,SCREEN,HUMAN,write
 
 BASE=HERE/"votes"
-TASKS=[tuple(row.split()) for f in ("vote.txt","multiclass.txt") for row in (HERE/f).read_text().splitlines()]
+TASKS=[tuple(row.split()) for f in ("vote.txt","multiclass.txt","opportunity.txt") for row in (HERE/f).read_text().splitlines()]
+assert len(TASKS)==len(set(TASKS))
 FAMILY={"conditional":"Conditional regret","pairvote":"Pair disagreement","total":"Total disagreement",
         "regret":"Prototype regret","either":"Adjusted Gini","cross":"Shared prototype regret",
         "joint":"Shared adjusted margin","standard":"Ordinary Gini","rest":"Leader versus rest",
-        "allgini":"Multiclass excess Gini"}
+        "allgini":"Multiclass excess Gini","adjusted":"Adjusted margin",
+        "hit":"Adjusted margin × hit probability","miss":"Adjusted margin × miss probability"}
 PARENT={"pc":"probcover","max":"maxherding","release":"released_uherding"}
 PANELS=["maxherding","uherding","probcover","released_uherding"]
 ID=KEY+["method"]
+
+
+def verify_counts(entry):
+    assert entry["batch"]==100 and 1<=entry["improvable"]<=entry["remaining"]
+    assert 1<=entry["mean_count"]<=entry["remaining"]
+    assert 0<=entry["mean_miss"]<=1 and 0<=entry["mean_adjusted"]<=1
 
 
 def read():
@@ -45,13 +53,16 @@ def read():
                 assert r["neighbors"]=="full eligible" and not r["fallback"]
                 assert r["native_margin_sha256"]!=r["effective_weight_sha256"]
                 assert r["candidate_count"]>100 and 0<r["bandwidth"]<2
+                if r["formula"] in ("hit","miss"):
+                    verify_counts(r)
+                    assert r["remaining"]==r["candidate_count"]
             keys=["candidate_sha256","native_margin_sha256","probe_sha256","temperature","bandwidth"]
             signature=tuple(logs[1][k] for k in keys)
             assert first.setdefault((bank,c),signature)==signature
             if "vote_sha256" in logs[1]:
                 assert first.setdefault((bank,c,"votes"),logs[1]["vote_sha256"])==logs[1]["vote_sha256"]
             else:
-                assert arm.split("_")[0] in ("standard","rest","allgini")
+                assert arm.split("_")[0] in ("standard","rest","allgini","hit","miss")
         else:
             for b in GRID[1:]:
                 rec=json.loads((root/"rounds"/c/arm/f"{b-100:04d}.json").read_text())
@@ -59,6 +70,8 @@ def read():
                 assert rec["annotation_sha256"]==q.annotation_sha256.unique().item()
                 assert not rec["fallback"] and rec["fallbacks_so_far"]==0
                 assert len(set(rec["selected_global"]))==100
+                if arm.split("_")[0] in ("hit","miss","adjusted"):
+                    verify_counts(rec)
         fits=root/"native"/(stem+".csv")
         if fits.exists():
             native=pd.read_csv(fits)
@@ -83,6 +96,9 @@ def panel(raw,grid):
     baseline=raw[raw.method.isin(["maxherding","uherding","released_uherding"])]
     refs=pd.concat([baseline,plain.assign(method="probcover")],ignore_index=True)
     weights=raw[raw.condition.isin(["clean","cifar100n"])].copy()
+    repeat=weights.bank.eq("imagenet50")&weights.condition.eq("clean")
+    weights.loc[repeat,"method"]=weights.loc[repeat,"method"].replace(
+        {"chance_margin":"adjusted_max","released_chance":"adjusted_release"})
     weights=weights[weights.method.isin([f+"_"+k for f in FAMILY for k in PARENT])]
     weights=weights.merge(best.rename(columns={"radius":"chosen"}),on="bank",validate="many_to_one")
     weights=weights[weights.radius.isna()|weights.radius.eq(weights.chosen)].copy()
@@ -110,7 +126,7 @@ def panel(raw,grid):
     for field in ("best_three","best_four","best_eight"):
         x[field+"_pp"]=(x.mlp-x[field]).round(6)
     x["full_u"]=x.uherding.where(x.kernel.eq("max"))
-    for family in ("regret","total","either"):
+    for family in ("regret","total","either","adjusted"):
         ref="gini" if family=="either" else family
         values=x[x.family.eq(family)][keys+["accuracy"]].rename(columns={"accuracy":ref})
         x=x.merge(values,on=keys,how="left",validate="many_to_one")

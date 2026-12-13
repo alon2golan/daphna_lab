@@ -1,0 +1,2 @@
+imagenet50 clean hit_max
+imagenet50 clean miss_max

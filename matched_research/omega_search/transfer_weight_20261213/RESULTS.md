@@ -139,8 +139,8 @@ Each budget compares the candidate with the strongest of the same three controls
 
 | Dataset / features | Labels | Seed 0 | Seed 1 | Seed 2 | New seeds | All seeds |
 |---|---|---|---|---|---|---|
-| CIFAR-100 BYOL | CIFAR-100N | — | 13/14 (+0.72) | 12/14 (+1.41) | 12/14 (+1.07) | — |
-| CIFAR-100 SimCLR | CIFAR-100N | — | 4/14 (-0.19) | 4/14 (-0.35) | 4/14 (-0.27) | — |
+| CIFAR-100 BYOL | CIFAR-100N | 10/14 (+0.73) | 13/14 (+0.72) | 12/14 (+1.41) | 12/14 (+1.07) | 12/14 (+0.95) |
+| CIFAR-100 SimCLR | CIFAR-100N | 7/14 (+0.31) | 4/14 (-0.19) | 4/14 (-0.35) | 4/14 (-0.27) | 4/14 (-0.08) |
 | CIFAR-100 BYOL | Clean | 13/14 (+0.68) | 13/14 (+0.87) | 12/14 (+0.65) | 13/14 (+0.76) | 13/14 (+0.73) |
 | ImageNet50 BYOL | Clean | 11/14 (+0.61) | 4/14 (-0.27) | 9/14 (+0.44) | 7/14 (+0.09) | 11/14 (+0.26) |
 | CIFAR-100 SimCLR | Clean | 13/14 (+0.86) | 12/14 (+0.73) | 13/14 (+0.75) | 13/14 (+0.74) | 13/14 (+0.78) |

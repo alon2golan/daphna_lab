@@ -1,0 +1,7 @@
+imagenet50 clean miss_max
+imagenet50 clean hit_max
+imagenet50 clean miss_release
+imagenet50 clean hit_release
+imagenet50 clean miss_pc
+imagenet50 clean hit_pc
+imagenet50 clean adjusted_pc

@@ -61,11 +61,18 @@ Each entry gives strict wins / budgets and mean gain in percentage points. The i
 | CIFAR-100 BYOL | 0.65 | Prototype regret | 13/14 (+0.83) | 11/14 (+0.47) | 13/14 (+0.83) | 13/14 (+0.83) |
 | CIFAR-100 BYOL | 0.65 | Shared adjusted Gini | 12/14 (+0.31) | 11/14 (-0.05) | 12/14 (+0.31) | 12/14 (+0.31) |
 | CIFAR-100 BYOL | 0.65 | Total disagreement | 10/14 (+0.24) | 8/14 (-0.12) | 10/14 (+0.24) | 10/14 (+0.24) |
+| ImageNet50 BYOL | 0.85 | Multiclass excess Gini | 10/14 (+0.72) | 9/14 (+0.31) | 4/14 (-0.17) | 1/14 (-0.76) |
+| ImageNet50 BYOL | 0.85 | Conditional regret | 12/14 (+0.74) | 10/14 (+0.33) | 5/14 (-0.16) | 2/14 (-0.75) |
 | ImageNet50 BYOL | 0.85 | Shared prototype regret | 11/14 (+0.76) | 9/14 (+0.35) | 5/14 (-0.13) | 3/14 (-0.72) |
 | ImageNet50 BYOL | 0.85 | Direct uncertainty + shared regret | 11/14 (+0.60) | 9/14 (+0.19) | 5/14 (-0.29) | 1/14 (-0.88) |
+| ImageNet50 BYOL | 0.85 | Adjusted Gini | 10/14 (+0.83) | 9/14 (+0.42) | 5/14 (-0.06) | 2/14 (-0.65) |
 | ImageNet50 BYOL | 0.85 | Shared adjusted margin | 13/14 (+1.06) | 13/14 (+0.65) | 5/14 (+0.16) | 2/14 (-0.43) |
+| ImageNet50 BYOL | 0.85 | Pair disagreement | 11/14 (+0.94) | 10/14 (+0.53) | 8/14 (+0.05) | 4/14 (-0.54) |
 | ImageNet50 BYOL | 0.85 | Prototype regret | 13/14 (+1.32) | 11/14 (+0.91) | 10/14 (+0.42) | 6/14 (-0.17) |
+| ImageNet50 BYOL | 0.85 | Leader versus rest | 12/14 (+0.77) | 10/14 (+0.36) | 5/14 (-0.12) | 1/14 (-0.71) |
 | ImageNet50 BYOL | 0.85 | Shared adjusted Gini | 12/14 (+0.96) | 11/14 (+0.55) | 8/14 (+0.06) | 4/14 (-0.53) |
+| ImageNet50 BYOL | 0.85 | Ordinary Gini | 10/14 (+0.93) | 10/14 (+0.52) | 7/14 (+0.04) | 1/14 (-0.55) |
+| ImageNet50 BYOL | 0.85 | Total disagreement | 11/14 (+0.68) | 10/14 (+0.27) | 5/14 (-0.21) | 2/14 (-0.80) |
 | CIFAR-100 SimCLR | 0.65 | Adjusted margin | 11/14 (+0.42) | 11/14 (+0.27) | 11/14 (+0.35) | 9/14 (+0.24) |
 | CIFAR-100 SimCLR | 0.65 | Shared prototype regret | 13/14 (+0.94) | 13/14 (+0.78) | 13/14 (+0.86) | 11/14 (+0.75) |
 | CIFAR-100 SimCLR | 0.65 | Direct uncertainty + shared regret | 13/14 (+0.96) | 13/14 (+0.81) | 13/14 (+0.89) | 12/14 (+0.78) |
@@ -153,6 +160,7 @@ Use the clean MLP control radius throughout. Report only complete matched 14-bud
 |---|---|---|---|---|
 | CIFAR-100 BYOL | Shared prototype regret | 0.65 | asym20 | 6/14 (-0.05) |
 | CIFAR-100 BYOL | Shared prototype regret | 0.65 | asym30 | 8/14 (+0.35) |
+| CIFAR-100 BYOL | Shared prototype regret | 0.65 | asym50 | 13/14 (+1.68) |
 | CIFAR-100 BYOL | Shared prototype regret | 0.65 | cifar100n | 13/14 (+1.37) |
 | CIFAR-100 BYOL | Direct uncertainty + shared regret | 0.65 | cifar100n | 11/14 (+1.15) |
 | CIFAR-100 BYOL | Shared adjusted margin | 0.65 | cifar100n | 10/14 (+0.61) |
@@ -167,6 +175,9 @@ Use the clean MLP control radius throughout. Report only complete matched 14-bud
 | ImageNet50 BYOL | Shared prototype regret | 0.85 | asym30 | 12/14 (+2.28) |
 | ImageNet50 BYOL | Prototype regret | 0.85 | asym30 | 5/14 (-0.56) |
 | ImageNet50 BYOL | Shared prototype regret | 0.85 | asym40 | 5/14 (-0.31) |
+| ImageNet50 BYOL | Prototype regret | 0.85 | asym40 | 2/14 (-2.55) |
+| ImageNet50 BYOL | Shared prototype regret | 0.85 | asym50 | 3/14 (-0.53) |
+| ImageNet50 BYOL | Prototype regret | 0.85 | asym50 | 8/14 (+0.94) |
 | ImageNet50 BYOL | Shared prototype regret | 0.85 | sym20 | 1/14 (-0.83) |
 | ImageNet50 BYOL | Prototype regret | 0.85 | sym20 | 10/14 (+1.02) |
 | ImageNet50 BYOL | Shared prototype regret | 0.85 | sym30 | 1/14 (-1.41) |
@@ -177,6 +188,7 @@ Use the clean MLP control radius throughout. Report only complete matched 14-bud
 | ImageNet50 BYOL | Prototype regret | 0.85 | sym50 | 3/14 (-0.71) |
 | CIFAR-100 SimCLR | Shared prototype regret | 0.65 | asym20 | 13/14 (+1.00) |
 | CIFAR-100 SimCLR | Shared prototype regret | 0.65 | asym30 | 7/14 (+0.03) |
+| CIFAR-100 SimCLR | Shared prototype regret | 0.65 | asym50 | 9/14 (+0.34) |
 | CIFAR-100 SimCLR | Shared prototype regret | 0.65 | cifar100n | 13/14 (+1.10) |
 | CIFAR-100 SimCLR | Direct uncertainty + shared regret | 0.65 | cifar100n | 13/14 (+1.04) |
 | CIFAR-100 SimCLR | Shared adjusted margin | 0.65 | cifar100n | 13/14 (+1.77) |

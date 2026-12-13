@@ -25,6 +25,8 @@ def radius_results():
     pairs=pd.read_csv(HERE/"radius_comparisons.csv")
     raw=pd.read_csv(HERE/"radius_scores.csv")
     labels={"conditional_pc":"Conditional regret","pairvote_pc":"Pair disagreement","total_pc":"Total disagreement",
+            "adjusted_pc":"Adjusted margin","hit_pc":"Adjusted margin × hit probability",
+            "miss_pc":"Adjusted margin × miss probability",
             "allgini_pc":"Multiclass excess Gini","standard_pc":"Ordinary Gini","rest_pc":"Leader versus rest",
             "cross_pc":"Shared prototype regret","regret_pc":"Prototype regret","joint_pc":"Shared adjusted margin",
             "direct_pc":"Direct uncertainty + shared regret","sharedgini_pc":"Shared adjusted Gini",
@@ -303,6 +305,17 @@ def vote_results():
         g=g.assign(released_uherding_pp=g.accuracy-g.released_uherding)
         rows.append(row(bank,parent,family,g)+[summary(g.best_eight_pp)])
     table(lines,header+["vs wider panel"],rows)
+    rows=[]
+    for (bank,parent,family),g in x[x.family.isin(["hit","miss"])].groupby(["bank","parent","family"]):
+        q=g.dropna(subset=["adjusted"])
+        if not len(q):continue
+        assert q.loc[q.budget.eq(100),"adjusted_pp"].eq(0).all()
+        rows.append([BANKS[bank],PARENTS[parent],FAMILY[family],
+                     *[summary(q[k+"_pp"]) for k in ("adjusted","parent","best_three","best_four")]])
+    if rows:
+        lines+=["## Can a random batch improve this target?","",
+                "Each row uses only the budgets measured with and without the probability factor. The adjusted margin column isolates its effect. The other comparisons use the same budgets."]
+        table(lines,["Bank","Parent","Weight","vs adjusted margin","vs parent","vs best of 3","vs best of 4"],rows)
     for cond,title in [("clean","Clean labels"),("cifar100n","CIFAR-100N")]:
         rows=[]
         for rec in trial[trial.trial & trial.condition.eq(cond)].itertuples():

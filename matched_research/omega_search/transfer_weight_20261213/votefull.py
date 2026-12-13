@@ -4,12 +4,12 @@ import sys
 import numpy as np
 
 from tasks import GRID,SCREEN,HERE
-from vote import ROOT,jobs,run,multiclass
+from vote import ROOT,jobs,run,multiclass,opportunity
 
 
 def finish(i,group="votefull"):
     rows=[tuple(r.split()) for r in (HERE/(group+".txt")).read_text().splitlines()]
-    assert set(rows)<=(set(jobs())|set(multiclass.jobs())) and len(rows)==len(set(rows))
+    assert set(rows)<=(set(jobs())|set(multiclass.jobs())|set(opportunity.jobs())) and len(rows)==len(set(rows))
     bank,case,arm=rows[i]
     path=ROOT/bank
     import run_regret as core

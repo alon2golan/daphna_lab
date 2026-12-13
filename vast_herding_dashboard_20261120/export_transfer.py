@@ -53,6 +53,7 @@ def export():
     if (DATA/"vote_pairs.csv").is_file():
         pilot=pd.read_csv(DATA/"vote_pairs.csv")
         pilot.loc[pilot.family.eq("either"),"gini"]=float("nan")
+        pilot.loc[~pilot.family.isin(["miss","hit"]),"adjusted"]=float("nan")
         parts.append(pilot.assign(study="Tuned"))
     if (DATA/"vote_repeats.csv").is_file():
         fresh=pd.read_csv(DATA/"vote_repeats.csv")
@@ -64,7 +65,7 @@ def export():
     current=d.study.eq("Tuned")|d.study.str.startswith("Fresh")
     d.loc[~d.study.isin(["Purity","Test-tuned"]) & ~current & d.parent.eq("probcover"),"radius"]=.65
     d.loc[~current,"released_uherding"]=float("nan")
-    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u","released_uherding"]
+    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u","released_uherding","adjusted"]
     assert not d.duplicated(fields[:6]).any()
     assert d.accuracy.between(0,100).all() and d.parent_accuracy.between(0,100).all()
     assert d[d.budget==100].eval("accuracy == parent_accuracy").all()

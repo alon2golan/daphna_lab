@@ -5,7 +5,7 @@ import sys
 import numpy as np
 
 from recheck import PRIOR
-from vote import HERE,LIB,product,route_byol,hook,NEAR,digest
+from vote import HERE,LIB,product,route_byol,hook,NEAR,digest,SINGLE
 from tasks import GRID,CASES
 from symmetric import HUMAN
 
@@ -68,7 +68,8 @@ def setup(bank,case,seed,name):
 def collect(bank,case,seed,name):
     import torch
     repeat,lab,agent,job,data=setup(bank,case,seed,name)
-    if name not in (PLAIN,"either_release"):
+    need_votes=name!=PLAIN and name.split("_")[0] not in SINGLE
+    if need_votes:
         location=(LIB/"prototype_maxherding_20261211"/bank if bank=="imagenet50"
                   else LIB/"prototype_transfer_20261211/confirmation"/bank)/"geometry"
         filename=LIB/"npc_region_agreement_20261212"/bank/"neighbors.npy"
@@ -99,7 +100,7 @@ def collect(bank,case,seed,name):
             if name==PLAIN or not len(idx):
                 lab.changed_selector=lambda base,method,trace:base
             else:
-                votes=None if name=="either_release" else predict(local,local,idx,y)[near]
+                votes=predict(local,local,idx,y)[near] if need_votes else None
                 def change(base,method,trace):
                     assert method==name
                     return hook(base,idx,votes,name.split("_")[0],trace)
@@ -116,6 +117,7 @@ def collect(bank,case,seed,name):
         if b==100:assert not np.array_equal(q,job.archive[:100])
         if b>100:
             assert (record["native_margin_sha256"]==record["effective_weight_sha256"])==(name==PLAIN)
+            if name!=PLAIN:assert not record["fallback"] and record["formula"]==name.split("_")[0]
         labels=job.oracle.query(job.eligible[q])
         np.testing.assert_array_equal(labels,agent.obs[q])
         idx=np.r_[idx,q]

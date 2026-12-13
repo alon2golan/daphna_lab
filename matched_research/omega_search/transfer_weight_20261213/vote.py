@@ -12,10 +12,11 @@ from adaptive_weight import route_byol,digest
 from stress import LIB,link
 from otherball import geometry
 import multiclass
+import opportunity
 
 ROOT=HERE/"votes"
 NEW=("conditional","pairvote")
-SINGLE=("either",*multiclass.KINDS)
+SINGLE=("either",*multiclass.KINDS,*opportunity.KINDS)
 KERNELS=("release","pc","max")
 NEAR={"simclr":"b0b1091e9b9aa94fb59ae83b6a638a142c88f625ff3c5fdf20f23509e74ac7a4",
       "byol":"9596aab84159cd19467093d47064f5ce85a0f9a4eb5523790606a16d4315bec4",
@@ -44,10 +45,11 @@ def jobs():
             yield bank,"cifar100n",kind+"_release"
 
 
-def weight(p,votes,kind):
+def weight(p,votes,kind,counts=None,size=None):
     """q is the histogram of 13 local prototype predictions."""
     if kind in multiclass.KINDS:return multiclass.weigh(p,kind)
     u=product.binary.chance.uncertainty(p,"chance_margin")
+    if kind in opportunity.KINDS:return opportunity.weigh(u,kind,counts,size)
     g=u*(2-u)
     if kind=="either":
         return g,{"mean_gini":float(g.mean())}
@@ -80,12 +82,21 @@ class FullPool(product.Product):
         self.needs_teacher=self.kind not in SINGLE
 
     def setup_max(self,state,near):
+        if self.kind in opportunity.KINDS:
+            return super().setup_max(state,near)
         self.stats={"fallback":0}
 
     def score(self,p,margin,ids,arm,votes=None):
         assert arm==self.kind+"_"+self.kernel and self.needs_teacher==(votes is not None)
         np.testing.assert_allclose(product.binary.chance.uncertainty(p,"uherding"),margin,atol=1.e-6)
-        w,info=weight(p,votes,self.kind)
+        counts=None
+        if self.kind in opportunity.KINDS:
+            if self.kernel=="pc":
+                floor=np.zeros(len(p))
+                floor[self.graph[ids].indices]=1.
+            else:floor=self.state.coverage
+            counts=opportunity.sparse_counts(self.graph,floor,ids)
+        w,info=weight(p,votes,self.kind,counts,len(p)-len(ids))
         info["fallbacks_so_far"]=int(self.stats["fallback"])
         return w,info
 
@@ -96,7 +107,8 @@ def hook(base,chosen,votes,kind,trace,identity=False):
     code=textwrap.dedent(inspect.getsource(base.select_samples))
     needle="uncertainties = orig_uncertainties\n"
     assert code.count(needle)==1
-    code=code.replace(needle,"uncertainties = self.apply_weight(orig_uncertainties,logit_total)\n")
+    extra=",max_embedding" if kind in opportunity.KINDS else ""
+    code=code.replace(needle,"uncertainties = self.apply_weight(orig_uncertainties,logit_total"+extra+")\n")
     ns={}
     exec(compile(code,inspect.getsourcefile(base.select_samples),"exec"),base.select_samples.__globals__,ns)
     greedy=ns["select_samples"]
@@ -105,7 +117,7 @@ def hook(base,chosen,votes,kind,trace,identity=False):
         def select_samples(self):
             return greedy(self) if len(self.lSet) else base.select_samples(self)
 
-        def apply_weight(self,original,logits):
+        def apply_weight(self,original,logits,floor=None):
             if identity:return original
             if hasattr(self,"frozen_vote_weight"):return self.frozen_vote_weight
             order=self.relevant_indices
@@ -119,7 +131,8 @@ def hook(base,chosen,votes,kind,trace,identity=False):
             np.testing.assert_allclose(product.binary.chance.uncertainty(p[n:],"uherding"),raw[n:],atol=2.e-6)
             w=np.zeros_like(raw)
             selected=None if kind in SINGLE else votes[order[n:]]
-            w[n:],info=weight(p[n:],selected,kind)
+            counts=opportunity.dense_counts(self.kernel_all,floor,n) if floor is not None else None
+            w[n:],info=weight(p[n:],selected,kind,counts,len(order)-n)
             fallback=not np.any(w[n:]>1.e-12)
             if fallback:w=raw.copy()
             trace.update(info)
@@ -169,7 +182,8 @@ def run(i,stage="screen",group="vote"):
     if group=="vote":assert rows==list(jobs())
     if group=="multiclass":assert rows==list(multiclass.jobs())
     bank,case,arm=rows[i]
-    assert (bank,case,arm) in set(jobs())|set(multiclass.jobs())
+    if group=="opportunity":assert rows==list(opportunity.jobs())
+    assert (bank,case,arm) in set(jobs())|set(multiclass.jobs())|set(opportunity.jobs())
     if bank!="imagenet50":assert (bank,"cifar100n",arm) in set(jobs())
     link(HERE/"archive_native.csv",ROOT/"archive_native.csv")
     link(HERE/bank/"evaluation_manifest.json",ROOT/bank/"evaluation_manifest.json")
@@ -221,19 +235,24 @@ def check_hook():
     class Sample:
         def select_samples(self):
             logit_total=self.logits
+            max_embedding=self.kernel_all[:len(self.lSet)].max(0).values
             orig_uncertainties = self.raw
             uncertainties = orig_uncertainties
             return uncertainties
     rng=np.random.default_rng(1235)
     chosen=np.array([3,7])
-    ids=np.array([3,7,9,2,5,1])
+    ids=np.r_[chosen,rng.permutation(np.setdiff1d(np.arange(247),chosen))]
+    kernel=torch.eye(len(ids),dtype=torch.float64)
+    kernel[2:34,6:61]=1.
+    counts=kernel[2:,2:].numpy().sum(0).astype(int)
     p=rng.dirichlet(np.ones(4),size=len(ids))
-    votes=rng.integers(0,4,(17,13))
+    votes=rng.integers(0,4,(len(ids),13))
     for kind in (*NEW,"regret","total",*SINGLE):
         for identical in (True,False):
             tr={}
             model=hook(Sample,chosen,votes,kind,tr,identity=identical)()
             model.lSet=chosen
+            model.kernel_all=kernel
             model.relevant_indices=ids
             model.logits=torch.from_numpy(np.log(p))
             model.raw=torch.from_numpy(product.binary.chance.uncertainty(p,"uherding"))
@@ -242,7 +261,7 @@ def check_hook():
             if identical:
                 np.testing.assert_array_equal(got,model.raw.numpy())
             else:
-                np.testing.assert_allclose(got,np.r_[0.,0.,weight(p[2:],votes[ids[2:]],kind)[0]])
+                np.testing.assert_allclose(got,np.r_[0.,0.,weight(p[2:],votes[ids[2:]],kind,counts,len(counts))[0]])
                 assert not tr["fallback"]
                 model.logits.zero_()
                 np.testing.assert_array_equal(model.select_samples().numpy(),got)

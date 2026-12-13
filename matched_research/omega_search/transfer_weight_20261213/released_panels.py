@@ -68,7 +68,10 @@ def main():
     pc["parent"]="probcover"
     pc["parent_accuracy"]=pc.control
     human=refs[refs.condition.eq("cifar100n")&refs.method.eq("cross_pc")].assign(radius=.65)
-    h=pd.concat([pc,human],ignore_index=True)
+    margin=refs[refs.method.eq("chance_margin")&refs.bank.eq("imagenet50")].copy()
+    assert margin.parent.eq("uherding").all() and margin.parent_accuracy.eq(margin.uherding).all()
+    margin=margin.assign(method="adjusted_max",radius=np.nan,parent="maxherding",parent_accuracy=margin.maxherding)
+    h=pd.concat([pc,human,margin],ignore_index=True)
     variants=d[d.method.ne(BASE)].merge(base,on=KEY,validate="many_to_one")
     variants=variants.assign(parent=BASE,radius=np.nan,accuracy=variants.mlp,parent_accuracy=variants[BASE])
     chosen=pd.concat([t[KEY+["method","parent","radius","accuracy","parent_accuracy"]] for t in [h,variants]],ignore_index=True)
@@ -76,11 +79,13 @@ def main():
     if x.empty:return
     assert not x.duplicated(KEY+["method"]).any()
     assert x.loc[x.budget.eq(100)].eval("accuracy==parent_accuracy").all()
-    assert x.parent_accuracy.eq(np.where(x.parent.eq(BASE),x[BASE],x.probcover)).all()
+    for name,g in x.groupby("parent"):
+        assert g.parent_accuracy.eq(g[name]).all()
     x["family"]=x.method.str.split("_").str[0]
     selected=x[ROWS+FIELDS].copy()
+    selected["full_u"]=x.uherding.where(x.parent.eq("maxherding"))
     g=selected.groupby([k for k in ROWS if k!="seed"],dropna=False)
-    means=g[FIELDS].mean()[g.seed.nunique().eq(2)].reset_index()
+    means=g[FIELDS+["full_u"]].mean()[g.seed.nunique().eq(2)].reset_index()
     for t in (selected,means):
         for f in FIELDS[1:]:
             t[f.replace("_accuracy","")+"_pp"]=(t.accuracy-t[f]).round(6)

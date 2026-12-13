@@ -16,6 +16,9 @@ FAMILIES={
     "allgini":("Multiclass excess Gini",r"1-\sum_c v_j(c)^2"),
     "rest":("Leader versus rest",r"2v_j(A)(1-v_j(A))"),
     "standard":("Ordinary Gini",r"1-\sum_c p_j(c)^2"),
+    "adjusted":("Adjusted margin",r"u_j"),
+    "miss":("Adjusted margin × miss probability",r"u_j M_j"),
+    "hit":("Adjusted margin × hit probability",r"u_j (1-M_j)"),
     "rule":("Choose by training coverage",r"S_jR_j\ \text{or}\ u_j"),
     "regret":("Prototype Regret",r"R_j"),
     "joint":("Shared adjusted margin",r"S_j u_j"),
@@ -34,7 +37,8 @@ BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"Im
       "barlow":"CIFAR-100 · Barlow Twins","moco":"CIFAR-100 · MoCo v2+"}
 COLOR={"byol":"#10AE88","simclr":"#E68319","imagenet50":"#7088F4","barlow":"#D44989","moco":"#17BBD0"}
 REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8",
-     "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding","released_uherding":"Released U-Herding"}
+     "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding","released_uherding":"Released U-Herding",
+     "adjusted":"Adjusted margin · same parent"}
 STUDY={"Original":"Main comparison","Purity":"ProbCover · purity radius","Test-tuned":"ProbCover · test-tuned radius",
        "Tuned":"Tuned ProbCover · original seed","Fresh mean":"Tuned ProbCover · mean of seeds 1–2",
        "Fresh 1":"Tuned ProbCover · seed 1","Fresh 2":"Tuned ProbCover · seed 2",
@@ -102,6 +106,8 @@ def panel():
         st.caption("Each row compares a method with the original selector named in that row. A win means the new weight improved that selector.")
     elif ref=="gini":
         st.caption("Only the uncertainty formula changes. The adjusted Gini run uses the same selector, feature bank, seed and annotation vector. Only measured pairs appear.")
+    elif ref=="adjusted":
+        st.caption("Only the probability factor changes. Each control uses the adjusted margin alone on the same selector. Only measured pairs appear.")
     elif ref=="full_u":
         st.caption("Full-pool U-Herding keeps the MaxHerding kernel and weights each target by the classifier margin uncertainty.")
     elif ref=="released_uherding":
@@ -147,12 +153,19 @@ def panel():
     with st.expander("How the rule chooses a selector" if f=="rule" else "How the same weight changes selection"):
         st.markdown(r"At each pick, add up the weighted coverage improvements. Write $C_j$ for the highest similarity already achieved for target $j$.")
         st.latex(r"i^*=\arg\max_i\sum_j\omega_j\,[K_{ij}-C_j]_+,\qquad \omega_j="+FAMILIES[f][1])
-        if f in ("conditional","pairvote","total","allgini","rest","standard") or (tuned and f=="regret"):
+        if f in ("conditional","pairvote","total","allgini","rest","standard","hit","miss","adjusted") or (tuned and f=="regret"):
             st.markdown(r"""
 1. Start with the parent's first 100 images. ProbCover uses binary balls, MaxHerding uses a full Gaussian with bandwidth 1, and released U-Herding samples candidates and adjusts the bandwidth. The first two use weight 1. Released U-Herding uses $1-p_A+p_B$.
 2. Train and calibrate the same acquisition classifier on the labeled set. For each training target, let $p$ be its class probabilities, $A,B$ the top two classes and $r$ the average probability of the remaining classes.
 """)
-            if f in ("allgini","rest","standard"):
+            if f in ("hit","miss","adjusted"):
+                st.markdown(r"""
+3. Subtract the background probability $r$ from the two leaders. Compute $u_j=2(p_B-r)/(p_A+p_B-2r)$. Use 1 for a tie. A certain winner gets 0. If the whole vector is zero, use ones.
+4. **Change the target weight.** The adjusted margin alone uses $u_j$. For the two variants, count how many of the $N$ available center images could improve coverage for $j$. Call that number $k_j$. A hypothetical random batch of $b=100$ distinct images misses all of them with probability $M_j=\binom{N-k_j}{b}/\binom{N}{b}$. The miss variant favors targets with few alternatives. The hit variant favors those with many. The actual selection stays greedy.
+
+   Suppose 2 out of 5 centers could help. Three of the 10 possible pairs miss them both. If $u_j=0.8$, the two weights for a batch of 2 would be $0.8(0.3)=0.24$ and $0.8(0.7)=0.56$.
+""")
+            elif f in ("allgini","rest","standard"):
                 st.markdown(r"""
 3. Ordinary Gini measures how often two independent draws from $p$ disagree. For the other two rules subtract $r$ from each class, clip negative values to zero and normalize. Set $v_c=[p_c-r]_+/\sum_k[p_k-r]_+$, using a uniform vector when the sum vanishes.
 4. **Change the target weight.** Multiclass excess Gini counts any disagreement between two draws from $v$. Leader versus rest counts only disagreements where one draw is $A$. For $v=(0.6,0.2,0.2,0)$ the weights are $0.56$ and $0.48$.
