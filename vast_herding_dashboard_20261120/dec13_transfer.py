@@ -10,21 +10,28 @@ from vast_herding_dashboard_20261120.dec12_comparison import CASES,condition_nam
 
 FAMILIES={
     "cross":("Shared Prototype Regret",r"S_j R_j"),
+    "rule":("Choose by training coverage",r"S_jR_j\ \text{or}\ u_j"),
     "regret":("Prototype Regret",r"R_j"),
     "joint":("Shared adjusted margin",r"S_j u_j"),
     "rawjoint":("Shared margin",r"S_j (1-p_1+p_2)"),
     "either":("Adjusted Gini",r"g_j=u_j(2-u_j)"),
+    "evidence":("Top-two evidence",r"4a_j b_j/(a_j+b_j)"),
+    "affinity":("Top-two affinity",r"2\sqrt{a_j b_j}/(a_j+b_j)"),
     "sharedgini":("Shared adjusted Gini",r"S_j g_j"),
     "own":("Shared regret including self",r"(1+13 S_j)R_j/14"),
     "direct":("Direct uncertainty + shared regret",r"(u_j+13 S_j R_j)/14"),
     "blend":("Uncertainty when coverage is unshared",r"S_j R_j+(1-S_j)g_j/2"),
 }
-METHODS={"probcover":"ProbCover","maxherding":"MaxHerding","released_uherding":"U-Herding · released"}
+METHODS={"probcover":"ProbCover","maxherding":"MaxHerding","released_uherding":"U-Herding · released",
+         "uherding":"U-Herding · full pool"}
 BANK={"byol":"CIFAR-100 · BYOL","simclr":"CIFAR-100 · SimCLR","imagenet50":"ImageNet50 · BYOL",
       "barlow":"CIFAR-100 · Barlow Twins","moco":"CIFAR-100 · MoCo v2+"}
 COLOR={"byol":"#10AE88","simclr":"#E68319","imagenet50":"#7088F4","barlow":"#D44989","moco":"#17BBD0"}
-REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8"}
+REF={"parent_accuracy":"Matched parent","best_three":"Best of 3","best_four":"Best of 3 + released U","best_eight":"Best of 8",
+     "gini":"Adjusted Gini · same parent","full_u":"Full-pool U-Herding"}
 STUDY={"Original":"Main comparison","Purity":"ProbCover · purity radius","Test-tuned":"ProbCover · test-tuned radius",
+       "Pilot":"Pilot · original seed","All seeds":"Mean of seeds 0–2","Additional":"Mean of seeds 1–2",
+       **{f"Rule {n}":f"Matched run · seed {n}" for n in range(3)},
        "Repeat mean":"New selection · mean of seeds 0–2",
        **{f"Repeat {n}":f"New selection · seed {n}" for n in range(3)},
        **{f"Refit {n}":f"Matched MLP refit · seed {n}" for n in range(3)}}
@@ -49,7 +56,7 @@ def panel():
     d=pd.read_csv(Path(__file__).with_name("dec13_transfer.csv"))
     st.subheader("Does the same weight improve each method?")
     a,b,c=st.columns(3)
-    f=a.selectbox("Target weight",[k for k in FAMILIES if k in set(d.family)],
+    f=a.selectbox("Target weight or rule",[k for k in FAMILIES if k in set(d.family)],
                   format_func=lambda k:FAMILIES[k][0],key="transfer_family")
     x=d[d.family.eq(f)]
     mode=b.selectbox("Experiment",[k for k in STUDY if k in set(x.study)],
@@ -62,6 +69,12 @@ def panel():
         ref_names["best_eight"]="Best of 8 + test-tuned ProbCover"
     ref=st.radio("Compare against",[k for k in REF if x[k].notna().any()],format_func=ref_names.get,
                  horizontal=True,key="transfer_ref")
+    if f=="rule":
+        st.info("Choose once before labeling. If at least half the training images have another image within radius 0.65, use ProbCover with shared regret. Otherwise use full-pool U-Herding with the adjusted margin. This compares a family of two methods.")
+        if mode=="Pilot":
+            st.caption("The original results helped choose this rule. Check the additional seeds separately. The wider reference panel is available on BYOL, SimCLR and ImageNet50.")
+        else:
+            st.caption("Matched 300-epoch MLP runs. Seeds 1 and 2 change both acquisition and evaluation. Means require every indicated seed at that budget. The best of three is computed within each seed before averaging.")
     if mode=="Test-tuned":
         st.warning("The radius was chosen on clean test 1NN. This comparison is exploratory.")
     elif mode=="Purity":
@@ -74,6 +87,10 @@ def panel():
             st.caption("Only complete three-seed comparisons appear. Each budget counts once. The strongest reference is determined separately for each seed before averaging the gains.")
     if ref=="parent_accuracy":
         st.caption("Each row compares a method with the original selector named in that row. A win means the new weight improved that selector.")
+    elif ref=="gini":
+        st.caption("Only the uncertainty formula changes. The adjusted Gini run uses the same selector, feature bank, seed and annotation vector. Only measured pairs appear.")
+    elif ref=="full_u":
+        st.caption("Full-pool U-Herding keeps the MaxHerding kernel and weights each target by the classifier margin uncertainty.")
     else:
         caption="The reference is the highest accuracy at each budget among MaxHerding, full-pool U-Herding and ProbCover."
         if ref!="best_eight" and mode in ("Test-tuned","Purity"):
@@ -91,7 +108,8 @@ def panel():
     x["gain"]=(x.accuracy-x[ref]).round(6)
     st.dataframe(scoreboard(x),width="stretch",height="content",hide_index=True,
                  column_config={"Mean gain (pp)":st.column_config.NumberColumn(format="%+.2f")})
-    st.caption("Each row counts measured budgets only. The first 100 labels are shared within each parent. The main comparison uses one acquisition seed and the original 300-epoch MLP. A full curve has 14 budgets.")
+    st.caption("Only measured pairs count. Each parent and variant share the first 100 images. A full curve has 14 budgets."+
+               (" The main comparison uses one acquisition seed and the original 300-epoch MLP." if mode=="Original" else ""))
     if mode=="Original" and (x.bank.eq("imagenet50")&x.parent.eq("probcover")).any():
         st.caption("ImageNet50 has many isolated images at radius 0.65. A gain over this ProbCover control can coexist with a loss to U-Herding.")
     for parent,label in METHODS.items():
@@ -108,11 +126,49 @@ def panel():
                           xaxis=dict(title="Labeled images",tick0=200,dtick=200,range=[65,1435]),
                           yaxis=dict(title="Accuracy gain (pp)",zeroline=True,zerolinecolor="#979DA5",rangemode="tozero"),
                           hovermode="x unified")
-        st.markdown(f"**{label} with {FAMILIES[f][0]}**")
+        weight=FAMILIES[f][0] if f!="rule" else ("Shared Prototype Regret" if parent=="probcover" else "adjusted margin")
+        st.markdown(f"**{label} with {weight}**")
         st.plotly_chart(fig,width="stretch",key="transfer_"+parent)
-    with st.expander("How the same weight changes selection"):
+    with st.expander("How the rule chooses a selector" if f=="rule" else "How the same weight changes selection"):
         st.markdown(r"At each pick, add up the weighted coverage improvements. Write $C_j$ for the highest similarity already achieved for target $j$.")
         st.latex(r"i^*=\arg\max_i\sum_j\omega_j\,[K_{ij}-C_j]_+,\qquad \omega_j="+FAMILIES[f][1])
+        if f=="rule":
+            st.markdown(r"""
+1. On unit training features, let $d_j$ count **other** images within 0.65 of $j$. Compute $D=\frac{1}{n}\sum_j \mathbf{1}[d_j>0]$ once. The selected method stays fixed for every budget.
+2. If $D\geq 0.5$, use ProbCover's binary balls. Change the unit weight to $S_jR_j$ as defined below. On CIFAR-100, 66.0% of BYOL images and 55.0% of SimCLR images have a neighbor.
+3. If $D<0.5$, use the full-pool U-Herding Gaussian, $h=1$. Change its original classifier weight $1-p_1+p_2$ to $u_j$ below. Skip neighbors and prototypes entirely in this branch. Only 33.7% of ImageNet50 images have a neighbor.
+4. Select the first 100 as the chosen parent would. Label these once and keep every label. Before each later batch, train the original acquisition MLP and calibrate its probabilities $p$ on the labeled set. Let $p_1,p_2$ be its top two class probabilities and $r$ the mean of the rest.
+
+**Sparse branch** uses $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$ on unit training features. Subtract the common background and normalize the top pair.
+
+$$\omega_j=u_j=\frac{2(p_2-r)}{p_1+p_2-2r}.$$
+
+Use 1 for a uniform prediction. For $(.60,.30,.05,.05)$ the original U-Herding uncertainty is $.70$. The adjusted margin is $.625$.
+
+**Dense branch** uses $K_{ij}=\mathbf{1}[\lVert z_i-z_j\rVert\le .65]$. At the start of the batch $C_j$ is 1 if an already labeled image covers $j$. Let $N_j$ be the 13 nearest other training images. Classify the training pool by class prototypes fitted only on the labeled images, as in the Shared Prototype Regret pseudocode. Let $q_j$ be the class fractions of those 13 predictions. Count how often the same available center $i$ can newly cover both $j$ and a neighbor.
+
+$$S_j=\frac{\sum_{t\in N_j}\sum_i K_{ij}K_{it}(1-C_j)(1-C_t)}{13\sum_i K_{ij}(1-C_j)},\quad
+\omega_j=S_j\left(\max_c q_j(c)-\sum_c p_j(c)q_j(c)\right).$$
+
+Use $S_j=0$ for an empty denominator. If the entire sharing vector is zero, use all ones. If 13 out of 26 possible center and neighbor pairs share coverage, $S_j=0.5$. With unanimous cat votes and a classifier probability of $0.2$ for cat, the weight is $0.5(1-0.2)=0.4$.
+
+**Both branches** keep the weights fixed for 100 selections. Begin with the best coverage $C_j$ from labeled centers. After each selection remove the chosen candidate and update $C_j\leftarrow\max(C_j,K_{i^*j})$. Label the 100 images together. Evaluate with the same 300-epoch MLP as the parent and repeat through 1,400 labels.
+""")
+            return
+        if f in ("evidence","affinity","either"):
+            st.markdown(r"""
+1. Select the parent's original first 100 images and label them once. Keep all labels. ProbCover uses a binary radius test. MaxHerding uses $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$ on unit features. Both give every target weight 1. Released U-Herding keeps its candidate subsample and adaptive bandwidth. Its original weight is $1-p_1+p_2$.
+2. Train the acquisition MLP on the labeled set and calibrate its probabilities as in U-Herding. For each target, let $p_1,p_2$ be its two largest probabilities. Subtract the mean $r$ of the remaining probabilities to measure how far the two leading classes stand above the rest.
+
+$$a=p_1-r,\qquad b=p_2-r,\qquad M=a+b,\qquad g=\frac{4ab}{M^2}.$$
+
+3. **Change only the target weight.** Adjusted Gini uses $g$. Evidence uses $Mg$ to favor close decisions between two plausible classes. Affinity uses $\sqrt{g}$ to give relatively more weight to less even races. With a uniform prediction, Gini and affinity are 1 and evidence is 0.
+
+    For $(.45,.45,.05,.05)$ and $(.27,.27,.23,.23)$ the top two tie. Gini and affinity give both images 1. Evidence gives the first image $0.80$ and the second $0.08$. When $a=0.3$ and $b=0.1$, Gini is $0.75$, affinity is $0.87$ and evidence is $0.30$.
+
+4. Start with $C_j=\max_{\ell\in L}K_{\ell j}$ for the labeled set $L$. Freeze the weights for 100 picks. After each pick update $C_j\leftarrow\max(C_j,K_{i^*j})$ and remove that image from the candidates. Get the whole batch labeled once, train the same evaluation MLP as the parent and repeat to 1,400 labels.
+""")
+            return
         st.markdown(r"""
 ProbCover uses a 0 or 1 radius test. MaxHerding uses $K_{ij}=\exp(-\lVert z_i-z_j\rVert^2)$ on unit features. Both parents use $\omega_j=1$. Released U-Herding uses a sampled candidate pool, adaptive bandwidth and its classifier margin. Only the target weight changes in each comparison.
 

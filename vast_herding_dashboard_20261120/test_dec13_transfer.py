@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from vast_herding_dashboard_20261120.dec13_transfer import BANK, METHODS
+from vast_herding_dashboard_20261120.dec13_transfer import BANK, METHODS, REF
 
 
 def test_controls():
@@ -26,7 +26,7 @@ def test_controls():
             choices=d[d.family.eq(family)&d.study.eq(mode)]
             for case,group in choices.groupby("condition"):
                 app.selectbox(key="transfer_case").set_value(case).run()
-                for ref in ("parent_accuracy","best_three","best_four","best_eight"):
+                for ref in REF:
                     if group[ref].notna().sum()==0:continue
                     app.radio(key="transfer_ref").set_value(ref).run()
                     assert not app.exception

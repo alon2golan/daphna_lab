@@ -1,5 +1,7 @@
 # Does the same weight help each selector?
 
+For optimized plain ProbCover, see the [radius search and matched comparisons](RADIUS_RESULTS.md).
+
 Strict wins / measured budgets, then mean change in percentage points. Ties count in the denominator. Each main curve uses one acquisition seed and the same original 300-epoch MLP within a pair. Only full curves enter the first two tables. See the Transfer view in Streamlit for partial curves.
 
 ## Shared Prototype Regret on clean labels
@@ -71,6 +73,7 @@ The ImageNet50 reference at 0.65 leaves 66% of images isolated. Choosing a radiu
 | CIFAR-100 SimCLR | Original | 0.65 | 13/14 (+0.94) | 13/14 (+0.86) |
 | CIFAR-100 BYOL | Purity | 0.50 | 9/14 (+0.70) | 6/14 (-0.41) |
 | ImageNet50 BYOL | Purity | 0.65 | 13/14 (+5.52) | 0/14 (-4.62) |
+| CIFAR-100 SimCLR | Purity | 0.50 | 13/14 (+2.15) | 2/14 (-1.37) |
 | CIFAR-100 BYOL | Test-tuned | 0.60 | 3/14 (-0.10) | 3/14 (-0.10) |
 | ImageNet50 BYOL | Test-tuned | 0.85 | 11/14 (+0.76) | 5/14 (-0.13) |
 | CIFAR-100 SimCLR | Test-tuned | 0.65 | 13/14 (+0.94) | 13/14 (+0.86) |
@@ -78,7 +81,9 @@ The ImageNet50 reference at 0.65 leaves 66% of images isolated. Choosing a radiu
 
 | Shared regret in released U-Herding | vs released U-Herding | vs best of 3 |
 |---|---|---|
+| CIFAR-100 BYOL | 1/4 (-1.45) | 0/4 (-3.95) |
 | ImageNet50 BYOL | 0/4 (-1.37) | 1/4 (-0.68) |
+| CIFAR-100 SimCLR | 0/4 (-2.54) | 0/4 (-3.43) |
 
 ## Giving a vote to isolated targets
 
@@ -88,21 +93,91 @@ When a full curve is pending, use the four prespecified budgets. Released U-Herd
 |---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | Uncertainty when coverage is unshared | 2/4 (+0.26) | 0/4 (-2.65) | 0/4 (-2.65) |
 | CIFAR-100 BYOL | ProbCover | Uncertainty when coverage is unshared | 3/4 (+0.38) | 3/4 (+0.38) | 3/4 (+0.38) |
-| CIFAR-100 BYOL | MaxHerding | Direct uncertainty | 3/4 (+1.05) | 1/4 (-1.86) | 1/4 (-1.86) |
-| CIFAR-100 BYOL | ProbCover | Direct uncertainty | 3/4 (+0.54) | 3/4 (+0.54) | 3/4 (+0.54) |
+| CIFAR-100 BYOL | Released U-Herding | Uncertainty when coverage is unshared | 0/4 (-0.47) | 0/4 (-2.96) | 0/4 (-2.96) |
+| CIFAR-100 BYOL | MaxHerding | Direct uncertainty | 11/14 (+0.98) | 1/14 (-1.73) | 1/14 (-1.73) |
+| CIFAR-100 BYOL | ProbCover | Direct uncertainty | 12/14 (+0.55) | 12/14 (+0.55) | 12/14 (+0.55) |
 | CIFAR-100 BYOL | MaxHerding | Own regret | 3/4 (+1.41) | 0/4 (-1.50) | 0/4 (-1.50) |
 | CIFAR-100 BYOL | ProbCover | Own regret | 2/4 (+0.17) | 2/4 (+0.17) | 2/4 (+0.17) |
 | ImageNet50 BYOL | MaxHerding | Uncertainty when coverage is unshared | 3/4 (+1.16) | 2/4 (+0.24) | 2/4 (-0.45) |
 | ImageNet50 BYOL | ProbCover | Uncertainty when coverage is unshared | 3/4 (+4.79) | 0/4 (-5.78) | 0/4 (-6.47) |
 | ImageNet50 BYOL | Released U-Herding | Uncertainty when coverage is unshared | 9/14 (+0.11) | 13/14 (+0.71) | 9/14 (+0.10) |
 | ImageNet50 BYOL | MaxHerding | Direct uncertainty | 3/4 (+0.81) | 1/4 (-0.11) | 0/4 (-0.80) |
-| ImageNet50 BYOL | ProbCover | Direct uncertainty | 3/4 (+4.49) | 0/4 (-6.08) | 0/4 (-6.77) |
+| ImageNet50 BYOL | ProbCover | Direct uncertainty | 13/14 (+6.12) | 0/14 (-4.03) | 0/14 (-4.63) |
 | ImageNet50 BYOL | MaxHerding | Own regret | 2/4 (+0.56) | 2/4 (-0.36) | 1/4 (-1.05) |
 | ImageNet50 BYOL | ProbCover | Own regret | 3/4 (+4.22) | 0/4 (-6.35) | 0/4 (-7.04) |
+| CIFAR-100 SimCLR | MaxHerding | Uncertainty when coverage is unshared | 1/4 (-0.20) | 1/4 (-0.99) | 1/4 (-1.10) |
+| CIFAR-100 SimCLR | ProbCover | Uncertainty when coverage is unshared | 3/4 (+0.46) | 3/4 (+0.46) | 2/4 (+0.35) |
+| CIFAR-100 SimCLR | Released U-Herding | Uncertainty when coverage is unshared | 0/4 (-0.49) | 0/4 (-1.39) | 0/4 (-1.50) |
 | CIFAR-100 SimCLR | MaxHerding | Direct uncertainty | 3/4 (+0.38) | 2/4 (-0.41) | 2/4 (-0.52) |
-| CIFAR-100 SimCLR | ProbCover | Direct uncertainty | 3/4 (+0.71) | 3/4 (+0.71) | 2/4 (+0.60) |
-| CIFAR-100 SimCLR | MaxHerding | Own regret | 3/4 (+0.90) | 3/4 (+0.11) | 2/4 (-0.00) |
+| CIFAR-100 SimCLR | ProbCover | Direct uncertainty | 13/14 (+0.96) | 13/14 (+0.89) | 12/14 (+0.78) |
+| CIFAR-100 SimCLR | MaxHerding | Own regret | 3/4 (+0.90) | 3/4 (+0.11) | 2/4 (+0.00) |
 | CIFAR-100 SimCLR | ProbCover | Own regret | 3/4 (+0.61) | 3/4 (+0.61) | 3/4 (+0.50) |
+
+## Full-pool family chosen by training coverage
+
+If at least half the images have a neighbor in the training ball, use shared regret with ProbCover. Otherwise use the background-adjusted margin inside full-pool U-Herding. This changes the sparse branch of the preceding rule. The same decision holds throughout all 14 budgets. The parent column keeps the same choice and restores each original weight. The fourth control adds released U-Herding to the three full-pool references.
+
+These are exploratory comparisons. Earlier results informed the rule. Check the separate matched seed runs and the additional feature banks before drawing a conclusion. A pass in the three-reference column alone cannot establish a lead over released U-Herding.
+
+| Dataset / features | Labels | Parent | vs parent | vs 3 | vs 4 | vs 8 |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | Clean | ProbCover | 13/14 (+0.68) | 13/14 (+0.68) | 13/14 (+0.68) | 13/14 (+0.68) |
+| CIFAR-100 Barlow Twins | Clean | ProbCover | 11/14 (+0.58) | 9/14 (+0.33) | — | — |
+| CIFAR-100 MoCo v2+ | Clean | ProbCover | 11/14 (+0.51) | 11/14 (+0.51) | — | — |
+| CIFAR-100 SimCLR | Clean | ProbCover | 13/14 (+0.94) | 13/14 (+0.86) | 11/14 (+0.75) | 11/14 (+0.75) |
+| ImageNet50 BYOL | Clean | Full-pool U-Herding | 12/14 (+0.63) | 12/14 (+0.63) | 9/14 (+0.03) | 9/14 (+0.03) |
+| CIFAR-100 BYOL | CIFAR-100N | ProbCover | 13/14 (+1.37) | 10/14 (+0.74) | 10/14 (+0.74) | 6/14 (-0.18) |
+| CIFAR-100 Barlow Twins | CIFAR-100N | ProbCover | 12/14 (+1.53) | 12/14 (+1.30) | — | — |
+| CIFAR-100 MoCo v2+ | CIFAR-100N | ProbCover | 10/14 (+0.64) | 5/14 (-0.11) | — | — |
+| CIFAR-100 SimCLR | CIFAR-100N | ProbCover | 13/14 (+1.10) | 7/14 (+0.31) | 7/14 (+0.12) | 4/14 (-0.21) |
+
+### Matched repeats of the full-pool family
+
+Each budget compares the candidate with the strongest of the same three controls under the same seed. Average these paired differences at each budget and count strict wins. The new-seed column excludes the pilot seed. A cell requires all 14 budgets. Partial curves appear in [the measured pairs](rule_pairs.csv).
+
+Waiting for the first complete matched repeat.
+
+## Top-two weights on clean labels
+
+Four initial MLP budgets, 100, 400, 800 and 1,400. Evidence multiplies adjusted Gini by the mass above background. Affinity takes its square root. The Gini comparison holds the parent fixed. A dash indicates a missing paired control. The full-pool U column uses the classifier margin. The fourth control is the authors’ released adaptive U-Herding. A lead at 100 against the three standard controls can come entirely from that selector's first batch.
+
+The last column records which four-point advancement criterion was met. Only the parent column measures the improvement to the starting selector. Additional comparison curves for the same parent or human condition can be included even when they miss the criterion.
+
+| Dataset / features | Parent | Weight | vs parent | vs Gini | vs full-pool U | vs 3 | vs 4 | vs 8 | Advance |
+|---|---|---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Affinity | 3/4 (+0.46) | 0/4 (-0.21) | 2/4 (+0.12) | 0/4 (-2.44) | 0/4 (-2.44) | 0/4 (-2.44) | No |
+| CIFAR-100 BYOL | MaxHerding | Evidence | 2/4 (+0.21) | 0/4 (-0.46) | 1/4 (-0.14) | 0/4 (-2.70) | 0/4 (-2.70) | 0/4 (-2.70) | No |
+| CIFAR-100 BYOL | ProbCover | Affinity | 2/4 (+0.11) | 1/4 (-0.07) | 4/4 (+2.67) | 2/4 (+0.11) | 2/4 (+0.11) | 2/4 (+0.11) | No |
+| CIFAR-100 BYOL | ProbCover | Evidence | 1/4 (-0.55) | 0/4 (-0.72) | 4/4 (+2.02) | 1/4 (-0.55) | 1/4 (-0.55) | 1/4 (-0.55) | No |
+| CIFAR-100 BYOL | Released U-Herding | Affinity | 1/4 (-0.07) | 1/3 (+0.32) | 1/4 (-0.01) | 0/4 (-2.57) | 0/4 (-2.57) | 0/4 (-2.57) | No |
+| CIFAR-100 BYOL | Released U-Herding | Evidence | 0/4 (-3.90) | 0/3 (-1.80) | 0/4 (-3.83) | 0/4 (-6.40) | 0/4 (-6.40) | 0/4 (-6.40) | No |
+| ImageNet50 BYOL | MaxHerding | Affinity | 3/4 (+1.07) | 0/4 (-0.30) | 3/4 (+0.15) | 3/4 (+0.15) | 1/4 (-0.54) | 1/4 (-0.54) | Parent |
+| ImageNet50 BYOL | MaxHerding | Evidence | 3/4 (+1.06) | 1/4 (-0.31) | 3/4 (+0.14) | 3/4 (+0.14) | 1/4 (-0.55) | 1/4 (-0.55) | Parent |
+| ImageNet50 BYOL | ProbCover | Affinity | 3/4 (+4.52) | 0/4 (-0.97) | 0/4 (-6.05) | 0/4 (-6.05) | 0/4 (-6.74) | 0/4 (-6.74) | Parent |
+| ImageNet50 BYOL | ProbCover | Evidence | 2/4 (+2.71) | 0/4 (-2.78) | 0/4 (-7.86) | 0/4 (-7.86) | 0/4 (-8.55) | 0/4 (-8.55) | No |
+| ImageNet50 BYOL | Released U-Herding | Affinity | 1/4 (+0.15) | 1/4 (-0.41) | 3/4 (+0.84) | 3/4 (+0.84) | 1/4 (+0.15) | 1/4 (+0.15) | Best of 3 |
+| ImageNet50 BYOL | Released U-Herding | Evidence | 0/4 (-0.85) | 0/4 (-1.41) | 2/4 (-0.16) | 2/4 (-0.16) | 0/4 (-0.85) | 0/4 (-0.85) | No |
+
+
+| Dataset / features | Parent | Weight | All vs parent | Ten added vs parent | vs Gini | vs 3 | vs 4 | vs 8 |
+|---|---|---|---|---|---|---|---|---|
+| ImageNet50 BYOL | MaxHerding | Affinity | 12/14 (+1.21) | 9/10 (+1.27) | 4/14 (-0.35) | 8/14 (+0.10) | 1/14 (-0.51) | 1/14 (-0.51) |
+| ImageNet50 BYOL | MaxHerding | Evidence | 12/14 (+1.22) | 9/10 (+1.28) | 4/14 (-0.34) | 10/14 (+0.10) | 4/14 (-0.50) | 4/14 (-0.50) |
+| ImageNet50 BYOL | Released U-Herding | Affinity | 6/14 (+0.04) | 5/10 (+0.00) | 5/14 (-0.23) | 12/14 (+0.63) | 6/14 (+0.03) | 6/14 (+0.03) |
+
+## Effects of one extra term on clean labels
+
+Direct uncertainty adds a classifier vote to shared regret. Shared Gini adds the shared coverage factor to adjusted Gini. Compare to the preceding weight with the same parent. Only pairs with all 14 budgets enter this table.
+
+| Dataset / features | Parent | Weight | vs parent | vs previous weight | Ten added vs previous | vs 3 | vs 8 |
+|---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | Direct uncertainty | 11/14 (+0.98) | 5/14 (-0.19) | 3/10 (-0.28) | 1/14 (-1.73) | 1/14 (-1.73) |
+| CIFAR-100 BYOL | ProbCover | Direct uncertainty | 12/14 (+0.55) | 4/14 (-0.13) | 2/10 (-0.20) | 12/14 (+0.55) | 12/14 (+0.55) |
+| CIFAR-100 BYOL | ProbCover | Shared Gini | 12/14 (+0.31) | 9/14 (+0.35) | 8/10 (+0.41) | 12/14 (+0.31) | 12/14 (+0.31) |
+| ImageNet50 BYOL | ProbCover | Direct uncertainty | 13/14 (+6.12) | 9/14 (+0.60) | 6/10 (+0.66) | 0/14 (-4.03) | 0/14 (-4.63) |
+| ImageNet50 BYOL | ProbCover | Shared Gini | 13/14 (+6.09) | 1/14 (-0.63) | 1/10 (-0.57) | 0/14 (-4.05) | 0/14 (-4.65) |
+| CIFAR-100 SimCLR | ProbCover | Direct uncertainty | 13/14 (+0.96) | 6/14 (+0.03) | 6/10 (+0.07) | 13/14 (+0.89) | 12/14 (+0.78) |
+| CIFAR-100 SimCLR | ProbCover | Shared Gini | 12/14 (+1.19) | 13/14 (+0.96) | 10/10 (+1.03) | 12/14 (+1.12) | 12/14 (+1.01) |
 
 ## Classifier sensitivity on the same clean orders
 
@@ -125,12 +200,25 @@ Each cell compares the weighted selector with its own parent on four budgets. Se
 
 | Dataset / features | Parent | Seed 0 | Seed 1 | Seed 2 |
 |---|---|---|---|---|
-| CIFAR-100 BYOL | MaxHerding | 3/4 (+0.88) | 3/4 (+1.23) | — |
-| CIFAR-100 BYOL | ProbCover | 3/4 (+0.57) | 3/4 (+0.67) | — |
-| ImageNet50 BYOL | MaxHerding | 2/4 (+0.77) | 2/4 (+0.30) | — |
-| ImageNet50 BYOL | ProbCover | 3/4 (+4.99) | 3/4 (+4.80) | — |
-| CIFAR-100 SimCLR | MaxHerding | 3/4 (+0.65) | 3/4 (+0.90) | — |
-| CIFAR-100 SimCLR | ProbCover | 3/4 (+0.71) | 3/4 (+0.77) | — |
+| CIFAR-100 BYOL | MaxHerding | 3/4 (+0.88) | 3/4 (+1.23) | 3/4 (+1.17) |
+| CIFAR-100 BYOL | ProbCover | 3/4 (+0.57) | 3/4 (+0.67) | 3/4 (+0.55) |
+| ImageNet50 BYOL | MaxHerding | 2/4 (+0.77) | 2/4 (+0.30) | 2/4 (+0.83) |
+| ImageNet50 BYOL | ProbCover | 3/4 (+4.99) | 3/4 (+4.80) | 3/4 (+5.24) |
+| CIFAR-100 SimCLR | MaxHerding | 3/4 (+0.65) | 3/4 (+0.90) | 3/4 (+0.89) |
+| CIFAR-100 SimCLR | ProbCover | 3/4 (+0.71) | 3/4 (+0.77) | 3/4 (+0.57) |
+
+## Acquisition and evaluation both repeated
+
+Three paired seeds at four budgets. At each budget take the mean of the three paired differences, determining the strongest reference per seed first.
+
+| Dataset / features | Parent | vs parent | vs best of 3 |
+|---|---|---|---|
+| CIFAR-100 BYOL | MaxHerding | 3/4 (+1.09) | 0/4 (-2.00) |
+| CIFAR-100 BYOL | ProbCover | 3/4 (+0.60) | 3/4 (+0.60) |
+| ImageNet50 BYOL | MaxHerding | 2/4 (+0.63) | 2/4 (+0.00) |
+| ImageNet50 BYOL | ProbCover | 3/4 (+5.01) | 0/4 (-6.48) |
+| CIFAR-100 SimCLR | MaxHerding | 3/4 (+0.81) | 3/4 (-0.01) |
+| CIFAR-100 SimCLR | ProbCover | 3/4 (+0.68) | 3/4 (+0.64) |
 
 ## Human annotations
 
@@ -138,9 +226,12 @@ CIFAR-100N uses the same official human fine labels for every seed and arm, with
 
 | Dataset / features | Parent | vs parent | vs best of 3 |
 |---|---|---|---|
+| CIFAR-100 Barlow Twins | MaxHerding | 10/14 (+0.84) | 9/14 (-0.32) |
 | CIFAR-100 Barlow Twins | ProbCover | 12/14 (+1.53) | 12/14 (+1.30) |
 | CIFAR-100 BYOL | MaxHerding | 11/14 (+0.78) | 5/14 (-0.94) |
 | CIFAR-100 BYOL | ProbCover | 13/14 (+1.37) | 10/14 (+0.74) |
+| CIFAR-100 MoCo v2+ | MaxHerding | 12/14 (+1.92) | 11/14 (+0.99) |
+| CIFAR-100 MoCo v2+ | ProbCover | 10/14 (+0.64) | 5/14 (-0.11) |
 | CIFAR-100 SimCLR | MaxHerding | 13/14 (+1.26) | 13/14 (+0.92) |
 | CIFAR-100 SimCLR | ProbCover | 13/14 (+1.10) | 7/14 (+0.31) |
 
@@ -151,17 +242,17 @@ A cell needs 100, 400, 800 and 1,400 labels. Each rate uses the same fixed noise
 | Dataset / features | Parent | Noise | 20% | 30% | 40% | 50% |
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | Symmetric | 3/4 (+0.82) | 1/4 (+0.04) | 3/4 (+2.28) | 3/4 (+1.38) |
-| CIFAR-100 BYOL | MaxHerding | Asymmetric | — | 3/4 (+1.57) | — | — |
+| CIFAR-100 BYOL | MaxHerding | Asymmetric | 3/4 (+1.38) | 3/4 (+1.57) | 3/4 (+2.13) | 3/4 (+1.27) |
 | CIFAR-100 BYOL | ProbCover | Symmetric | 3/4 (+0.76) | 1/4 (-0.30) | 0/4 (-0.49) | 2/4 (+0.10) |
-| CIFAR-100 BYOL | ProbCover | Asymmetric | — | 2/4 (+0.61) | — | — |
+| CIFAR-100 BYOL | ProbCover | Asymmetric | 2/4 (-0.21) | 2/4 (+0.61) | 3/4 (+1.14) | 3/4 (+1.62) |
 | ImageNet50 BYOL | MaxHerding | Symmetric | 3/4 (+2.10) | 3/4 (+1.60) | 3/4 (+1.17) | 1/4 (-1.26) |
-| ImageNet50 BYOL | MaxHerding | Asymmetric | — | 2/4 (+0.93) | — | — |
+| ImageNet50 BYOL | MaxHerding | Asymmetric | 2/4 (+0.58) | 2/4 (+0.93) | 0/4 (-1.73) | 1/4 (-0.92) |
 | ImageNet50 BYOL | ProbCover | Symmetric | 3/4 (+4.18) | 3/4 (+2.49) | 3/4 (+2.79) | 3/4 (+2.82) |
-| ImageNet50 BYOL | ProbCover | Asymmetric | — | 3/4 (+3.39) | — | — |
+| ImageNet50 BYOL | ProbCover | Asymmetric | 3/4 (+4.27) | 3/4 (+3.39) | 3/4 (+1.30) | 1/4 (+0.13) |
 | CIFAR-100 SimCLR | MaxHerding | Symmetric | 3/4 (+1.04) | 2/4 (+0.16) | 3/4 (+0.95) | 2/4 (+0.21) |
-| CIFAR-100 SimCLR | MaxHerding | Asymmetric | — | 3/4 (+0.83) | — | — |
+| CIFAR-100 SimCLR | MaxHerding | Asymmetric | 3/4 (+0.83) | 3/4 (+0.83) | 3/4 (+1.17) | 2/4 (+0.25) |
 | CIFAR-100 SimCLR | ProbCover | Symmetric | 3/4 (+1.03) | 3/4 (+0.30) | 2/4 (+0.21) | 0/4 (-0.84) |
-| CIFAR-100 SimCLR | ProbCover | Asymmetric | — | 2/4 (+0.14) | — | — |
+| CIFAR-100 SimCLR | ProbCover | Asymmetric | 3/4 (+0.73) | 2/4 (+0.14) | 2/4 (+0.60) | 2/4 (+0.22) |
 
 ## Completed symmetric curves
 
@@ -170,7 +261,16 @@ Compare the 14-budget result to the ten added budgets alone. All four rates were
 | Dataset / features | Parent | Rate | vs parent | Ten added vs parent | vs best of 3 | vs best of 8 |
 |---|---|---|---|---|---|---|
 | CIFAR-100 BYOL | MaxHerding | 20% | 12/14 (+0.67) | 9/10 (+0.61) | 0/14 (-2.10) | 0/14 (-2.91) |
+| CIFAR-100 BYOL | MaxHerding | 30% | 6/14 (-0.07) | 5/10 (-0.12) | 1/14 (-2.70) | 0/14 (-3.54) |
 | CIFAR-100 BYOL | ProbCover | 20% | 12/14 (+1.04) | 9/10 (+1.15) | 12/14 (+1.04) | 9/14 (+0.23) |
+| CIFAR-100 BYOL | ProbCover | 30% | 5/14 (-0.54) | 4/10 (-0.64) | 4/14 (-0.68) | 3/14 (-1.52) |
+| ImageNet50 BYOL | MaxHerding | 20% | 12/14 (+2.40) | 9/10 (+2.52) | 10/14 (+0.89) | 7/14 (+0.13) |
+| ImageNet50 BYOL | MaxHerding | 30% | 12/14 (+1.79) | 9/10 (+1.87) | 12/14 (+0.97) | 7/14 (+0.08) |
+| ImageNet50 BYOL | ProbCover | 20% | 13/14 (+5.53) | 10/10 (+6.06) | 0/14 (-3.90) | 0/14 (-4.66) |
+| ImageNet50 BYOL | ProbCover | 30% | 13/14 (+3.60) | 10/10 (+4.04) | 0/14 (-3.92) | 0/14 (-4.81) |
+| CIFAR-100 SimCLR | MaxHerding | 20% | 13/14 (+1.06) | 10/10 (+1.06) | 7/14 (+0.28) | 2/14 (-1.06) |
+| CIFAR-100 SimCLR | MaxHerding | 30% | 9/14 (+0.32) | 7/10 (+0.38) | 2/14 (-0.70) | 1/14 (-2.20) |
 | CIFAR-100 SimCLR | ProbCover | 20% | 12/14 (+1.22) | 9/10 (+1.30) | 12/14 (+1.08) | 3/14 (-0.26) |
+| CIFAR-100 SimCLR | ProbCover | 30% | 11/14 (+0.33) | 8/10 (+0.35) | 11/14 (+0.22) | 1/14 (-1.28) |
 
 [Protocol and hypotheses](PROTOCOL.md) · [All matched comparisons](paired.csv) · [Matched radius checks](radius_pairs.csv) · [Frozen rule and both parents](transfer_check.csv) · [Classifier refits](fresh_pairs.csv) · [Independent acquisition seeds](replica_pairs.csv)

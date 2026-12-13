@@ -1,0 +1,3 @@
+imagenet50 clean affinity_release
+imagenet50 clean affinity_max
+imagenet50 clean evidence_max

@@ -8,7 +8,7 @@ from report import HERE, LIB, KEY, GRID, SCREEN, write
 
 BANKS={"byol":"CIFAR-100 BYOL","simclr":"CIFAR-100 SimCLR","imagenet50":"ImageNet50 BYOL",
        "barlow":"CIFAR-100 Barlow Twins","moco":"CIFAR-100 MoCo v2+"}
-PARENTS={"probcover":"ProbCover","maxherding":"MaxHerding","released_uherding":"Released U-Herding"}
+PARENTS={"probcover":"ProbCover","maxherding":"MaxHerding","released_uherding":"Released U-Herding","uherding":"Full-pool U-Herding"}
 NAMES={"cross":"Shared Prototype Regret","rawjoint":"Shared margin","joint":"Shared adjusted margin","regret":"Prototype Regret"}
 
 
@@ -16,13 +16,176 @@ def summary(x):
     v=x.dropna().round(6)
     if v.empty:return "—"
     mean=Decimal(f"{v.mean():.9f}").quantize(Decimal(".01"),rounding=ROUND_HALF_UP)
+    if not mean:mean=abs(mean)
     return f"{v.gt(0).sum()}/{len(v)} ({mean:+.2f})"
+
+
+def radius_results():
+    grid=pd.read_csv(HERE/"radius_grid.csv")
+    pairs=pd.read_csv(HERE/"radius_comparisons.csv")
+    raw=pd.read_csv(HERE/"radius_scores.csv")
+    labels={"cross_pc":"Shared prototype regret","regret_pc":"Prototype regret","joint_pc":"Shared adjusted margin",
+            "direct_pc":"Direct uncertainty + shared regret","sharedgini_pc":"Shared adjusted Gini",
+            "either_pc":"Adjusted Gini","rawjoint_pc":"Shared margin","shared_pc":"Shared coverage",
+            "delegate_pc":"Delegated coverage","margin_pc":"Classifier margin","chance_pc":"Adjusted margin",
+            "affinity_pc":"Affinity","evidence_pc":"Evidence","own_pc":"Own regret","blend_pc":"Unshared fallback"}
+    main=["cross_pc","regret_pc","joint_pc","direct_pc","sharedgini_pc"]
+    lines=["# Beating plain ProbCover at the same radius","",
+           "Choose one radius per bank using only plain ProbCover. Use all 14 clean budgets, equally weighted from 100 through 1,400. Keep that radius at every budget and every noise level. Results chosen using test accuracy are exploratory. No variant chooses its own radius.",
+           "", "The grid contains 12 radii from 0.45 to 1.00 per bank. Five orders ran out of uncovered images too early. All 31 remaining orders have complete cosine 1NN measurements. The training-purity alternative uses the largest radius tested with at least 95% pure balls under pseudo-labels, following [ProbCover section 3.3](https://arxiv.org/pdf/2205.11320). The paper's ImageNet experiment used DINO. This study uses BYOL on ImageNet50.",
+           "", "## Plain clean accuracy by radius","",
+           "Only complete curves enter the ranks. Until a bank is complete its MLP leader is provisional. The gap is the leading plain mean minus the next highest mean."]
+    rows=[]
+    for bank,g in grid.groupby("bank"):
+        best=g[g.mlp_rank.eq(1)].iloc[0]
+        next_best=g[g.mlp_rank.eq(2)].iloc[0]
+        nn=g[g.nn_rank.eq(1)].iloc[0]
+        rows.append([BANKS[bank],f"{g.complete.sum()}/{len(g)}",f"{g[g.paper].radius.item():.2f}",f"{nn.radius:.2f}",
+                     f"{best.radius:.2f}",f"{best.mlp_mean:.3f}%",f"{next_best.radius:.2f}",f"{best.mlp_mean-next_best.mlp_mean:.3f}"])
+    table(lines,["Bank","MLP curves","Purity","1NN choice","MLP leader","Mean MLP","Runner-up","Gap (pp)"],rows)
+    clean=pairs[pairs.condition.eq("clean")&pairs.kind.eq("matched")]
+    scores=raw[raw.condition.eq("clean")&raw.method.eq("plain")].dropna(subset=["mlp"])
+    scores=scores[scores.groupby(["bank","radius"]).mlp.transform("size").eq(14)]
+    by_budget=scores.groupby(KEY).mlp.max().rename("strongest").reset_index()
+    controls=pd.read_csv(LIB/"radius_winners_20261212/plain_mlp.csv")[KEY+["best_three","best_eight"]]
+    matched=clean[clean.scheme.eq("MLP")&clean.metric.eq("mlp")].merge(by_budget,on=KEY,validate="many_to_one").merge(controls,on=KEY,validate="many_to_one")
+    assert matched.strongest.ge(matched.control).all()
+    for k in ["best_three","best_eight"]:
+        matched[k+"_tuned"]=matched[[k,"control"]].max(axis=1,skipna=False)
+    write(matched,HERE/"radius_diagnostics.csv")
+    lines+=["## Same-radius weight changes","",
+            "Each entry gives strict wins / budgets and mean gain in percentage points. The initial 100 images are identical. Ties count in the denominator. Only full curves are shown. The last two columns add tuned ProbCover to the corresponding fixed reference panels. The strongest radius at each budget is a separate, deliberately demanding diagnostic that chooses after seeing every score."]
+    rows=[]
+    for (bank,m),g in matched.groupby(["bank","method"]):
+        if len(g)!=14:continue
+        rows.append([BANKS[bank],f"{g.radius.iloc[0]:.2f}",labels[m],summary(g.pp),summary(g.accuracy-g.strongest),
+                     summary(g.accuracy-g.best_three_tuned),summary(g.accuracy-g.best_eight_tuned)])
+    table(lines,["Bank","Radius","Weight","vs matched plain","vs best radius per budget","vs 3 + tuned","vs 8 + tuned"],rows)
+    lines+=["## Does the answer depend on how the radius is selected?","",
+            "Compare with the identical-radius control on both the original MLP and cosine 1NN. Each row changes only the acquisition weight. An incomplete row shows its actual denominator. The group using the MLP choice may change until all radii finish."]
+    rows=[]
+    for (bank,m,scheme),g in clean[clean.method.isin(main)].groupby(["bank","method","scheme"]):
+        rows.append([BANKS[bank],labels[m],scheme,f"{g.radius.iloc[0]:.2f}",summary(g.loc[g.metric.eq("mlp"),"pp"]),
+                     summary(g.loc[g.metric.eq("one_nn"),"pp"])])
+    table(lines,["Bank","Weight","Choice","Radius","MLP vs plain","1NN vs plain"],rows)
+    lines+=["## Transfer to other label conditions","",
+            "Use the clean MLP control radius throughout. Report only complete matched 14-budget MLP comparisons. A missing pair is absent evidence. Human labels are the same verified official CIFAR-100N vector for each arm. The original clean test set remains fixed."]
+    rows=[]
+    other=pairs[pairs.condition.ne("clean") & pairs.kind.eq("matched") & pairs.scheme.eq("MLP") &
+                pairs.metric.eq("mlp") & pairs.method.isin(main)]
+    for (bank,c,m),g in other.groupby(["bank","condition","method"]):
+        if len(g)!=14:continue
+        rows.append([BANKS[bank],labels[m],f"{g.radius.iloc[0]:.2f}",c,summary(g.pp)])
+    table(lines,["Bank","Weight","Radius","Labels","MLP vs plain"],rows)
+    lines+=["## Checks and limitations","",
+            "The MLP is the original 300-epoch evaluator trained on every selected label. All comparisons here use seed 0 and preserve the split and annotation hashes. These nested budgets are correlated. The human split is separate from simulated corruption. Two older repeated fits on the same initial SimCLR labels at training-purity radius 0.50 and asymmetric 20% differed by one prediction. Both weights use the parent fit for that identical start. [Original measurements](radius_initial_refits.csv).",
+            "", "See [the complete grid](radius_grid.csv), [all radius scores](radius_scores.csv), [paired gains](radius_comparisons.csv), [summary by regime](radius_summary.csv) and [per-budget diagnostic](radius_diagnostics.csv). The comparison files distinguish the same radius, a different radius and other selectors. Only the same-radius rows support a claim about the effect of a weight."]
+    (HERE/"RADIUS_RESULTS.md").write_text("\n".join(lines)+"\n")
 
 
 def table(lines,columns,body):
     lines.extend(["","| "+" | ".join(columns)+" |","|"+"---|"*len(columns)])
     lines.extend("| "+" | ".join(map(str,r))+" |" for r in body)
     lines.append("")
+
+
+def rule_results(lines):
+    pilot=pd.read_csv(HERE/"rule_pilot.csv")
+    lines+=["## Full-pool family chosen by training coverage","",
+            "If at least half the images have a neighbor in the training ball, use shared regret with ProbCover. Otherwise use the background-adjusted margin inside full-pool U-Herding. This changes the sparse branch of the preceding rule. The same decision holds throughout all 14 budgets. The parent column keeps the same choice and restores each original weight. The fourth control adds released U-Herding to the three full-pool references.",
+            "", "These are exploratory comparisons. Earlier results informed the rule. Check the separate matched seed runs and the additional feature banks before drawing a conclusion. A pass in the three-reference column alone cannot establish a lead over released U-Herding."]
+    rows=[]
+    for (case,bank),g in pilot.groupby(["condition","bank"],sort=False):
+        if len(g)!=14:continue
+        rows.append([BANKS[bank],"Clean" if case=="clean" else "CIFAR-100N",PARENTS[g.parent.iloc[0]],
+                     *[summary(g[k+"_pp"]) for k in ("parent","best_three","best_four","best_eight")]])
+    rows.sort(key=lambda r:(r[1]!="Clean",r[0]))
+    table(lines,["Dataset / features","Labels","Parent","vs parent","vs 3","vs 4","vs 8"],rows)
+    if not (HERE/"rule_pairs.csv").exists():return
+    runs=pd.read_csv(HERE/"rule_pairs.csv")
+    new=pd.read_csv(HERE/"rule_new.csv")
+    all_seeds=pd.read_csv(HERE/"rule_means.csv")
+    rows=[]
+    for (case,bank),g in runs.groupby(["condition","bank"]):
+        per={s:summary(h.best_three_pp) for s,h in g.groupby("seed") if len(h)==14}
+        if not per:continue
+        def fmt(df):
+            t=df.loc[df.condition.eq(case)&df.bank.eq(bank)]
+            return summary(t.best_three_pp) if len(t)==14 else "—"
+        rows.append([BANKS[bank],"Clean" if case=="clean" else "CIFAR-100N",*[per.get(i,"—") for i in range(3)],
+                     fmt(new),fmt(all_seeds)])
+    lines+=["### Matched repeats of the full-pool family","",
+            "Each budget compares the candidate with the strongest of the same three controls under the same seed. Average these paired differences at each budget and count strict wins. The new-seed column excludes the pilot seed. A cell requires all 14 budgets. Partial curves appear in [the measured pairs](rule_pairs.csv)."]
+    if rows:table(lines,["Dataset / features","Labels","Seed 0","Seed 1","Seed 2","New seeds","All seeds"],rows)
+    else:lines+=["","Waiting for the first complete matched repeat.",""]
+
+
+def profile(main):
+    """Keep the screen decision fixed after evaluating additional budgets."""
+    mask=main.family.isin(["evidence","affinity","direct","sharedgini","blend","either"])
+    data=main[mask].copy()
+    keys=KEY+["parent","test_count"]
+    for family,name in (("either","gini"),("cross","regret_shared")):
+        ref=main.loc[main.family.eq(family),keys+["accuracy"]].rename(columns={"accuracy":name})
+        data=data.merge(ref,on=keys,how="left",validate="many_to_one")
+    data["best_four"]=data[["best_three","released_uherding"]].max(axis=1,skipna=False)
+    for k in ("gini","best_four","regret_shared"):
+        data[k+"_pp"]=(data.accuracy-data[k]).round(6)
+    data=data[data.condition.isin(["clean","cifar100n"])]
+    assert data.loc[(data.budget==100)&data.gini.notna(),"gini_pp"].eq(0).all()
+    return data
+
+
+def decision(g):
+    screen=g[g.budget.isin(SCREEN)]
+    if len(screen)!=4:return "Pending"
+    assert tuple(sorted(screen.budget))==SCREEN
+    own=screen.parent_pp
+    best=screen.best_three_pp
+    a=own.gt(0).sum()==3 and own.mean().round(6)>=.5
+    b=best.gt(0).sum()>=3 and best.mean().round(6)>=.5 and own.mean()>0
+    if g.family.iloc[0]=="blend":a=False
+    if a and b:return "Both"
+    if a:return "Parent"
+    return "Best of 3" if b else "No"
+
+
+def comparisons(main,lines):
+    data=profile(main)
+    write(data,HERE/"ablations.csv")
+    probes=data[data.family.isin(["evidence","affinity"])]
+    names={"evidence":"Evidence","affinity":"Affinity","direct":"Direct uncertainty","sharedgini":"Shared Gini","either":"Adjusted Gini"}
+    for condition in ("clean","cifar100n"):
+        rows=[]
+        extra=[]
+        for (bank,p,f),g in probes[probes.condition.eq(condition)].groupby(["bank","parent","family"]):
+            s=g[g.budget.isin(SCREEN)]
+            if len(s)!=4:continue
+            entries=[BANKS[bank],PARENTS[p],names[f]]
+            rows.append([*entries,summary(s.parent_pp),summary(s.gini_pp),summary(s.uherding_pp),
+                         summary(s.best_three_pp),summary(s.best_four_pp),summary(s.best_eight_pp),decision(g)])
+            if len(g)==len(GRID):
+                ten=g[~g.budget.isin(SCREEN)]
+                extra.append([*entries,summary(g.parent_pp),summary(ten.parent_pp),summary(g.gini_pp),
+                              summary(g.best_three_pp),summary(g.best_four_pp),summary(g.best_eight_pp)])
+        if rows:
+            lines+=["## Top-two weights on "+("clean labels" if condition=="clean" else "CIFAR-100N"),"",
+                    "Four initial MLP budgets, 100, 400, 800 and 1,400. Evidence multiplies adjusted Gini by the mass above background. Affinity takes its square root. The Gini comparison holds the parent fixed. A dash indicates a missing paired control. The full-pool U column uses the classifier margin. The fourth control is the authors’ released adaptive U-Herding. A lead at 100 against the three standard controls can come entirely from that selector's first batch.",
+                    "", "The last column records which four-point advancement criterion was met. Only the parent column measures the improvement to the starting selector. Additional comparison curves for the same parent or human condition can be included even when they miss the criterion."]
+            table(lines,["Dataset / features","Parent","Weight","vs parent","vs Gini","vs full-pool U","vs 3","vs 4","vs 8","Advance"],rows)
+        if extra:
+            table(lines,["Dataset / features","Parent","Weight","All vs parent","Ten added vs parent","vs Gini","vs 3","vs 4","vs 8"],extra)
+        rows=[]
+        for (bank,p,f),g in data[data.condition.eq(condition)&data.family.isin(["direct","sharedgini"])].groupby(["bank","parent","family"]):
+            if len(g)!=len(GRID):continue
+            ref="gini_pp" if f=="sharedgini" else "regret_shared_pp"
+            if not g[ref].notna().all():continue
+            rows.append([BANKS[bank],PARENTS[p],names[f],summary(g.parent_pp),summary(g[ref]),
+                         summary(g.loc[~g.budget.isin(SCREEN),ref]),summary(g.best_three_pp),summary(g.best_eight_pp)])
+        if rows:
+            lines+=["## Effects of one extra term on "+("clean labels" if condition=="clean" else "CIFAR-100N"),"",
+                    "Direct uncertainty adds a classifier vote to shared regret. Shared Gini adds the shared coverage factor to adjusted Gini. Compare to the preceding weight with the same parent. Only pairs with all 14 budgets enter this table."]
+            table(lines,["Dataset / features","Parent","Weight","vs parent","vs previous weight","Ten added vs previous","vs 3","vs 8"],rows)
 
 
 def transfer(main):
@@ -56,10 +219,12 @@ def transfer(main):
 
 
 def report():
+    radius_results()
     main=pd.read_csv(HERE/"paired.csv").query("metric=='mlp'")
     x=transfer(main)
     clean=x[x.condition.eq("clean")]
     lines=["# Does the same weight help each selector?", "",
+           "For optimized plain ProbCover, see the [radius search and matched comparisons](RADIUS_RESULTS.md).", "",
            "Strict wins / measured budgets, then mean change in percentage points. Ties count in the denominator. Each main curve uses one acquisition seed and the same original 300-epoch MLP within a pair. Only full curves enter the first two tables. See the Transfer view in Streamlit for partial curves.",
            "", "## Shared Prototype Regret on clean labels","",
            "Both selectors use the same target weight. The best of three is the highest accuracy at each budget among MaxHerding, full-pool classifier U-Herding and ProbCover at 0.65. The wider panel adds released U-Herding, training-calibrated ProbCover, TypiClust, NPC and weighted NPC. The two NPC references retain their own training procedure."]
@@ -127,7 +292,7 @@ def report():
         if len(g) in [4,14] and (len(g)==14 or set(g.budget)==set(SCREEN)):
             rows.append([BANKS[bank],origin,f"{r:.2f}",summary(g.parent_pp),summary(g.best_three_pp)])
     table(lines,["Dataset / features","ProbCover radius rule","Radius","vs same radius","vs 3 with same radius"],rows)
-    release=main[main.condition.eq("clean") & main.method.eq("cross_release")]
+    release=main[main.condition.eq("clean") & main.family.eq("cross") & main.parent.eq("released_uherding")]
     rows=[[BANKS[bank],summary(g.parent_pp),summary(g.best_three_pp)] for bank,g in release.groupby("bank") if len(g) in [4,14]]
     if rows:table(lines,["Shared regret in released U-Herding","vs released U-Herding","vs best of 3"],rows)
     comp=main[(main.condition=="clean") & main.family.isin(["blend","own","direct"])]
@@ -141,6 +306,8 @@ def report():
         lines+=["## Giving a vote to isolated targets","",
                 "When a full curve is pending, use the four prespecified budgets. Released U-Herding can beat the other three at the initial 100 labels before the weight has any effect. Use the matched parent column to isolate the contribution of the weight."]
         table(lines,["Dataset / features","Parent","Weight","vs parent","vs best of 3","vs best of 8"],rows)
+    rule_results(lines)
+    comparisons(main,lines)
     lines+=["## Classifier sensitivity on the same clean orders","",
             "Refit all arms together at 100, 300, 700 and 1,100 labels. A row requires all three evaluation seeds. Count a win at each budget after averaging paired changes across the seeds. These repeats hold the selected images fixed."]
     fresh=pd.read_csv(HERE/"fresh_pairs.csv")

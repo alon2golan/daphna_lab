@@ -7,5 +7,14 @@ gateway="ssh -o BatchMode=yes -o ConnectTimeout=10 -S /tmp/daphna-lab-ssh-$(id -
 group="${1:-extend}"
 [[ "$group" =~ ^[a-z0-9_]+$ && -s "$group.txt" ]]
 slots="${2:-3}"; [[ "$slots" =~ ^[1-4]$ ]]
+if [[ "$group" == radiusmlp ]];then
+    $gateway "$host" "mkdir -p '$dest/radii/scan'"
+    rsync -rt -e "$gateway" --include='*/' --include='accuracy.csv' --include='order_audit.json' --include='pc_r*.npz' --exclude='*' ../radius_screen_20261212/ "$host:$dest/radii/scan/"
+fi
+if [[ "$group" == otherball ]];then
+    graph=/private/tmp/selection-pilot-20261212/radius_screen_20261212/imagenet50/pc_r090/graph.npz
+    shasum -a 256 "$graph"|grep -q '^48fccac9302d8c903a0ce095d5d00a58b999d8d72d4eb346ad1d80f5d41145bf '
+    rsync -rtz -e "$gateway" "$graph" "$host:$dest/radii/scan/imagenet50/pc_r090.npz"
+fi
 rsync -rt -e "$gateway" ../prototype_regret_20261212/{run_regret,regret}.py ./*.py other_controls.csv ./*.txt ./*.md job.sh submit.sh "$host:$dest/"
 $gateway "$host" "cd '$dest' && bash submit.sh '$group' '$slots'"

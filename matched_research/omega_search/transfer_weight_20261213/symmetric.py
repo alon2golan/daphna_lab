@@ -24,10 +24,12 @@ def scores(path):
     return d
 
 
-def run(i):
+def run(i,group="symmetric"):
+    assert group in ("symmetric","asymmetric")
     bank,case,arm=list(jobs())[i]
-    assert (HERE/"symmetric.txt").read_text().splitlines()[i].split()==[bank,case,arm]
-    assert (HERE/"symmetric.txt").read_text().splitlines()[i] in (HERE/"noisy.txt").read_text().splitlines()
+    if group=="asymmetric":case="a"+case
+    row=(HERE/(group+".txt")).read_text().splitlines()[i]
+    assert row.split()==[bank,case,arm] and row in (HERE/"noisy.txt").read_text().splitlines()
     assert hashlib.sha256((HERE/"run_regret.py").read_bytes()).hexdigest()=="d358687a72da5228b1361fb7837fd55c749fabda6c4d96ceb97c371b3ee7f8ab"
     import run_regret as core
     core.ROOT,core.ARMS=HERE,("cross_pc","cross_max")

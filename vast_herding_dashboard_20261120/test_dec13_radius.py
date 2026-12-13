@@ -1,0 +1,60 @@
+"""Match each radius scoreboard to the original paired measurements."""
+from pathlib import Path
+import sys
+import pandas as pd
+from streamlit.testing.v1 import AppTest
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+from vast_herding_dashboard_20261120.dec13_radius import display,name,SCHEME
+
+
+def check():
+    files=HERE.parent/"matched_research/omega_search/transfer_weight_20261213"
+    p=pd.read_csv(files/"radius_comparisons.csv")
+    grid=pd.read_csv(HERE/"dec13_radius_grid.csv")
+    d=pd.read_csv(HERE/"dec13_radius_pairs.csv")
+    pd.testing.assert_frame_equal(d,p[d.columns])
+    assert d.method.map(name).notna().all()
+    assert (p.accuracy-p.control).round(6).eq(p.pp).all()
+    first=p[p.budget.eq(100)&p.kind.eq("matched")]
+    assert first.membership_key.eq(first.control_key).all() and first.pp.eq(0).all()
+    assert (p.radius.eq(p.control_radius)==p.kind.eq("matched")).all()
+    assert p.groupby(["scheme","bank"]).control_radius.nunique().eq(1).all()
+    assert grid.complete.eq(grid.measured.eq(14)).all() and grid.mlp_mean.notna().eq(grid.complete).all()
+    app=AppTest.from_file(str(HERE/"dec13_tab.py"),default_timeout=20).run()
+    app.segmented_control(key="four_view").set_value("ProbCover radius").run()
+    assert not app.exception and app.selectbox(key="radius_case").value=="clean"
+    for scheme in SCHEME:
+        app.selectbox(key="radius_scheme").set_value(scheme).run()
+        for bank,g in grid.groupby("bank"):
+            app.selectbox(key="radius_bank").set_value(bank).run()
+            for metric in ("mlp","one_nn"):
+                app.radio(key="radius_metric").set_value(metric).run()
+                assert not app.exception
+                x=p[p.scheme.eq(scheme)&p.bank.eq(bank)&p.metric.eq(metric)&p.condition.eq("clean")]
+                if scheme=="paper":r=g.loc[g.paper,"radius"].item()
+                else:r=g.loc[g[{"MLP":"mlp_mean","1NN":"nn_mean"}[scheme]].idxmax(),"radius"]
+                assert x.control_radius.eq(r).all()
+                for kind in x.kind.unique():
+                    app.selectbox(key="radius_kind").set_value(kind).run()
+                    assert not app.exception
+                    tab=app.dataframe[1].value.set_index("Candidate")
+                    for (m,rad),part in x[x.kind.eq(kind)].groupby(["method","radius"],dropna=False):
+                        label=name(m)+(f" · {rad:.2f}" if kind=="different" else "")
+                        row=tab.loc[label]
+                        assert row.Wins==f"{part.pp.gt(0).sum()}/{len(part)}"
+                        assert row.Ties==part.pp.eq(0).sum() and row.Losses==part.pp.lt(0).sum()
+                        assert row["Mean gain (pp)"]==display(part.pp.mean())
+                        assert row["Plain (%)"]==display(part.control.mean())
+    app.selectbox(key="radius_scheme").set_value("1NN").run()
+    app.selectbox(key="radius_bank").set_value("byol").run()
+    for case in ("sym20","asym50","cifar100n","clean"):
+        app.selectbox(key="radius_case").set_value(case).run()
+        assert not app.exception
+    app.segmented_control(key="four_view").set_value("Transfer").run()
+    assert not app.exception
+    print("Matched radius controls, all three banks, MLP, 1NN, scores and navigation verified")
+
+
+if __name__=="__main__":check()

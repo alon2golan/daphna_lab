@@ -1,0 +1,19 @@
+{
+  "mode": "evidence_release",
+  "input": 300,
+  "reference_prefix": false,
+  "archived_classifier": false,
+  "formula": "evidence_release",
+  "native_margin_sha256": "baf39bc0968162edde1ffd5cf7d4d4dcfd30212354a19d3bcbf749ed0777c528",
+  "effective_weight_sha256": "cd7113037dff2d94ff88109404fc36268e8403fb36e445ba5937605b37c95d73",
+  "weight_mean": 0.2323899269104004,
+  "fallback": false,
+  "probe_sha256": "b202d6f76a983494793142c05a62c7ae99a5fe67a0e15592d0cc3f03090e58e4",
+  "candidate_sha256": "5c46f8623f1c44d7b0937262c333a121d633eaa3d88fc5d8296ccbe57d33b466",
+  "bandwidth": 0.36909767985343933,
+  "temperature": 1.0,
+  "candidate_count": 35000,
+  "device": "NVIDIA A10",
+  "ordered_match_to_archive": false,
+  "next_archive_overlap": 4
+}

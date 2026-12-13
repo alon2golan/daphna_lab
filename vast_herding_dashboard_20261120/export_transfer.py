@@ -9,11 +9,26 @@ CORE=["maxherding","uherding","probcover"]
 
 def export():
     frame=pd.read_csv(DATA/"paired.csv")
-    methods=["cross","regret","rawjoint","joint","sharedgini","either","direct","own","blend"]
+    methods=["cross","regret","rawjoint","joint","sharedgini","either","direct","own","blend","evidence","affinity"]
     x=frame[frame.family.isin(methods) & frame.metric.eq("mlp")].copy()
     x["study"]="Original"
     x["best_four"]=x[CORE+["released_uherding"]].max(axis=1,skipna=False)
+    keys=["bank","condition","budget","seed","annotation_sha256","parent","test_count"]
+    control=x.loc[x.family.eq("either"),keys+["accuracy"]].rename(columns={"accuracy":"gini"})
+    x=x.merge(control,on=keys,how="left",validate="many_to_one")
+    x.loc[~x.family.isin(["evidence","affinity","sharedgini"]),"gini"]=float("nan")
+    x["full_u"]=x.uherding.where(x.parent.eq("maxherding"))
+    assert x.loc[x.budget.eq(100)&x.gini.notna()].eval("accuracy==gini").all()
     parts=[x]
+    for file,study in [("rule_pilot","Pilot"),("rule_pairs",None),("rule_means","All seeds"),("rule_new","Additional")]:
+        path=DATA/(file+".csv")
+        if not path.exists():continue
+        q=pd.read_csv(path)
+        if q.empty:continue
+        q["study"]=study if study else "Rule "+q.seed.astype(str)
+        assert ((q.method.eq("cross_pc")&q.parent.eq("probcover"))|
+                (q.method.eq("chance_margin")&q.parent.eq("uherding"))).all()
+        parts.append(q.assign(family="rule"))
     if (DATA/"encoder_pairs.csv").exists():
         extra=pd.read_csv(DATA/"encoder_pairs.csv").dropna(subset=["mlp"])
         parts.append(extra.assign(accuracy=extra.mlp,family="cross",study="Original"))
@@ -36,14 +51,21 @@ def export():
         parts.append(radius.assign(family="cross",parent="probcover",study=radius.origin))
     d=pd.concat(parts,ignore_index=True)
     d.loc[~d.study.isin(["Purity","Test-tuned"]) & d.parent.eq("probcover"),"radius"]=.65
-    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight"]
+    fields=["family","parent","bank","condition","budget","study","radius","accuracy","parent_accuracy","best_three","best_four","best_eight","gini","full_u"]
     assert not d.duplicated(fields[:6]).any()
     assert d.accuracy.between(0,100).all() and d.parent_accuracy.between(0,100).all()
     assert d[d.budget==100].eval("accuracy == parent_accuracy").all()
-    assert d[~d.study.str.startswith("Repeat")].seed.eq(0).all()
+    assert d[~d.study.str.startswith("Repeat") & d.family.ne("rule")].seed.eq(0).all()
     assert d.best_three.dropna().between(0,100).all()
     assert d.loc[d.best_three.notna() & d.parent.isin(CORE)].eval("best_three >= parent_accuracy").all()
     d[fields].sort_values(fields[:6]).to_csv(HERE/"dec13_transfer.csv",index=False,float_format="%.6f")
+    ranks=pd.read_csv(DATA/"radius_grid.csv")
+    pairs=pd.read_csv(DATA/"radius_comparisons.csv")
+    cols=["scheme","kind","metric","bank","condition","budget","method","radius","control_radius","control","accuracy","pp"]
+    assert not pairs.duplicated(cols[:8]).any()
+    assert pairs[pairs.kind.eq("matched")&pairs.budget.eq(100)].pp.eq(0).all()
+    ranks.to_csv(HERE/"dec13_radius_grid.csv",index=False,float_format="%.6f")
+    pairs[cols].to_csv(HERE/"dec13_radius_pairs.csv",index=False,float_format="%.6f")
 
 
 if __name__=="__main__":export()

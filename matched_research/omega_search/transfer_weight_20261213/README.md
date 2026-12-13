@@ -33,9 +33,10 @@ python3 export_transfer.py
 python3 export_dec13.py
 python3 test_dec13_transfer.py
 python3 test_dec13.py
+python3 test_dec13_radius.py
 ```
 
-For a new snapshot, run `bash sync.sh` and then `bash overlap.sh` before the analysis, with the Phoenix gateway connection active. The first command retrieves study records. The second verifies order hashes and calculates overlap counts from frozen histories. The archive name, seed and annotation hashes are part of the comparison. The application reads exported CSVs on rerun. Update only the two score CSVs after the Transfer code has been installed.
+For a new snapshot, run `bash sync.sh` and then `bash overlap.sh` before the analysis, with the Phoenix gateway connection active. The first command retrieves study records. The second verifies order hashes and calculates overlap counts from frozen histories. The archive name, seed and annotation hashes are part of the comparison. The application reads exported CSVs on rerun. After installing the Transfer and ProbCover radius views, export the score, transfer, radius grid and radius pair CSVs together. [Radius results](RADIUS_RESULTS.md) separate exploratory radius tuning and training-only purity selection.
 
 ## Phoenix runs
 
@@ -47,7 +48,13 @@ Each array has a group name, a text file of tasks in zero-based index order, and
 | recheck | Change the classifier training seed with acquisition fixed. |
 | reseed | Rerun both acquisition and evaluation for seeds 1 and 2. The new-selection view requires all five arms per seed. |
 | prepare, encoders | Verify baseline orders on two more CIFAR-100 feature banks and run both weighted selectors. |
-| noisy, symmetric | Screen all synthetic rates and fill the ten other symmetric budgets. |
+| noisy, symmetric, asymmetric | Screen every synthetic rate and fill the ten remaining budgets. |
+| geometryrule | Check the training-support rule at 14 budgets for three seeds. |
+| fullpair, firstextra, ballextra | Complete the selected trajectories without acquiring labels again. |
+| pairweight | Change the adjusted Gini weight by the excess pair mass or a square root. |
+| radiusmlp | Evaluate all remaining plain ProbCover orders with the original classifier. |
+| sameball | Complete two weighted methods on the radius chosen by the previous 1NN scan. |
+| otherball | Compare weights on the ImageNet50 graphs at 0.85 and 0.90. |
 | stress, followup, humanradius | Check matched radii and the released selector. Followup index 0 replaces failed stress index 6. |
 | selfvote, blend | Test how to value an improvement with few other beneficiaries. |
 

@@ -19,8 +19,9 @@ STUDIES = {
 ID = KEY + ["method"]
 MATCH = ID + ["membership_key","test_count"]
 HUMAN = "fbe91e5598e2311cdd78a17f0123c76b4000446c044027f5584f096597fe5319"
-FAMILY = (*FAMILIES,"either","sharedgini","direct","own","blend")
-ALLOWED = {"calreg_pc","cross_release","exact_release","blend_release"} | {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
+FAMILY = (*FAMILIES,"either","sharedgini","direct","own","blend","evidence","affinity")
+PAIR_RELEASE = {"evidence_release","affinity_release","either_release"}
+ALLOWED = PAIR_RELEASE | {"calreg_pc","cross_release","exact_release","blend_release"} | {m for arms in STUDIES.values() for m in arms} | {f"{f}_{p}" for f in FAMILY for p in ("pc","max")}
 
 
 def read_scores():
@@ -67,7 +68,7 @@ def validate(d,ref):
     assert d.groupby(["bank","method","condition"]).budget.apply(lambda z:tuple(sorted(z))==GRID).all()
     assert d.set_index(KEY).index.isin(ref.set_index(KEY).index).all()
     d["parent"] = np.select([d.method.eq("calreg_pc"),d.method.str.endswith("_pc"),
-                             d.method.isin(["either_release","cross_release","exact_release","blend_release","released_chance"])],
+                             d.method.str.endswith("_release") | d.method.eq("released_chance")],
                             ["pc_calibrated","probcover","released_uherding"],default="maxherding")
     assert not ref.duplicated(ID).any()
     first = d[d.budget==100].drop(columns="method").rename(columns={"parent":"method"})
@@ -85,7 +86,10 @@ def validate(d,ref):
         assert meta["rounds"][0]["shared_released_start"] and len(meta["rounds"])==14
         if meta["bank"]!="imagenet50" and meta["method"]=="cross_release":continue
         for rec in meta["rounds"][1:]:
-            if meta["bank"]!="imagenet50":
+            if meta["method"] in PAIR_RELEASE:
+                assert rec["formula"]==meta["method"] and "neighbor_source" not in rec
+                assert not rec["fallback"]
+            elif meta["bank"]!="imagenet50":
                 assert rec["neighbor_source"]=="unit cosine before RBF"
                 assert 0<=rec["underflow_rows"]<=rec["sampled_targets"]
             same=rec["native_margin_sha256"]==rec["effective_weight_sha256"]

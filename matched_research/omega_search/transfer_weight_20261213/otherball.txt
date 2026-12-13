@@ -1,0 +1,7 @@
+imagenet50 clean pc_r090 cross_pc
+imagenet50 clean pc_r090 joint_pc
+imagenet50 clean pc_r090 regret_pc
+imagenet50 clean pc_r090 direct_pc
+imagenet50 clean pc_r090 sharedgini_pc
+imagenet50 clean pc_r085 direct_pc
+imagenet50 clean pc_r085 sharedgini_pc

@@ -103,11 +103,15 @@ def panel(rows, metric, selected, delta, tables):
 
 def page():
     st.title("4 methods 13.12")
-    view=st.segmented_control("View",["Accuracy","Accuracy vs. MaxHerding","Transfer","Pseudocode"],
+    view=st.segmented_control("View",["Accuracy","Accuracy vs. MaxHerding","Transfer","ProbCover radius","Pseudocode"],
                                default="Accuracy",selection_mode="single",key="four_view")
     if view=="Transfer":
         from vast_herding_dashboard_20261120.dec13_transfer import panel as transfer_panel
         transfer_panel()
+        return
+    if view=="ProbCover radius":
+        from vast_herding_dashboard_20261120.dec13_radius import panel as radius_panel
+        radius_panel()
         return
     if view=="Pseudocode":
         pseudocode()

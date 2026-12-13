@@ -1,0 +1,6 @@
+radius_product_20261212 imagenet50 clean regret_pc
+radius_product_20261212 imagenet50 clean joint_pc
+radius_product_20261212 byol clean regret_pc
+radius_product_20261212 byol clean joint_pc
+radius_product_20261212 byol cifar100n regret_pc
+radius_product_20261212 byol cifar100n joint_pc

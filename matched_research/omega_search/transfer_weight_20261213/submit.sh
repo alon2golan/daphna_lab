@@ -31,6 +31,14 @@ elif [[ "$group" == encoders ]];then
 elif [[ "$group" == humanradius ]];then
     test -s stress.id
     resources+=("--dependency=afterany:$(cat stress.id)")
+elif [[ "$group" == asymmetric ]];then
+    # Verify all of the completed four-point screens directly. Let the
+    # higher-priority radius jobs go first.
+    while read -r bank condition method; do
+        test "$(wc -l < "$bank/native/${condition}_${method}.csv")" -ge 5
+    done < asymmetric.txt
+    test -s radiusmlp.id
+    resources+=("--dependency=afterany:$(cat radiusmlp.id)")
 fi
 if [[ ! -s "$group.id" ]];then
     sbatch --parsable -p short --nice=2300 --chdir=/tmp "${resources[@]}" -c 3 --mem=25G -t 01:20:00 \

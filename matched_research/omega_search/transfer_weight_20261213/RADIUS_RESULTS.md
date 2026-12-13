@@ -1,0 +1,105 @@
+# Beating plain ProbCover at the same radius
+
+Choose one radius per bank using only plain ProbCover. Use all 14 clean budgets, equally weighted from 100 through 1,400. Keep that radius at every budget and every noise level. Results chosen using test accuracy are exploratory. No variant chooses its own radius.
+
+The grid contains 12 radii from 0.45 to 1.00 per bank. Five orders ran out of uncovered images too early. All 31 remaining orders have complete cosine 1NN measurements. The training-purity alternative uses the largest radius tested with at least 95% pure balls under pseudo-labels, following [ProbCover section 3.3](https://arxiv.org/pdf/2205.11320). The paper's ImageNet experiment used DINO. This study uses BYOL on ImageNet50.
+
+## Plain clean accuracy by radius
+
+Only complete curves enter the ranks. Until a bank is complete its MLP leader is provisional. The gap is the leading plain mean minus the next highest mean.
+
+| Bank | MLP curves | Purity | 1NN choice | MLP leader | Mean MLP | Runner-up | Gap (pp) |
+|---|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | 4/10 | 0.50 | 0.60 | 0.65 | 55.444% | 0.60 | 0.229 |
+| ImageNet50 BYOL | 4/11 | 0.65 | 0.85 | 0.85 | 81.400% | 0.90 | 0.040 |
+| CIFAR-100 SimCLR | 3/10 | 0.50 | 0.65 | 0.65 | 45.192% | 0.60 | 0.558 |
+
+## Same-radius weight changes
+
+Each entry gives strict wins / budgets and mean gain in percentage points. The initial 100 images are identical. Ties count in the denominator. Only full curves are shown. The last two columns add tuned ProbCover to the corresponding fixed reference panels. The strongest radius at each budget is a separate, deliberately demanding diagnostic that chooses after seeing every score.
+
+| Bank | Radius | Weight | vs matched plain | vs best radius per budget | vs 3 + tuned | vs 8 + tuned |
+|---|---|---|---|---|---|---|
+| CIFAR-100 BYOL | 0.65 | Adjusted margin | 4/14 (-0.14) | 2/14 (-0.36) | 4/14 (-0.14) | 4/14 (-0.14) |
+| CIFAR-100 BYOL | 0.65 | Shared prototype regret | 13/14 (+0.68) | 13/14 (+0.45) | 13/14 (+0.68) | 13/14 (+0.68) |
+| CIFAR-100 BYOL | 0.65 | Direct uncertainty + shared regret | 12/14 (+0.55) | 8/14 (+0.32) | 12/14 (+0.55) | 12/14 (+0.55) |
+| CIFAR-100 BYOL | 0.65 | Adjusted Gini | 6/14 (-0.04) | 4/14 (-0.27) | 6/14 (-0.04) | 6/14 (-0.04) |
+| CIFAR-100 BYOL | 0.65 | Shared adjusted margin | 9/14 (+0.10) | 6/14 (-0.13) | 9/14 (+0.10) | 9/14 (+0.10) |
+| CIFAR-100 BYOL | 0.65 | Classifier margin | 10/14 (+0.41) | 8/14 (+0.18) | 10/14 (+0.41) | 10/14 (+0.41) |
+| CIFAR-100 BYOL | 0.65 | Shared margin | 11/14 (+0.47) | 9/14 (+0.24) | 11/14 (+0.47) | 11/14 (+0.47) |
+| CIFAR-100 BYOL | 0.65 | Prototype regret | 13/14 (+0.83) | 11/14 (+0.60) | 13/14 (+0.83) | 13/14 (+0.83) |
+| CIFAR-100 BYOL | 0.65 | Shared adjusted Gini | 12/14 (+0.31) | 11/14 (+0.08) | 12/14 (+0.31) | 12/14 (+0.31) |
+| ImageNet50 BYOL | 0.85 | Shared prototype regret | 11/14 (+0.76) | 9/14 (+0.35) | 5/14 (-0.13) | 3/14 (-0.72) |
+| ImageNet50 BYOL | 0.85 | Shared adjusted margin | 13/14 (+1.06) | 13/14 (+0.65) | 5/14 (+0.16) | 2/14 (-0.43) |
+| ImageNet50 BYOL | 0.85 | Prototype regret | 13/14 (+1.32) | 11/14 (+0.91) | 10/14 (+0.42) | 6/14 (-0.17) |
+| CIFAR-100 SimCLR | 0.65 | Adjusted margin | 11/14 (+0.42) | 11/14 (+0.42) | 11/14 (+0.35) | 9/14 (+0.24) |
+| CIFAR-100 SimCLR | 0.65 | Shared prototype regret | 13/14 (+0.94) | 13/14 (+0.94) | 13/14 (+0.86) | 11/14 (+0.75) |
+| CIFAR-100 SimCLR | 0.65 | Direct uncertainty + shared regret | 13/14 (+0.96) | 13/14 (+0.96) | 13/14 (+0.89) | 12/14 (+0.78) |
+| CIFAR-100 SimCLR | 0.65 | Adjusted Gini | 11/14 (+0.23) | 11/14 (+0.23) | 11/14 (+0.16) | 10/14 (+0.05) |
+| CIFAR-100 SimCLR | 0.65 | Shared adjusted margin | 13/14 (+1.16) | 13/14 (+1.16) | 13/14 (+1.08) | 13/14 (+0.97) |
+| CIFAR-100 SimCLR | 0.65 | Classifier margin | 11/14 (+0.29) | 11/14 (+0.29) | 10/14 (+0.22) | 10/14 (+0.11) |
+| CIFAR-100 SimCLR | 0.65 | Shared margin | 13/14 (+1.02) | 13/14 (+1.02) | 13/14 (+0.94) | 13/14 (+0.83) |
+| CIFAR-100 SimCLR | 0.65 | Prototype regret | 9/14 (+0.11) | 9/14 (+0.11) | 9/14 (+0.04) | 7/14 (-0.07) |
+| CIFAR-100 SimCLR | 0.65 | Shared coverage | 12/14 (+0.79) | 12/14 (+0.79) | 12/14 (+0.71) | 11/14 (+0.60) |
+| CIFAR-100 SimCLR | 0.65 | Shared adjusted Gini | 12/14 (+1.19) | 12/14 (+1.19) | 12/14 (+1.12) | 12/14 (+1.01) |
+
+## Does the answer depend on how the radius is selected?
+
+Compare with the identical-radius control on both the original MLP and cosine 1NN. Each row changes only the acquisition weight. An incomplete row shows its actual denominator. The group using the MLP choice may change until all radii finish.
+
+| Bank | Weight | Choice | Radius | MLP vs plain | 1NN vs plain |
+|---|---|---|---|---|---|
+| CIFAR-100 BYOL | Shared prototype regret | 1NN | 0.60 | 3/14 (-0.10) | 0/14 (-0.79) |
+| CIFAR-100 BYOL | Shared prototype regret | MLP | 0.65 | 13/14 (+0.68) | 4/14 (-0.34) |
+| CIFAR-100 BYOL | Shared prototype regret | paper | 0.50 | 9/14 (+0.70) | 6/14 (-0.31) |
+| CIFAR-100 BYOL | Direct uncertainty + shared regret | MLP | 0.65 | 12/14 (+0.55) | 4/14 (-0.60) |
+| CIFAR-100 BYOL | Shared adjusted margin | 1NN | 0.60 | 4/14 (-0.10) | 3/14 (-0.82) |
+| CIFAR-100 BYOL | Shared adjusted margin | MLP | 0.65 | 9/14 (+0.10) | 2/14 (-0.91) |
+| CIFAR-100 BYOL | Prototype regret | 1NN | 0.60 | 4/14 (-0.16) | 0/14 (-0.61) |
+| CIFAR-100 BYOL | Prototype regret | MLP | 0.65 | 13/14 (+0.83) | 4/14 (-0.17) |
+| CIFAR-100 BYOL | Shared adjusted Gini | MLP | 0.65 | 12/14 (+0.31) | 2/14 (-0.89) |
+| ImageNet50 BYOL | Shared prototype regret | 1NN | 0.85 | 11/14 (+0.76) | 2/14 (-0.61) |
+| ImageNet50 BYOL | Shared prototype regret | MLP | 0.85 | 11/14 (+0.76) | 2/14 (-0.61) |
+| ImageNet50 BYOL | Shared prototype regret | paper | 0.65 | 13/14 (+5.52) | 13/14 (+2.48) |
+| ImageNet50 BYOL | Direct uncertainty + shared regret | paper | 0.65 | 13/14 (+6.12) | 13/14 (+2.31) |
+| ImageNet50 BYOL | Shared adjusted margin | 1NN | 0.85 | 13/14 (+1.06) | 3/14 (-0.87) |
+| ImageNet50 BYOL | Shared adjusted margin | MLP | 0.85 | 13/14 (+1.06) | 3/14 (-0.87) |
+| ImageNet50 BYOL | Shared adjusted margin | paper | 0.65 | 13/14 (+6.34) | 13/14 (+1.40) |
+| ImageNet50 BYOL | Prototype regret | 1NN | 0.85 | 13/14 (+1.32) | 12/14 (+0.63) |
+| ImageNet50 BYOL | Prototype regret | MLP | 0.85 | 13/14 (+1.32) | 12/14 (+0.63) |
+| ImageNet50 BYOL | Prototype regret | paper | 0.65 | 13/14 (+5.62) | 10/14 (+1.43) |
+| ImageNet50 BYOL | Shared adjusted Gini | paper | 0.65 | 13/14 (+6.09) | 13/14 (+1.91) |
+| CIFAR-100 SimCLR | Shared prototype regret | 1NN | 0.65 | 13/14 (+0.94) | 6/14 (-0.11) |
+| CIFAR-100 SimCLR | Shared prototype regret | MLP | 0.65 | 13/14 (+0.94) | 6/14 (-0.11) |
+| CIFAR-100 SimCLR | Shared prototype regret | paper | 0.50 | 13/14 (+2.15) | 13/14 (+1.03) |
+| CIFAR-100 SimCLR | Direct uncertainty + shared regret | 1NN | 0.65 | 13/14 (+0.96) | 9/14 (+0.28) |
+| CIFAR-100 SimCLR | Direct uncertainty + shared regret | MLP | 0.65 | 13/14 (+0.96) | 9/14 (+0.28) |
+| CIFAR-100 SimCLR | Shared adjusted margin | 1NN | 0.65 | 13/14 (+1.16) | 8/14 (+0.40) |
+| CIFAR-100 SimCLR | Shared adjusted margin | MLP | 0.65 | 13/14 (+1.16) | 8/14 (+0.40) |
+| CIFAR-100 SimCLR | Prototype regret | 1NN | 0.65 | 9/14 (+0.11) | 0/14 (-0.36) |
+| CIFAR-100 SimCLR | Prototype regret | MLP | 0.65 | 9/14 (+0.11) | 0/14 (-0.36) |
+| CIFAR-100 SimCLR | Shared adjusted Gini | 1NN | 0.65 | 12/14 (+1.19) | 7/14 (+0.28) |
+| CIFAR-100 SimCLR | Shared adjusted Gini | MLP | 0.65 | 12/14 (+1.19) | 7/14 (+0.28) |
+
+## Transfer to other label conditions
+
+Use the clean MLP control radius throughout. Report only complete matched 14-budget MLP comparisons. A missing pair is absent evidence. Human labels are the same verified official CIFAR-100N vector for each arm. The original clean test set remains fixed.
+
+| Bank | Weight | Radius | Labels | MLP vs plain |
+|---|---|---|---|---|
+| CIFAR-100 BYOL | Shared prototype regret | 0.65 | cifar100n | 13/14 (+1.37) |
+| CIFAR-100 BYOL | Shared adjusted margin | 0.65 | cifar100n | 10/14 (+0.61) |
+| CIFAR-100 BYOL | Prototype regret | 0.65 | cifar100n | 11/14 (+0.93) |
+| CIFAR-100 BYOL | Shared prototype regret | 0.65 | sym20 | 12/14 (+1.04) |
+| CIFAR-100 BYOL | Shared prototype regret | 0.65 | sym30 | 5/14 (-0.54) |
+| CIFAR-100 SimCLR | Shared prototype regret | 0.65 | cifar100n | 13/14 (+1.10) |
+| CIFAR-100 SimCLR | Shared adjusted margin | 0.65 | cifar100n | 13/14 (+1.77) |
+| CIFAR-100 SimCLR | Prototype regret | 0.65 | cifar100n | 8/14 (+0.46) |
+| CIFAR-100 SimCLR | Shared prototype regret | 0.65 | sym20 | 12/14 (+1.22) |
+| CIFAR-100 SimCLR | Shared prototype regret | 0.65 | sym30 | 11/14 (+0.33) |
+
+## Checks and limitations
+
+The MLP is the original 300-epoch evaluator trained on every selected label. All comparisons here use seed 0 and preserve the split and annotation hashes. These nested budgets are correlated. The human split is separate from simulated corruption. Two older repeated fits on the same initial SimCLR labels at training-purity radius 0.50 and asymmetric 20% differed by one prediction. Both weights use the parent fit for that identical start. [Original measurements](radius_initial_refits.csv).
+
+See [the complete grid](radius_grid.csv), [all radius scores](radius_scores.csv), [paired gains](radius_comparisons.csv), [summary by regime](radius_summary.csv) and [per-budget diagnostic](radius_diagnostics.csv). The comparison files distinguish the same radius, a different radius and other selectors. Only the same-radius rows support a claim about the effect of a weight.
