@@ -60,6 +60,16 @@ def summarize(raw, end=1400):
 
 if __name__=='__main__':
     raw=load()
+    basic = raw[raw.method.isin(['maxherding','probcover','uncovered_support','radius_count'])]
+    if len(basic) == 720:
+        original = pd.read_csv(HERE.parent / 'radius_screen_20261212/imagenet50/accuracy.csv')
+        check = basic.query("method=='probcover' and budget<=1400").merge(
+            original.query("method=='pc_r085'"), on=['condition','budget','membership_key'], validate='1:1')
+        assert len(check)==126 and (check.one_nn_x-check.one_nn_y).abs().max()<0.1
+        target=HERE/'basic.csv'
+        basic[COLUMNS+['membership_key','mlp','one_nn']].sort_values(COLUMNS).to_csv(
+            target.with_suffix('.tmp'),index=False,float_format='%.6f')
+        target.with_suffix('.tmp').replace(target)
     print('1NN',len(raw),'MLP',raw.mlp.count(),'of 2160')
     for end in (1400,2000):
         table=summarize(raw,end)

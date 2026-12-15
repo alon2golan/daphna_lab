@@ -1126,8 +1126,95 @@ def prototype_shortlist_pairs():
                        file_name="maxherding_prototype_pairs.csv", mime="text/csv", key="cov_prototype_pairs_csv")
 
 
+BASIC_NAMES = {
+    "probcover": "ProbCover",
+    "radius_count": "ProbCover + ProbCover",
+    "maxherding": "MaxHerding",
+    "uncovered_support": "MaxHerding + ProbCover",
+}
+BASIC_PAIRS = {"radius_count": "probcover", "uncovered_support": "maxherding"}
+
+
+def basic_probcover(view):
+    if view == "Pseudocode":
+        st.markdown(Path(__file__).with_name("COVHERDING_BASIC.md").read_text())
+        return
+    encoder = st.selectbox("Dataset and feature bank", list(ENCODERS), key="cov_basic_bank")
+    bank = ENCODERS[encoder]
+    rerun = ui.DATA / "cov085_20261215/basic.csv"
+    use_new = bank == "imagenet50" and rerun.is_file() and st.radio(
+        "Radius", ["0.85", "0.65"], horizontal=True, key="cov_basic_radius") == "0.85"
+    if use_new:
+        data = pd.read_csv(rerun)
+        st.caption("Radius 0.85 was chosen on clean test accuracy. These results are exploratory.")
+        if data.mlp.isna().any():
+            st.caption(f"MLP in progress · {data.mlp.count()}/720 scores. Interim 1NN uses CPU cosine similarity.")
+    else:
+        data = encoder_results(bank)
+        st.caption("Radius 0.65 · 100–2,000 labels · seed 0")
+    data = data[data.method.isin(BASIC_NAMES)].copy()
+    choices = [name for method, name in BASIC_NAMES.items() if method in set(data.method)]
+    selected = st.multiselect("Methods to show", choices, default=choices, key="cov_basic_methods")
+    if not selected:
+        st.info("Select a method to display.")
+        return
+    curves, scores = st.tabs(["Learning curves", "Scorecard"])
+    with curves:
+        styles = {BASIC_NAMES[k]: STYLES[NAMES[k]] for k in BASIC_NAMES}
+        draw_curves(data[data.method.map(BASIC_NAMES).isin(selected)].copy(),
+                    selected, view, "ProbCover", BASIC_NAMES, styles)
+    with scores:
+        metric = st.radio("Evaluation", ["MLP", "1NN"], horizontal=True, key="cov_basic_eval")
+        field = "mlp" if metric == "MLP" else "one_nn"
+        st.caption("Wins and mean gains compare each selected variant with its own baseline at matching budgets. Ties count toward the total.")
+        rows = []
+        for condition in ui.conditions_in(data):
+            table = data[data.condition.eq(condition)].pivot(index="budget", columns="method", values=field)
+            for method, parent in BASIC_PAIRS.items():
+                if BASIC_NAMES[method] not in selected or not {method, parent} <= set(table):
+                    continue
+                delta = (table[method] - table[parent]).dropna().round(6)
+                if not delta.empty:
+                    rows.append({"Noise": ui.condition_name(condition), "Method": BASIC_NAMES[method],
+                                 "Baseline": BASIC_NAMES[parent], "Wins": f"{(delta>0).sum()}/{len(delta)}",
+                                 "Mean gain (pp)": round(delta.mean(), 2)})
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        else:
+            st.info("No paired scores for the selected variants yet.")
+
+
+def draw_curves(data, selected, view, default, names, styles):
+    conditions = ui.conditions_in(data)
+    condition = st.selectbox("Noise condition", conditions, index=conditions.index("clean") if "clean" in conditions else 0,
+                             format_func=ui.condition_name)
+    data = data[data.condition.eq(condition)].copy()
+    data["method"] = data.method.map(names)
+    available = [name for name in selected if name in set(data.method)]
+    if not available:
+        st.info("No verified checkpoints for this selection.")
+        return
+    ref = None
+    if view == "Accuracy vs. reference":
+        ref = st.selectbox("Reference", available, index=available.index(default) if default in available else 0)
+    for field, title in (("mlp", "MLP"), ("one_nn", "Cosine 1NN")):
+        st.subheader(title)
+        if data[field].isna().all() or (ref and data.loc[data.method == ref, field].isna().all()):
+            st.caption("Waiting for paired classifier results.")
+            continue
+        fig = ui.comparison_chart(data, {field: title}, available, sorted(data.budget.unique()), reference=ref,
+                                  fit_budget_axis=True, solid_lines=True, styles=styles)
+        st.plotly_chart(fig, width="stretch", key="cov_plot_" + field)
+
+
 def page():
     st.title("CovHerding")
+    view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
+                                default="Accuracy", key="cov_view") or "Accuracy"
+    group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
+    if group == "ProbCover":
+        basic_probcover(view)
+        return
     shortlist = ui.DATA / "SHORTLIST_20261211.md"
     if shortlist.is_file():
         with st.expander("Best methods so far"):
@@ -1153,22 +1240,19 @@ def page():
                     recent_acquisitions.render(ui.DATA, ui.condition_name)
             with full:
                 st.markdown(detail)
-    view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
-                                default="Accuracy", key="cov_view") or "Accuracy"
     if view == "Pseudocode":
-        group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
-        if group in ("MaxHerding", "ProbCover"):
+        if group == "MaxHerding":
             graph_variance.pseudocode(group)
         document = Path(__file__).with_name("COVHERDING.md").read_text()
         document, balanced_title, balanced_doc = document.partition("### Calibrated, balanced coverage")
         with st.expander("Calibrated, balanced coverage pilot", expanded=True):
             st.markdown(balanced_title + balanced_doc)
         original, max_title, new = document.partition("### New MaxHerding weights")
-        max_steps, pc_title, pc_steps = new.partition("### New ProbCover uncertainty weights")
+        max_steps, _, _ = new.partition("### New ProbCover uncertainty weights")
         if group=="Original comparisons":
             st.markdown(original)
         else:
-            st.markdown(max_title+max_steps if group=="MaxHerding" else pc_title+pc_steps)
+            st.markdown(max_title+max_steps)
             with st.expander("Original methods and references"):
                 st.markdown(original)
         return
@@ -1197,22 +1281,17 @@ def page():
     st.caption(f"Original study · {original_count:,}/{expected:,} checkpoints · 25 methods · 100–2,000 labels.")
     if imagenet and original_count == 4495:
         st.caption("All evaluation jobs finished. At 50% asymmetric noise, Netta NPC’s AUM filter retained zero labels at budget 1,600. Its last available accuracy is at 1,500 labels.")
-    group = st.radio("Comparison group", GROUPS, horizontal=True, key="cov_group")
     mixed = {"uncovered_support", "inner_bootstrap_support", "outer_bootstrap_support"}
     if group == "Original comparisons":
         keep = data.method.isin(ARMS)
     else:
-        group_methods = (["radius_outer_bootstrap_exp","radius_outer_bootstrap_log"] if group=="ProbCover"
-                         else ["local_ball","density_vote"])
+        group_methods = ["local_ball", "density_vote"]
         target = 14*(9 if imagenet else 10)
         counts = data.method.value_counts()
         st.caption("New study · 100–1,400 labels · seed 0 · "+" · ".join(
             f"{NAMES[m]} {counts.get(m,0)}/{target}" for m in group_methods))
         common = data.method.isin(mixed) | data.method.str.startswith(("hybrid_", "literal_"))
-        if group == "ProbCover":
-            keep = common | data.method.isin(["probcover", "npc", "weighted_npc"]) | data.method.str.startswith("radius_")
-        else:
-            keep = common | data.method.isin(["maxherding", "uherding",*group_methods]) | data.method.str.startswith("gaussian_")
+        keep = common | data.method.isin(["maxherding", "uherding", *group_methods]) | data.method.str.startswith("gaussian_")
     archive = data
     data = data.loc[keep].copy()
     choices = [name for method,name in NAMES.items() if method in set(data.method)]
@@ -1230,51 +1309,8 @@ def page():
             graph_variance.results(graph_folder, ENCODERS[encoder], group, field, view, ui)
             if metric == "MLP":
                 graph_variance.archive_background(graph_folder, ENCODERS[encoder], NAMES)
-        if group == "ProbCover":
-            with st.expander("Uncertainty curves vs. strongest reference", expanded=True):
-                pilot = ui.DATA / "balanced_coverage_20261211/pilot_accuracy.csv"
-                use_calibrated = ENCODERS[encoder] in {"byol", "simclr", "imagenet50"} and pilot.is_file() and st.checkbox(
-                    "Include calibrated ProbCover at the four pilot budgets", key="cov_curve_calibrated")
-                comparison_data = archive
-                if use_calibrated:
-                    calibrated = pd.read_csv(pilot)
-                    mask = calibrated.bank.eq(ENCODERS[encoder]) & calibrated.method.eq("pc_calibrated")
-                    comparison_data = pd.concat([archive, calibrated[mask]], ignore_index=True)
-                st.caption("At each budget compare with the "
-                           "highest accuracy of MaxHerding, classifier U-Herding and fixed-radius (0.65) ProbCover. "
-                           "The simultaneous row uses the lowest accuracy of linear, exponential and logarithmic "
-                           "weighting at that same budget. Incomplete rows average only available pairs.")
-                st.caption("The four-budget pilot adds calibrated ProbCover at 100, 400, 800 and 1,400 labels. "
-                           "A pilot pass requires ≥3/4 strict wins and ≥0.50 mean percentage points."
-                           if use_calibrated else "The full curve includes 100–1,400 labels in steps of 100. "
-                           "A pass requires ≥12/14 strict wins and ≥0.50 mean percentage points.")
-                curve_table = curvature_results(comparison_data, field, use_calibrated)
-                intervals = ui.DATA / NEW_STUDY / "simclr_intervals.csv"
-                if encoder == "SimCLR" and field == "mlp" and not use_calibrated and intervals.is_file():
-                    bounds = pd.read_csv(intervals)
-                    bounds["Condition"] = bounds.condition.map(ui.condition_name)
-                    bounds["Curvature"] = bounds.method.map({"radius_outer_bootstrap": "Linear",
-                        "radius_outer_bootstrap_exp": "Exponential", "radius_outer_bootstrap_log": "Logarithmic",
-                        "all_three": "All three simultaneously"})
-                    bounds["95% test-image range (pp)"] = [f"[{lo:+.2f}, {hi:+.2f}]" for lo, hi in
-                        zip(bounds.test_lower_pp, bounds.test_upper_pp)]
-                    curve_table = curve_table.merge(bounds[["Condition","Curvature","95% test-image range (pp)"]],
-                        on=["Condition","Curvature"], how="left", validate="one_to_one")
-                    st.caption("The range resamples the same clean test images together across methods and budgets, "
-                               "within each class, 2,048 times. It describes variation across test images on this "
-                               "one training pool, classifier seed and annotation draw.")
-                st.dataframe(curve_table.round(3), hide_index=True, width="stretch")
-        if ENCODERS[encoder] == "simclr" and group == "ProbCover":
-            simclr_confirmation(field)
-        if group == "ProbCover":
-            consensus_probcover(ENCODERS[encoder], archive, field)
-            matched_degree_results(ENCODERS[encoder], field)
-            geometry_control_results(ENCODERS[encoder], field, group, preserve_degrees=True)
-            if ENCODERS[encoder] == "byol":
-                npc_two_mask_results(field)
-        if group in ("ProbCover", "MaxHerding"):
-            geometry_control_results(ENCODERS[encoder], field, group)
         if group == "MaxHerding":
+            geometry_control_results(ENCODERS[encoder], field, group)
             prototype_acquisition_checks(ENCODERS[encoder], field)
             maxherding_geometry_trials(ENCODERS[encoder], field)
             if field == "one_nn" and ENCODERS[encoder] in ("byol", "imagenet50"):
@@ -1290,8 +1326,6 @@ def page():
             barlow_replication(field)
         if field == "mlp":
             family_screen(ENCODERS[encoder])
-        if group == "ProbCover" and metric == "1NN":
-            curve_readout(ENCODERS[encoder], selected)
         research_screen(ENCODERS[encoder], [m for m in NEW_METHODS if NAMES[m] in selected], field)
         comparison = uncertainty_comparison(data, field)
         if not comparison.empty:
@@ -1305,21 +1339,4 @@ def page():
         table = data[data.budget.eq(budget)].pivot(index="condition", columns="method", values=field)
         st.dataframe(table.rename(columns=NAMES, index=ui.condition_name))
     with curves:
-        conditions = ui.conditions_in(data)
-        condition = st.selectbox("Noise condition", conditions, index=conditions.index("clean") if "clean" in conditions else 0,
-                                 format_func=ui.condition_name)
-        data = data[data.condition.eq(condition)].copy()
-        data["method"] = data.method.map(NAMES)
-        available = [name for name in selected if name in set(data.method)]
-        if not available:
-            st.info("No verified checkpoints for this selection.")
-            return
-        ref = None
-        if view == "Accuracy vs. reference":
-            default = "ProbCover" if group == "ProbCover" else "MaxHerding"
-            ref = st.selectbox("Reference", available, index=available.index(default) if default in available else 0)
-        for field, title in (("mlp", "MLP"), ("one_nn", "Cosine 1NN")):
-            st.subheader(title)
-            fig = ui.comparison_chart(data, {field: title}, available, sorted(data.budget.unique()), reference=ref,
-                                      fit_budget_axis=True, solid_lines=True, styles=STYLES)
-            st.plotly_chart(fig, width="stretch", key="cov_plot_" + field)
+        draw_curves(data, selected, view, "MaxHerding", NAMES, STYLES)
