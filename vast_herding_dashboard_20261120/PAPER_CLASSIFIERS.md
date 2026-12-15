@@ -1,8 +1,8 @@
 ### What the comparison tests
 
-**1. Freeze the selection.** At a budget of $B$ labels, load the same images, observed labels and frozen BYOL or SimCLR vectors for every classifier. For NPC, use the original AUM mask. Call the remaining labeled set $L$. A class with no example in $L$ cannot be predicted. Use all eligible training vectors $T$ for unsupervised statistics when required.
+**1. Freeze the selection.** At a budget of $B$ labels, load the same images, observed labels and frozen BYOL or SimCLR vectors for every classifier. For NPC, use the original AUM mask. Call the remaining labeled set $L$. Use all eligible training vectors $T$ for unsupervised statistics when required.
 
-**2. Build one mean per represented class.** Let $x$ denote an original feature vector, $u(x)=x/\|x\|_2$, $L_c$ the examples labeled $c$ and $n_c=|L_c|$. Each classifier chooses a transform $f$ and compares a test vector $q$ to
+**2. For the six prototype classifiers, build one mean per represented class.** Let $x$ denote an original feature vector, $u(x)=x/\|x\|_2$, $L_c$ the examples labeled $c$ and $n_c=|L_c|$. Each prototype classifier chooses a transform $f$ and compares a test vector $q$ to
 
 $$m_c=\frac{1}{n_c}\sum_{i\in L_c} f(x_i).$$
 
@@ -16,6 +16,10 @@ $$m_c=\frac{1}{n_c}\sum_{i\in L_c} f(x_i).$$
 | Cosine without whitening | $u(z-\bar z_T)$ with $z=u(x)$ | Largest dot product with $u(m_c)$. |
 | Global neighbours | $u(C_G^{-1/4}(z-\bar z_T))$ | Largest dot product with $u(m_c)$. |
 | **Local neighbours** | $u(C_L^{-1/4}(z-\bar z_T))$ | Largest dot product with $u(m_c)$. |
+| 1NN | $u(x)$ | Return the observed label of the single closest example in $L$ by cosine similarity. |
+| MLP | $x$ | Train the original neural classifier for 300 epochs on $L$. Use the separate clean validation set to choose the checkpoint, then predict the class with the highest output score. |
+
+MLP and 1NN skip step 2. The scorecard compares each classifier with Local only at budgets where both have a recorded score.
 
 #### Simple CNAPS
 

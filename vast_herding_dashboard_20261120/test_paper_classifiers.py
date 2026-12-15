@@ -10,13 +10,18 @@ from vast_herding_dashboard_20261120 import paper_classifiers as app
 
 
 def test_data():
-    d = pd.read_csv(app.SOURCE)
+    d = app.measurements()
     assert len(d) == 2315 and d.seed.eq(0).all() and d.draw.eq(0).all()
     assert d.groupby(['bank','condition']).annotation_sha256.nunique().eq(1).all()
     assert d.groupby(['bank','condition','method']).ngroups == 116
-    assert d[list(app.HEADS)].apply(lambda col: col.between(0,100)).all().all()
+    assert d[[k for k in app.HEADS if k != "mlp"]].apply(lambda col: col.between(0,100)).all().all()
+    assert d.mlp.dropna().between(0,100).all() and d.mlp.count() >= 2288
+    gaps = d[d.mlp.isna()]
+    assert gaps.bank.eq('imagenet50').all() and gaps.method.eq('probcover').all() and gaps.budget.gt(1400).all()
     table = app.overview(d)
-    assert len(table) == 24
+    assert len(table) == 32
+    mlp = table[(table.Dataset=='All') & (table.Reference=='MLP')].iloc[0]
+    assert mlp["Local wins"] == f"{(d.local>d.mlp).sum()}/{d.mlp.count()}"
     best = d.local - d[app.PUBLISHED].max(axis=1)
     assert table.iloc[0]["Local wins"] == f"{best.gt(0).sum()}/{len(d)}"
     assert table.iloc[0]["Local gain (pp)"] == round(best.mean(), 2)
@@ -28,9 +33,10 @@ def test_data():
         assert block.budget.tolist()==list(range(100,end+1,100))
         if method!='npc':
             assert block.fitted_count.eq(block.budget).all()
-        scores = app.summary(block,app.PUBLISHED)
-        for i, ref in enumerate(app.PUBLISHED):
-            gap = (block.local - block[ref]).round(6)
+        scores = app.summary(block,app.REFERENCES)
+        for i, ref in enumerate(app.REFERENCES):
+            gap = (block.local - block[ref]).dropna().round(6)
+            assert abs(scores.iloc[i]['Local (%)']-block.loc[gap.index,'local'].mean()) <= .005001
             assert scores.iloc[i]['Local wins']==f"{(gap>0).sum()}/{len(gap)}"
             assert abs(scores.iloc[i]['Local gain (pp)']-gap.mean()) <= .005001
         if case=='clean':
@@ -48,11 +54,14 @@ def test_page():
     a = AppTest.from_file(str(HERE/'paper_classifiers_tab.py'),default_timeout=25).run()
     assert not a.exception and a.selectbox(key='pcmp_noise').value=='clean'
     assert len(a.get('plotly_chart'))==4
+    assert {'one_nn','mlp'} <= set(a.multiselect(key='pcmp_selected').value)
     a.selectbox(key='pcmp_bank').select('simclr').run()
     a.selectbox(key='pcmp_noise').select('cifar100n').run()
     a.segmented_control(key='pcmp_view').set_value('Accuracy vs. reference').run()
     assert not a.exception and a.selectbox(key='pcmp_reference').value=='simpleshot'
-    a.selectbox(key='pcmp_reference').select('cnaps').run()
+    for key in ['cnaps','one_nn','mlp']:
+        a.selectbox(key='pcmp_reference').select(key).run()
+        assert not a.exception and len(a.get('plotly_chart'))==4
     a.selectbox(key='pcmp_dataset').select('ImageNet50').run()
     assert not a.exception and 'CIFAR-100N · human' not in a.selectbox(key='pcmp_noise').options
     a.selectbox(key='pcmp_noise').select('asym50').run()

@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from vast_herding_dashboard_20261120.classifier_comparison import measurements as archived_scores
 
 SOURCE = Path(__file__).with_name("paper_classifiers.csv")
 BANKS = {"CIFAR-100": {"byol": "BYOL", "simclr": "SimCLR"}, "ImageNet50": {"imagenet50": "BYOL"}}
@@ -16,10 +17,13 @@ STYLES = {
     "protonet": ("ProtoNet", "#B744AC", "triangle-up"),
     "cnaps": ("Simple CNAPS", "#D04336", "diamond"),
     "global": ("Global neighbours", "#E1840F", "cross"),
+    "mlp": ("MLP", "#007A92", "triangle-down"),
+    "one_nn": ("1NN", "#805821", "pentagon"),
     "cosine": ("Cosine without whitening", "#574D98", "x"),
 }
 HEADS = {key: value[0] for key, value in STYLES.items()}
 PUBLISHED = ["simpleshot", "protonet", "cnaps"]
+REFERENCES = [key for key in HEADS if key != "local"]
 STUDIES = {"simpleshot": "Bae", "protonet": "Bae · Pezeshkpour", "cnaps": "Bateni · Pezeshkpour"}
 VIEWS = ["Accuracy", "Accuracy vs. reference", "Pseudocode"]
 PAPERS = (
@@ -27,6 +31,18 @@ PAPERS = (
     "[Bateni et al.](https://arxiv.org/pdf/2201.05151#page=19) evaluated Simple CNAPS. "
     "[Pezeshkpour et al.](https://openreview.net/pdf?id=p3m_WpN0rEX) used ProtoNet and Simple CNAPS."
 )
+
+
+def measurements():
+    paper = pd.read_csv(SOURCE)
+    keys = ["bank", "method", "condition", "budget", "seed", "draw", "membership_key",
+            "annotation_sha256", "fitted_count", "test_count", "radius", "local", "global"]
+    archived = archived_scores()
+    data = paper.merge(archived[keys + ["mlp", "one_nn"]], on=keys, how="left",
+                       validate="1:1", indicator=True)
+    if not data["_merge"].eq("both").all():
+        raise ValueError("The classifier histories do not match the archived labeled sets.")
+    return data.drop(columns="_merge")
 
 
 def plot(block, chosen, ref=None):
@@ -59,10 +75,13 @@ def summary(data, refs):
         if block.empty:
             continue
         for key in refs:
-            gain = (block.local - block[key]).round(6)
+            paired = block.dropna(subset=["local", key])
+            if paired.empty:
+                continue
+            gain = (paired.local - paired[key]).round(6)
             rows.append({"Acquisition": AL[method], "Reference": HEADS[key],
                          "Used by": STUDIES.get(key, "Our control"),
-                         "Local (%)": block.local.mean(), "Reference (%)": block[key].mean(),
+                         "Local (%)": paired.local.mean(), "Reference (%)": paired[key].mean(),
                          "Local gain (pp)": gain.mean(), "Local wins": f"{gain.gt(0).sum()}/{len(gain)}",
                          "Ties": int(gain.eq(0).sum()), "Losses": int(gain.lt(0).sum())})
     return pd.DataFrame(rows).round(2)
@@ -75,9 +94,9 @@ def overview(data):
                   for bank, encoder in encoders.items())
     for dataset, encoder, group in groups:
         refs = {"Best of three": group[PUBLISHED].max(axis=1)}
-        refs.update({HEADS[key]: group[key] for key in [*PUBLISHED, "global", "cosine"]})
+        refs.update({HEADS[key]: group[key] for key in REFERENCES})
         for name, scores in refs.items():
-            gain = (group.local - scores).round(6)
+            gain = (group.local - scores).dropna().round(6)
             rows.append({"Dataset": dataset, "Features": encoder, "Reference": name,
                          "Local gain (pp)": gain.mean(), "Local wins": f"{gain.gt(0).sum()}/{len(gain)}",
                          "Ties": int(gain.eq(0).sum()), "Losses": int(gain.lt(0).sum())})
@@ -103,19 +122,25 @@ def page():
     which = st.segmented_control("Acquisition method", list(controls), format_func=controls.get,
                                  default="all", key="pcmp_acquisition") or "all"
     methods = list(AL) if which == "all" else [which]
-    all_data = pd.read_csv(SOURCE)
+    all_data = measurements()
     data = all_data[all_data.bank.eq(bank) & all_data.condition.eq(case)
                     & all_data.method.isin(methods)].sort_values("budget")
     relative = view == "Accuracy vs. reference"
     left, right = st.columns([3, 1]) if relative else (st, None)
-    chosen = left.multiselect("Classifiers", list(HEADS), default=["local", *PUBLISHED, "global"],
+    chosen = left.multiselect("Classifiers", list(HEADS), default=[key for key in HEADS if key != "cosine"],
                               format_func=HEADS.get, key="pcmp_selected")
     if not chosen:
         st.info("Choose a classifier to display.")
         return
-    ref = right.selectbox("Reference", [*PUBLISHED, "global", "cosine", "local"],
+    ref = right.selectbox("Reference", [*REFERENCES, "local"],
                           format_func=HEADS.get, key="pcmp_reference") if relative else None
     lines = chosen if not relative or ref in chosen else [ref, *chosen]
+    if "mlp" in lines:
+        st.caption("MLP uses a separate clean validation set for checkpoint selection.")
+        missing = data[data.mlp.isna()]
+        if not missing.empty:
+            st.caption(f"ProbCover has {len(missing)} unavailable MLP scores at {missing.budget.min():,}–"
+                       f"{missing.budget.max():,} labels. MLP comparisons use only measured pairs.")
     if "probcover" in methods:
         radius = data.loc[data.method.eq("probcover"), "radius"].iloc[0]
         st.caption(f"ProbCover · δ = {radius:.2f}. The earlier clean test sweep chose this radius, so this acquisition is exploratory.")
