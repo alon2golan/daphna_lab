@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Vote balance and the classifier check
+
+Open **coverherding ablation → Vote balance**. Use **Target weights** for [coverage and discounting](SUPPORT_MASS.md) and [missing classes](REPRESENTED.md). **MLP check → Scorecard** compares exact labeled sets with both classifiers. [Repeated coverage](HEAD_CHECK.md) reduces how often an incorrect annotation controls a 1NN prediction but leaves the trained MLP with many nearby conflicting labels. The two-observation limit recovers much of the MLP loss but still lags on ImageNet50 and SimCLR. [Changing provisional class votes](GRAPH_VOTE.md) did not improve the original rule. Clean [peer advantage](PEER_ADVANTAGE.md) and [MaxHerding rank](BEAT_RANDOM.md) missed the stronger controls. No across-dataset SOTA conclusion.
+
 ## December 16 · Separate acquisition and classifier effects
 
 Open **coverherding ablation → Closer votes**. On three [fresh symmetric label draws](FRESH_GAP.md) the two ProbCover disagreement rules beat the stronger of MaxHerding and fixed ProbCover controls at 149 and 150 of 168 checkpoints (+4.49 and +4.41 pp). Use **Fresh draws** to see these partial comparisons. The original 49-setting panel includes U-Herding and NPC. On **MLP check**, smoothed votes won 29/30 with all-label 1NN but 1/30 with the CPU MLP. It also lost to NPC on the two main CIFAR banks with 1NN. The broad SOTA criterion is still unmet.

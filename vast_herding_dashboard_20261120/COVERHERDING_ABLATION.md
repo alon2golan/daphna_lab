@@ -1,3 +1,60 @@
+### Vote balance
+
+**Question.** When should we select another image near a region that already has a label? The classifier stays fixed within each comparison. Every method in this study uses the labels it receives. NPC alone uses its AUM filter.
+
+#### Target weights and class votes
+
+1. Normalize each eligible training feature $x_i$ to length one. Build a ball $B_j$ around every training image $j$ and record its 13 closest **other** training images $N_j$. Neighbors may lie outside the ball. Use the same fixed ProbCover radius for every arm in a bank.
+
+| CIFAR BYOL | CIFAR SimCLR | CIFAR MoCo | CIFAR Barlow | ImageNet50 BYOL |
+|---:|---:|---:|---:|---:|
+| 0.600 | 0.650 | 0.625 | 0.650 | 0.825 |
+
+2. Start with no labels. Select the first 100 images by ordinary ProbCover. Each step picks the center covering the most as yet uncovered training images. Get the 100 annotations together. $L$ now holds the labeled images, and $y_i$ is the observed annotation of $i$.
+3. Find the nearest labeled image $\ell(j)$ to every target. Let $a_j=y_{\ell(j)}$, $n_j=|L\cap B_j|$ and $O_j=\mathbf1[n_j=0]$. Build one vector for each **observed** class using training labels only. In the default rule, $h_i=x_i$.
+
+$$s_c=\sum_{i\in L:y_i=c}h_i,\qquad p_t=\arg\max_c h_t^\top\mathrm{unit}(s_c),\qquad D_j=\sum_{t\in N_j}\mathbf1[p_t\ne a_j].$$
+
+4. Choose one target weight from the table. For the discounted variants, $z_j$ is a unit vector describing the training neighborhood. Construct the directed 13-neighbor adjacency $A$, set $W=A+A^\top$ and $Q=\operatorname{diag}(W\mathbf1)$. Take the top $C$ eigenvectors of $Q^{-1/2}WQ^{-1/2}$, with $C$ the number of classes. Normalize each row to get $z_j$. Then $m_j=\sum_{i\in L}(z_j^\top z_i)^2$ counts how strongly the labeled images already represent this direction. Define $F_j=13O_j+(1-O_j)D_j$ and $C_j=\{y_i:i\in L\cap B_j\}$.
+
+| Rule | Weight $\omega_j$ | Motivation |
+|---|---|---|
+| Closer · disagreement | $D_j$ | Seek a closer image when peers dispute the nearest annotation. |
+| Coverage first | $F_j$ | Give uncovered targets all 13 votes. |
+| Discounted disagreement | $D_j/(1+m_j)$ | Reduce duplicate visits to well represented regions. |
+| Discounted coverage first | $F_j/(1+m_j)$ | Balance coverage and repeated visits. |
+| Discounted ProbCover | $1/(1+m_j)$ | Isolate the discount using the original uncovered-only ProbCover rule. |
+| Disagreement as tiebreaker | $(13N+1)O_j+D_j$ | One uncovered target outweighs all possible disagreement votes across $N$ training images. |
+| Missing class | $\sum_{t\in N_j}\mathbf1[p_t\notin C_j]$ | Count proposals with no nearby label of that class. |
+| At most two observations | $F_j\mathbf1[n_j<2]$ | Drop a target's weight after two labels fall in its ball. |
+
+**Example.** A target's 13 neighbors predict 8 dogs, 4 cats and 1 duck. The closest label is cat. Disagreement gives 9 votes. If the ball already contains cat and dog, missing class gives 1 vote for duck and the two-observation rule gives 0. An image can still be selected because of votes from other targets.
+
+5. Freeze the weights for a batch. An unlabeled candidate $i$ can claim a target only inside its ball and strictly closer than the previous nearest labeled image. Let $T$ initially contain the unlabeled targets. Choose
+
+$$i^*=\arg\max_{i\ \mathrm{available}}\ \sum_{j\in T}\omega_j\mathbf1[i\in B_j]\mathbf1[\|x_i-x_j\|<\|x_{\ell(j)}-x_j\|].$$
+
+Remove the winner from consideration and remove its eligible targets from $T$. Repeat until 100 images are selected. If every remaining gain is zero, use unit weights on remaining eligible targets. Discounted ProbCover instead keeps only previously uncovered targets and uses ordinary ball coverage. The two-observation rule limits **votes**, not the number of selected images in a ball. The discounted weights are rounded to five decimal places.
+
+6. Reveal the new batch's annotations together. Repeat from step 3 through 2,000 labels. No image is labeled twice. Class votes change only the calculation of $p_t$. Use either raw $x_t$ or graph $z_t$ for $h_t$, then either the unit class vector above or $p_t=\arg\max_c h_t^\top s_c$. All four use $D_j$ and the same original distances. Every evaluation uses clean test labels.
+
+#### Peer advantage and MaxHerding rank
+
+For **peer advantage** pick two distinct neighbors $t,u$ uniformly from $N_j$. Compute $A_j$ as the fraction of ordered pairs where $x_t^\top x_j>x_t^\top x_u$, counting ties as half. Typical uses $A_j$. Fringe uses $1-A_j$. Only this target weight changes. ProbCover uses it from the start or after the usual first 100. MaxHerding keeps its own first 100. At each step, keep the parent's gain
+
+$$G_{\mathrm{PC}}(i)=\sum_j \omega_j O_j\mathbf1[i\in B_j],\qquad
+G_{\mathrm{MH}}(i)=\sum_j \omega_j[K_{ij}-b_j]_+,\qquad b_j=\max_{\ell\in S} K_{\ell j}.$$
+
+Here $S$ includes images chosen earlier in this batch. MaxHerding uses the original full Gaussian kernel $K_{ij}=\exp(-\|x_i-x_j\|^2)$ and updates $b_j$ after every choice.
+
+For **MaxHerding rank** compute $k_j=|\{i:K_{ij}>b_j\}|$ at the beginning of each subsequent batch. The probability that $|L|$ uniform draws with replacement include an improvement is $p_j=1-(1-k_j/N)^{|L|}$. Compare weights $p_j$, $1-p_j$ and $p_j/(1-b_j)$ (zero at $b_j=1$). The selections remain deterministic. These rules require no class labels during selection.
+
+#### MLP check
+
+Use the **same selected images and observed labels** twice. Cosine 1NN predicts the observed class of the most similar labeled image. The lab MLP is fit for 300 epochs. The checks use 400, 800 and 1,400 labels, 20% and 50% symmetric noise, and the fixed human annotations for CIFAR-100N. All comparisons use the original clean test set. A test-based radius sweep and one annotation draw per setting make these results exploratory.
+
+---
+
 ### Shared votes · graph agreement
 
 **Goal.** A single labeled image should represent a group of visually related images well. Ordinary ProbCover gives full credit whenever several balls cover the group in pieces. Shared votes gives more credit when one ball can represent the group together. Graph agreement discounts weak matches within a ball.

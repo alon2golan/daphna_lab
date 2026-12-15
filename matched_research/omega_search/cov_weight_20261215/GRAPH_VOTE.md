@@ -1,0 +1,9 @@
+# Does the source of a class vote matter?
+
+Use the identical ProbCover first 100 and closer-disagreement rule with all 20 budgets and 49 bank–condition pairs. Change only the provisional classifier that feeds the acquisition weight. Test raw features x or the training-only 13-neighbor graph coordinates z from SPECTRAL.md. Cross this choice with including or removing class-vector normalization. Keep distances, the 13 nearest other peers, cosine 1NN, observed labels and all eligibility tests in the original space. The graph coordinates are never used by the evaluation classifier. Run the checked CIFAR-100N evaluation on each CIFAR bank.
+
+Let h be the chosen unit representation. Compute a_c = sum of h_i for labeled images with observed class c. A peer t votes for the observed class maximizing h_t dot unit(a_c) or h_t dot a_c. The latter equals the total signed similarity to labeled examples of class c. When h is z, this is the dot product of row-normalized graph eigenvectors, so nearby images in graph coordinates reinforce one another. Count votes against the nearest observed class exactly as for disagreement. Estimate gains over disagreement as well as the three main references. Report all settings, with 100–1,400 labels as the primary endpoint. These are exploratory tests after selecting radii using clean test accuracy.
+
+## Result
+
+The original normalized raw features still win. Against the best of the three on symmetric noise the original rule wins 239/280 (+3.55 pp), normalized graph features 237/280 (+2.60), unnormalized graph sums 216/280 (+1.74) and raw sums 200/280 (+0.77). On asymmetric noise the respective gains are +1.20, +0.55, +0.32 and −0.25, and on human annotations +1.42, +1.15, +0.80 and +0.46. Every change also loses on average against the best of three on clean labels. Run graph_vote.py on all five banks, then support_report.paired('graph_vote', graph_vote.METHODS).
