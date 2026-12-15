@@ -1,0 +1,30 @@
+{
+  "clean": {
+    "all": {
+      "key": "k100_a0.25",
+      "validation": 59.084333333333326
+    },
+    "global": {
+      "key": "k0_a0.15",
+      "validation": 58.67909523809524
+    },
+    "local": {
+      "key": "k100_a0.25",
+      "validation": 59.084333333333326
+    }
+  },
+  "symmetric": {
+    "all": {
+      "key": "k200_a0.3",
+      "validation": 52.14538095238095
+    },
+    "global": {
+      "key": "k0_a0.1",
+      "validation": 50.98153571428571
+    },
+    "local": {
+      "key": "k200_a0.3",
+      "validation": 52.14538095238095
+    }
+  }
+}

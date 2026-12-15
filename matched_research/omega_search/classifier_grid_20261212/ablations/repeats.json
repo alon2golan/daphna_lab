@@ -1,0 +1,116 @@
+{
+  "byol": {
+    "1": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym20.npy",
+        "4af15be3f08047f75df13f36a462306866f742f31a80d8b6c4595c3e0ed40db7"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym30.npy",
+        "15062c5d43eba001a5e5e97514837accfaa78b987b16764a6d0330ec2c337b0a"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym40.npy",
+        "c0167e5dd7f80d1f56ab4eb669449126cb629b59cc7ad6eeab9b5b34a4ed9662"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym50.npy",
+        "2aba73b2ac33293be41f913395d0ee079023d9006a1774f42ca1e04e4fb7816a"
+      ]
+    },
+    "2": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym20.npy",
+        "8f22c2542f2d7574a6fb5fcd8cef966446cf4704191889c5f86f3bb816f17f66"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym30.npy",
+        "7cd9da9cdb869f34ed40e9618511703654ec30e93d87051417ae5ef190c47b3f"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym40.npy",
+        "efdeb8418dc8288557719ad810e01b89328b60beb4243eb5168b3a032ec7a10a"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym50.npy",
+        "a02e63395faa8c6aa5392f33d4d2872cbb29747c248f67a579f6f01b52d9d3d5"
+      ]
+    }
+  },
+  "simclr": {
+    "1": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym20.npy",
+        "4af15be3f08047f75df13f36a462306866f742f31a80d8b6c4595c3e0ed40db7"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym30.npy",
+        "15062c5d43eba001a5e5e97514837accfaa78b987b16764a6d0330ec2c337b0a"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym40.npy",
+        "c0167e5dd7f80d1f56ab4eb669449126cb629b59cc7ad6eeab9b5b34a4ed9662"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121201/sym50.npy",
+        "2aba73b2ac33293be41f913395d0ee079023d9006a1774f42ca1e04e4fb7816a"
+      ]
+    },
+    "2": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym20.npy",
+        "8f22c2542f2d7574a6fb5fcd8cef966446cf4704191889c5f86f3bb816f17f66"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym30.npy",
+        "7cd9da9cdb869f34ed40e9618511703654ec30e93d87051417ae5ef190c47b3f"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym40.npy",
+        "efdeb8418dc8288557719ad810e01b89328b60beb4243eb5168b3a032ec7a10a"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_fresh_draws_20261211/2026121202/sym50.npy",
+        "a02e63395faa8c6aa5392f33d4d2872cbb29747c248f67a579f6f01b52d9d3d5"
+      ]
+    }
+  },
+  "imagenet50": {
+    "1": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym20.npy",
+        "fd7f3c9df1ac5ac1b37084ac95dc30280c1ede8e31862a6b9fffddbe8517a680"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym30.npy",
+        "7378bfae4dfeec6e4b6448e3271aceded710f730d09d45ddeb8ebdff6f9dc2ab"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym40.npy",
+        "1e3ae8b566516a9fc7a28c030caa22aa5349d9a8abf3e0ab3f6cc2533b755385"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121201/imagenet50/inputs/sym50.npy",
+        "ae4d6d124c48305d420e742d2e5f7426df61d13d023f64816a6bff38b7e5b43e"
+      ]
+    },
+    "2": {
+      "sym20": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym20.npy",
+        "42c0b1844f599425320ddc5620cd43bbfa65652ed4d222242684457e957c3ec7"
+      ],
+      "sym30": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym30.npy",
+        "f89fd542be4862fb5749c1c12133b5e48cdac3f6ea3220faff6d37951cc9f0b3"
+      ],
+      "sym40": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym40.npy",
+        "bfde1a4e9d308d251db42b1e348e6400ce65f4bf8bd9084ca788d87c7d97232e"
+      ],
+      "sym50": [
+        "/cs/labs/daphna/tomn/projects/prototype_maxherding_20261211/confirmation/2026121202/imagenet50/inputs/sym50.npy",
+        "79717ab7dbaa166905554b96c23d3c068140fe543d4b743655927e41cf979a17"
+      ]
+    }
+  }
+}

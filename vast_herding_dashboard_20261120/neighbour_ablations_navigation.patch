@@ -1,0 +1,6 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -423,2 +423,3 @@
+         st.Page("classifier_tab.py", title="Local and Global Neighbours", url_path="classifier-comparison"),
++        st.Page("neighbour_ablations_tab.py", title="Neighbour ablations", url_path="neighbour-ablations"),
+         st.Page("paper_classifiers_tab.py", title="Local vs. paper classifiers", url_path="paper-classifiers"),

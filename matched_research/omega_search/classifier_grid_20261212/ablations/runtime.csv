@@ -1,0 +1,115 @@
+bank,job,device,seconds
+byol,alt0,Quadro RTX 6000,9.5641
+byol,alt1,Quadro RTX 6000,7.5810
+byol,alt2,NVIDIA GeForce RTX 2080 Ti,15.9477
+byol,alt3,NVIDIA A10,4.5054
+byol,alt4,Quadro RTX 6000,5.1729
+byol,alt5,NVIDIA GeForce RTX 2080 Ti,6.2385
+byol,alt6,NVIDIA GeForce RTX 2080 Ti,6.1130
+byol,alt7,Quadro RTX 6000,6.3451
+byol,repeat0,NVIDIA GeForce RTX 2080 Ti,13.4589
+byol,sweep0,NVIDIA GeForce RTX 2080 Ti,19.1176
+byol,sweep1,NVIDIA GeForce RTX 2080 Ti,18.1925
+byol,sweep10,NVIDIA GeForce RTX 2080 Ti,9.5940
+byol,sweep100,Quadro RTX 6000,7.8242
+byol,sweep1000,NVIDIA GeForce RTX 2080 Ti,8.4845
+byol,sweep13,NVIDIA GeForce RTX 2080 Ti,19.0705
+byol,sweep2,NVIDIA GeForce RTX 2080 Ti,18.2089
+byol,sweep20,NVIDIA GeForce RTX 2080 Ti,9.0954
+byol,sweep200,NVIDIA GeForce RTX 2080 Ti,9.6894
+byol,sweep3,NVIDIA A10,19.0720
+byol,sweep30,NVIDIA GeForce RTX 2080 Ti,9.1141
+byol,sweep5,Quadro RTX 6000,18.5780
+byol,sweep50,NVIDIA A10,4.4286
+byol,sweep500,NVIDIA GeForce RTX 2080 Ti,9.7073
+byol,sweep7,NVIDIA GeForce RTX 2080 Ti,9.5926
+byol,pool0,NVIDIA GeForce RTX 2080 Ti,20.9926
+byol,pool1,NVIDIA GeForce RTX 2080 Ti,20.9288
+byol,pool2,Quadro RTX 6000,18.9866
+byol,pool3,Quadro RTX 6000,18.8597
+byol,pool4,Quadro RTX 6000,20.2673
+byol,pool5,NVIDIA GeForce RTX 2080 Ti,21.4403
+byol,pool6,NVIDIA GeForce RTX 2080 Ti,18.4382
+byol,pool7,NVIDIA GeForce RTX 2080 Ti,18.0477
+byol,pool8,NVIDIA GeForce RTX 2080 Ti,18.0667
+byol,pool9,Quadro RTX 6000,14.8125
+byol,pool10,NVIDIA GeForce RTX 2080 Ti,19.3829
+byol,pool11,Quadro RTX 6000,15.7068
+byol,repeat1,Quadro RTX 6000,12.0153
+byol,repeat2,Quadro RTX 6000,11.9969
+simclr,alt0,Quadro RTX 6000,8.7450
+simclr,alt1,Quadro RTX 6000,7.5961
+simclr,alt2,NVIDIA GeForce RTX 2080 Ti,15.9865
+simclr,alt3,Quadro RTX 6000,8.8614
+simclr,alt4,NVIDIA GeForce RTX 2080 Ti,5.7142
+simclr,alt5,NVIDIA GeForce RTX 2080 Ti,6.2117
+simclr,alt6,NVIDIA GeForce RTX 2080 Ti,6.3084
+simclr,alt7,NVIDIA GeForce RTX 2080 Ti,11.5751
+simclr,repeat0,NVIDIA GeForce RTX 2080 Ti,13.4625
+simclr,sweep0,NVIDIA GeForce RTX 2080 Ti,18.4204
+simclr,sweep1,NVIDIA GeForce RTX 2080 Ti,18.1763
+simclr,sweep10,NVIDIA GeForce RTX 2080 Ti,9.0759
+simclr,sweep100,Quadro RTX 6000,7.8411
+simclr,sweep1000,NVIDIA GeForce RTX 2080 Ti,8.5055
+simclr,sweep13,NVIDIA GeForce RTX 2080 Ti,19.0745
+simclr,sweep2,NVIDIA GeForce RTX 2080 Ti,18.1534
+simclr,sweep20,NVIDIA GeForce RTX 2080 Ti,9.1129
+simclr,sweep200,NVIDIA GeForce RTX 2080 Ti,9.6746
+simclr,sweep3,Quadro RTX 6000,18.6213
+simclr,sweep30,NVIDIA GeForce RTX 2080 Ti,9.2888
+simclr,sweep5,Quadro RTX 6000,18.7132
+simclr,sweep50,Quadro RTX 6000,7.8790
+simclr,sweep500,NVIDIA GeForce RTX 2080 Ti,8.6833
+simclr,sweep7,NVIDIA GeForce RTX 2080 Ti,9.5933
+simclr,pool0,NVIDIA GeForce RTX 2080 Ti,21.0698
+simclr,pool1,NVIDIA A10,14.9661
+simclr,pool2,Quadro RTX 6000,18.8332
+simclr,pool3,Quadro RTX 6000,20.2817
+simclr,pool4,Quadro RTX 6000,20.3086
+simclr,pool5,NVIDIA GeForce RTX 2080 Ti,21.4778
+simclr,pool6,NVIDIA GeForce RTX 2080 Ti,18.2616
+simclr,pool7,NVIDIA GeForce RTX 2080 Ti,18.0592
+simclr,pool8,NVIDIA A10,14.6940
+simclr,pool9,NVIDIA GeForce RTX 2080 Ti,17.3785
+simclr,pool10,NVIDIA GeForce RTX 2080 Ti,17.9477
+simclr,pool11,Quadro RTX 6000,15.5267
+simclr,repeat1,Quadro RTX 6000,11.9516
+simclr,repeat2,Quadro RTX 6000,10.7396
+imagenet50,alt0,Quadro RTX 6000,23.7978
+imagenet50,alt1,Quadro RTX 6000,18.7020
+imagenet50,alt2,NVIDIA GeForce RTX 2080 Ti,25.9043
+imagenet50,alt3,Quadro RTX 6000,26.4389
+imagenet50,alt4,NVIDIA GeForce RTX 2080 Ti,11.3068
+imagenet50,alt5,NVIDIA GeForce RTX 2080 Ti,13.1696
+imagenet50,alt6,NVIDIA GeForce RTX 2080 Ti,5.0160
+imagenet50,alt7,NVIDIA GeForce RTX 2080 Ti,17.0577
+imagenet50,repeat0,NVIDIA GeForce RTX 2080 Ti,17.9961
+imagenet50,sweep0,NVIDIA GeForce RTX 2080 Ti,18.9091
+imagenet50,sweep1,NVIDIA GeForce RTX 2080 Ti,18.5974
+imagenet50,sweep10,NVIDIA GeForce RTX 2080 Ti,18.5590
+imagenet50,sweep100,Quadro RTX 6000,17.4576
+imagenet50,sweep1000,NVIDIA GeForce RTX 2080 Ti,19.2034
+imagenet50,sweep13,NVIDIA GeForce RTX 2080 Ti,19.5211
+imagenet50,sweep2,NVIDIA GeForce RTX 2080 Ti,18.5353
+imagenet50,sweep20,NVIDIA GeForce RTX 2080 Ti,18.6318
+imagenet50,sweep200,NVIDIA GeForce RTX 2080 Ti,17.8305
+imagenet50,sweep3,Quadro RTX 6000,18.6935
+imagenet50,sweep30,NVIDIA GeForce RTX 2080 Ti,18.4877
+imagenet50,sweep5,Quadro RTX 6000,18.7337
+imagenet50,sweep50,Quadro RTX 6000,17.4794
+imagenet50,sweep500,NVIDIA GeForce RTX 2080 Ti,18.6493
+imagenet50,sweep7,NVIDIA GeForce RTX 2080 Ti,17.4070
+imagenet50,pool0,NVIDIA GeForce RTX 2080 Ti,149.7103
+imagenet50,pool1,Quadro RTX 6000,123.3625
+imagenet50,pool2,Quadro RTX 6000,124.5569
+imagenet50,pool3,Quadro RTX 6000,142.0911
+imagenet50,pool4,Quadro RTX 6000,142.2306
+imagenet50,pool5,NVIDIA GeForce RTX 2080 Ti,145.0076
+imagenet50,pool6,NVIDIA GeForce RTX 2080 Ti,141.5571
+imagenet50,pool7,NVIDIA GeForce RTX 2080 Ti,141.1221
+imagenet50,pool8,Quadro RTX 6000,116.7496
+imagenet50,pool9,NVIDIA GeForce RTX 2080 Ti,148.1507
+imagenet50,pool10,NVIDIA A10,133.4755
+imagenet50,pool11,Quadro RTX 6000,116.0409
+imagenet50,repeat1,Quadro RTX 6000,26.1849
+imagenet50,repeat2,Quadro RTX 6000,21.6058
