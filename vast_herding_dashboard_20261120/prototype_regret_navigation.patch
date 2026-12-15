@@ -1,0 +1,6 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -417,2 +417,3 @@
+         st.Page(js_followup, title="JS comparison", url_path="js-followup"),
++        st.Page("prototype_regret_tab.py", title="Prototype Regret family", url_path="prototype-regret"),
+         st.Page(covherding_page, title="CovHerding", url_path="covherding"),

@@ -143,6 +143,17 @@ if [[ -s "$app/acquisition_review.csv" ]]; then
     fi
 fi
 
+if [[ -s "$app/prototype_regret.csv" ]]; then
+    for module in prototype_regret.py prototype_regret_tab.py; do
+        if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+    done
+    rsync -aR "$app"/{prototype_regret.py,prototype_regret_tab.py,prototype_regret.csv,PROTOTYPE_REGRET.md} "$live_root/"
+    if ! /usr/bin/grep -Fq 'url_path="prototype-regret"' "$live_root/$app/app.py"; then
+        patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/prototype_regret_navigation.patch"
+        changed=true
+    fi
+fi
+
 if [[ "$changed" == true ]] || ! curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:18510/_stcore/health >/dev/null; then
     service=local.daphna.herding-dashboard-18510
     target="gui/$(id -u)/$service"
