@@ -64,6 +64,15 @@ def check():
     assert np.sum(d[app.SHARED][:,20:]>d[app.REF][:,20:])==572
     fig=app.curve(d,[app.REF,app.SHARED],app.REF)
     assert list(fig.data[0].x)==list(range(100,2001,100))+list(range(2500,10001,500))
+    combined=app.bundle_with_metrics()
+    merged=app.select(combined,'all','sym','all')
+    assert len(merged)==509==len({app.label(k) for k in merged})
+    for name,g in app.EXPERIMENTS['groups'].items():
+        assert len(g['ids'])==(15 if name.startswith('Class') else 11)
+        assert app.sets(merged)[name]==[g['ref'],*g['ids']]
+        assert name not in app.sets(app.select(combined,'all','clean','all',1))
+        assert all(merged[k].shape==(36,36) for k in g['ids'])
+    np.testing.assert_array_equal(d[app.REF],merged[app.REF])
     a=AppTest.from_file(str(HERE/'neighbour_ablations_tab.py'),default_timeout=25).run()
     assert not a.exception and len(a.get('plotly_chart'))==3
     assert a.selectbox(key='abl_case').value=='clean'
@@ -73,25 +82,39 @@ def check():
     assert not a.exception
     a.selectbox(key='abl_reference').select(app.REF).run()
     a.selectbox(key='abl_method').select('random').run()
-    a.segmented_control(key='abl_range').set_value('2,500–10,000').run()
-    assert len(a.selectbox(key='abl_detail').options)==16
-    for interval in ['2,500–6,000','6,500–10,000']:
-        a.segmented_control(key='abl_range').set_value(interval).run()
-        assert not a.exception and len(a.selectbox(key='abl_detail').options)==8
+    assert all(w.label!='Budget range' for w in a.segmented_control)
+    assert len(a.selectbox(key='abl_detail').options)==36
     a.radio(key='abl_rule').set_value(list(app.BANDS)[1]).run()
     a.selectbox(key='abl_group').select('One change per leader').run()
     a.selectbox(key='abl_parent').select(app.STABLE).run()
     assert a.selectbox(key='abl_reference'+app.STABLE).value==app.STABLE
-    a.segmented_control(key='abl_range').set_value('100–2,000').run()
     for fam in a.selectbox(key='abl_group').options:
         a.selectbox(key='abl_group').select(fam).run()
         assert not a.exception,a.exception
+        if fam in app.EXPERIMENTS['groups']:
+            import json
+            group=app.EXPERIMENTS['groups'][fam]
+            assert a.selectbox(key='abl_reference'+fam).value==group['ref']
+            spec=json.loads(a.get('plotly_chart')[0].proto.spec)
+            assert spec['layout']['xaxis']['tickvals'][-1]==10000
+            assert all(len(line['x'])==36 for line in spec['data'])
+            assert not any('VAST' in line['name'] for line in spec['data'])
     a.selectbox(key='abl_reference').select('pool0').run()
     a.selectbox(key='abl_run').select(3).run()
     assert not a.exception and len(a.get('plotly_chart'))==2
     a.selectbox(key='abl_case').select('human').run()
     a.selectbox(key='abl_bank').select('imagenet50').run()
     assert not a.exception and 'CIFAR-100N · human' not in a.selectbox(key='abl_case').options
+    a.segmented_control(key='abl_view').set_value('NPC filter · ImageNet50').run()
+    assert not a.exception
+    assert a.dataframe[0].value['Budgets won'].tolist()==['—','18/20','20/20']
+    assert len(a.dataframe[1].value)==20
+    at=a.dataframe[1].value.iloc[9]
+    assert (at['Labeled'],at['AUM kept'],at['AUM classes'],at['CV kept'])==(1000,18,9,477)
+    assert (at['LowBudgetAUM (%)'],at['Three-fold CV (%)'],at['Keep all (%)'])==(15.92,50.2,51.64)
+    for c in ('sym20','sym30','sym40','clean'):
+        a.selectbox(key='npc_diagnostic_case').select(c).run()
+        assert not a.exception
     a.segmented_control(key='abl_view').set_value('Pseudocode').run()
     assert not a.exception and 'Local' in a.markdown[-1].value
     print('Verified old and new grids, all budgets, leader filters, heatmaps and paired win counts.')

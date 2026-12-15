@@ -26,6 +26,40 @@ The implementation floors eigenvalues at $10^{-6}\tau$ for stability. At $\alpha
 
 $$\mu_c=u\left(\sum_{i\in L:y_i=c}v_i\right),\qquad \hat y_x=\arg\max_c v_x^\top\mu_c.$$
 
+### Class covariance · Local and Global
+
+Keep steps 1–4. Change only the final score. The original $D$ still rescales the whole pool. This extra matrix describes how examples **within one observed class** vary after that transformation.
+
+1. For each class $c$ with $n_c>0$, compute its ordinary mean $m_c$, unit prototype $\mu_c$, and covariance $D_c$ from labeled vectors.
+
+$$m_c=\frac{1}{n_c}\sum_{i\in L_c}v_i,\quad \mu_c=u(m_c),\quad
+D_c=\frac{1}{n_c}\sum_{i\in L_c}(v_i-m_c)(v_i-m_c)^\top.$$
+
+2. For a query vector $v$, choose the largest score below. The **exact covariance** variant uses the proposed $v^\top D_c\mu_c$. A single labeled example gives $D_c=0$, so that class always scores zero. The regularized alternatives keep an identity term to retain its original direction.
+
+| Score | What it tests |
+|---|---|
+| $v^\top D_c\mu_c$ | Weight directions with larger class variation more. Also test using only the diagonal, or unit-normalizing $D_c\mu_c$. |
+| $v^\top(I+\rho pD_c)\mu_c$ | Add variation to the original score. Try $\rho=0.1,1$. |
+| $v^\top P_c\mu_c$ | Downweight directions with large variation. Use $P_c=(I+\rho pD_c)^{-1}$ with $\rho=0.01,0.1,1$. For a diagonal inverse use $0.1,1$. At $1$ also try normalizing $P_c\mu_c$. |
+| $-\tfrac12(v-\mu_c)^\top P_c(v-\mu_c)$ | Mahalanobis distance with diagonal precision. Use only the diagonal of $D_c$ with $\rho=0.1,1,10$. Include both quadratic terms because $P_c$ varies by class. |
+
+Here $p$ is the feature dimension. It keeps the covariance scale comparable across banks. Full inverses are computed by solving a small system over examples of the class. No large inverse needs to be stored. Ties go to the lowest observed class ID.
+
+### Unit normalization · Local and Global
+
+Keep the same labeled images and 13-neighbour graph. Run all $2\times2\times3=12$ settings for each original classifier.
+
+| Stage | Choices |
+|---|---|
+| Input | Unit vector $z_i=u(x_i)$ or raw $z_i=x_i$. Recompute centering and $D$ with this input. |
+| Labeled support | Unit $v_i=u(t_i)$ or raw $v_i=t_i$ where $t_i=D^{-1/4}(z_i-\bar z)$. |
+| Class prototype | Unit $u(s_c)$, mean $s_c/n_c$, or sum $s_c$ where $s_c=\sum_{i\in L_c}v_i$. A sum gives more influence to larger classes. |
+
+Dropping normalization of the transformed query alone multiplies every dot product by the same positive number. The winning class stays the same, so there is no duplicate curve. This reasoning concerns the dot-product rule.
+
+Both families use **Main study**. Their reference defaults to the matching Local or Global original. Open **Scorecard** for validation picks by range and the full ranking. The study uses one synthetic draw and averages ten random selections. Five repeated controls reuse their archived scores. At most one correct image differed per checkpoint on replay.
+
 ### What each experiment changes
 
 | Family | Change relative to original Local |

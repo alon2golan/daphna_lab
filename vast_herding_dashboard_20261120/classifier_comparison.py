@@ -1,9 +1,10 @@
-"""One acquisition history, four classifiers. Keep annotation draws separate."""
+"""One acquisition history, matched classifiers. Keep annotation draws separate."""
 from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from vast_herding_dashboard_20261120 import classifier_sync
 from vast_herding_dashboard_20261120.budget_bands import RANGES, BUDGETS
 
 
@@ -12,11 +13,20 @@ CASES = {'clean':'Clean', **{f'{k}{r}': f'{title} {r}%' for k,title in
          [('sym','Symmetric'),('asym','Asymmetric')] for r in (20,30,40,50)}, 'cifar100n':'CIFAR-100N · human'}
 AL = {'probcover':'ProbCover','npc':'Netta’s NPC','maxherding':'MaxHerding','uherding':'U-Herding'}
 ACQUISITIONS = {**AL, 'random':'Random'}
+COMPARE = "compare_global"
+AL_STYLES = {
+    "maxherding": (AL["maxherding"], "#757B86", "square"),
+    "probcover": (AL["probcover"], "#1479E7", "circle"),
+    "uherding": (AL["uherding"], "#E1840F", "triangle-up"),
+    "npc": (AL["npc"], "#009472", "diamond"),
+    "random": ("Random", "#A457D6", "cross"),
+}
 STYLES = {
     'local': ('Local neighbours','#1479E7','circle'),
     'global': ('Global neighbours','#F08316','diamond'),
     'one_nn': ('1NN','#A457D6','triangle-up'),
     'mlp': ('MLP','#069C78','square'),
+    'itai': ('Itai · protected VAST','#DE3552','star'),
 }
 # One preselected ProbCover graph per feature bank, shared by every classifier.
 RADIUS = {"byol": 0.65, "simclr": 0.65, "imagenet50": 0.85}
@@ -82,7 +92,7 @@ def measurements():
     assert not data.duplicated(["bank", "condition", "method", "budget"]).any()
     assert data.groupby(["bank", "condition"]).annotation_sha256.nunique().eq(1).all()
     assert data.seed.eq(0).all() and data.draw.eq(0).all()
-    return data.drop(columns="five_nn").sort_values("budget")
+    return classifier_sync.add_itai(data.drop(columns="five_nn").sort_values("budget"))
 
 
 def random_scores(clean):
@@ -97,24 +107,28 @@ def random_scores(clean):
     if not more.empty:
         more=more[(more.method=="random")&(more.condition=="clean")][rows.columns]
         rows=pd.concat([rows,more],ignore_index=True)
-    return rows
+    return classifier_sync.add_itai(rows)
 
 
-def plot(block, chosen, ref=None):
+def plot(block, chosen, ref=None, *, styles=STYLES):
     fig = go.Figure()
     for key in chosen:
-        name, color, marker = STYLES[key]
+        name, color, marker = styles[key]
         values = block[key] if ref is None else (block[key] - block[ref]).round(6)
         if values.isna().all():
             continue
         zero = key == ref
+        # VAST fits finish out of order. Draw a marker only at each measured point.
+        keep = values.notna() if "itai" in (key,ref) else slice(None)
+        if values.count() == 1:
+            zero = False
         value = "%{y:.2f}%" if ref is None else "%{y:+.2f} pp · %{customdata:.2f}%"
         fig.add_scatter(
-            x=block.budget, y=values, name=name, connectgaps=False,
+            x=block.budget.loc[keep], y=values.loc[keep], name=name, connectgaps=False,
             mode="lines" if zero else "lines+markers",
             line=dict(color="#858A94" if zero else color, width=3 if zero or key=="local" else 2.2, dash="solid"),
-            marker=dict(size=6, symbol=marker),
-            customdata=block[key] if ref is not None else None,
+            marker=dict(size=9 if key=="itai" else 6, symbol=marker),
+            customdata=block[key].loc[keep] if ref is not None else None,
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=425, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
@@ -122,7 +136,7 @@ def plot(block, chosen, ref=None):
     ticks=[lo]+[b for b in BUDGETS if b%1000==0]
     fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
                      range=[lo-50,hi+75])
-    fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
+    fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {styles[ref][0]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig
 
@@ -145,6 +159,67 @@ def scorecard(data, chosen, ref):
     return pd.DataFrame(rows).round(2)
 
 
+def global_scores(data):
+    """Compare acquisitions at equal annotation budgets on one bank and noise vector."""
+    if data[["bank", "condition", "annotation_sha256", "seed", "draw", "test_count"]].drop_duplicates().shape[0] != 1:
+        raise ValueError("Global comparison needs a single dataset, feature bank and draw")
+    table = data.pivot(index="budget", columns="method", values="global").sort_index()
+    return table.rename_axis(columns=None).reset_index()
+
+
+def global_scorecard(wide, methods, ref):
+    rows = []
+    for method in methods:
+        if method == ref:
+            continue
+        paired = wide[[method, ref]].dropna()
+        if paired.empty:
+            continue
+        gap = (paired[method] - paired[ref]).round(6)
+        rows.append({"Acquisition": ACQUISITIONS[method], "Global (%)": paired[method].mean(),
+                     f"{ACQUISITIONS[ref]} (%)": paired[ref].mean(), "Mean gain (pp)": gap.mean(),
+                     "Wins": f"{gap.gt(0).sum()}/{len(gap)}", "Ties": int(gap.eq(0).sum())})
+    return pd.DataFrame(rows).round(2)
+
+
+def compare_global(data, has_random, relative):
+    methods = list(AL)
+    if has_random:
+        methods.append("random")
+        data = pd.concat([data, random_scores(data)], ignore_index=True)
+    wide = global_scores(data)
+    st.caption("Every curve uses Global neighbours. Only the acquisition method changes. "
+               "NPC counts all requested labels and fits on the labels retained by AUM.")
+    left, right = st.columns([3, 1])
+    selected = left.multiselect("Acquisitions", methods, default=methods, format_func=ACQUISITIONS.get,
+                                key="heads_global_choices_"+str(has_random))
+    ref = right.selectbox("Reference" if relative else "Scorecard reference", methods, index=methods.index("maxherding"),
+                          format_func=ACQUISITIONS.get, key="heads_global_reference")
+    if not selected:
+        st.info("Choose an acquisition method to display.")
+        return
+    lines = list(dict.fromkeys([ref, *selected])) if relative else selected
+    curves, board = st.tabs(["Learning curves", "Scorecard"])
+    with curves:
+        st.subheader("Global neighbours by acquisition method", anchor=False)
+        if relative:
+            st.caption("Gains use budgets measured for both methods. The gray reference is at zero.")
+        st.plotly_chart(plot(wide, lines, ref if relative else None, styles=AL_STYLES),
+                        width="stretch", key="heads_plot_global", config={"displaylogo":False})
+        st.caption("Each line ends at its latest measured budget. Random is available on clean CIFAR-100 BYOL.")
+    with board:
+        st.caption("Each row uses only budgets shared with "+ACQUISITIONS[ref]+". Gains are in percentage points.")
+        summary = global_scorecard(wide, selected, ref)
+        if summary.empty:
+            st.info("Select a second method to compare paired budgets.")
+        else:
+            st.dataframe(summary, hide_index=True, width="stretch")
+        st.dataframe(wide[["budget", *lines]].rename(columns={"budget":"Budget",**ACQUISITIONS}).round(2),
+                     hide_index=True, width="stretch")
+    st.download_button("Download Global accuracies", wide[["budget", *lines]].to_csv(index=False),
+                       "global_by_acquisition.csv", "text/csv", key="heads_global_csv")
+
+
 def page():
     st.title("Local and Global Neighbours")
     view = st.segmented_control("View", VIEWS, default=VIEWS[0], key="heads_view") or VIEWS[0]
@@ -162,27 +237,33 @@ def page():
                         format_func=CASES.get, key="heads_condition")
     data = data[data.condition.eq(case)]
     has_random = bank == "byol" and case == "clean"
-    controls = {"all":"All four AL methods" if has_random else "All four", **AL}
+    controls = dict(AL)
     if has_random:
         controls["random"] = "Random"
+    controls[COMPARE] = "Compare AL · Global neighbours"
     which = st.segmented_control("Acquisition method", list(controls), format_func=controls.get,
-                                 default="all", key="heads_acquisition") or "all"
+                                 default="probcover", key="heads_acquisition_v2") or "probcover"
     if which not in controls:
-        which = "all"
-    methods = list(AL) if which == "all" else [which]
+        which = "probcover"
+    if which == COMPARE:
+        compare_global(data,has_random,view=="Accuracy vs. reference")
+        if classifier_sync.ENABLED.is_file():
+            classifier_sync.live_updates()
+        return
+    methods = [which]
     if which == "random":
         data = random_scores(data)
         st.caption("Uniform sampling without replacement from 45,000 training images. "
-                   "All three classifiers use the same first B images of one shuffle (seed 0) at budget B.")
+                   "All classifiers use the same first B images of one shuffle (seed 0) at budget B.")
     else:
         data = data[data.method.isin(methods)]
     data=budget_view(data,None,bank,methods)
     available = [key for key in HEADS if key in data]
-    refs = [key for key in ["mlp","one_nn","global","local"] if key in available]
+    refs = [key for key in ["mlp","one_nn","global","local","itai"] if key in available]
     prefix = "heads_random_" if which == "random" else "heads_"
     left, right = st.columns([3,1])
     chosen = left.multiselect("Classifiers", available, default=available, format_func=HEADS.get,
-                              key=prefix+"selected")
+                              key=prefix+"selected_v2")
     ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", refs,
                           format_func=HEADS.get, key=prefix+"reference")
     if not chosen:
@@ -194,6 +275,16 @@ def page():
         st.caption(f"ProbCover · δ = {RADIUS[bank]:.2f} for this feature bank. The clean test MLP sweep selected the radius, so these results are exploratory.")
     if "npc" in methods:
         st.caption("NPC keeps its original radius of 0.65. Every classifier uses the same AUM-retained images. The MLP is a separate evaluation on those images.")
+        if bank=="imagenet50" and case.startswith("sym"):
+            at=data[data.budget.eq(1000)]
+            if len(at)==1:
+                st.caption(f"At 1,000 labels LowBudgetAUM kept {int(at.fitted_count.iloc[0])} images. "
+                           "See [Neighbour ablations](/neighbour-ablations) → NPC filter · ImageNet50 "
+                           "for the same selections with cross-validation or all labels.")
+    if "itai" in lines or ref == "itai":
+        ready = data.itai.count()
+        if ready < len(data):
+            st.caption(f"Itai · protected VAST has {ready} of {len(data)} displayed budgets. Stars mark completed fits.")
     if "mlp" in data and data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
         st.caption(f"{data.mlp.isna().sum()} MLP scores are pending. Comparisons use only measured pairs.")
     if "npc" in methods and bank=="imagenet50" and case=="asym50":
@@ -233,3 +324,5 @@ def page():
                      "classes_seen":"Classes seen","npc_linear":"Original NPC linear",**HEADS}).round(2), hide_index=True, width="stretch")
     st.download_button("Download matched scores", data.to_csv(index=False), file_name=f"{bank}_{case}_classifiers.csv",
                        mime="text/csv", key="heads_csv")
+    if classifier_sync.ENABLED.is_file():
+        classifier_sync.live_updates()

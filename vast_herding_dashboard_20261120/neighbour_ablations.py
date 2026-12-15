@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from vast_herding_dashboard_20261120.budget_bands import BUDGETS, RANGES, BANDS, leaders
+from vast_herding_dashboard_20261120.budget_bands import BUDGETS, ALL, BANDS, leaders
 
 SOURCE=Path(__file__).with_suffix('.npz')
 BANKS={'all':'All three banks','byol':'CIFAR-100 · BYOL','simclr':'CIFAR-100 · SimCLR','imagenet50':'ImageNet50 · BYOL'}
@@ -18,6 +18,8 @@ BEST='original_upper_bound'
 REG='reg0.5_a0.75'
 STABLE='reg0.75_a1'
 EXT=SOURCE.with_name('neighbour_extended.npz')
+METRICS=SOURCE.with_name('class_metrics.npz')
+EXPERIMENTS=json.loads(METRICS.with_suffix('.json').read_text())
 OPTIONS=SOURCE.with_name('neighbour_design.json')
 META=json.loads(OPTIONS.read_text())
 SHARED='reg0.75_a1.25'
@@ -29,6 +31,7 @@ SPECIAL={BEST:'Better original Local or Global · hindsight',REF:'Local · origi
          'no_unit':'No final feature normalization','raw_inputs':'No input normalization',
          'no_proto_unit':'Unnormalized class mean','euclidean':'Euclidean class mean',
          'kmeans2':'Two prototypes per class','pool0':'Labeled images only'}
+SPECIAL.update(EXPERIMENTS['names'])
 K=[1,2,3,5,7,10,13,20,30,50,100,200,500,1000]
 EXP=[-.25,0,.05,.1,.15,.2,.25,.3,.4,.5,.6,.75,1.]
 REGS=[.0001,.001,.01,.03,.1,.2,.3,.5,.75,.9]
@@ -58,6 +61,8 @@ def label(key):
 
 def sets(keys):
     choices={'Shortlist':MAIN+[REG,'reg0.5_a1','k100_a0.5','joint100_l0.5_a0.75','joint5_l0.5_a1','joint5_l0.5_a0.75','k0_a0.3','k13_a0.5','k0_a0','k100_a0.25','k200_a0.3','k100_a0.4','k1_a0.5','greg0.5_a0.75'],
+        **{name:[group['ref'],*group['ids']] for name,group in EXPERIMENTS['groups'].items()
+           if all(k in keys for k in group['ids'])},
         'Ten validation leaders':META['ten'],
         'One change per leader':list(META['design']),
         'Local + Global scores':[SHARED,GLOB,'k0_a0.4']+[k for k in keys if k.startswith('fusion')],
@@ -75,6 +80,13 @@ def sets(keys):
 @st.cache_data(show_spinner=False)
 def packed(path,stamp):
     with np.load(path,allow_pickle=False) as f:return {k:f[k] for k in f.files}
+
+def bundle_with_metrics():
+    original=packed(str(EXT),EXT.stat().st_mtime_ns)
+    extra=packed(str(METRICS),METRICS.stat().st_mtime_ns)
+    if extra['keys'].tolist()!=list(EXPERIMENTS['names']) or set(original['keys']) & set(extra['keys']):
+        raise ValueError('Class metric results and labels do not match')
+    return {**original,**{key:np.concatenate([original[key],v]) for key,v in extra.items()}}
 
 def select(bundle,bank,case,method,draw=0,split=1):
     """Return method × (bank, acquisition, noise level) × budget scores."""
@@ -157,18 +169,59 @@ def heat(data,ref,end,kind):
     fig.update_yaxes(type='category',autorange='reversed',title='Neighbours k' if kind=='Neighbour count' else 'Shrinkage λ')
     return fig
 
+def npc_filter_view():
+    st.subheader('ImageNet50 · BYOL · Which labels survive NPC?',anchor=False)
+    st.caption('Replay the same NPC selections with three final training sets. '
+               'This diagnostic covers all 20 archived budgets from 100 to 2,000 with seed 0. '
+               'Selection used LowBudgetAUM throughout. Only the final filter changes.')
+    left,right=st.columns(2)
+    labels={k:CASES[k] for k in ('sym50','sym40','sym30','sym20','clean')}
+    case=left.selectbox('Labels',list(labels),format_func=labels.get,key='npc_diagnostic_case')
+    heads={'global':'Global neighbours','local':'Local neighbours','one_nn':'1NN'}
+    head=right.selectbox('Classifier',list(heads),format_func=heads.get,key='npc_diagnostic_head')
+    df=pd.read_csv(SOURCE.with_name('npc_image50_filter.csv'))
+    selected=df[df.condition==case]
+    block={k:items.set_index('budget').sort_index() for k,items in selected.groupby('filter')}
+    names={'aum':'LowBudgetAUM','cv':'Three-fold CV','all':'Keep all'}
+    base=block['aum']
+    summary=[]
+    for k,title in names.items():
+        x=block[k]
+        gap=(x[head]-base[head]).round(8)
+        summary.append({'Final filter':title,'Accuracy (%)':x[head].mean(),'Gain vs. AUM (pp)':gap.mean(),
+                        'Budgets won':f'{(gap>0).sum()}/{len(gap)}' if k!='aum' else '—',
+                        'Correct labels retained (%)':x.correct_recall.mean()})
+    st.dataframe(pd.DataFrame(summary).round(2),hide_index=True,width='stretch')
+    st.caption('Each row uses the same selected images and observed labels across all three filters. '
+               'Class counts show how many of the 50 classes remain after filtering. '
+               'Correct labels are counted afterwards using the known corruption mask.')
+    values={'Labeled':base.index,'Correct before':base.initially_correct,'AUM kept':base.kept,
+            'AUM correct':base.kept_correct,'AUM classes':base.classes,'CV kept':block['cv'].kept,
+            'CV correct':block['cv'].kept_correct,'CV classes':block['cv'].classes}
+    for k,title in names.items():
+        values[title+' (%)']=block[k][head]
+    st.dataframe(pd.DataFrame(values).round(2),hide_index=True,width='stretch',height=755)
+    st.markdown('**Reading the results.** AUM can leave a very pure but tiny set. A prototype classifier can only '
+                'predict classes with a surviving label. Cross-validation keeps examples when at least two '
+                'of three logistic classifiers predict the observed label. Keep all uses every selected label.')
+    st.caption('The [NPC paper, section 4](https://arxiv.org/pdf/2504.04506#page=6) used DINOv2 and cross-validation '
+               'for its ImageNet50 linear experiment. This comparison retains our BYOL selections and evaluation classifiers.')
+    st.download_button('Download all paired filter results',df.to_csv(index=False),'npc_image50_filter.csv','text/csv')
+
+
 def page():
     st.title('Neighbour ablations')
-    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Pseudocode'],
+    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Pseudocode','NPC filter · ImageNet50'],
                               default='Accuracy',key='abl_view') or 'Accuracy'
+    if view=='NPC filter · ImageNet50':
+        npc_filter_view()
+        return
     if view=='Pseudocode':
         st.markdown(SOURCE.with_suffix('.md').read_text())
         return
-    bundle=packed(str(EXT),EXT.stat().st_mtime_ns)
-    legacy=packed(str(SOURCE),SOURCE.stat().st_mtime_ns)
-    horizon=st.segmented_control('Budget range',list(RANGES),default='100–10,000',key='abl_range') or '100–10,000'
-    period=RANGES[horizon]
-    budgets=BUDGETS[period]
+    bundle=bundle_with_metrics()
+    budgets=BUDGETS
+    horizon=ALL
     a,b,c,d=st.columns([1.4,1.3,1.15,1.2])
     bank=a.selectbox('Dataset and features',list(BANKS),format_func=BANKS.get,key='abl_bank')
     options=[k for k in CASES if k!='human' or bank!='imagenet50']
@@ -178,32 +231,22 @@ def page():
     draw=d.selectbox('Run',list(samples),format_func=samples.get,key='abl_run')
     a,b,c=st.columns([1.6,1.6,1])
     split=1 if c.selectbox('Evaluation',['Test','Validation'],key='abl_split')=='Test' else 0
-    data={}
-    full={}
-    if not draw or 'repeats' in bundle:
-        full=select(bundle,bank,case,method,draw,split)
-        data={k:v[:,period] for k,v in full.items()}
-    if budgets[-1]<=2000:
-        data.update({k:v[:,period] for k,v in select(legacy,bank,case,method,draw,split).items()})
-    if not data:
-        st.info('Repeat results for these budgets are pending. Choose Main study or a shorter range.')
-        return
-    original=set(legacy['keys' if not draw else 'repeats'])
-    count=len(original.intersection(data))
-    if count<len(original):
-        st.caption(f'{count} of {len(original)} original settings have complete paired scores in this range. Select 100–2,000 for the full original study.')
-    if bank in ('imagenet50','all') and method in ('pc','all','active') and budgets[-1]>9000 and case!='human':
+    full=select(bundle,bank,case,method,draw,split)
+    data=full.copy()
+    if bank in ('imagenet50','all') and method in ('pc','all','active') and case!='human':
         st.caption('ImageNet50 ProbCover reached full coverage at 9,047. The last two budgets break zero-gain ties by lowest unused ID.')
     groups=sets(data)
     family=a.selectbox('Experiment family',list(groups),key='abl_group')
+    study=EXPERIMENTS['groups'].get(family)
     parent=None
     if family=='One change per leader':
         parent=st.selectbox('Starting variant',[k for k in META['ten'] if k in data],format_func=label,key='abl_parent')
         groups[family]=[k for k in groups[family] if parent in META['design'][k]['parents']]
         st.caption('The reference defaults to this starting variant. Each alternative changes one setting. The scorecard ranks the full family.')
-    refs=[parent or REF,BEST]+sorted((k for k in data if k!=(parent or REF)),key=label)
+    default_ref=parent or (study['ref'] if study else REF)
+    refs=[default_ref,BEST]+sorted((k for k in data if k!=default_ref),key=label)
     data[BEST]=np.maximum(data[REF],data[GLOB])
-    ref=b.selectbox('Reference',refs,format_func=label,key='abl_reference'+(parent or ''))
+    ref=b.selectbox('Reference',refs,format_func=label,key='abl_reference'+(family if study else parent or ''))
     if ref==BEST:
         st.caption('Hindsight reference takes the higher of the two original accuracies separately at each bank, selector, budget and noise rate. Random shuffles are averaged first. This is a comparison bound only.')
     members=groups[family]
@@ -214,6 +257,19 @@ def page():
     if family=='Local + Global scores' and META['blend']:
         st.caption('Best by joint validation accuracy · '+label(META['blend']))
     start=[k for k in [ref,*MAIN] if k in choices] if family in ('All variants','Shortlist') else choices[:7]
+    if study:
+        base=study['ref']
+        head='L' if base==REF else 'G'
+        if family.startswith('Class covariance'):
+            start=[ref,base]+[f'metric_{head}_{suffix}' for suffix in ('cov','covm','prec0','precunit','dists')]
+            st.caption('Only the final score changes. Exact covariance gives zero for a class seen once. '
+                       'Hide the exact curve to compare the regularized scores more closely. '
+                       'Full inverse weights the dot product. Mahalanobis distance uses a diagonal inverse.')
+        else:
+            start=[ref,base,*(['raw_inputs','no_unit','no_proto_unit'] if head=='L' else
+                  ['nrm_G_raw_unit_unit','nrm_G_unit_raw_unit','nrm_G_unit_unit_mean']),f'nrm_{head}_unit_unit_sum']
+            st.caption('Input, labeled support and class prototype can each be normalized separately. '
+                       'Mean divides by the class count. Sum keeps the class count. Scaling only the query preserves the predicted class.')
     if parent:start=[parent,META['winners']['parent'][parent],REF,GLOB]
     if family=='Local + Global scores':start=[ref,SHARED,GLOB,'k0_a0.4',META['blend'],'fusion0.4_b0']
     if family=='Shrinkage':
@@ -282,6 +338,15 @@ def page():
         else:st.info('Select at least one curve.')
     with board:
         st.caption(f'Scorecard and heatmaps cover {horizon} labels.')
+        if study:
+            valid=select(bundle,bank,case,method,draw,0) if split else full
+            ids=study['ids']
+            picks=leaders({k:valid[k] for k in ids},{k:full[k] for k in ids},BANDS[rule],data[ref])
+            st.caption('Validation chooses one change from this family in each range. Gains use the selected reference. '
+                       'The table below it ranks the full family over all 36 budgets.')
+            st.dataframe(pd.DataFrame([{'Labels':r['band'],'Validation pick':label(r['choice']),
+                'Accuracy (%)':r['accuracy'],'Gain (pp)':r['gain'],'Wins':f"{r['wins']}/{r['pairs']}"}
+                for r in picks]).round(3),hide_index=True,width='stretch')
         if family in ('Ten validation leaders','One change per leader'):
             changes=refinements(data)
             if not changes.empty:

@@ -1,8 +1,10 @@
 ### What changes after labeling?
 
+**Compare AL · Global neighbours** holds the original Global classifier fixed. For each acquisition method use its own labels at the same budget. The scorecard compares only shared budgets against the selected acquisition reference. The default is MaxHerding. The other views fix the acquisition and compare classifiers.
+
 **1. Fix the labeled images.** Pick an acquisition method and a budget. Copy the observed labels and image IDs into $L$. Give every classifier the same $L$. NPC first applies its original AUM filter, so the number of labels used can be smaller than the budget.
 
-**Random · clean CIFAR-100 BYOL only.** Shuffle the 45,000 eligible training images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global and 1NN all use those same images. At 100 labels the shuffle covers 57 classes. At 200 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
+**Random · clean CIFAR-100 BYOL only.** Shuffle the 45,000 eligible training images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global, 1NN and Itai all use those same images. At 100 labels the shuffle covers 57 classes. At 200 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
 
 **2. Normalize each feature.** Divide the image vector by its length, $z_i=x_i/\|x_i\|$. The dot product $z_i^\top z_j$ measures cosine similarity. A larger value means closer images.
 
@@ -51,6 +53,19 @@ If the cat prototype scores 0.81 and the dog prototype scores 0.59, predict **ca
 |---|---|
 | 1NN | Return the label of the closest image in the original normalized features. |
 | MLP | Train a neural classifier for 300 epochs with a separate validation set. Predict the class with the highest output score. |
+| Itai · protected VAST | Spread the observed labels over a training graph, then train a student MLP on observed and admitted soft labels. |
+
+### Itai’s default protected propagation
+
+1. On normalized training features connect every image to its 13 nearest other images. Keep an edge if either endpoint selected the other. If $r_i$ is the distance to the thirteenth neighbour, set $K_{ij}=\exp(-\|z_i-z_j\|^2/(r_i r_j))$ on edges and zero elsewhere. No test images enter the graph.
+2. Add the observed labels to the evidence in the original selection order. Use a prior $\alpha=1/C$ per class for $C$ classes. A labeled image keeps its initial evidence and broadcasts its observed class throughout. For NPC only the current AUM-retained set supplies labels.
+3. At each round normalize evidence $V_i$ to probabilities by dividing by the row sum. Unlabeled images with maximum probability above $\alpha+10^{-6}$ send evidence. Freeze receivers above 0.75. For an unfrozen unlabeled image $i$ update all classes simultaneously.
+
+$$V_{ic}^{new}=\alpha+\sum_{j\in L}K_{ij}\mathbf 1[y_j=c]+\sum_{j\in S}K_{ij}(V_{jc}-\alpha).$$
+
+Here $S$ is the sender set. Stop when the remaining receiver count stops decreasing after an initial drop, or after 50 updates.
+4. Use the original Otsu and per-class confidence thresholds to admit soft targets. The student uses hard cross-entropy for observed labels plus 64 times the confidence-weighted mean KL loss on the admitted soft targets. Apply softmax to the propagated class probabilities at temperature 1 for these targets.
+5. Train the original 256-hidden-unit MLP for 300 epochs. Select the best held-out validation epoch before testing. The author graph includes validation features. Validation rows supply no graph labels and never train the student. Validation labels are used for checkpoint selection. The split and seed are shared with the MLP control. These fits run on CPU. Stars show finished budgets.
 
 **7. Measure accuracy.** Compare predictions to the clean test labels at every budget. Subtract the reference accuracy at that same budget to get the gain in percentage points. A change from 42% to 45% is **+3 pp**. Count strict wins and average gains over the budgets where both scores exist.
 

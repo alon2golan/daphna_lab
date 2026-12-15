@@ -32,7 +32,7 @@ def check():
     assert not t.exception
     assert all(widget.label!='Budget range' for widget in t.segmented_control)
     assert len(t.selectbox(key='heads_budget').options)==36
-    t.segmented_control(key='heads_acquisition').set_value('random').run()
+    t.segmented_control(key='heads_acquisition_v2').set_value('random').run()
     assert not t.exception and t.selectbox(key='heads_budget').value==10000
     t.segmented_control(key='heads_view').set_value('Accuracy vs. reference').run()
     assert not t.exception and len(t.selectbox(key='heads_budget').options)==36
