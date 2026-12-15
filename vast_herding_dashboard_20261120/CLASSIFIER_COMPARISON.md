@@ -15,7 +15,19 @@
 
 $N_i$ contains the 13 most similar **other training images**. For each image, Local subtracts their average vector. These neighbours help estimate variation. They never vote on the test image.
 
-**4. Transform all images.** Let $\bar z$ be the training mean, $D$ the covariance of the $d_i$ vectors, and $\operatorname{unit}(v)=v/\|v\|$. Apply the same training-derived transform to each training and test image.
+**4a. Use every $d_i$ to compute one covariance matrix $D$.** For the $N$ eligible training images, first average the vectors from step 3. Then measure how their coordinates vary together.
+
+$$\bar d=\frac1N\sum_{i=1}^N d_i,\qquad D=\frac1N\sum_{i=1}^N(d_i-\bar d)(d_i-\bar d)^\top.$$
+
+For feature coordinates $a$ and $b$, one entry of the matrix is
+
+$$D_{ab}=\frac1N\sum_{i=1}^N(d_{ia}-\bar d_a)(d_{ib}-\bar d_b).$$
+
+The diagonal measures how much each coordinate varies. Off-diagonal entries measure how pairs vary together. With 512 features, $D$ has shape $512\times512$.
+
+For example, in one dimension, if the three $d_i$ values are $-1,0,1$, then $\bar d=0$ and $D=(1+0+1)/3=2/3$.
+
+**4b. Apply $D$ to the original normalized features.** Let $\bar z=\frac1N\sum_{i=1}^N z_i$ and $\operatorname{unit}(v)=v/\|v\|$. For every training and test image, use the same training mean $\bar z$ and the same matrix $D$.
 
 $$v_i=\operatorname{unit}\!\left(D^{-1/4}(z_i-\bar z)\right)$$
 

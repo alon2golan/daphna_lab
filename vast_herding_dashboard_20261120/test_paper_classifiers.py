@@ -15,9 +15,7 @@ def test_data():
     assert d.groupby(['bank','condition']).annotation_sha256.nunique().eq(1).all()
     assert d.groupby(['bank','condition','method']).ngroups == 116
     assert d[[k for k in app.HEADS if k != "mlp"]].apply(lambda col: col.between(0,100)).all().all()
-    assert d.mlp.dropna().between(0,100).all() and d.mlp.count() >= 2288
-    gaps = d[d.mlp.isna()]
-    assert gaps.bank.eq('imagenet50').all() and gaps.method.eq('probcover').all() and gaps.budget.gt(1400).all()
+    assert d.mlp.between(0,100).all()
     table = app.overview(d)
     assert len(table) == 32
     mlp = table[(table.Dataset=='All') & (table.Reference=='MLP')].iloc[0]
@@ -70,6 +68,7 @@ def test_page():
     assert len(a.get('plotly_chart'))==1
     a.segmented_control(key='pcmp_view').set_value('Pseudocode').run()
     assert not a.exception and 'Simple CNAPS' in a.markdown[-1].value
+    assert r'D_{ab}=\frac1N' in a.markdown[-1].value
 
 
 if __name__=='__main__':

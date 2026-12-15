@@ -33,11 +33,25 @@ For a singleton class, the released code returns the sample variance across that
 
 #### Local and Global neighbours
 
-For each eligible training image $i$, find its 13 most similar **other training images** by cosine similarity. Ignore their labels. Subtract their average to get a residual $r_i$.
+**Choose the vectors $d_i$.** Let $z_i=u(x_i)$. Global uses $d_i=z_i$. Local finds the 13 most similar **other training images** by cosine similarity, ignores their labels and subtracts their average.
 
-$$r_i=z_i-\frac{1}{13}\sum_{j\in N_{13}(i)}z_j,\qquad C_L=\mathrm{Cov}_T(r_i),\qquad C_G=\mathrm{Cov}_T(z_i).$$
+$$d_i^{\rm Local}=z_i-\frac{1}{13}\sum_{j\in N_{13}(i)}z_j.$$
 
-Estimate one shared covariance from the training pool. Floor its eigenvalues at $10^{-6}$ times their mean before raising them to $-1/4$. A direction with 16 times the variance gets half the weight before normalization. Compare Local with Global to isolate the covariance estimate. Compare Local with Cosine without whitening to isolate the entire covariance correction.
+**Compute the covariance $D$ from the chosen $d_i$ vectors.** With $N$ eligible training images, compute
+
+$$\bar d=\frac1N\sum_{i=1}^N d_i,\qquad D=\frac1N\sum_{i=1}^N(d_i-\bar d)(d_i-\bar d)^\top.$$
+
+For feature coordinates $a$ and $b$, one entry of this matrix is
+
+$$D_{ab}=\frac1N\sum_{i=1}^N(d_{ia}-\bar d_a)(d_{ib}-\bar d_b).$$
+
+With 512 features, $D$ has shape $512\times512$. Its diagonal measures how much each coordinate varies.
+
+**Apply the transform.** This $D$ is $C_G$ for Global and $C_L$ for Local in the table. Transform the original normalized features of every training and test image using the training mean $\bar z_T$.
+
+$$f(x)=u\!\left(D^{-1/4}(u(x)-\bar z_T)\right).$$
+
+Floor the eigenvalues of $D$ at $10^{-6}$ times their mean before raising them to $-1/4$. A direction with 16 times the variance gets half the weight before normalization. Compare Local with Global to isolate the covariance estimate. Compare Local with Cosine without whitening to isolate the entire covariance correction.
 
 **4. Score on the original clean test set.** If Local predicts 46% correctly and SimpleShot predicts 43% on the same labeled set, the gain is **+3 percentage points**. The scorecard counts strict wins over matched budgets. Budget points reuse images and labels, so they are correlated.
 
