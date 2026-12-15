@@ -1,0 +1,9 @@
+# ImageNet50 BYOL CovHerding at radius 0.85
+
+This exploratory paired rerun uses the clean test-selected ProbCover graph from the December 12 radius sweep. The graph has 57,847 eligible images and 5,837,531 edges. The original ImageNet50 grid uses 0.65. The published ProbCover selector is rerun through 2,000 and must reproduce the first 1,400 indices of the radius sweep. The hybrid arms share their first batch with MaxHerding. The radius arms share theirs with ProbCover. Selection, annotation and the 300-epoch MLP use the original grid functions. No annotation rechecks.
+
+Both parents and five variants per parent (plain, bootstrap neighbors and center, 5-NN neighbors and center) use seed 0, clean labels and the original symmetric and asymmetric 20/30/40/50% labels. The main comparison uses 100–1,400 labels and the extension uses 100–2,000. These are nested budgets on one draw.
+
+To reproduce on Phoenix, create a fresh directory beside imagenet50_covsplit_20261208. Copy run.py, submit.sh, job.sh and ../radius_screen_20261212/imagenet50/orders/pc_r085.npz into it. The submission script checks the original graph and code hashes, reads frozen inputs and writes to isolated output paths. Run bash submit.sh once. Each Slurm task index is 12 times the condition index plus the method index in run.py. No array concurrency cap. Each fit waits only for its paired selection.
+
+Run bash sync.sh here to pull the original run and recompute the paired summaries. The preliminary CPU cosine 1NN is superseded by the native GPU 1NN when available. A summary counts only complete curves for both arms of each pair. The n column is the number of paired checkpoints, with a full set per method and metric of 14 clean and 56 per synthetic regime for the primary comparison. At 2,000 these counts are 20 and 80. Wins are strict improvements and mean differences are in percentage points.
