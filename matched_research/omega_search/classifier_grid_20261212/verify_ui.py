@@ -70,6 +70,22 @@ def check():
     page(4)
     assert a.selectbox(key="heads_condition").value=="clean"
     assert a.selectbox(key="heads_budget").value==2000
+    random = app.random_scores(d[d.bank.eq("byol") & d.condition.eq("clean")])
+    assert random.classes_seen.is_monotonic_increasing and random.classes_seen.iloc[-1] == 100
+    a.segmented_control(key="heads_acquisition").set_value("random").run()
+    assert not a.exception and len(a.get("plotly_chart"))==1
+    assert a.multiselect(key="heads_random_selected").value == ["local","global","one_nn"]
+    assert a.selectbox(key="heads_random_reference").value == "one_nn"
+    assert "MLP" not in a.selectbox(key="heads_random_reference").options
+    a.segmented_control(key="heads_view").set_value("Accuracy vs. reference").run()
+    assert not a.exception and len(a.dataframe[0].value)==2
+    assert a.dataframe[0].value["Wins"].tolist()==["20/20","20/20"]
+    assert a.dataframe[1].value["Classes seen"].tolist()==[100]
+    a.selectbox(key="heads_condition").set_value("sym20").run()
+    page(4)
+    assert "random" not in a.segmented_control(key="heads_acquisition").options
+    a.selectbox(key="heads_condition").set_value("clean").run()
+    a.segmented_control(key="heads_view").set_value("Accuracy").run()
     a.segmented_control(key="heads_acquisition").set_value("probcover").run()
     a.multiselect(key="heads_selected").set_value(["local","global"]).run()
     a.selectbox(key="heads_condition").set_value("cifar100n").run()
@@ -80,6 +96,7 @@ def check():
     a.selectbox(key="heads_reference").set_value("global").run()
     assert len(a.dataframe[0].value)==1
     a.selectbox(key="heads_condition").set_value("clean").run()
+    assert "random" not in a.segmented_control(key="heads_acquisition").options
     a.selectbox(key="heads_dataset").set_value("ImageNet50").run()
     page(1)
     assert any("0.85" in c.value for c in a.caption)

@@ -2,6 +2,8 @@
 
 **1. Fix the labeled images.** Pick an acquisition method and a budget. Copy the observed labels and image IDs into $L$. Give every classifier the same $L$. NPC first applies its original AUM filter, so the number of labels used can be smaller than the budget.
 
+**Random · clean CIFAR-100 BYOL only.** Shuffle the 45,000 eligible training images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global and 1NN all use those same images. At 100 labels the shuffle covers 57 classes. At 200 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
+
 **2. Normalize each feature.** Divide the image vector by its length, $z_i=x_i/\|x_i\|$. The dot product $z_i^\top z_j$ measures cosine similarity. A larger value means closer images.
 
 ### Local and global prototypes

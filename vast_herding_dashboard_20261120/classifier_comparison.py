@@ -10,6 +10,7 @@ BANKS = {"CIFAR-100": {"byol": "BYOL", "simclr": "SimCLR"}, "ImageNet50": {"imag
 CASES = {'clean':'Clean', **{f'{k}{r}': f'{title} {r}%' for k,title in
          [('sym','Symmetric'),('asym','Asymmetric')] for r in (20,30,40,50)}, 'cifar100n':'CIFAR-100N · human'}
 AL = {'probcover':'ProbCover','npc':'Netta’s NPC','maxherding':'MaxHerding','uherding':'U-Herding'}
+ACQUISITIONS = {**AL, 'random':'Random'}
 STYLES = {
     'local': ('Local neighbours','#1479E7','circle'),
     'global': ('Global neighbours','#F08316','diamond'),
@@ -19,6 +20,7 @@ STYLES = {
 # One preselected ProbCover graph per feature bank, shared by every classifier.
 RADIUS = {"byol": 0.65, "simclr": 0.65, "imagenet50": 0.85}
 SOURCE = Path(__file__).with_name("classifier_scores.csv")
+RANDOM = SOURCE.with_name("classifier_random_byol.csv")
 EXTENSION = SOURCE.with_name("classifier_imagenet50_extension.csv")
 FITS = SOURCE.parents[1] / "matched_research/omega_search/cov085_20261215/basic.csv"
 HEADS = {key: style[0] for key, style in STYLES.items()}
@@ -55,6 +57,17 @@ def measurements():
     return data.drop(columns="five_nn").sort_values("budget")
 
 
+def random_scores(clean):
+    rows = pd.read_csv(RANDOM)
+    assert rows.bank.eq("byol").all() and rows.condition.eq("clean").all()
+    assert rows.method.eq("random").all() and rows.seed.eq(0).all()
+    assert rows.budget.tolist() == list(range(100, 2001, 100))
+    assert rows.fitted_count.eq(rows.budget).all() and rows.test_count.eq(10000).all()
+    assert set(rows.annotation_sha256) == set(clean.annotation_sha256)
+    assert set(rows.membership_key).isdisjoint(clean.membership_key)
+    return rows
+
+
 def plot(block, chosen, ref=None):
     fig = go.Figure()
     for key in chosen:
@@ -82,7 +95,7 @@ def plot(block, chosen, ref=None):
 
 def scorecard(data, chosen, ref):
     rows = []
-    for method in AL:
+    for method in ACQUISITIONS:
         g = data[data.method.eq(method)]
         for key in chosen:
             if key == ref:
@@ -91,7 +104,7 @@ def scorecard(data, chosen, ref):
             if paired.empty:
                 continue
             gain = (paired[key] - paired[ref]).round(6)
-            rows.append({"Acquisition": AL[method], "Classifier": HEADS[key],
+            rows.append({"Acquisition": ACQUISITIONS[method], "Classifier": HEADS[key],
                          "Mean accuracy (%)": paired[key].mean(), f"{HEADS[ref]} (%)": paired[ref].mean(),
                          "Mean gain (pp)": gain.mean(), "Wins": f"{gain.gt(0).sum()}/{len(gain)}",
                          "Ties": int(gain.eq(0).sum())})
@@ -113,16 +126,30 @@ def page():
     data = data[data.bank.eq(bank)]
     case = c3.selectbox("Noise condition", [c for c in CASES if c in set(data.condition)],
                         format_func=CASES.get, key="heads_condition")
-    controls = {"all":"All four", **AL}
+    data = data[data.condition.eq(case)]
+    has_random = bank == "byol" and case == "clean"
+    controls = {"all":"All four AL methods" if has_random else "All four", **AL}
+    if has_random:
+        controls["random"] = "Random"
     which = st.segmented_control("Acquisition method", list(controls), format_func=controls.get,
                                  default="all", key="heads_acquisition") or "all"
+    if which not in controls:
+        which = "all"
     methods = list(AL) if which == "all" else [which]
-    data = data[data.condition.eq(case) & data.budget.between(100, 2000) & data.method.isin(methods)]
+    if which == "random":
+        data = random_scores(data)
+        st.caption("Uniform sampling without replacement from 45,000 training images. "
+                   "All three classifiers use the same first B images of one shuffle (seed 0) at budget B.")
+    else:
+        data = data[data.budget.between(100, 2000) & data.method.isin(methods)]
+    available = [key for key in HEADS if key in data]
+    refs = [key for key in ["mlp","one_nn","global","local"] if key in available]
+    prefix = "heads_random_" if which == "random" else "heads_"
     left, right = st.columns([3,1])
-    chosen = left.multiselect("Classifiers", list(HEADS), default=list(HEADS), format_func=HEADS.get,
-                              key="heads_selected")
-    ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", ["mlp","one_nn","global","local"],
-                          format_func=HEADS.get, key="heads_reference")
+    chosen = left.multiselect("Classifiers", available, default=available, format_func=HEADS.get,
+                              key=prefix+"selected")
+    ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", refs,
+                          format_func=HEADS.get, key=prefix+"reference")
     if not chosen:
         st.info("Choose a classifier to display.")
         return
@@ -132,7 +159,7 @@ def page():
         st.caption(f"ProbCover · δ = {RADIUS[bank]:.2f} for this feature bank. The clean test MLP sweep selected the radius, so these results are exploratory.")
     if "npc" in methods:
         st.caption("NPC keeps its original radius of 0.65. Every classifier uses the same AUM-retained images. The MLP is a separate evaluation on those images.")
-    if data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
+    if "mlp" in data and data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
         st.caption(f"{data.mlp.isna().sum()} MLP scores are pending. Comparisons use only measured pairs.")
     if "npc" in methods and bank=="imagenet50" and case=="asym50":
         st.caption("NPC ends at 1,500 labels because AUM retained zero images at 1,600.")
@@ -142,7 +169,7 @@ def page():
             st.caption(f"The gray line is {HEADS[ref]} at zero. Positive values mean higher accuracy on the same labeled set.")
         for method in methods:
             block = data[data.method.eq(method)]
-            st.subheader(AL[method], anchor=False)
+            st.subheader(ACQUISITIONS[method], anchor=False)
             fig = plot(block, lines, ref if relative else None)
             if fig.data:
                 st.plotly_chart(fig, width="stretch", key="heads_plot_"+method, config={"displaylogo":False})
@@ -158,11 +185,13 @@ def page():
         budgets = sorted(data.budget.unique(), reverse=True)
         budget = st.selectbox("Accuracy at label budget", budgets, key="heads_budget")
         detail = data[data.budget.eq(budget)].copy()
-        detail["method"] = detail.method.map(AL)
+        detail["method"] = detail.method.map(ACQUISITIONS)
         columns = ["method","fitted_count",*dict.fromkeys([*chosen,ref])]
-        if detail.npc_linear.notna().any():
+        if "classes_seen" in detail:
+            columns.insert(2, "classes_seen")
+        if "npc_linear" in detail and detail.npc_linear.notna().any():
             columns.append("npc_linear")
         st.dataframe(detail[columns].rename(columns={"method":"Acquisition","fitted_count":"Labels used",
-                     "npc_linear":"Original NPC linear",**HEADS}).round(2), hide_index=True, width="stretch")
+                     "classes_seen":"Classes seen","npc_linear":"Original NPC linear",**HEADS}).round(2), hide_index=True, width="stretch")
     st.download_button("Download matched scores", data.to_csv(index=False), file_name=f"{bank}_{case}_classifiers.csv",
                        mime="text/csv", key="heads_csv")

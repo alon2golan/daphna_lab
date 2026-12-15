@@ -16,7 +16,7 @@ if [[ -s "$app/classifier_scores.csv" ]]; then
     for module in classifier_comparison.py classifier_tab.py; do
         if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
     done
-    rsync -aR "$app"/{classifier_comparison.py,classifier_tab.py,CLASSIFIER_COMPARISON.md,classifier_scores.csv,classifier_imagenet50_extension.csv} "$live_root/"
+    rsync -aR "$app"/{classifier_comparison.py,classifier_tab.py,CLASSIFIER_COMPARISON.md,classifier_scores.csv,classifier_imagenet50_extension.csv,classifier_random_byol.csv} "$live_root/"
 fi
 if [[ -s "$app/dec12_scores.csv" ]]; then
     for module in dec12_comparison.py dec12_tab.py; do
