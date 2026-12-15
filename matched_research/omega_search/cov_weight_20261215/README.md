@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Mutual neighbors and external controls
+
+Use [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Five-bank comparison → Scorecard → Shared votes · mutual neighbors**. The [reciprocal neighbor rule](LINKS.md) wins 62/70 at +0.49 pp on clean 1NN, against the strongest per-budget original ProbCover, full-pool U-Herding and MaxHerding. The figure falls to 38/70 at −0.05 pp after adding NPC, published U where available and [six matched Fermat controls](FERMAT.md). The original shared votes with graph agreement retain the larger mean gain on 1NN. Neither is a broad SOTA result. The [target-weight-only path tests](REACH_WEIGHT.md) underperform.
+
 ## December 16 · Shared votes with graph agreement
 
 Open **coverherding ablation → Five-bank comparison → Scorecard** for the latest measurements. The [transfer report](TRANSFER.md) gives the clean, synthetic, human, radius and smaller-pool results and reproduction steps. A single clean 1NN selector wins 55/70 budgets against the strongest of three references. The strongest three banks win 42/42 and CIFAR BYOL wins just 3/14. The MLP is much weaker. This is a change in acquisition affinity. The separate [incoming vote ablation](POPULARITY.md) changes only the target weight and fails to generalize.

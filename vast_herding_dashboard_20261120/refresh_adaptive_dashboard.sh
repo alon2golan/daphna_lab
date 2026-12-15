@@ -31,7 +31,7 @@ rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,covherding_s
 rsync -aR matched_research/omega_search/cov_weight_20261215/controls/{tasks.json,collect.py} "$live_root/"
 for scores in matched_research/omega_search/cov085_20261215/{basic,accuracy}.csv \
     matched_research/omega_search/{adaptive_coverage/published_uherding,graph_variance_weight_20261211/released_controls,classifier_grid_20261212/npc}/accuracy.csv \
-    matched_research/omega_search/cov_weight_20261215/{accuracy,archive_native,confirmation,discount,unseen,closer,component,locked,locked_scores,majority,switch_repeats,owners,mechanism,reach,reach_five,transfer_extra,transfer_summary,transfer_radius,transfer_intervals,transfer_mlp,pool_results,nearest_cpu,coherence_cpu,two_retest,two_half_retest,region_fallback_retest,spread,spread_cpu,spread_uncertainty,spread_geometry,locked_u,cpu_pairs,released,peer,human_cpu,npc_return,radius_compare,vote_check_byol,vote_check_simclr,vote_check_imagenet50}.csv; do
+    matched_research/omega_search/cov_weight_20261215/{accuracy,archive_native,confirmation,discount,unseen,closer,component,locked,locked_scores,majority,switch_repeats,owners,mechanism,reach,reach_five,transfer_extra,transfer_summary,transfer_radius,transfer_intervals,transfer_mlp,fermat_grid,mutual_mlp,mutual_intervals,mutpool_results,pool_results,nearest_cpu,coherence_cpu,two_retest,two_half_retest,region_fallback_retest,spread,spread_cpu,spread_uncertainty,spread_geometry,locked_u,cpu_pairs,released,peer,human_cpu,npc_return,radius_compare,vote_check_byol,vote_check_simclr,vote_check_imagenet50}.csv; do
     if [[ -s "$scores" ]]; then rsync -aR "$scores" "$live_root/"; fi
 done
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"

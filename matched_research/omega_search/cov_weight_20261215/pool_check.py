@@ -34,18 +34,20 @@ def subset(near,rows):
     assert included.sum(1).min()>=13
     return rank[included&(included.cumsum(axis=1)<=13)].reshape(len(rows),13)
 
-def solve(g,near,classes):
+def solve(g,near,classes,mutual=False):
     z,_,residual=graph_basis(near,classes)
     g.sort_indices()
     assert g.diagonal().all() and (g!=g.T).nnz==0 and residual<1e-5
     h,_=fraction.support(g,near)
+    if mutual:h=h.minimum(h.T).tocsr()
     seq={'plain':pilot.pick(g,np.zeros(len(z),bool),np.ones(len(z),np.int64),1400)}
     for m,k in versions(g,h,z):
-        seq['cold_'+m]=fraction.lazy(k,np.array([],int),1400)
+        seq[('mutual_' if mutual else 'cold_')+m]=fraction.lazy(k,np.array([],int),1400)
         if m=='source':break
     return seq
 
-def run(b):
+def run(b,mutual=False):
+    tag='mutpool' if mutual else 'pool'
     if b in PINS:
         x,test,truth,eligible,y,g=load(b)
     else:
@@ -60,7 +62,10 @@ def run(b):
     orders={}
     for seed in SEEDS:
         pool=np.sort(np.random.default_rng(seed).choice(len(x),size=int(.8*len(x)),replace=False))
-        seq=solve(g[pool][:,pool].tocsr(),subset(near,pool),50 if b=='imagenet50' else 100)
+        seq=solve(g[pool][:,pool].tocsr(),subset(near,pool),50 if b=='imagenet50' else 100,mutual)
+        if mutual:
+            prior=np.load(HERE/f'pool_{b}.npz')
+            np.testing.assert_array_equal(pool[seq['plain']],prior[f'{seed}_plain'])
         for m,ids in seq.items():
             assert len(np.unique(ids))==len(ids)==1400 and ids.min()>=0
             selected=pool[ids]
@@ -74,29 +79,32 @@ def run(b):
                                  membership_key=membership(eligible[selected[:n]],v[selected[:n]])))
         df=pd.DataFrame(records)
         print(b,seed,df.query("condition=='clean' and pool_seed==@seed").groupby('method').one_nn.mean().round(3).to_dict(),flush=True)
-    df.to_csv(HERE/f'pool_{b}.csv',float_format='%.7f',index=False)
-    np.savez_compressed(HERE/f'pool_{b}.npz',**orders)
+    df.to_csv(HERE/f'{tag}_{b}.csv',float_format='%.7f',index=False)
+    np.savez_compressed(HERE/f'{tag}_{b}.npz',**orders)
 
-def report():
+def report(mutual=False):
+    tag='mutpool' if mutual else 'pool'
     out=[]
     for b in BANKS:
-        f=pd.read_csv(HERE/f'pool_{b}.csv')
+        f=pd.read_csv(HERE/f'{tag}_{b}.csv')
         assert f.groupby('condition').annotation_sha256.nunique().eq(1).all()
         assert len(f)==(9 if b=='imagenet50' else 10)*5*3*14
         for c,g in f.groupby('condition'):
             t=g.pivot(index=['pool_seed','budget'],columns='method',values='one_nn')
             assert not t.isna().any().any() and list(t.index)==[(s,n) for s in SEEDS for n in BUDGETS]
-            for m in ['cold_source','cold_spread']:
+            for m in (['mutual_source','mutual_spread'] if mutual else ['cold_source','cold_spread']):
                 d=t[m]-t.plain
                 gains=d.groupby(level='pool_seed').mean()
                 a=d.groupby(level='budget').mean().round(6)
                 out.append(dict(bank=b,condition=c,method=m,gain=d.mean(),positive_pools=gains.gt(0).sum(),
                            minimum=gains.min(),maximum=gains.max(),wins=a.gt(0).sum(),ties=a.eq(0).sum()))
     q=pd.DataFrame(out)
-    q.to_csv(HERE/'pool_results.csv',index=False,float_format='%.6f')
+    q.to_csv(HERE/f'{tag}_results.csv',index=False,float_format='%.6f')
     print(q[q.condition.eq('clean')].round(3).to_string(index=False))
 
 if __name__=='__main__':
+    mutual='--mutual' in sys.argv
     for arg in sys.argv[1:]:
-        if arg=='report':report()
-        else:run(arg)
+        if arg=='--mutual':continue
+        if arg=='report':report(mutual)
+        else:run(arg,mutual)

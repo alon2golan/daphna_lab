@@ -465,6 +465,10 @@ STYLES['ProbCover · 0.65']=('#976716','solid','triangle-down')
 
 
 MORE={
+    'pc_reach_count':('ProbCover · discount each path','#BA6A18','square'),
+    'pc_reach_once':('ProbCover · discount once','#8A50C6','diamond'),
+    'mh_reach_count':('MaxHerding · discount each path','#007990','circle'),
+    'mh_reach_once':('MaxHerding · discount once','#AD335C','x'),
     'cold_source':('Shared votes · graph agreement','#007C5C','triangle-up'),
     'cold_spread':('Shared votes · no graph','#0070DA','circle'),
     'cold_equal':('Normalized · from zero','#AF4530','square'),

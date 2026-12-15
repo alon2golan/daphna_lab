@@ -1,4 +1,5 @@
 """Class-stratified paired inference, one contribution per independent test image."""
+import sys
 import numpy as np
 import pandas as pd
 from transfer_votes import PINS,load,HERE
@@ -7,7 +8,7 @@ from spread_uncertainty import resample
 from transfer_table import BANKS
 from spread_cpu import cases
 
-def statistics(b):
+def statistics(b,mutual=False):
     if b in PINS:
         x,test,truth,e,y,_=load(b)
         h=np.load(HERE/f'transfer_{b}.npz')
@@ -20,6 +21,11 @@ def statistics(b):
         pool={'plain':np.load(HERE/f'spread_{b}.npz')['plain'],
               **{m:src[m] for m in ('cold_source','cold_spread','source')}}
         s=pd.concat([pd.read_csv(HERE/f'{m}_{b}.csv') for m in ['spread','coherence']])
+    if mutual:
+        links=np.load(HERE/f'links_{b}.npz')
+        pool={m:pool[m] for m in ['cold_source','plain']}
+        pool.update({m:links[m] for m in ['mutual_source','mutual_spread']})
+        s=pd.concat([s,pd.read_csv(HERE/f'links_{b}.csv')])
     s=s.set_index(['method','condition','budget'])
     data={}
     for m,ids in pool.items():
@@ -36,7 +42,9 @@ def statistics(b):
                 scores[:,k]+=correct
         data[m]=scores*(100/14)
     alternatives=['plain','cold_spread','source']
-    diffs=np.column_stack([data['cold_source']-data[m] for m in alternatives])
+    if mutual:alternatives=['plain','mutual_spread','cold_source']
+    candidate='mutual_source' if mutual else 'cold_source'
+    diffs=np.column_stack([data[candidate]-data[m] for m in alternatives])
     bounds=resample(truth,diffs)
     records=[]
     for m in alternatives:
@@ -48,5 +56,7 @@ def statistics(b):
     print(b,records[0],flush=True)
     return records
 if __name__=='__main__':
-    d=pd.DataFrame(r for b in BANKS for r in statistics(b))
-    d.to_csv(HERE/'transfer_intervals.csv',index=False,float_format='%.7f')
+    mutual='--mutual' in sys.argv
+    tag='mutual' if mutual else 'transfer'
+    d=pd.DataFrame(r for b in BANKS for r in statistics(b,mutual))
+    d.to_csv(HERE/f'{tag}_intervals.csv',index=False,float_format='%.7f')

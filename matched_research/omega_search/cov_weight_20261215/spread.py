@@ -97,7 +97,7 @@ def collect():
         actual=pd.read_csv(HERE/f'nearest_{b}.csv')
         binary=actual[actual.method.eq('nearest_plain')]
         actual=actual[~actual.method.eq('nearest_plain')]
-        checks=pd.concat([pd.read_csv(HERE/f'{name}_{b}.csv') for name in ('walk','remaining','spectral','coherence','popularity')]+[dynamics,actual])
+        checks=pd.concat([pd.read_csv(HERE/f'{name}_{b}.csv') for name in ('walk','remaining','spectral','coherence','popularity','reach_weight')]+[dynamics,actual])
         keys=['bank','radius','condition','budget','seed','annotation_sha256']
         plain=scores[scores.method=='plain']
         verify=plain.merge(binary,on=keys+['membership_key'],validate='one_to_one')
@@ -107,7 +107,8 @@ def collect():
                        'nearest_spread','nearest_equal','nearest_direct','graph_agreement','graph_no_self','graph_coverage','graph_inside',
                        'cold_source','cold_spread','cold_equal','source','target','nearest_source','nearest_target','coherent',
                        'pc_incoming_ball','pc_incoming_local','mh_incoming_ball','mh_incoming_local',
-                       'shared_incoming_ball','shared_incoming_local'):
+                       'shared_incoming_ball','shared_incoming_local',
+                       'pc_reach_count','pc_reach_once','mh_reach_count','mh_reach_once'):
             candidate=checks[checks.method==method]
             joined=plain.merge(candidate,on=keys,validate='one_to_one')
             assert len(joined)==len(candidate)==(20*(1+(b!='imagenet50')) if method in ('walk','rival') else len(plain))

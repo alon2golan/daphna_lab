@@ -33,6 +33,34 @@ Round affinities to five decimal places before choosing. Break ties by the earli
 
 **Why it can work.** With $a=1$, every image contributes one vote overall. Sum the credit when each contributor may choose its own best ball. This equals ordinary coverage. Requiring one best ball per group can only lower the sum. The difference is the cost of representing a group with separate centers. Adding agreement also lowers the credit for weak matches.
 
+### What changes with mutual neighbors?
+
+Keep the ball, graph coordinates and greedy rule above. **Change only who can share a vote.** Each image keeps itself on its list.
+
+- The original sends a vote from $t$ to every group $j$ that lists $t$.
+- **Mutual neighbors** also requires $t$ to list $j$. Write $H_{jt}=\mathbf 1[t\in N_j]$. The new fraction is
+
+$$P_{tj}=\frac{H_{jt}H_{tj}}{\sum_l H_{lt}H_{tl}}.$$
+
+For example, suppose $t$ appears on four lists including itself. It lists only one of those other images. Its two recipients now each receive half its vote. If the center’s graph agreement with $t$ is 0.8, each group gets 0.40 instead of 0.20. This can prevent a common image from voting for unrelated groups.
+
+- **Outgoing** uses only $H_{tj}$ instead of the product. **Either direction** uses $\max(H_{jt},H_{tj})$. Normalize each row to sum to one. Each version also has a no-graph control with $a_{it}=1$.
+
+### Extra comparison with Fermat ProbCover
+
+[Fermat ProbCover](https://arxiv.org/abs/2611.13448) lets a ball reach another image through a path of short steps. We independently implemented the graph rule on the same data and at the same direct radius. For $p$ in 2, 3 and 5, give each edge within radius $r$ a cost equal to its length raised to $p$. A target lies in the new ball if the cheapest path from the candidate costs at most $r^p$.
+
+$$A^{(p)}_{it}=\mathbf 1\left[\min_{\pi:i\to t}\sum_{(u,v)\in\pi}\lVert x_u-x_v\rVert_2^p \leq r^p\right].$$
+
+For $r=0.65$ and $p=2$, two steps of length 0.40 cost $0.32$. This is below $0.65^2=0.4225$. Even a target 0.75 away can therefore be covered. The paper's graph excludes self edges. **+ self** includes the center itself as in the lab's ProbCover. These six checks use our chosen exponents and feature banks. Their best score at each budget is a deliberately strong comparison.
+
+- **Path** replaces only $A$ in shared votes with $A^{(p)}$ including self. The peer lists and $z_i$ stay fixed.
+- **Start** uses that path ball only to select the first 100 by ordinary greedy coverage. Initialize $m_j$ using those actual images and the original direct ball. From then on, use ProbCover, shared votes or graph agreement as named. Every label still counts toward the budget.
+
+### Weight-only checks in Matched radii
+
+**Discount each path** uses the ordinary ProbCover or MaxHerding score. Begin with that method's original 100 selected images. At every subsequent choice, count how many selected centers can reach target $j$ in the $p=5$ path ball. Call this number $c_j$. Change only the target weight to $\omega_j=1/(1+c_j)$. **Discount once** uses $\omega_j=1$ for untouched targets and $1/2$ otherwise. Update after each selection, even inside a batch. For example, a target reached by three centers has weight $1/4$ under the first rule and $1/2$ under the second.
+
 ### Controls in Five-bank comparison and Matched radii
 
 - **Shared votes** and **Graph agreement · after 100** use ProbCover for the first 100 images and then the corresponding rule above. **Normalized · from zero** divides the no-graph affinity by $\sum_t P_{tj}$.
