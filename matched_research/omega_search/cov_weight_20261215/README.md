@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Fixed-radius disagreement on five banks
+
+Open **coverherding ablation → Closer votes → Scorecard**. At symmetric 20–50% noise the [original disagreement rule](NOISE_TRANSFER.md) wins 239/280 against the strongest of three on 1NN, +3.55 pp. [Smoothed votes](NEIGHBOR_RADIUS.md) wins 246/280, +3.52 pp. This small difference does not justify the extra computation. Both lose to NPC on CIFAR BYOL and SimCLR, and each uses only one noise draw here. See the separate reports for the earlier five-draw check at other radii.
+
 ## December 16 · Updated radius controls
 
 The [finer sweep](GRID.md) raised ProbCover accuracy on MoCo and ImageNet50. The same mutual neighbor orders now beat the best of three at 47/70 (+0.18 pp) on clean 1NN and 45/70 (+0.12) on clean MLP. SimCLR and Barlow Twins are the best cases. The two datasets do not show a consistent gain. Use **coverherding ablation → Five-bank comparison → Scorecard** and **Radius checks**. See also [several radii](AVERAGE.md), [vote size](SIZE.md), [self-credit](EXCLUDE.md) and [random competitors](RANDOM_COMPETITION.md).

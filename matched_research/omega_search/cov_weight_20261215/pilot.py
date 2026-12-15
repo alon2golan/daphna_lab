@@ -182,7 +182,7 @@ def weight(name, z, near, g, covered, current, selected, observed):
     raise ValueError(name)
 
 
-def order(name, x, z, near, g, y, parent, edges=None):
+def order(name, x, z, near, g, y, parent, edges=None, *, score=weight):
     history = np.empty(0, dtype=int)
     covered = np.zeros(len(x), dtype=bool)
     current = np.zeros(len(x), dtype=int)
@@ -195,7 +195,7 @@ def order(name, x, z, near, g, y, parent, edges=None):
         if name=='pc_unit':
             name='unit'
     for b in range(0, 2000, 100):
-        w = weight(name, z, near, g, covered, current, history, y[history])
+        w = score(name, z, near, g, covered, current, history, y[history])
         if edges is not None:
             batch=closer.choose(g,edges,threshold,history,w)
             closer.update(g,edges,threshold,batch)

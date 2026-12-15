@@ -106,6 +106,32 @@ For example, a target’s nearest labeled image is a cat at distance 0.40. Ten n
 
 The detailed steps and formula below start with the original ball. The section **Which image can become the new nearest neighbor?** gives the precise eligibility test.
 
+### Closer votes · five feature banks
+
+**Step 1.** Normalize the image features. Find the 13 nearest other training images $N_j$ of each target $j$. Pick the first 100 images by ordinary ProbCover. The fixed radii in this study are 0.600 for CIFAR BYOL, 0.650 for SimCLR and Barlow Twins, 0.625 for MoCo and 0.825 for ImageNet50. These came from the clean test sweep. All noise conditions use the same radius per bank.
+
+**Step 2.** Let $L$ be the currently labeled images. Add their unit feature vectors by observed class and normalize each nonempty sum. Assign each training image the class $h_k$ whose normalized sum has the largest dot product with it. For target $j$, let $a_j$ be its nearest labeled image’s observed class. Compute
+
+$$q_j=\frac1{13}\sum_{k\in N_j} \mathbf1[h_k=a_j],\qquad u_j=1-q_j.$$
+
+**Step 3.** A candidate $i$ gets credit for target $j$ if it is in the target's ball $B_j$ and strictly closer than its current nearest labeled image. Choose the highest-scoring unlabeled candidate, remove its credited targets from $T$ and repeat 100 times.
+
+$$S(i)=\sum_{j\in T}\omega_j\mathbf1[i\in B_j]\mathbf1[d(i,j)<\min_{l\in L}d(l,j)].$$
+
+At first, $T$ contains the unlabeled images. If all scores vanish, use one vote per remaining target. Break ties by pool order. Keep $L$ fixed until the batch is complete, then get the 100 labels, restore targets and repeat from Step 2. **Every acquired label stays in the 1NN classifier.** Only the NPC comparison uses AUM to retain labels.
+
+| Variant | Weight $\omega_j$ | Which images belong to $B_j$? |
+|---|---|---|
+| Disagreement | $u_j$ | Original radius |
+| Reliability | $\max(0,p-q_j)$ | Original radius |
+| Smoothed votes | $(u_j+\sum_{t\in N_j}u_t)/14$ | Original radius |
+| Expanded ball | $u_j$ | Original ball plus $N_j$ |
+| 13 peers only | $u_j$ | $N_j$ and $j$ itself |
+
+**Reliability.** Among labeled images, let $a$ be the fraction whose closest other labeled image has the same observed label. For $C$ classes, estimate $p=(1+\sqrt{\max(0,(C-1)(Ca-1))})/C$. This assumes same-class pairs with independent symmetric label noise. Different true classes can make this estimate too low. The method never sees the true noise rate.
+
+**Example.** If three of the 13 predictions agree, disagreement is $10/13$. With $p=0.8$ the reliability vote is $0.8-3/13$. If the other 13 targets together have disagreement 7, the smoothed vote is $(10/13+7)/14$. These weights change which images get labeled.
+
 ### Other ways to revisit a region
 
 **Disagreement · diminishing votes** discounts **All-target disagreement** each time a labeled image covers the target. **Reopen on direct disagreement** gives a disputed target one vote. These are separate ablations.
