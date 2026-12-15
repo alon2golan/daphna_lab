@@ -1,0 +1,5 @@
+# Five-neighbor inference on fixed labeled images
+
+This experiment compares 5NN, 1NN, and the existing evaluation MLP at the same label budget. The selected image IDs, observed labels and clean test set are shared within each comparison. All four primary selectors here use only geometry, so the acquired index order is noise independent. Reuse each order only after matching the per-budget image and observed-label fingerprint on each noise draw.
+
+Use `bash fetch.sh` to stage the orders alongside the existing private feature cache from selection_pilot_20261212 and classifier_grid_20261212. Run `bash run.sh` with PYTHON set to a Python with SciPy, pandas and NumPy. The validator checks the full clean feature labels and the fixed CIFAR-100N human-label hash before indexing. No labels are inferred from test data. The ImageNet50 radius of 0.85 was selected on an earlier test sweep, so comparisons there are exploratory. CIFAR-100 BYOL and SimCLR use the existing 0.65 orders. The two additional reference histories in the app come from classifier_scores.csv. The 5NN tab joins the separate evaluation MLP updates by membership key.

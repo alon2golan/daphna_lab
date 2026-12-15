@@ -123,6 +123,18 @@ if [[ -s "$app/classifier_scores.csv" ]] && ! /usr/bin/grep -Fq 'url_path="class
     changed=true
 fi
 
+five=matched_research/omega_search/five_nn_20261215
+if [[ -s "$five/imagenet50.csv" && -s "$basic" ]]; then
+    for module in five_nn.py five_nn_tab.py; do
+        if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
+    done
+    rsync -aR "$app"/{five_nn.py,five_nn_tab.py} "$five"/{byol,simclr,imagenet50}.csv "$live_root/"
+    if ! /usr/bin/grep -Fq 'url_path="five-nn"' "$live_root/$app/app.py"; then
+        patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/five_nn_navigation.patch"
+        changed=true
+    fi
+fi
+
 if [[ -s "$app/dec13_scores.csv" ]]; then
     for module in dec13_comparison.py dec13_tab.py dec13_transfer.py dec13_radius.py; do
         if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi

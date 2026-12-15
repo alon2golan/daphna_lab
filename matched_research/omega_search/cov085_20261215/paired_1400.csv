@@ -29,3 +29,14 @@ radius_outer_lc5,sym,one_nn,56,33,0.20786
 uncovered_support,asym,one_nn,56,36,0.88714
 uncovered_support,clean,one_nn,14,7,0.07429
 uncovered_support,sym,one_nn,56,35,0.86214
+hybrid_inner_lc5,clean,mlp,14,10,0.55714
+hybrid_outer_lc5,clean,mlp,14,11,0.52571
+inner_bootstrap_support,clean,mlp,14,11,0.81714
+outer_bootstrap_support,asym,mlp,14,4,-0.33714
+outer_bootstrap_support,clean,mlp,14,10,0.78571
+radius_count,clean,mlp,14,4,-0.16286
+radius_inner_bootstrap,clean,mlp,14,5,0.06571
+radius_inner_lc5,clean,mlp,14,2,-0.48286
+radius_outer_bootstrap,clean,mlp,14,2,-0.20000
+radius_outer_bootstrap,sym,mlp,14,10,0.77429
+uncovered_support,clean,mlp,14,10,0.47143
