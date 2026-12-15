@@ -13,7 +13,7 @@ def main():
         key='/'.join(f.relative_to(ROOT).with_suffix('').parts)
         with np.load(f) as h:
             groups[key]=h['local'].astype('<i4')
-    for group in ('repeats','discount_repeats','unseen','closer_repeats','locked','majority'):
+    for group in ('repeats','discount_repeats','unseen','closer_repeats','locked','majority','switch_repeats','owner_repeats','reach_repeats','reach_five'):
         for f in (ROOT/group).glob('*/*.npz'):
             with np.load(f) as h:
                 for m in h.files:

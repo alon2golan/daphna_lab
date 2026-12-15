@@ -57,11 +57,14 @@ def fit(bank):
     local_check.run(bank,['cifar100n'],METHODS,BUDGETS,external=checked)
 
 
+CANDIDATES=['pc_closer_every_decay','pc_switch_cover']
+
+
 def report():
     parts=[]
     for bank in ['byol','simclr']:
         _,_,_,eligible,labels,_,_=validated(bank)
-        for m in [*METHODS,'unit','pc_closer_every_decay']:
+        for m in [*METHODS,'unit',*CANDIDATES]:
             folder=HERE/bank/('human_cpu' if m in METHODS else 'cpu')
             d=pd.read_csv(folder/f'cifar100n_{m}.csv')
             assert d.budget.tolist()==list(BUDGETS) or sorted(d.budget)==list(BUDGETS)
@@ -76,15 +79,22 @@ def report():
             parts.append(d.replace({'method':{'unit':'probcover'}}))
     all_scores=pd.concat(parts).sort_values(['bank','budget','method'])
     scores=all_scores.pivot(index=['bank','budget'],columns='method',values='cpu_mlp')
-    assert scores.shape==(28,6) and scores.notna().all().all()
-    assert scores.loc[(slice(None),100),'probcover'].equals(scores.loc[(slice(None),100),'pc_closer_every_decay'])
-    all_scores.to_csv(HERE/'human_cpu.csv',index=False,float_format='%.6f')
-    cand=scores.pop('pc_closer_every_decay')
-    scores['best3']=scores[['maxherding','probcover','uherding']].max(axis=1)
-    scores['including_published']=scores.drop(columns=['npc']).max(axis=1)
-    scores['including_npc']=scores.max(axis=1)
-    gap=scores.rsub(cand,axis=0)
-    print(pd.concat([gap.gt(0).groupby(level=0).sum(),gap.groupby(level=0).mean()]).round(3).to_string())
+    assert scores.shape==(28,5+len(CANDIDATES)) and scores.notna().all().all()
+    refs=scores.drop(columns=CANDIDATES)
+    refs['best3']=refs[['maxherding','probcover','uherding']].max(axis=1)
+    refs['including_published']=refs.drop(columns=['npc']).max(axis=1)
+    refs['including_npc']=refs.max(axis=1)
+    for m in CANDIDATES:
+        assert scores.loc[(slice(None),100),'probcover'].equals(scores.loc[(slice(None),100),m])
+        gap=refs.rsub(scores[m],axis=0).round(6)
+        print(m,pd.concat([gap.gt(0).groupby(level=0).sum(),gap.groupby(level=0).mean()]).round(3).to_string())
+    prior=HERE/'human_cpu.csv'
+    if prior.is_file():
+        old=pd.read_csv(prior)
+        matched=old.merge(all_scores,on=[c for c in old if c!='cpu_mlp'],validate='one_to_one')
+        assert len(matched)==len(old)
+        np.testing.assert_allclose(matched.cpu_mlp_x,matched.cpu_mlp_y,rtol=0,atol=1e-6)
+    all_scores.to_csv(prior,index=False,float_format='%.6f')
 
 
 if __name__=='__main__':

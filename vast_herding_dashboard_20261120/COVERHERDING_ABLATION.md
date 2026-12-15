@@ -220,3 +220,83 @@ Keep the same closer-image test. Change only the vote. Let $v_c$ count the 13 ne
 | Closer only · majority gap | $\max_c v_c-v_a$ |
 
 For expected agreement, imagine drawing two neighbors independently. Their probability of predicting the same class is $\sum_c(v_c/13)^2$. The probability of agreement with the old label is $v_a/13$. Take the positive improvement and multiply by 169 to get the integer vote. Distinct peers use different neighbors for the two draws. Majority gap uses the most common prediction. These are proxies for agreement. An actual new annotation can still be wrong.
+
+### Predicted change in 1NN accuracy
+
+**Motivation.** A closer image may fix one prediction and spoil another. Count both effects. Keep the original ProbCover radius, the first 100 images, and every label.
+
+1. As in the disagreement rule, predict a class $p_i$ for every image using the normalized means of labeled features. For each target $j$, count how many of its 13 neighbors predict class $c$. Call this $v_j(c)$. Keep these predictions fixed through the batch.
+2. Find the closest representative for each target. Start from all previously labeled images. Write $a_j$ for its observed class, $r_j$ for its distance, and $O_j=1$ if its distance is outside the usual ball.
+3. For every available image $i$, sum the following changes **only over targets in its ball that are strictly closer to it than their current representative**.
+
+$$S(i)=\sum_{j:\,d(i,j)<\min(\delta,r_j)}\big[v_j(p_i)-v_j(a_j)+bO_j\big].$$
+
+4. Pick the largest sum. Change the representative of each affected target to $i$ with **provisional** class $p_i$. Update $r_j$ and set $O_j=0$ for each affected target. A still closer image can win that same target again. Repeat until the batch contains 100.
+5. Get the ordinary labels for the batch. Replace its provisional labels with the observed ones, recompute from step 1 and repeat. The evaluation uses exactly the same raw features as the controls.
+
+If 10 neighbors predict dog and 3 cat, replacing a cat by a predicted dog is worth $10-3=7$. Replacing a dog by a predicted cat costs 7. The optional coverage term adds 13 for the first image to cover the target.
+
+| Variant | Class prototypes | $b$ |
+|---|---|---:|
+| Predicted change · raw | Original unit features | 0 |
+| Predicted change · raw + coverage | Original unit features | 13 |
+| Predicted change · local | Local covariance features | 0 |
+| Predicted change · local + coverage | Local covariance features | 13 |
+
+Only the provisional class predictions use the local transform. Neighbors, radius, distances and evaluation stay fixed. A prediction can be wrong. This score measures changes in estimated agreement, not measured accuracy.
+
+### Local rank in a ProbCover ball
+
+**Motivation.** Distance 0.4 may be very close in one part of the feature space and ordinary elsewhere. Compare a candidate with the other images around each target. Start with the parent's first 100 images. For $i$ inside $j$'s ball, compute
+
+$$P_{ij}=\frac{\#\{t\in B_j:d(t,j)\ge d(i,j)\}}{|B_j|},\qquad
+t_j=\frac{1}{|B_j|}\sum_{i\in B_j}(P_{ji}-P_{ij}).$$
+
+Set $P_{ij}=0$ outside. The ball includes the center. If its distances are 0, 0.2, 0.4 and 0.5, the image at 0.4 scores $2/4$. Positive $t_j$ means $j$ tends to rank closer in its neighbors’ balls than they do in its own. Use the original greedy sum of improvements with these fixed values through all budgets.
+
+| Variant | Affinity | Weight |
+|---|---|---|
+| ProbCover · central vote | Binary ball $A$ | $1+t_j$ |
+| ProbCover · edge vote | Binary ball $A$ | $1-t_j$ |
+| MaxHerding · central vote | Full Gaussian $K$ | $1+t_j$ |
+| MaxHerding · edge vote | Full Gaussian $K$ | $1-t_j$ |
+| Local rank · rank only | $P$ | 1 |
+| Local rank · rank + ball | $A+P$ | 1 |
+| Local rank · Gaussian in ball | $A_{ij}K_{ij}$ | 1 |
+
+The last three variants share ProbCover’s first 100 images. Only their affinity changes. No labels enter the local rank.
+
+### 1NN changes near the target
+
+**Motivation.** If replacing a target with a nearby image changes the 1NN prediction, another label may help that region. Use only the labeled images from completed batches. Let $s(j)$ be the nearest such image and $a_j$ its label. Let $u_j$ be the fraction of 13 nearest other training images $t$ with $a_t\ne a_j$. Define $h_j$ the same way but count $s(t)\ne s(j)$, and $d_j$ as the distance to $s(j)$. For example if three peers choose another label, $u_j=3/13$. More peers may choose a different image with the same label.
+
+| Binary ball parent | Full Gaussian parent | Weight |
+|---|---|---|
+| ProbCover · 1NN changes | MaxHerding · 1NN changes | $u_j$ |
+| ProbCover · 1NN changes + base | MaxHerding · 1NN changes + base | $1+u_j$ |
+| ProbCover · nearest image changes | MaxHerding · nearest image changes | $h_j$ |
+| ProbCover · squared distance | MaxHerding · squared distance | $d_j^2$ |
+| ProbCover · distance beyond radius | MaxHerding · distance beyond radius | $[d_j^2-\delta^2]_+$ |
+
+Use one vote at the start. Recompute weights after every 100 labels, keep them fixed within a batch and update ordinary coverage after each selection. The final row uses the same radius for both parents to test whether points just outside a covered ball deserve fewer votes. Count-based votes are scaled by 13, which leaves their ordering unchanged.
+
+### Who predicts the 13 neighbors’ classes?
+
+Change only the provisional class prediction in **Closer only · disagreement**. The 13 neighbors, closest labeled representative, radius and final classifier still use the same raw features.
+
+* **Closer only · local prototypes** uses the normalized local covariance features for the provisional means and cosine scores. This downweights directions in which close images tend to differ. Compute the mean residual covariance $D$ from each image minus its 13-neighbor mean. Center each original unit feature, apply $D^{-1/4}$ and normalize again. Floor eigenvalues at one millionth of their mean.
+* **Closer only · omit nearest** checks whether a neighbor is simply copying the label it should help assess. For peer $t$, let $s$ be its nearest labeled image. Subtract $x_s$ from its class sum before normalizing that one class prototype. Keep the others unchanged. Exclude a class left empty. If there is only one labeled image use the original prediction. For example, if the two dog images are 2 and 8 and 2 is closest, only image 8 represents dogs when classifying that peer.
+
+In either case, count disagreements and use the same closer-only vote. Each peer is predicted once per batch. Every observed label remains available during evaluation.
+
+### Protecting coverage in undisputed regions
+
+The plain closer rule can overlook an area if the old label and every peer agree, even when their closest labeled image is far away. Preserve the exact same first 100 selections and closer-image test. At the beginning of a batch, let $O_j=1$ if the target lies outside the balls of all labeled images. Let $u_j$ be the fraction of its 13 peers predicting a different class from the closest labeled image.
+
+| Variant | Target weight |
+|---|---|
+| Closer only · disagreement | $u_j$ |
+| Closer only · coverage first | $O_j+(1-O_j)u_j$ |
+| Closer only · add coverage | $O_j+u_j$ |
+
+For an uncovered target with $u_j=4/13$, the three votes are $4/13$, $1$ and $17/13$. For a target already covered in an earlier batch they are all $4/13$. A target only votes once in the current batch. Multiplying all votes by 13 allows integer scoring.

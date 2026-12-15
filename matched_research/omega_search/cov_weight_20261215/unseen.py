@@ -16,8 +16,10 @@ SOURCE = Path('/private/tmp/cov-weight-head-20261215')
 sys.path[:0] = [str(HERE.parents[2]),str(SOURCE)]
 from vast_noisy.noise import generate_noise
 
-MODE = '--mode' in sys.argv
-LOCKED = '--closer' in sys.argv or MODE
+SWITCH = '--switch' in sys.argv
+MODE = '--mode' in sys.argv or SWITCH
+REACH = '--reach' in sys.argv
+LOCKED = '--closer' in sys.argv or MODE or REACH
 DRAWS = tuple(range(2026121511,2026121516)) if LOCKED else (2026121501,2026121502,2026121503)
 TAG = 'locked' if LOCKED else 'unseen'
 METHOD = 'pc_closer_every_vote' if LOCKED else 'pc_every_decay'
@@ -29,6 +31,16 @@ if MODE:
     TAG = 'majority'
     METHOD = 'pc_closer_every_mode'
     CASES = ['asym40','asym50']
+    if SWITCH:
+        TAG = 'switch_repeats'
+        METHOD = 'pc_switch_raw'
+        CASES = ['asym20','asym30','asym40','asym50']
+
+
+if REACH:
+    assert not MODE
+    TAG = 'reach_five'
+    METHOD = 'pc_closer_reopen_votes'
 
 
 def digest_array(a):
@@ -102,7 +114,11 @@ def run(bank):
             sha=digest_array(full)
             assert sha!=meta['annotations'][c][1]
             y=full[eligible]
-        ids=order(METHOD,x,x,near,g,y,fixed['probcover'],edges)
+        if SWITCH:
+            import switch
+            ids=switch.order(METHOD,x,x,near,g,edges,y,fixed['probcover'][:100])
+        else:
+            ids=order(METHOD,x,x,near,g,y,fixed['probcover'],edges)
         if draw=='fixed':
             np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/f'{METHOD}.npz')['local'])
         data=[]
@@ -129,7 +145,7 @@ def collect():
     assert set(synthetic.draw.astype(int))==set(DRAWS)
     t=synthetic.pivot(index=['bank','condition','budget','draw'],columns='method',values='one_nn')
     assert t[[METHOD,'maxherding','probcover']].notna().all().all()
-    if MODE:
+    if MODE or REACH:
         old = pd.read_csv(HERE/'locked_scores.csv',dtype={'draw':str})
         keys = ['bank','draw','condition','method','budget']
         base = d[~d.method.eq(METHOD)].set_index(keys).sort_index()
@@ -144,7 +160,7 @@ def collect():
     t['best2']=t[['maxherding','probcover']].max(axis=1)
     rows=[]
     references=['probcover','maxherding','best2']
-    if MODE:
+    if MODE or REACH:
         references+=['pc_closer_every_vote']
     if LOCKED:
         assert t.control060.notna().equals(pd.Series(t.index.get_level_values(0)=='byol',index=t.index))
@@ -163,7 +179,7 @@ def collect():
 
 
 if __name__=='__main__':
-    args=[s for s in sys.argv[1:] if s not in ('--closer','--mode')]
+    args=[s for s in sys.argv[1:] if s not in ('--closer','--mode','--switch','--reach')]
     if args==['report']:
         collect()
     else:

@@ -12,8 +12,28 @@ WEIGHTS = {
     "pc_reopen_direct": "Reopen on direct disagreement",
     "pc_every_once": "Disagreement · one revisit",
     "pc_every_decay": "Disagreement · diminishing votes",
+    "pc_switch_raw": "Predicted change · raw",
+    "pc_switch_cover": "Predicted change · raw + coverage",
+    "pc_switch_local": "Predicted change · local",
+    "pc_switch_local_cover": "Predicted change · local + coverage",
+    "pc_rank_central": "ProbCover · central vote",
+    "pc_rank_edge": "ProbCover · edge vote",
+    "mh_rank_central": "MaxHerding · central vote",
+    "mh_rank_edge": "MaxHerding · edge vote",
+    "pc_rank_mix": "Local rank · rank + ball",
+    "pc_rank_pure": "Local rank · rank only",
+    "pc_rank_rbf": "Local rank · Gaussian in ball",
+    **{f"{key}_boundary_{rule}": f"{parent} · {label}"
+       for key,parent in (("pc","ProbCover"),("mh","MaxHerding"))
+       for rule,label in (("change","1NN changes"),("base","1NN changes + base"),
+                          ("index","nearest image changes"),("distance","squared distance"),
+                          ("excess","distance beyond radius"))},
     "pc_closer_every_decay": "Closer only · diminishing votes",
     "pc_closer_every_vote": "Closer only · disagreement",
+    "pc_closer_every_local_vote": "Closer only · local prototypes",
+    "pc_closer_every_holdout": "Closer only · omit nearest",
+    "pc_closer_reopen_votes": "Closer only · coverage first",
+    "pc_closer_every_plus": "Closer only · add coverage",
     "pc_closer_every_expected": "Closer only · expected agreement",
     "pc_closer_every_distinct": "Closer only · distinct peers",
     "pc_closer_every_mode": "Closer only · majority gap",
@@ -88,6 +108,24 @@ BANKS = {k:v for k,v in cov.BANKS.items() if v in ("byol","simclr","imagenet50")
 FOCUS = ["pc_every_vote","pc_every_decay","pc_closer_every_vote"]
 
 
+GROUPS = {
+    "Disagreement": FOCUS,
+    "Coverage and disagreement": ["pc_closer_every_vote","pc_closer_reopen_votes","pc_closer_every_plus"],
+    "Prototype check": ["pc_closer_every_vote","pc_closer_every_local_vote","pc_closer_every_holdout"],
+    "Predicted change": ["pc_closer_every_vote", *[m for m in WEIGHTS if m.startswith("pc_switch_")]],
+    "Local rank": [m for m in WEIGHTS if "_rank_" in m],
+    "1NN changes · ProbCover": [m for m in WEIGHTS if m.startswith("pc_boundary_")],
+    "1NN changes · MaxHerding": [m for m in WEIGHTS if m.startswith("mh_boundary_")],
+    "Agreement": ["pc_closer_every_vote","pc_closer_every_mode","pc_closer_every_expected","pc_closer_every_distinct"],
+    "Stability": [m for m in WEIGHTS if WEIGHTS[m].startswith("Stability ·")],
+}
+
+
+def apply_group():
+    st.session_state.cova_methods3=["probcover","maxherding","uherding","npc",
+                                    *GROUPS[st.session_state.cova_group]]
+
+
 def results(bank, released=False):
     radius = .85 if bank=="imagenet50" else .65
     ref = cov.encoder_results(bank, radius, released)
@@ -129,7 +167,12 @@ def paired_panel(bank, field):
             for name in part:
                 paired=part[name].dropna()
                 if len(paired):
-                    comparisons.append((regime,name,ref,f"{(paired>0).sum()}/{len(paired)} ({paired.mean():+.2f})"))
+                    group=regime
+                    if regime in ('sym','asym'):
+                        rates=sorted(paired.index.get_level_values(0).unique())
+                        if len(rates)<4:
+                            group=('Symmetric ' if regime=='sym' else 'Asymmetric ')+', '.join(r[-2:]+'%' for r in rates)
+                    comparisons.append((group,name,ref,f"{(paired>0).sum()}/{len(paired)} ({paired.mean():+.2f})"))
     if not comparisons:
         return pd.DataFrame()
     rows=pd.DataFrame(comparisons, columns=["regime","method","reference","result"])
@@ -207,7 +250,7 @@ def repeats(bank):
     st.caption("Each row averages the two paired gains at each budget before counting wins. "
                "The strongest reference is chosen separately for each draw, rate and budget. "
                "The original exploratory draw is excluded. Human labels are fixed and counted once elsewhere.")
-    data=pd.concat([pd.read_csv(cov.STUDY/f"{part}.csv") for part in ("confirmation","discount","closer")],
+    data=pd.concat([pd.read_csv(cov.STUDY/f"{part}.csv") for part in ("confirmation","discount","closer","owners","reach")],
                    ignore_index=True)
     st.caption("These draws informed method development. Wins / 56 (mean pp) cover 100–1,400 labels and "
                "20–50% symmetric noise. Best of three includes ProbCover, MaxHerding and full-pool U-Herding. "
@@ -217,6 +260,10 @@ def repeats(bank):
         if not summary.empty:
             st.markdown(f"**{WEIGHTS[method]}**")
             st.dataframe(summary, width="stretch", hide_index=True)
+    with st.expander("Prototype check · local features or omitting the closest label"):
+        for method in ("pc_closer_every_local_vote","pc_closer_every_holdout"):
+            st.markdown(f"**{WEIGHTS[method]}**")
+            st.dataframe(repeat_overview(data,method),width="stretch",hide_index=True)
     with st.expander("What helped · closer candidates or diminishing votes?"):
         st.caption("Closer only · disagreement against each weight below, on the same two draws. "
                    "The first comparison isolates the closer-image check. The second isolates removing the discount.")
@@ -291,7 +338,7 @@ def cpu_summary(bank):
         return
     st.subheader("Paired CPU MLP checks",anchor=False)
     st.caption("Both arms were retrained on CPU with the same 300-epoch MLP. The reference is plain "
-               "ProbCover. The standard checks use 400, 800 and 1,400 labels. The closer-only human-label "
+               "ProbCover. The standard checks use 400, 800 and 1,400 labels. The full human-label "
                "comparison includes all 14 budgets. Positive gains favor the weight.")
     summary=checks.assign(Win=checks.gain.gt(0)).groupby(['Regime','Weight']).agg(
         Wins=('Win','sum'),Pairs=('gain','size'),Gain=('gain','mean')).reset_index()
@@ -322,8 +369,8 @@ def page():
         cov.sync.live()
     data = results(bank,released)
     current = data[data.condition.eq(case)]
-    st.caption("Each variant starts from its parent’s first 100 images. The default weights change how covered "
-               "targets vote in ProbCover. The scorecard includes independent checks of symmetric and asymmetric noise.")
+    st.caption("Each variant starts from its parent’s first 100 images. Select a group below to compare new votes. "
+               "The scorecard includes independent checks of symmetric and asymmetric noise.")
     if case.startswith("sym"):
         st.caption("The 1NN result is strongest under symmetric noise. AUM-filtered NPC leads on both CIFAR-100 "
                    "encoders in the repeats. Against ProbCover on the CPU MLP, Closer only · disagreement "
@@ -334,8 +381,11 @@ def page():
     else:
         st.caption("ProbCover radius 0.65. CIFAR-100N uses fixed human labels and is reported separately.")
     options = ["probcover","maxherding","uherding","npc", *WEIGHTS, *cov.VARIANTS]
+    st.selectbox("Load a method group",list(GROUPS),key="cova_group",on_change=apply_group,
+                 help="Loads the four references and this group. Edit the selection below. Changing noise keeps your choices.")
+    if "cova_methods3" not in st.session_state:
+        apply_group()
     selected = st.multiselect("Methods to show", options,
-                              default=["probcover","maxherding","uherding","npc",*FOCUS],
                               format_func=LABELS.get,key="cova_methods3")
     if not selected:
         st.info("Select methods to compare.")
@@ -371,7 +421,9 @@ def page():
         else:
             st.info("No measured pairs yet.")
         if field=="one_nn":
+            followup.show_mechanism(bank,case)
             followup.locked(bank,case)
+            followup.reach_panel(bank)
             repeats(bank)
             new_draws(bank)
             if bank=="byol":

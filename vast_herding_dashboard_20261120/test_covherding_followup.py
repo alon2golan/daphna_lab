@@ -67,6 +67,20 @@ def test():
         raise AssertionError('Repeated score panel incorrectly permitted')
     raw=pd.read_csv(f.ROOT/'locked_scores.csv',dtype={'draw':str})
     test_controls(raw)
+    mech=pd.read_csv(f.ROOT/'mechanism.csv')
+    for bank in f.BANKS.values():
+        cases=f.cov.SYNTHETIC+([] if bank=='imagenet50' else ['cifar100n'])
+        for c in cases:
+            m=f.mechanism_table(mech,bank,c)
+            assert len(m)==3
+            np.testing.assert_allclose(m['Source class matches (%)']-m['Lost (pp)']+m['Gained (pp)'],m['Accuracy (%)'],atol=1e-5)
+    for badmechanism in [mech.assign(accuracy=-1),pd.concat([mech,mech]),mech.assign(harm=0.)]:
+        try:
+            f.mechanism_table(badmechanism,'byol','sym40')
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid diagnostic accepted")
     for bank in f.BANKS.values():
         for case in f.cov.SYNTHETIC:
             d=f.paired_gains(raw,bank,case)
@@ -88,10 +102,20 @@ def test():
         app.selectbox(key='ch_hbank').select(label).run()
         assert not app.exception
         w=f.human_results(bank)
+        table=f.human_table(w)
+        assert len(table)==28
+        assert set(table.Method).isdisjoint(set(table.Reference))
+        for metric,title in [('one_nn','Cosine 1NN'),('cpu_mlp','CPU MLP')]:
+            matrix=w.pivot(index='budget',columns='method',values=metric)
+            refs=matrix.drop(columns=list(f.CANDIDATES)).max(axis=1)
+            for m in f.CANDIDATES:
+                row=table[table.Method.eq(f.HUMAN[m]) & table.Evaluation.eq(title) & table.Reference.eq('Best including NPC')].iloc[0]
+                # One test image is 0.01 pp here. Treat binary rounding at 100 as a tie.
+                assert row.Wins==(matrix[m]-refs).gt(1e-6).sum()
         for plot,field in zip(app.get('plotly_chart'),['cpu_mlp','one_nn'],strict=True):
             spec=json.loads(plot.proto.spec)
             matrix=w.pivot(index='budget',columns='method',values=field)
-            assert len(spec['data'])==6
+            assert len(spec['data'])==len(f.HUMAN)==7
             for line,m in zip(spec['data'],f.HUMAN,strict=True):
                 assert line['x']==f.HORIZON and line['legendgroup']==f.HUMAN[m]
                 np.testing.assert_allclose(numbers(line['y']),matrix[m]-matrix['probcover'],atol=1e-6)

@@ -54,11 +54,19 @@ def weight(name, z, near, g, covered, current, selected, observed):
     # 'observed' contains only the current labeled prefix.
     if name == 'unit' or not len(selected):
         return np.ones(len(z), dtype=np.int64)
+    if name.startswith('pc_boundary_'):
+        import boundary
+        return boundary.weight(name[len('pc_boundary_'):],z,near,current,observed,selected,
+                               .85 if len(z)==57847 else .65)
     _, owner = np.unique(observed, return_inverse=True)
     centers = np.zeros((owner.max()+1, z.shape[1]), dtype=z.dtype)
     np.add.at(centers, owner, z[selected])
     logits = z @ unit(centers).T
-    pred = logits.argmax(1)
+    if name == 'pc_every_holdout':
+        import holdout
+        pred = holdout.predict(z,selected,owner,current,centers,logits)
+    else:
+        pred = logits.argmax(1)
     nearest = owner[current]
     wrong = (pred != nearest).astype(np.int64)
     if name in ('pc_balance', 'pc_sqrt', 'pc_supply', 'pc_demand', 'pc_local_balance'):
@@ -131,6 +139,8 @@ def weight(name, z, near, g, covered, current, selected, observed):
         else:
             raise ValueError(name)
         return np.rint(100000*score).astype(np.int64)
+    if name == 'pc_every_plus':
+        return 13*(~covered) + (13-same)
     if name == 'pc_reopen_votes':
         return np.where(covered, 13 - same, 13)
     if name in ('pc_every_once', 'pc_every_decay', 'pc_reopen_capped'):
@@ -140,7 +150,7 @@ def weight(name, z, near, g, covered, current, selected, observed):
         if name == 'pc_reopen_capped':
             return np.where(covered, (13-same)*(times==1), 13)
         return np.rint(100000*(13-same)/(1+times)).astype(np.int64)
-    if name == 'pc_every_vote':
+    if name in ('pc_every_vote','pc_every_holdout','pc_every_local_vote'):
         return 13 - same
     if name == 'pc_votes':
         return votes.shape[1] - same
@@ -246,6 +256,7 @@ def run(bank, names, cases):
     z_local = None
     edges = None
     matrices = None
+    percentiles = None
     frozen = {}
     if bank != 'imagenet50':
         assert 'cifar100n' in cases or cases == ['all']
@@ -265,20 +276,32 @@ def run(bank, names, cases):
                 z_local = unit(np.load(ABL/'class_metric/cache'/bank/'L_unit_x.npy'))
             z = z_local if 'local' in name else x
             closest = None
-            if max_based:
-                import max_weight
-                selected = max_weight.order(bank, name, x, z, near, g, y, parent, weight)
-            elif name.startswith('pc_fraction_'):
-                import fraction
-                if matrices is None:
-                    matrices = fraction.support(g,near)
+            if name.startswith(('pc_rank_', 'mh_rank_', 'pc_fraction_')):
                 if name not in frozen:
-                    order_ids = fraction.order(name,g,near,parent[:100],matrices)
+                    if name.startswith('pc_fraction_'):
+                        import fraction
+                        if matrices is None:
+                            matrices = fraction.support(g,near)
+                        order_ids = fraction.order(name,g,near,parent[:100],matrices)
+                    else:
+                        import closer, ranks
+                        if percentiles is None:
+                            edges=closer.distances(bank,g,x)
+                            percentiles=ranks.prepare(g,edges)
+                        order_ids=ranks.order(name,bank,g,edges,parent,percentiles)
                     assert len(np.unique(order_ids))==len(order_ids)==2000
                     sim = queries @ x[order_ids].T
                     frozen[name] = order_ids, {b:sim[:,:b].argmax(1) for b in range(100,2001,100)}
                     del sim
                 selected,closest = frozen[name]
+            elif max_based:
+                import max_weight
+                selected = max_weight.order(bank, name, x, z, near, g, y, parent, weight)
+            elif name.startswith('pc_switch_'):
+                import closer, switch
+                if edges is None:
+                    edges=closer.distances(bank,g,x)
+                selected=switch.order(name,x,z,near,g,edges,y,parent[:100])
             elif name.startswith('pc_closer_'):
                 import closer
                 if edges is None:

@@ -41,6 +41,20 @@ def test():
         table=a.paired_panel(bank,'one_nn')
         assert len(table[table.Regime.eq("Symmetric 20–50%")])>=4
         assert "CIFAR-100N · human" not in table.Regime.values or bank!="imagenet50"
+    group='Predicted change'
+    app.selectbox(key='cova_group').select(group).run()
+    expected=['probcover','maxherding','uherding','npc',*a.GROUPS[group]]
+    assert not app.exception and app.multiselect(key='cova_methods3').value==expected
+    app.selectbox(key='cova_case').select('clean').run()
+    assert not app.exception and app.multiselect(key='cova_methods3').value==expected
+    fig=json.loads(app.get('plotly_chart')[-1].proto.spec)
+    assert [line['legendgroup'] for line in fig['data']]==[a.LABELS[m] for m in expected]
+    app.selectbox(key='cova_group').select('1NN changes · MaxHerding').run()
+    assert not app.exception
+    assert set(app.multiselect(key='cova_methods3').value)==set(a.cov.REFERENCES)|set(a.GROUPS['1NN changes · MaxHerding'])
+    check=table[table.Weight.eq('MaxHerding · 1NN changes')]
+    assert 'Symmetric 40%' in check.Regime.values and 'Symmetric 20–50%' not in check.Regime.values
+    app.selectbox(key='cova_case').select('sym40').run()
     app.multiselect(key="cova_methods3").set_value(["pc_anchor"]).run()
     assert not app.exception and app.info
     app.segmented_control(key="cova_view").set_value("Pseudocode").run()

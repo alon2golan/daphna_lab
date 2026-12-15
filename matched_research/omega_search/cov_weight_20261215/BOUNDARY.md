@@ -1,0 +1,15 @@
+# Where could another label matter?
+
+Use the clean labels of the training set after selection for a diagnostic only, never for selection or testing. At 100, 400, 800, and 1,400 plain ProbCover labels, enumerate the uncovered pairs (i, j) with i in the ball of j. Exclude i=j. If the algorithm were to label i, the nearest labeled class at j would switch to its observed label. Compare 1NN accuracy before and after for the bottom and top quartiles of a signal. Quartiles include ties. A target can appear in multiple pairs. This shows association, not the effect of a complete acquisition. The code is diagnose_gain.py. Each label vector includes only one observed annotation per training image, with a separate official fixed human condition for each CIFAR bank.
+
+Under clean labels the average gains (pp) in the high / low groups for disagreement were 31.9 / 1.2 on BYOL, 36.8 / −0.4 on SimCLR and 37.8 / −1.1 on ImageNet50. For distance they were 31.9 / 1.6, 39.5 / 1.3 and 17.6 / 3.0. These are training diagnostics across possible edges. No test image is used here.
+
+## Prospective experiment
+
+Freeze before new scores. Use each parent's first 100. Compute the provisional class a(j) from the nearest **already labeled** image in raw features. Let u(j) count the fraction of the 13 nearest other training images t with a(t) different from a(j). This is the probability of a change in 1NN prediction under a uniform local perturbation. The main weight is u. Compare 1+u, and the control using a different nearest representative index rather than a different class. A geometric alternative is squared distance to the nearest labeled image. Its control subtracts the squared ProbCover radius, flooring at zero. All are changes to omega alone. The ball and tie rule stay fixed. The MaxHerding check uses the same votes with its original full-pool kernel and cold start. Scores are fixed within a 100-image batch. Never include the current batch as already labeled.
+
+Primary clean 1NN screen on the same three banks, plus fixed CIFAR-100N and symmetric 40% and asymmetric 50%. Use the first 14 matched budgets, protecting against training/test mix-ups with the unchanged checks from the earlier pilots. No per-bank tuning. The target remains 12/14 wins with at least +0.5 pp on each bank over the strongest of the three acquisition references. The original 1NN decision is also used for evaluation. Test transfer of promising patterns to the MLP independently.
+
+## Results
+
+Replacing a target by a random nearby labeled image in isolation is different from choosing a single candidate that affects many targets. Correlation with gains on individual training pairs did not transfer. The comparisons use the strongest of the three main references per budget on clean test labels. Pure disagreement in ProbCover won 4/42 (−1.18 pp). Adding a unit vote gave 13/42 (−0.26 pp). Pure disagreement in MaxHerding won 0/42 (−3.80 pp). No rule met the clean-data criterion. The cross_gain CSV files exclude self-pairs. The earlier gain_diagnostic CSVs include them and overstate improvement. Do not use them as acquisition benchmarks.

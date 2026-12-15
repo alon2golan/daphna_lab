@@ -15,3 +15,7 @@ __pycache__/
 
 /controls/scores/
 /majority/
+/switch_repeats/
+/owner_repeats/
+/reach_repeats/
+/reach_five/

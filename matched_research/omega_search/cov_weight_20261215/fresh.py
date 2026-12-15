@@ -19,6 +19,14 @@ if '--closer' in sys.argv:
     assert not FOLLOW
     METHODS=['pc_closer_every_vote','pc_closer_every_decay']
     TAG,RUN='closer','closer_repeats'
+if '--owners' in sys.argv:
+    assert not FOLLOW and '--closer' not in sys.argv
+    METHODS=['pc_closer_every_holdout','pc_closer_every_local_vote']
+    TAG,RUN='owners','owner_repeats'
+if '--reach' in sys.argv:
+    assert not FOLLOW and '--owners' not in sys.argv and '--closer' not in sys.argv
+    METHODS=['pc_closer_reopen_votes','pc_closer_every_plus']
+    TAG,RUN='reach','reach_repeats'
 PANEL = BASE/'prototype_paper_controls_20261211/fresh_common_heads.csv'
 HORIZON = range(100,1401,100)
 
@@ -55,9 +63,11 @@ def run(bank):
     assert (g!=g.T).nnz==0 and g.diagonal().all()
     old=pd.read_csv(PANEL)
     edges=None
-    if TAG=='closer':
+    if TAG in ('closer','owners','reach'):
         import closer
         edges=closer.distances(bank,g,x)
+    if TAG == 'owners':
+        transformed=unit(np.load(ABL/'class_metric/cache'/bank/'L_unit_x.npy'))
     out=HERE/RUN/bank
     out.mkdir(exist_ok=True,parents=True)
     fixed={m:np.load(ABL/'long_grid/orders'/bank/f'{m}.npz')['ids'][:2000] for m in ('maxherding','probcover')}
@@ -93,7 +103,8 @@ def run(bank):
                     assert membership(eligible[ids[:r.budget]],y[ids[:r.budget]])==r.membership_key
                 orders[m]=ids
         for m in METHODS:
-            ids=order(m,x,x,near,g,y,fixed['probcover'],edges)
+            z=transformed if 'local' in m else x
+            ids=order(m,x,z,near,g,y,fixed['probcover'],edges)
             if draw=='fixed':
                 np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/f'{m}.npz')['local'])
             orders[m]=ids

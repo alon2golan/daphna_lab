@@ -14,11 +14,12 @@ ROOT=cov.STUDY
 HORIZON=cov.BUDGETS[:14]
 BANKS={label:b for label,b in cov.BANKS.items() if b in ("byol","simclr","imagenet50")}
 CANDIDATE='pc_closer_every_decay'
+CANDIDATES=(CANDIDATE,'pc_switch_cover')
 HUMAN={'probcover':'ProbCover','maxherding':'MaxHerding','uherding':'U-Herding · full pool',
        'released_uherding':'U-Herding · published','npc':'Netta’s NPC',
-       CANDIDATE:'Closer only · diminishing votes'}
+       CANDIDATE:'Closer only · diminishing votes','pc_switch_cover':'Predicted change · raw + coverage'}
 NPC={'unit':'Netta’s NPC','discount':'NPC · rejected centers'}
-STYLES={**cov.STYLES,HUMAN["uherding"]:cov.STYLES["U-Herding"],HUMAN["released_uherding"]:("#803eb7","solid","circle"),
+STYLES={**cov.STYLES,HUMAN['pc_switch_cover']:('#2675cf','solid','square'),HUMAN["uherding"]:cov.STYLES["U-Herding"],HUMAN["released_uherding"]:("#803eb7","solid","circle"),
         HUMAN[CANDIDATE]:("#007656","solid","triangle-up"),NPC['discount']:("#007656","solid","triangle-up")}
 NPC_SCORES=ROOT/'npc_pairs.csv'
 
@@ -31,7 +32,7 @@ def draw(data, names, metrics, ref, prefix):
         fig=cov.ui.comparison_chart(points,{field:label},list(names.values()),HORIZON,
                                     reference=names.get(ref),fit_budget_axis=True,solid_lines=True,styles=STYLES)
         fig.layout.annotations=()
-        fig.update_layout(height=470,hovermode="x unified",margin=dict(t=18,b=100),
+        fig.update_layout(height=520,hovermode="x unified",margin=dict(t=18,b=144),
                           legend=dict(y=-.19,entrywidthmode='fraction',entrywidth=.32))
         fig.update_xaxes(title_text='Label budget')
         fig.update_yaxes(title_text='Gain over reference (pp)' if ref else 'Test accuracy')
@@ -47,7 +48,7 @@ def human_results(bank):
     part=ref[ref.method.isin(cov.REFERENCES)]
     rel=cov.released_scores(bank).assign(method='released_uherding')
     new=pd.read_csv(ROOT/'accuracy.csv')
-    measured=pd.concat([part,rel,new[new.bank.eq(bank) & new.method.eq(CANDIDATE)]],ignore_index=True)
+    measured=pd.concat([part,rel,new[new.bank.eq(bank) & new.method.isin(CANDIDATES)]],ignore_index=True)
     measured=measured[measured.condition.eq('cifar100n')&measured.budget.isin(HORIZON)]
     matching=['method','condition','budget','seed','membership_key','annotation_sha256']
     joined=cpu.merge(measured[matching+['one_nn']],on=matching,validate='one_to_one')
@@ -62,13 +63,14 @@ def human_table(data):
     out=[]
     for metric,title in [('cpu_mlp','CPU MLP'),('one_nn','Cosine 1NN')]:
         w=data.pivot(index='budget',columns='method',values=metric)
-        candidate=w.pop(CANDIDATE)
-        w=w.rename(columns=HUMAN)
-        w['Best excluding NPC']=w.drop(columns=[HUMAN['npc']]).max(axis=1,skipna=False)
-        w['Best including NPC']=w.max(axis=1,skipna=False)
-        for k,d in w.rsub(candidate,axis=0).round(6).items():
-            out.append(dict(Evaluation=title,Reference=k,Wins=int(d.gt(0).sum()),Ties=int(d.eq(0).sum()),
-                            Losses=int(d.lt(0).sum()),**{'Mean gain (pp)':round(d.mean(),3)}))
+        refs=w.drop(columns=list(CANDIDATES)).rename(columns=HUMAN)
+        refs['Best excluding NPC']=refs.drop(columns=[HUMAN['npc']]).max(axis=1,skipna=False)
+        refs['Best including NPC']=refs.max(axis=1,skipna=False)
+        for method in CANDIDATES:
+            for k,d in refs.rsub(w[method],axis=0).round(6).items():
+                out.append(dict(Evaluation=title,Method=HUMAN[method],Reference=k,Wins=int(d.gt(0).sum()),
+                                Ties=int(d.eq(0).sum()),Losses=int(d.lt(0).sum()),
+                                **{'Mean gain (pp)':round(d.mean(),3)}))
     return pd.DataFrame(out)
 
 
@@ -83,7 +85,7 @@ def human(view):
     with curves:
         draw(data,HUMAN,{'MLP · CPU':'cpu_mlp','Cosine 1NN':'one_nn'},ref,'ch_h')
     with summary:
-        st.caption('Closer only · diminishing votes versus each reference, 100–1,400 labels. '
+        st.caption('Each experimental rule versus the same five references, 100–1,400 labels. '
                    'The two best-reference rows take the highest accuracy at every budget.')
         st.dataframe(human_table(data),hide_index=True,width='stretch')
 
@@ -276,6 +278,16 @@ def locked(bank,case):
         check=check.rename(index=cov.ui.condition_name,columns={1400:'100–1,400',2000:'100–2,000',
                             'pc_closer_every_vote':'Closer only · disagreement','best2':'Best of two'})
         st.dataframe(check,width='stretch')
+    with st.expander("Predicted change · raw on the same five asymmetric draws"):
+        st.caption("Positive gains favor the raw signed rule. Each cell shows wins / budgets (mean pp). "
+                   "Best of two compares with the higher of ProbCover and MaxHerding in each draw.")
+        m=pd.read_csv(ROOT/'switch_repeats.csv')
+        m=m[m.bank.eq(bank) & m.reference.isin(['best2','pc_closer_every_vote'])].copy()
+        m['entry']=m.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
+        check=m.pivot(index='condition',columns=['cap','reference'],values='entry')
+        check=check.rename(index=cov.ui.condition_name,columns={1400:'100–1,400',2000:'100–2,000',
+                            'pc_closer_every_vote':'Closer only · disagreement','best2':'Best of two'})
+        st.dataframe(check,width='stretch')
     if cov.sync.ENABLED.is_file():
         watch_controls()
     scores=ROOT/'locked_u.csv'
@@ -391,3 +403,50 @@ def watch_controls():
     else:
         st.caption(f'Fresh U-Herding controls · {total} of 124 acquisitions verified. A rate enters the '
                    'separate table when both controls complete all five draws. Human labels are fixed.')
+
+
+def mechanism_table(data,bank,case):
+    rows=data[data.bank.eq(bank)&data.condition.eq(case)&data.budget.isin(HORIZON)]
+    names={'probcover':'ProbCover','maxherding':'MaxHerding',
+           'pc_closer_every_vote':'Closer only · disagreement'}
+    fields={'labeled_noise':'Wrong labels (%)','exposure':'Predictions using a wrong label (%)',
+            'semantic':'Source class matches (%)','harm':'Lost (pp)','rescue':'Gained (pp)',
+            'accuracy':'Accuracy (%)'}
+    expected=1 if case=='cifar100n' else 5
+    if (len(rows)!=3*len(HORIZON) or rows.duplicated(['method','budget']).any()
+        or set(rows.method)!=set(names) or not rows.draws.eq(expected).all()
+        or not rows[list(fields)].apply(lambda s:s.between(0,100)).all().all()
+        or (rows.semantic-rows.harm+rows.rescue-rows.accuracy).abs().max()>1e-5):
+        raise ValueError('Incomplete accuracy breakdown')
+    mean=rows.groupby('method')[list(fields)].mean().reindex(names)
+    return mean.rename(columns=fields,index=names).rename_axis('Method').reset_index()
+
+
+def show_mechanism(bank,case):
+    if case=='clean':
+        return
+    m=mechanism_table(pd.read_csv(ROOT/'mechanism.csv'),bank,case)
+    with st.expander('Why did the 1NN score change?'):
+        st.caption('Each test prediction uses the observed label of one nearest training image. A wrong label '
+                   'can affect many predictions or none. Wrong labels counts the fraction of labeled images with '
+                   'incorrect annotations. The next column counts the fraction of predictions that use them.')
+        st.dataframe(m.round(2),hide_index=True,width='stretch')
+        st.markdown('**Accuracy = source class matches − lost + gained.** A source match means the closest '
+                    'labeled image and test image truly belong to the same class. Lost counts matches spoiled '
+                    'by incorrect labels. Gained counts mismatches accidentally corrected by noise.')
+        draws='one fixed human annotation vector' if case=='cifar100n' else 'five paired noise draws'
+        st.caption(f'After-selection analysis using {draws}, averaged across 100–1,400 labels. '
+                   'True training labels were used only for this diagnostic after every selection and prediction was saved.')
+
+
+def reach_panel(bank):
+    with st.expander("Should previously unreached targets keep their full vote?"):
+        st.caption("Wins / budgets (mean pp) for coverage first on the same five exploratory draws. "
+                   "The first reference is the stronger of MaxHerding and ProbCover. The second is the "
+                   "earlier closer-only disagreement rule. Both methods keep all labeled images.")
+        data=pd.read_csv(ROOT/'reach_five.csv')
+        m=data[data.bank.eq(bank) & data.reference.isin(['best2','pc_closer_every_vote'])].copy()
+        m['entry']=m.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
+        check=m.pivot(index='condition',columns=['cap','reference'],values='entry').reindex(cov.SYNTHETIC)
+        st.dataframe(check.rename(index=cov.ui.condition_name,columns={1400:'100–1,400',2000:'100–2,000',
+                     'pc_closer_every_vote':'Closer only · disagreement','best2':'Best of two'}),width='stretch')
