@@ -1,0 +1,40 @@
+### What the comparison tests
+
+**1. Freeze the selection.** At a budget of $B$ labels, load the same images, observed labels and frozen BYOL or SimCLR vectors for every classifier. For NPC, use the original AUM mask. Call the remaining labeled set $L$. A class with no example in $L$ cannot be predicted. Use all eligible training vectors $T$ for unsupervised statistics when required.
+
+**2. Build one mean per represented class.** Let $x$ denote an original feature vector, $u(x)=x/\|x\|_2$, $L_c$ the examples labeled $c$ and $n_c=|L_c|$. Each classifier chooses a transform $f$ and compares a test vector $q$ to
+
+$$m_c=\frac{1}{n_c}\sum_{i\in L_c} f(x_i).$$
+
+**3. Apply exactly one of these decision rules.** The first three rules come from the cited papers. We use the same frozen feature banks throughout, without training a meta-learner, adapting an encoder per task or refining classes with the test set.
+
+| Classifier | Feature $f(x)$ | Which class wins? |
+|---|---|---|
+| [SimpleShot · CL2N](https://github.com/mileyan/simple_shot/blob/master/src/train.py#L444-L459) | $u(x-\bar x_T)$ | Smallest squared Euclidean distance to $m_c$. Keep the mean's length. |
+| [ProtoNet](https://arxiv.org/pdf/1703.05175#page=3) | $x$ | Smallest squared Euclidean distance to $m_c$ in the original features. |
+| [Simple CNAPS](https://github.com/plai-group/simple-cnaps/blob/master/simple-cnaps-src/simple_cnaps.py#L118-L178) | $x$ | Smallest class-specific covariance-adjusted distance below. |
+| Cosine without whitening | $u(z-\bar z_T)$ with $z=u(x)$ | Largest dot product with $u(m_c)$. |
+| Global neighbours | $u(C_G^{-1/4}(z-\bar z_T))$ | Largest dot product with $u(m_c)$. |
+| **Local neighbours** | $u(C_L^{-1/4}(z-\bar z_T))$ | Largest dot product with $u(m_c)$. |
+
+#### Simple CNAPS
+
+Estimate $S$ from all labeled features in $L$ and $S_c$ from just $L_c$. Use the sample covariance with denominator $n-1$. More examples give the class covariance more influence.
+
+$$\lambda_c=\frac{n_c}{n_c+1},\qquad Q_c=I+\lambda_c S_c+(1-\lambda_c)S.$$
+
+$$\hat y=\arg\min_c(q-m_c)^\top Q_c^{-1}(q-m_c).$$
+
+For a singleton class, the released code returns the sample variance across that vector's coordinates and broadcasts the scalar to every entry of $S_c$. For two labeled cats, $\lambda_{cat}=2/3$. The identity term stabilizes the inverse.
+
+#### Local and Global neighbours
+
+For each eligible training image $i$, find its 13 most similar **other training images** by cosine similarity. Ignore their labels. Subtract their average to get a residual $r_i$.
+
+$$r_i=z_i-\frac{1}{13}\sum_{j\in N_{13}(i)}z_j,\qquad C_L=\mathrm{Cov}_T(r_i),\qquad C_G=\mathrm{Cov}_T(z_i).$$
+
+Estimate one shared covariance from the training pool. Floor its eigenvalues at $10^{-6}$ times their mean before raising them to $-1/4$. A direction with 16 times the variance gets half the weight before normalization. Compare Local with Global to isolate the covariance estimate. Compare Local with Cosine without whitening to isolate the entire covariance correction.
+
+**4. Score on the original clean test set.** If Local predicts 46% correctly and SimpleShot predicts 43% on the same labeled set, the gain is **+3 percentage points**. The scorecard counts strict wins over matched budgets. Budget points reuse images and labels, so they are correlated.
+
+**Scope.** These are comparisons of classifier rules. Bae, Bateni and Pezeshkpour studied active few-shot learning with different training protocols. Simple CNAPS is the inductive variant. We reuse the same rule when two papers share it. The clean, synthetic and official CIFAR-100N human-label conditions are separate.

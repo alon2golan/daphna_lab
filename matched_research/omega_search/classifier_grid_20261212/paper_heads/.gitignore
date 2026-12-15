@@ -1,0 +1,5 @@
+# Reproducible intermediate shards
+/byol_*.csv
+/imagenet50_*.csv
+/simclr_*.csv
+/*.tmp
