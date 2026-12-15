@@ -15,6 +15,10 @@ FOLLOW = '--discount' in sys.argv
 METHODS = ['pc_every_decay','pc_reopen_decay'] if FOLLOW else ['pc_every_vote','pc_reopen_direct']
 RUN = 'discount_repeats' if FOLLOW else 'repeats'
 TAG = 'discount' if FOLLOW else 'confirmation'
+if '--closer' in sys.argv:
+    assert not FOLLOW
+    METHODS=['pc_closer_every_vote','pc_closer_every_decay']
+    TAG,RUN='closer','closer_repeats'
 PANEL = BASE/'prototype_paper_controls_20261211/fresh_common_heads.csv'
 HORIZON = range(100,1401,100)
 
@@ -50,6 +54,10 @@ def run(bank):
     g.sort_indices()
     assert (g!=g.T).nnz==0 and g.diagonal().all()
     old=pd.read_csv(PANEL)
+    edges=None
+    if TAG=='closer':
+        import closer
+        edges=closer.distances(bank,g,x)
     out=HERE/RUN/bank
     out.mkdir(exist_ok=True,parents=True)
     fixed={m:np.load(ABL/'long_grid/orders'/bank/f'{m}.npz')['ids'][:2000] for m in ('maxherding','probcover')}
@@ -85,7 +93,7 @@ def run(bank):
                     assert membership(eligible[ids[:r.budget]],y[ids[:r.budget]])==r.membership_key
                 orders[m]=ids
         for m in METHODS:
-            ids=order(m,x,x,near,g,y,fixed['probcover'])
+            ids=order(m,x,x,near,g,y,fixed['probcover'],edges)
             if draw=='fixed':
                 np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/f'{m}.npz')['local'])
             orders[m]=ids
@@ -132,6 +140,9 @@ def collect():
 
 
 if __name__=='__main__':
-    for b in BANKS:
-        run(b)
-    collect()
+    if '--bank' in sys.argv:
+        run(sys.argv[sys.argv.index('--bank')+1])
+    else:
+        for b in BANKS:
+            run(b)
+        collect()

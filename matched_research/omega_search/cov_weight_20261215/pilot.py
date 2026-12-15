@@ -98,6 +98,36 @@ def weight(name, z, near, g, covered, current, selected, observed):
         return g @ (wrong * ~covered)
     votes = pred[near]
     same = (votes == nearest[:, None]).sum(1)
+    if name.startswith("pc_every_owner_"):
+        # Is the nearest label itself trusted? No true class enters the score.
+        doubt=(votes[selected]!=owner[:,None]).sum(1)[current]
+        times=np.bincount(g[selected].indices,minlength=len(covered))
+        if name=='pc_every_owner_drop':
+            return np.where(covered,doubt,13)
+        if name=='pc_every_owner_vote':
+            return np.rint(100000*doubt/(1+times)).astype(np.int64)
+        if name=='pc_every_owner_joint':
+            return np.rint(100000*doubt*(13-same)/(1+times)).astype(np.int64)
+        if name=='pc_every_owner_both':
+            return np.where(covered,doubt*(13-same),169)
+        raise ValueError(name)
+    if name.startswith('pc_every_group_'):
+        # Count images assigned by geometry, without using a hidden annotation.
+        times = np.bincount(g[selected].indices,minlength=len(covered))
+        score = (13-same)/(1+times)
+        score[selected] = 0
+        if name=='pc_every_group_quota':
+            score /= 1 + np.bincount(pred[selected],minlength=len(centers))[pred]
+        elif name=='pc_every_group_share':
+            mass = np.bincount(pred,weights=score)
+            score *= np.bincount(pred)[pred] / np.maximum(mass[pred],1e-12)
+        elif name=='pc_every_group_mix':
+            score += 13 * (~covered)
+        elif name=='pc_every_group_agree':
+            score *= (pred != nearest)
+        else:
+            raise ValueError(name)
+        return np.rint(100000*score).astype(np.int64)
     if name == 'pc_reopen_votes':
         return np.where(covered, 13 - same, 13)
     if name in ('pc_every_once', 'pc_every_decay', 'pc_reopen_capped'):
@@ -133,14 +163,25 @@ def weight(name, z, near, g, covered, current, selected, observed):
     raise ValueError(name)
 
 
-def order(name, x, z, near, g, y, parent):
+def order(name, x, z, near, g, y, parent, edges=None):
     history = np.empty(0, dtype=int)
     covered = np.zeros(len(x), dtype=bool)
     current = np.zeros(len(x), dtype=int)
     best = np.full(len(x), -np.inf)
+    if name.startswith('pc_closer_'):
+        import closer
+        assert edges is not None
+        threshold=np.full(len(x),-np.inf,dtype=np.float32)
+        name=name.replace('pc_closer_','pc_')
+        if name=='pc_unit':
+            name='unit'
     for b in range(0, 2000, 100):
         w = weight(name, z, near, g, covered, current, history, y[history])
-        if name.startswith(('pc_reopen_', 'pc_every_')):
+        if edges is not None:
+            batch=closer.choose(g,edges,threshold,history,w)
+            closer.update(g,edges,threshold,batch)
+            covered=np.isfinite(threshold)
+        elif name.startswith(('pc_reopen_', 'pc_every_')):
             # Old labels may have left unrepresented targets. New centers still cover at once.
             current_mask = np.zeros(len(x), dtype=bool)
             current_mask[history] = True
@@ -148,7 +189,7 @@ def order(name, x, z, near, g, y, parent):
             covered |= current_mask
         else:
             batch = pick(g, covered, w)
-        if b == 0 or name == 'unit':
+        if b == 0 or (name == 'unit' and edges is None):
             np.testing.assert_array_equal(batch, parent[b:b+100])
         history = np.r_[history, batch]
         if name != 'unit' and b < 1900:
@@ -161,12 +202,14 @@ def order(name, x, z, near, g, y, parent):
     return history
 
 
-def evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, nv):
-    pred = queries @ x[selected].T
+def evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, nv, nearest=None):
+    if nearest is None:
+        pred = queries @ x[selected].T
     out = []
     for b in range(100, 2001, 100):
         ids = selected[:b]
-        correct = y[ids[pred[:, :b].argmax(axis=1)]] == truth
+        closest = pred[:, :b].argmax(axis=1) if nearest is None else nearest[b]
+        correct = y[ids[closest]] == truth
         out.append(dict(bank=bank, condition=c, method=name, budget=b, seed=0,
                         annotation_sha256=meta['annotations'][c][1],
                         membership_key=membership(eligible[ids], y[ids]),
@@ -198,6 +241,9 @@ def run(bank, names, cases):
                                   else f'adaptive_coverage/split_20261208/exports/{bank}/accuracy.csv'))
     dest = HERE / bank
     z_local = None
+    edges = None
+    matrices = None
+    frozen = {}
     if bank != 'imagenet50':
         assert 'cifar100n' in cases or cases == ['all']
     for c in labels if cases == ['all'] else cases:
@@ -215,12 +261,29 @@ def run(bank, names, cases):
             if 'local' in name and z_local is None:
                 z_local = unit(np.load(ABL/'class_metric/cache'/bank/'L_unit_x.npy'))
             z = z_local if 'local' in name else x
+            closest = None
             if max_based:
                 import max_weight
                 selected = max_weight.order(bank, name, x, z, near, g, y, parent, weight)
+            elif name.startswith('pc_fraction_'):
+                import fraction
+                if matrices is None:
+                    matrices = fraction.support(g,near)
+                if name not in frozen:
+                    order_ids = fraction.order(name,g,near,parent[:100],matrices)
+                    assert len(np.unique(order_ids))==len(order_ids)==2000
+                    sim = queries @ x[order_ids].T
+                    frozen[name] = order_ids, {b:sim[:,:b].argmax(1) for b in range(100,2001,100)}
+                    del sim
+                selected,closest = frozen[name]
+            elif name.startswith('pc_closer_'):
+                import closer
+                if edges is None:
+                    edges = closer.distances(bank,g,x)
+                selected = order(name,x,z,near,g,y,parent,edges)
             else:
                 selected = order(name, x, z, near, g, y, parent)
-            scores = evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, len(val))
+            scores = evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, len(val),closest)
             ref = results[(results.condition==c) & (results.method==baseline)].sort_values('budget')
             n = 20 if name in ('unit','mh_unit') else 1
             np.testing.assert_array_equal(scores.membership_key[:n], ref.membership_key[:n])

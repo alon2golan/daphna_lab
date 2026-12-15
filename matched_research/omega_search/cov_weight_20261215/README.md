@@ -2,7 +2,27 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
-## Main result
+## Current candidate · closer only with disagreement
+
+**Supported for symmetric synthetic noise with cosine 1NN.** The [new five-draw comparison](locked.csv) fixes the rule, first 100 and all radii, then varies the hidden training annotations. Acquisition never sees the simulated flips. Each target gets one vote per disagreeing peer among 13 neighbors. Only a candidate in its original ProbCover ball and strictly closer than its nearest labeled image can collect those votes. Remove a claimed target for the rest of the batch. The rule changes the selected examples, with an average of 920, 842 and 947 examples different from plain ProbCover at 1,400 labels across the original symmetric rates on BYOL, SimCLR and ImageNet50.
+
+Take the higher of MaxHerding and ProbCover separately per bank, noise vector and budget. Average the five paired gains, then count strict wins over the 14 nested budgets at each of four rates. The second comparison uses [two earlier draws](closer.csv) with **both** U-Herding implementations as additional controls. Those two draws were seen during development. Each column gives wins / 56 and mean percentage points in parentheses.
+
+| Bank | Five draws, symmetric | Five draws, asymmetric | Two earlier draws, symmetric with U | Same two, also include NPC |
+|---|---:|---:|---:|---:|
+| CIFAR-100 BYOL | 50 (+4.77) | 37 (+1.02) | 51 (+4.48) | 0 (−6.30) |
+| CIFAR-100 SimCLR | 52 (+2.51) | 40 (+0.62) | 51 (+2.33) | 3 (−6.23) |
+| ImageNet50 BYOL | 49 (+5.66) | 33 (+1.36) | 48 (+3.49) | 48 (+3.36) |
+
+The five symmetric draw averages ranged from +3.87 to +5.06 pp. Each bank and rate won at least 12/14. Using 0.60 and 0.65 for the BYOL ProbCover reference gave 50/56 (+4.25 pp). ImageNet50 radius 0.85 was chosen on the clean test set, so this remains exploratory. The same images recur across budgets and draws. The 168 entries are descriptive comparisons, not independent trials. The two extra U-Herding controls for the five draws require new acquisitions. Only report those once measured. The five-draw table contains no NPC scores.
+
+**Limitations.** With 50% asymmetric noise the mean gains were negative on all three banks. Clean 1NN won 4/42 against the original three references. On the original symmetric settings at 400, 800 and 1,400 the paired CPU MLP won 1/36 (−2.58 pp) against ProbCover. The fixed human CIFAR-100N condition won 25/28 (+1.75 pp) with 1NN against the three. The separate full human classifier panel tests the *discounted* closer rule. It won 23/28 against ProbCover on the CPU MLP, 17/28 against the best including both U versions and 3/28 including NPC. See [candidate checks](cpu_pairs.csv), [complete human CPU scores](human_cpu.csv) and [original 1NN](paired_1400.csv). No broad SOTA or novelty claim.
+
+**Reproduction.** Run fresh.py --closer using the archived noise draw inputs. Run unseen.py --closer for each bank and then unseen.py --closer report. The five draws have IDs 2026121511–2026121515. Use component.py to compare exact changes. The fixed human vector is tested separately and cannot count as five samples. Run controls/prepare.py locally and stage the verified synthetic inputs from the temporary directory under cov_closer_u_20261215/inputs on Phoenix. The human inputs are already pinned on the server. Run controls/submit.sh once there, controls/sync.sh locally and refresh the dashboard. The controls run the original U-Herding drivers and retain both local and global indices. The [NPC experiment](npc/PROTOCOL.md) changes a single vote after AUM rejection. Its linear classifier and 1NN protocol are distinct.
+
+The expanded search includes 60 alternative weights or eligibility checks, with different pilot scopes. The archive covers 20,340 candidate checkpoints. See [why the closer test matters](CLOSER.md). Existing saved results are kept intact. The methods below describe earlier stages.
+
+## Earlier candidate · diminishing disagreement
 
 **Diminishing disagreement is a candidate for acquisition under noisy labels when evaluation uses every label and cosine 1NN.** The results do not support an overall SOTA claim. Netta's AUM-retained NPC remains stronger on both CIFAR-100 feature banks. The gains do not transfer reliably to the MLP or to clean labels.
 

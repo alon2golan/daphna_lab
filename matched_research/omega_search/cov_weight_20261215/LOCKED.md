@@ -1,0 +1,9 @@
+# One fixed closer-image disagreement rule on five unused annotation draws
+
+Frozen before generating these draws. The two older exploratory draws reached 12/14 strict wins per bank and symmetric rate against the maximum of MaxHerding, full-pool U-Herding, the authors’ U-Herding and ProbCover. They also showed substantial deficits against NPC on CIFAR-100. Do not change the method in response to a new draw.
+
+Use the exact ordinary first 100 ProbCover images and always query unlabeled images in groups of 100. The only two changes are the neighborhood vote $13-v_j(a_j)$ and the requirement that an edge be inside the parent ball and strictly closer than the previous representative. Each target votes once per batch. No diminishing factor, label cleaning, external oracle, test feature, extra representation or classifier change. Keep every observed label. Report original cosine 1NN on the published clean test split.
+
+New draws 2026121511, 12, 13, 14, 15 (all prefixed by 20261215) use the exact synthetic generator. Use CIFAR-100 BYOL and SimCLR at the original 0.65 and ImageNet50 BYOL at the previously selected 0.85. Pair official fixed CIFAR-100N once per encoder with full annotation alignment. Use the same selected pool and labels within each paired comparison. The split and historical radii have already been used for exploration.
+
+Primary test against the better of MaxHerding and matched ProbCover per draw and budget. Average the five gains at each budget before counting strict wins. A strong result requires 12/14 strict wins and +0.5 pp for each symmetric rate in each bank. Report asymmetric separately and keep all outcomes. Include 100–2,000 as secondary. Add BYOL 0.60 as a stricter secondary control. Fresh U-Herding and NPC must be obtained separately. These new tests alone cannot demonstrate superiority to either one. The CPU MLP check uses seed zero at 400, 800 and 1,400 on all symmetric rates, clean and fixed human labels independently.

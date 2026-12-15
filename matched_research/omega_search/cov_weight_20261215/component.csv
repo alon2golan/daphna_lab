@@ -1,0 +1,10 @@
+bank,reference,wins,ties,mean_pp
+byol,pc_closer_every_decay,46,4,0.858571
+byol,pc_every_decay,46,5,0.487321
+byol,pc_every_vote,36,4,0.163750
+imagenet50,pc_closer_every_decay,47,4,1.081786
+imagenet50,pc_every_decay,45,5,0.902500
+imagenet50,pc_every_vote,46,4,1.573571
+simclr,pc_closer_every_decay,30,4,0.040982
+simclr,pc_every_decay,31,4,0.080893
+simclr,pc_every_vote,44,4,0.831518

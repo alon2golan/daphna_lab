@@ -5,12 +5,35 @@ import pandas as pd
 import streamlit as st
 
 from vast_herding_dashboard_20261120 import covherding as cov
+from vast_herding_dashboard_20261120 import covherding_followup as followup
 
 WEIGHTS = {
     "pc_every_vote": "All-target disagreement",
     "pc_reopen_direct": "Reopen on direct disagreement",
     "pc_every_once": "Disagreement · one revisit",
     "pc_every_decay": "Disagreement · diminishing votes",
+    "pc_closer_every_decay": "Closer only · diminishing votes",
+    "pc_closer_every_vote": "Closer only · disagreement",
+    "pc_closer_reopen_direct": "Closer only · direct",
+    "pc_closer_unit": "Closer only · unit",
+    "pc_every_group_quota": "Diminishing votes · class count",
+    "pc_every_group_share": "Diminishing votes · class share",
+    "pc_every_group_mix": "Diminishing votes · plus coverage",
+    "pc_every_group_agree": "Diminishing votes · direct conflict",
+    "pc_every_owner_drop": "Nearest label · reopen",
+    "pc_every_owner_vote": "Nearest label · diminishing votes",
+    "pc_every_owner_joint": "Nearest label · joint disagreement",
+    "pc_every_owner_both": "Nearest label · joint reopening",
+    "pc_fraction_residual": "Neighborhood · residual",
+    "pc_fraction_unseen": "Neighborhood · uncovered peers",
+    "pc_fraction_incoming": "Neighborhood · reverse peers",
+    "pc_fraction_soft": "Neighborhood · soft coverage",
+    "pc_fraction_both": "Neighborhood · inside ball",
+    "pc_fraction_mean": "Neighborhood · mean coverage",
+    "pc_fraction_out": "Neighborhood · outward votes",
+    "pc_fraction_conserve": "Neighborhood · equal votes",
+    "pc_fraction_balanced": "Neighborhood · balanced votes",
+    "pc_fraction_walk": "Neighborhood · ball walk",
     "pc_reopen_once": "Direct · one revisit",
     "pc_reopen_decay": "Direct · diminishing votes",
     "pc_reopen_quarter": "Direct · quarter vote",
@@ -53,7 +76,7 @@ STYLES = {**cov.STYLES, **{label: (PALETTE[i % len(PALETTE)], "solid",
                                  ("circle", "triangle-up", "square", "diamond")[i%4])
                             for i, label in enumerate(WEIGHTS.values())}}
 BANKS = {k:v for k,v in cov.BANKS.items() if v in ("byol","simclr","imagenet50")}
-FOCUS = ["pc_every_vote","pc_every_decay","pc_reopen_direct"]
+FOCUS = ["pc_every_vote","pc_every_decay","pc_closer_every_vote"]
 
 
 def results(bank, released=False):
@@ -121,14 +144,16 @@ def cpu_chart(bank, case, selected, ref):
     values=rows[rows.method.isin(active)].copy()
     values['method']=values.method.map(LABELS)
     st.subheader("MLP · paired CPU check",anchor=False)
-    st.caption("Both arms trained for 300 epochs on CPU. Only the three measured budgets are shown. "
-               "Full GPU curves will appear separately as the jobs finish.")
+    st.caption("Both arms trained for 300 epochs on CPU. Each line shows only measured budgets. "
+               "GPU scores are tracked separately.")
     fig=cov.ui.comparison_chart(values,{"cpu_mlp":"MLP"},[LABELS[k] for k in active],
                                 sorted(values.budget.unique().tolist()),reference=LABELS.get(ref),
                                 fit_budget_axis=True,solid_lines=True,styles=STYLES)
     fig.layout.annotations=()
     fig.update_layout(height=380,margin=dict(t=18,b=95),hovermode='x unified')
-    fig.update_xaxes(tickvals=[400,800,1400],range=[315,1485],title_text='Label budget')
+    ticks=sorted(values.budget.unique().tolist())
+    fig.update_xaxes(tickvals=ticks if len(ticks)<=4 else ticks[1::2],
+                     range=[min(ticks)-65,max(ticks)+65],title_text='Label budget')
     for trace in fig.data:
         trace.hovertemplate=trace.legendgroup+' · '+('%{y:+.2f} pp' if ref else '%{y:.2f}%')+'<extra></extra>'
     st.plotly_chart(fig,width='stretch',key='cova_cpuplot',config={'displaylogo':False})
@@ -151,11 +176,11 @@ def cpu_panel(bank, case):
             "gain":"Gain (pp)"}).round(2), hide_index=True, width="stretch")
 
 
-def repeat_overview(frame):
+def repeat_overview(frame, method="pc_every_decay"):
     """Aggregate the same fixed weight across all four rates on each bank."""
     labels = {"best3": "Best of three", "with_published": "Including published U",
               "npc": "Netta’s NPC alone", "all": "Best including NPC"}
-    selected = frame[frame.method.eq("pc_every_decay") & frame.reference.isin(labels)]
+    selected = frame[frame.method.eq(method) & frame.reference.isin(labels)]
     rows = []
     for name, bank in BANKS.items():
         row = {"Dataset and feature bank": name}
@@ -173,19 +198,25 @@ def repeats(bank):
     st.caption("Each row averages the two paired gains at each budget before counting wins. "
                "The strongest reference is chosen separately for each draw, rate and budget. "
                "The original exploratory draw is excluded. Human labels are fixed and counted once elsewhere.")
-    data=pd.read_csv(cov.STUDY/"confirmation.csv")
-    if (cov.STUDY/'discount.csv').exists():
-        data=pd.concat([data,pd.read_csv(cov.STUDY/'discount.csv')],ignore_index=True)
-        st.caption("The two diminishing-vote variants are exploratory follow-ups using the same draws.")
-        summary=repeat_overview(data)
+    data=pd.concat([pd.read_csv(cov.STUDY/f"{part}.csv") for part in ("confirmation","discount","closer")],
+                   ignore_index=True)
+    st.caption("These draws informed method development. Wins / 56 (mean pp) cover 100–1,400 labels and "
+               "20–50% symmetric noise. Best of three includes ProbCover, MaxHerding and full-pool U-Herding. "
+               "The next column adds the authors’ U-Herding. The last includes both U-Herding versions and NPC.")
+    for method in ("pc_closer_every_vote","pc_every_decay"):
+        summary=repeat_overview(data,method)
         if not summary.empty:
-            st.markdown("**Disagreement · diminishing votes across all three feature banks**")
-            st.caption("Wins / 56 (mean gain in percentage points) across 100–1,400 labels and 20–50% symmetric "
-                       "noise. Best of three includes ProbCover, MaxHerding and full-pool U-Herding. The next "
-                       "column adds the authors’ U-Herding. The last includes both U-Herding versions and NPC. "
-                       "The ImageNet50 radius was chosen on the clean test set.")
+            st.markdown(f"**{WEIGHTS[method]}**")
             st.dataframe(summary, width="stretch", hide_index=True)
-            st.markdown("**By noise level for the selected feature bank**")
+    with st.expander("What helped · closer candidates or diminishing votes?"):
+        st.caption("Closer only · disagreement against each weight below, on the same two draws. "
+                   "The first comparison isolates the closer-image check. The second isolates removing the discount.")
+        ab=pd.read_csv(cov.STUDY/"component.csv")
+        ab["gain"]=ab.apply(lambda r:f"{r.wins}/56 ({r.mean_pp:+.2f})",axis=1)
+        table=ab.pivot(index="bank",columns="reference",values="gain")
+        table=table[["pc_every_vote","pc_closer_every_decay","pc_every_decay"]]
+        st.dataframe(table.rename(columns=WEIGHTS,index={b:k for k,b in BANKS.items()}),width="stretch")
+    st.markdown("**By noise level for the selected feature bank**")
     data=data[data.bank.eq(bank)].copy()
     data['entry'] = data.apply(lambda r: f"{r.wins}/14 ({r.mean_pp:+.2f})",axis=1)
     table=data.pivot(index=['method','condition'],columns='reference',values='entry')
@@ -251,7 +282,8 @@ def cpu_summary(bank):
         return
     st.subheader("Paired CPU MLP checks",anchor=False)
     st.caption("Both arms were retrained on CPU with the same 300-epoch MLP. The reference is plain "
-               "ProbCover. Each pair uses one of the budgets 400, 800 and 1,400. Positive gains favor the weight.")
+               "ProbCover. The standard checks use 400, 800 and 1,400 labels. The closer-only human-label "
+               "comparison includes all 14 budgets. Positive gains favor the weight.")
     summary=checks.assign(Win=checks.gain.gt(0)).groupby(['Regime','Weight']).agg(
         Wins=('Win','sum'),Pairs=('gain','size'),Gain=('gain','mean')).reset_index()
     st.dataframe(summary.rename(columns={'Gain':'Mean gain (pp)'}).round(2),hide_index=True,width='stretch')
@@ -263,6 +295,14 @@ def page():
                                 default="Accuracy", key="cova_view") or "Accuracy"
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
+        return
+    study=st.segmented_control("Study",["Acquisition weights","CIFAR-100N · all references","NPC · rejected centers"],
+                               default="Acquisition weights",key="cova_study")
+    if study=="CIFAR-100N · all references":
+        followup.human(view)
+        return
+    if study=="NPC · rejected centers":
+        followup.npc(view)
         return
     a,b,c = st.columns([1.4,1,1.2])
     bank = BANKS[a.selectbox("Dataset and feature bank", list(BANKS), key="cova_bank")]
@@ -277,8 +317,8 @@ def page():
                "targets vote in ProbCover. The scorecard includes independent checks of symmetric and asymmetric noise.")
     if case.startswith("sym"):
         st.caption("The 1NN result is strongest under symmetric noise. AUM-filtered NPC leads on both CIFAR-100 "
-                   "encoders in the repeats. Against ProbCover on the CPU MLP, disagreement with diminishing "
-                   "votes won 5 of 36 symmetric-noise pairs across the three banks (−1.30 pp).")
+                   "encoders in the repeats. Against ProbCover on the CPU MLP, Closer only · disagreement "
+                   "won 1 of 36 symmetric-noise pairs across the three banks (−2.58 pp).")
     if bank=="imagenet50":
         st.caption("Exploratory ImageNet50 comparison. ProbCover radius 0.85 came from a clean test sweep. "
                    "NPC retains its original 0.65.")
@@ -322,8 +362,12 @@ def page():
         else:
             st.info("No measured pairs yet.")
         if field=="one_nn":
+            followup.locked(bank)
             repeats(bank)
             new_draws(bank)
+            if bank=="byol":
+                followup.byol_radius()
+            followup.reach(bank)
             diagnostic(bank,case)
         else:
             cpu_summary(bank)

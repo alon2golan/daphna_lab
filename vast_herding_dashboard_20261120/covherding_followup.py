@@ -1,0 +1,278 @@
+"""Follow-up panels for the isolated CovHerding ablation page."""
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+import json
+import os
+import subprocess
+
+import pandas as pd
+import streamlit as st
+
+from vast_herding_dashboard_20261120 import covherding as cov
+
+ROOT=cov.STUDY
+HORIZON=cov.BUDGETS[:14]
+BANKS={label:b for label,b in cov.BANKS.items() if b in ("byol","simclr","imagenet50")}
+CANDIDATE='pc_closer_every_decay'
+HUMAN={'probcover':'ProbCover','maxherding':'MaxHerding','uherding':'U-Herding · full pool',
+       'released_uherding':'U-Herding · published','npc':'Netta’s NPC',
+       CANDIDATE:'Closer only · diminishing votes'}
+NPC={'unit':'Netta’s NPC','discount':'NPC · rejected centers'}
+STYLES={**cov.STYLES,HUMAN["uherding"]:cov.STYLES["U-Herding"],HUMAN["released_uherding"]:("#803eb7","solid","circle"),
+        HUMAN[CANDIDATE]:("#007656","solid","triangle-up"),NPC['discount']:("#007656","solid","triangle-up")}
+NPC_SCORES=ROOT/'npc_pairs.csv'
+
+
+def draw(data, names, metrics, ref, prefix):
+    points=data.copy()
+    points['method']=points.method.map(names)
+    for label,field in metrics.items():
+        st.subheader(label,anchor=False)
+        fig=cov.ui.comparison_chart(points,{field:label},list(names.values()),HORIZON,
+                                    reference=names.get(ref),fit_budget_axis=True,solid_lines=True,styles=STYLES)
+        fig.layout.annotations=()
+        fig.update_layout(height=470,hovermode="x unified",margin=dict(t=18,b=100),
+                          legend=dict(y=-.19,entrywidthmode='fraction',entrywidth=.32))
+        fig.update_xaxes(title_text='Label budget')
+        fig.update_yaxes(title_text='Gain over reference (pp)' if ref else 'Test accuracy')
+        for trace in fig.data:
+            trace.hovertemplate=trace.legendgroup+" · "+("%{y:+.2f} pp" if ref else "%{y:.2f}%")+"<extra></extra>"
+        st.plotly_chart(fig,width='stretch',key=prefix+'_'+field,config={'displaylogo':False})
+
+
+def human_results(bank):
+    cpu=pd.read_csv(ROOT/'human_cpu.csv')
+    cpu=cpu[cpu.bank.eq(bank)]
+    ref=cov.encoder_results(bank)
+    part=ref[ref.method.isin(cov.REFERENCES)]
+    rel=cov.released_scores(bank).assign(method='released_uherding')
+    new=pd.read_csv(ROOT/'accuracy.csv')
+    measured=pd.concat([part,rel,new[new.bank.eq(bank) & new.method.eq(CANDIDATE)]],ignore_index=True)
+    measured=measured[measured.condition.eq('cifar100n')&measured.budget.isin(HORIZON)]
+    matching=['method','condition','budget','seed','membership_key','annotation_sha256']
+    joined=cpu.merge(measured[matching+['one_nn']],on=matching,validate='one_to_one')
+    if (len(joined)!=len(HUMAN)*len(HORIZON) or joined.annotation_sha256.nunique()!=1 or
+        joined.duplicated(['method','budget']).any() or set(joined.method)!=set(HUMAN) or
+        not joined[['one_nn','cpu_mlp']].apply(lambda s:s.between(0,100)).all().all()):
+        raise ValueError('Incomplete or unpaired human-label scores')
+    return joined
+
+
+def human_table(data):
+    out=[]
+    for metric,title in [('cpu_mlp','CPU MLP'),('one_nn','Cosine 1NN')]:
+        w=data.pivot(index='budget',columns='method',values=metric)
+        candidate=w.pop(CANDIDATE)
+        w=w.rename(columns=HUMAN)
+        w['Best excluding NPC']=w.drop(columns=[HUMAN['npc']]).max(axis=1,skipna=False)
+        w['Best including NPC']=w.max(axis=1,skipna=False)
+        for k,d in w.rsub(candidate,axis=0).round(6).items():
+            out.append(dict(Evaluation=title,Reference=k,Wins=int(d.gt(0).sum()),Ties=int(d.eq(0).sum()),
+                            Losses=int(d.lt(0).sum()),**{'Mean gain (pp)':round(d.mean(),3)}))
+    return pd.DataFrame(out)
+
+
+def human(view):
+    bank=BANKS[st.selectbox('CIFAR-100N feature bank',[k for k,b in BANKS.items() if b!='imagenet50'],key='ch_hbank')]
+    st.caption("Fixed human labels and clean CIFAR-100 test images. Every MLP was retrained on CPU for 300 epochs. "
+               "Netta’s NPC uses its original AUM-retained set. The other methods keep all labels. "
+               "The closer-only rule uses a new image only if it can become the nearest representative.")
+    ref=st.selectbox('Reference',list(HUMAN),format_func=HUMAN.get,key='ch_href') if view=='Accuracy vs. reference' else None
+    data=human_results(bank)
+    curves,summary=st.tabs(['Learning curves','Scorecard'])
+    with curves:
+        draw(data,HUMAN,{'MLP · CPU':'cpu_mlp','Cosine 1NN':'one_nn'},ref,'ch_h')
+    with summary:
+        st.caption('Closer only · diminishing votes versus each reference, 100–1,400 labels. '
+                   'The two best-reference rows take the highest accuracy at every budget.')
+        st.dataframe(human_table(data),hide_index=True,width='stretch')
+
+
+def byol_radius():
+    with st.expander('BYOL · ProbCover radius 0.60 or 0.65'):
+        st.caption('The historical clean test sweep favored 0.60 for 1NN and 0.65 for the MLP. '
+                   'Each row uses the same diminishing disagreement rule at one fixed radius. '
+                   'Both radii appear as plain ProbCover references. Each entry gives wins / 14 (mean pp). '
+                   'The first panel adds both U-Herding implementations and MaxHerding to the strongest control. '
+                   'The three new draws only add MaxHerding. These comparisons exclude NPC.')
+        rows=pd.read_csv(ROOT/'radius_compare.csv')
+        rows['score']=rows.apply(lambda r:f"{r.wins}/14 ({r.mean_pp:+.2f})",axis=1)
+        for trial,title in [('discount','Two additional symmetric draws'),('unseen','Three new draws')]:
+            st.markdown('**'+title+'**')
+            frame=rows[rows.study.eq(trial)].pivot(index=['condition','method'],columns='reference',values='score')
+            frame.index=frame.index.set_names(['Noise','Candidate radius'])
+            frame=frame.rename(index=cov.ui.condition_name,level=0).rename(index={'discount060':'0.60','pc_every_decay':'0.65'},level=1)
+            st.dataframe(frame.rename(columns={'control060':'ProbCover 0.60','probcover':'ProbCover 0.65',
+                                               'strongest':'Strongest control'}).reset_index(),width='stretch',hide_index=True)
+
+
+def reach(bank):
+    with st.expander("Did a closer image receive the votes?"):
+        st.caption('Symmetric 20% and 40%, 200–1,400 labels. The first column measures the percentage of vote mass '
+                   'spent on targets whose previous nearest representative remained closer than every new center. '
+                   'The error columns use hidden training labels only after selection to count wrong annotations '
+                   'and the share of the training pool whose nearest representative has a wrong annotation.')
+        data=pd.read_csv(ROOT/f'vote_check_{bank}.csv')
+        data=data[data.condition.str.startswith('sym') & data.budget.gt(100)]
+        table=data.groupby('method')[['vote_miss_pct','corrupted_pct','corrupt_owner_pct','covered_pct']].mean()
+        labels={'unit':'ProbCover','pc_every_decay':'Diminishing votes','pc_every_vote':'All-target disagreement',
+                'pc_reopen_direct':'Direct reopening','pc_closer_every_decay':HUMAN[CANDIDATE],
+                'pc_closer_every_vote':'Closer only · disagreement','pc_closer_reopen_direct':'Closer only · direct'}
+        st.dataframe(table.rename(index=labels,columns={'vote_miss_pct':'Missed votes (%)','covered_pct':'Coverage (%)',
+                       'corrupted_pct':'Wrong labels (%)','corrupt_owner_pct':'Pool with wrong representative (%)'}).round(2),
+                     width='stretch')
+
+
+def validate_pairs(frame,previous=None):
+    key=['bank','condition','radius','budget','method']
+    required=key+['annotation_sha256','npc_linear','one_nn','seed','kept','selected_hash','mask_hash']
+    q=frame[required].copy()
+    if q.duplicated(key).any() or q.isna().any().any():
+        raise ValueError('Duplicate or missing NPC pair')
+    if not (q.bank.isin(BANKS.values()) & q.method.isin(NPC) & q.budget.isin(HORIZON) & q.seed.eq(0)
+            & q.kept.between(1,q.budget) & q.npc_linear.between(0,100) & q.one_nn.between(0,100)
+            & (q.radius.eq(.65) | (q.radius.eq(.85)&q.bank.eq('imagenet50')))
+            & q.selected_hash.str.fullmatch('[a-f0-9]{64}') & q.mask_hash.str.fullmatch('[a-f0-9]{64}')).all():
+        raise ValueError('Unexpected NPC protocol or metric')
+    controls=pd.read_csv(ROOT/'archive_native.csv')[['bank','condition','annotation_sha256']].drop_duplicates()
+    if len(q.merge(controls,on=list(controls),validate='many_to_one'))!=len(q):
+        raise ValueError('Unexpected annotation vector')
+    if not q.groupby(key[:3]).size().eq(28).all():
+        raise ValueError('Incomplete NPC trajectory')
+    first=q[q.budget.eq(100)].groupby(key[:3])
+    if not (first.selected_hash.nunique().eq(1)&first.mask_hash.nunique().eq(1)).all():
+        raise ValueError('Mismatched initial selection or mask')
+    if previous is not None:
+        same=q.merge(previous,on=key,validate='one_to_one')
+        if len(same)!=len(previous):
+            raise ValueError('A completed NPC trajectory disappeared')
+        for k in set(required)-set(key):
+            if not (same[k+'_x']==same[k+'_y']).all():
+                raise ValueError('A completed NPC trajectory changed')
+    return q.sort_values(key)
+
+
+@st.cache_data(ttl=180,show_spinner=False)
+def sync_pairs():
+    sock=Path(f'/tmp/daphna-lab-ssh-{os.getuid()}/gateway.sock')
+    if not sock.is_socket():return None
+    try:
+        proc=subprocess.run(['ssh','-S',str(sock),'-o','BatchMode=yes','-o','ProxyCommand=false',
+                             'tomn@phoenix-gw.cs.huji.ac.il','python3',
+                             '/cs/labs/daphna/tomn/projects/cov_reject_20261215/export_pairs.py'],
+                            timeout=20,check=True,capture_output=True)
+        rows=json.loads(proc.stdout)
+        if not rows:
+            return 0 if not NPC_SCORES.exists() else None
+        old=pd.read_csv(NPC_SCORES) if NPC_SCORES.is_file() else None
+        data=validate_pairs(pd.DataFrame(rows),old)
+        if old is None or len(data)>len(old):
+            with NamedTemporaryFile('w',dir=ROOT,delete=False) as f:
+                data.to_csv(f,index=False)
+            Path(f.name).replace(NPC_SCORES)
+        return len(data)
+    except (OSError,KeyError,TypeError,ValueError,subprocess.SubprocessError):
+        return None
+
+
+@st.fragment(run_every=240)
+def watch():
+    stamp=NPC_SCORES.stat().st_mtime_ns if NPC_SCORES.is_file() else 0
+    if sync_pairs() is None:
+        st.caption('The live NPC check is unavailable. Only verified pairs are shown.')
+    elif NPC_SCORES.is_file() and NPC_SCORES.stat().st_mtime_ns!=stamp:
+        st.rerun()
+
+
+def npc(view):
+    bank=BANKS[st.selectbox('Dataset and feature bank',list(BANKS),key='cova_npcbank')]
+    candidates=['clean',*cov.SYNTHETIC]+([] if bank=='imagenet50' else ['cifar100n'])
+    case=st.selectbox('Noise condition',candidates,format_func=cov.ui.condition_name,key='cova_npc_case')
+    radius=st.radio('Radius',[.65,.85],horizontal=True,key='cova_npcr') if bank=='imagenet50' else .65
+    st.caption('Netta’s NPC with the original 500-epoch linear classifier and AUM. After 100 labels, '
+               'one uncovered target gives 1/(1+r) votes when r rejected centers cover it. '
+               'The baseline always gives it one. Both runs use the same radius and noise vector.')
+    if radius==.85:
+        st.caption('The matched 0.85 comparison uses a radius selected on clean ProbCover test accuracy. '
+                   'The original NPC radius is 0.65.')
+    if cov.sync.ENABLED.is_file():watch()
+    scores=validate_pairs(pd.read_csv(NPC_SCORES)) if NPC_SCORES.exists() else pd.DataFrame()
+    st.caption(f"{len(scores)//28} / 38 paired trajectories verified across all settings.")
+    subset=scores if scores.empty else scores[scores.bank.eq(bank)&scores.radius.eq(radius)]
+    rows=subset if subset.empty else subset[subset.condition.eq(case)]
+    ref='unit' if view=='Accuracy vs. reference' else None
+    plots,summary=st.tabs(['Learning curves','Scorecard'])
+    with plots:
+        if rows.empty:
+            st.info("Awaiting both matched trajectories for this setting.")
+        else:
+            draw(rows,NPC,{'NPC · original linear':'npc_linear','Cosine 1NN':'one_nn'},ref,'ch_npc')
+            st.dataframe(rows.pivot(index='budget',columns='method',values='kept').rename(columns=NPC),width='stretch')
+    with summary:
+        if subset.empty:
+            st.info("No completed pairs for this bank and radius.")
+        else:
+            for label,field in [('Original NPC linear','npc_linear'),('Cosine 1NN','one_nn')]:
+                st.subheader(label,anchor=False)
+                st.dataframe(cov.scorecard(subset,list(NPC),'unit',field,NPC),hide_index=True,width='stretch')
+    st.subheader("Why discount rejected centers?",anchor=False)
+    st.caption("Separate historical check on the original 0.65 graph, 200–1,400 labels. Each new image is "
+               "grouped by how many centers rejected in the previous round covered it. The last column shows "
+               "how many new labels AUM kept. Differences can reflect the mix of budgets and noise settings. "
+               "This table uses outer AUM masks and does not measure gains from the new method.")
+    history=pd.read_csv(ROOT/'npc_return.csv')
+    hist=history[history.bank.eq(bank)&history.budget.gt(100)]
+    chosen=st.radio("Historical condition",["Symmetric 20–50%","Selected noise condition"],
+                    horizontal=True,key="cova_return_case")
+    hist=hist[hist.condition.eq(case) if chosen.startswith('Selected') else hist.condition.str.startswith('sym')]
+    report=hist.groupby('rejected_balls')[['selected','retained']].sum().reset_index()
+    report['Retained (%)']=(100*report.retained/report.selected).round(1)
+    report['rejected_balls']=report.rejected_balls.replace({0:'0',1:'1',2:'2 or more'})
+    st.dataframe(report.rename(columns={'rejected_balls':'Prior rejected centers','selected':'Selected','retained':'Retained'}),
+                 hide_index=True,width='stretch')
+
+
+def closer_summary(data):
+    """Wins after averaging the paired gains over five new noise draws."""
+    summaries=[]
+    d=data[data.reference.eq("best2") & data.cap.eq(1400)]
+    for label, key in BANKS.items():
+        row={"Dataset and feature bank":label}
+        subset=d[d.bank.eq(key)]
+        if sorted(subset.condition) != sorted(cov.SYNTHETIC):
+            raise ValueError("Incomplete five-draw comparison")
+        for prefix, regime in [('sym','Symmetric'),('asym','Asymmetric')]:
+            rates=subset[subset.condition.str.startswith(prefix)]
+            row[regime]=f"{rates.wins.sum()}/56 ({round(rates.mean_pp.mean(),6):+.2f})"
+        summaries.append(row)
+    return pd.DataFrame(summaries)
+
+
+def locked(bank):
+    st.subheader('Closer only · disagreement on five new noise draws',anchor=False)
+    st.caption('Cosine 1NN. The acquisition rule was fixed before these draws. Each win uses the mean gain over '
+               'the five draws at one budget and rate. The reference is the higher of ProbCover and MaxHerding '
+               'for each draw. Entries show wins / budgets (mean pp). The same test images are used throughout.')
+    data=pd.read_csv(ROOT/'locked.csv')
+    st.dataframe(closer_summary(data),width='stretch',hide_index=True)
+    names={'best2':'Best of two','maxherding':'MaxHerding','probcover':'ProbCover','with060':'Also including radius 0.60'}
+    part=data[data.bank.eq(bank)&data.reference.isin(names)].copy()
+    part['entry']=part.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
+    table=part.pivot(index='condition', columns=['cap','reference'],values='entry').reindex(cov.SYNTHETIC)
+    table=table.rename(columns={1400:'100–1,400',2000:'100–2,000',**names},index=cov.ui.condition_name)
+    st.dataframe(table,width='stretch')
+    st.caption('No NPC or U-Herding results enter these two tables. The BYOL radius sensitivity check also '
+               'compares against ProbCover at 0.60. The ImageNet50 radius 0.85 was selected on the clean test set.')
+    scores=ROOT/'locked_u.csv'
+    if scores.exists():
+        u=pd.read_csv(scores)
+        u=u[u.bank.eq(bank)].copy()
+        if not u.empty:
+            st.markdown('**Including both U-Herding implementations · 100–1,400**')
+            st.caption('Only completed five-draw symmetric rates appear. The fixed human labels appear separately '
+                       'as one measurement per budget. Best of four includes both U-Herding versions.')
+            u['gain']=u.apply(lambda r:f"{r.wins}/14 ({r.mean_pp:+.2f})",axis=1)
+            result=u.pivot(index='condition',columns='reference',values='gain')
+            mapping={k:HUMAN[k] for k in ('probcover','maxherding','uherding','released_uherding')}
+            mapping['with_published']='Best of four'
+            st.dataframe(result.rename(columns=mapping,index=cov.ui.condition_name),width='stretch')

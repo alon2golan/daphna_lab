@@ -17,7 +17,7 @@ assert digest(Path(training.__file__)) == 'ba78150e85fef7a2f6aee8fb1346417328d9a
 assert digest(Path(group.__file__)) == '5350aef66f211b4a713de3365d5c3f7f86876f4677a61c9ee8fcd765df2076e2'
 
 
-def run(bank, cases, methods, budgets):
+def run(bank, cases, methods, budgets, external=None):
     if bank!='imagenet50':
         assert "cifar100n" in cases
     x, _, _, eligible, annotations, test, truth = validated(bank)
@@ -39,13 +39,18 @@ def run(bank, cases, methods, budgets):
         if bank=='imagenet50' and c=='cifar100n':
             continue
         for b in budgets:
-            for method in ['unit', *methods]:
-                record = HERE/bank/'cpu'/f'{c}_{method}.csv'
+            for method in (['unit',*methods] if external is None else methods):
+                record = HERE/bank/('cpu' if external is None else 'human_cpu')/f'{c}_{method}.csv'
                 record.parent.mkdir(exist_ok=True)
                 old = pd.read_csv(record) if record.exists() else None
-                path = HERE/bank/'orders'/c/f'{method}.npz'
-                with np.load(path) as h:
-                    ids, rows, known = (h[k][:b] for k in ('local','rows','known'))
+                if external is None:
+                    path = HERE/bank/'orders'/c/f'{method}.npz'
+                    with np.load(path) as h:
+                        ids, rows, known = (h[k][:b] for k in ('local','rows','known'))
+                else:
+                    ids=external(bank,c,method,b,eligible,annotations[c])
+                    rows,known=eligible[ids],annotations[c][ids]
+                assert len(ids)==len(np.unique(ids)) and 0<len(ids)<=b
                 np.testing.assert_array_equal(rows,eligible[ids])
                 np.testing.assert_array_equal(known,annotations[c][ids])
                 key = membership(rows,known)
@@ -64,7 +69,7 @@ def run(bank, cases, methods, budgets):
                 q = np.full((len(features),classes),1/classes,dtype=np.float32)
                 conf = np.ones(len(q),dtype=np.float32)
                 mask = group.make(q,conf,np.zeros(len(q),bool),labeled,known,other,'observed_ce')
-                assert not mask['soft'].any() and mask['hard'].sum()==b
+                assert not mask['soft'].any() and mask['hard'].sum()==len(ids)
                 with tempfile.TemporaryDirectory() as tmp:
                     model,report = training.fit(features,classes,mask,q,conf,vi,clean[val],
                                                 test,cfg,Path(tmp)/'fit',device='cpu')

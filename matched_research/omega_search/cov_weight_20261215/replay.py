@@ -27,7 +27,16 @@ def replay(bank, native=False):
         from local_check import run as local
         pairs=pd.read_csv(HERE/'cpu_pairs.csv')
         checks=pairs[pairs.bank==bank]
-        local(bank,checks.condition.unique().tolist(),checks.method.unique(),sorted(checks.budget.unique()))
+        # The closer-only human panel has extra budgets. Do not form a cross product.
+        for method,part in checks.groupby('method'):
+            panels={}
+            for case,rows in part.groupby('condition'):
+                panels.setdefault(tuple(sorted(rows.budget)),[]).append(case)
+            for budgets,conditions in panels.items():
+                if bank!='imagenet50' and 'cifar100n' not in conditions:
+                    assert set(budgets).issubset(set(part[part.condition.eq('cifar100n')].budget))
+                    conditions.append('cifar100n')
+                local(bank,conditions,[method],budgets)
 
 
 if __name__=='__main__':

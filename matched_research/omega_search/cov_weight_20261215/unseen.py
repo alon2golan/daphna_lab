@@ -16,7 +16,10 @@ SOURCE = Path('/private/tmp/cov-weight-head-20261215')
 sys.path[:0] = [str(HERE.parents[2]),str(SOURCE)]
 from vast_noisy.noise import generate_noise
 
-DRAWS = (2026121501,2026121502,2026121503)
+LOCKED = '--closer' in sys.argv
+DRAWS = tuple(range(2026121511,2026121516)) if LOCKED else (2026121501,2026121502,2026121503)
+TAG = 'locked' if LOCKED else 'unseen'
+METHOD = 'pc_closer_every_vote' if LOCKED else 'pc_every_decay'
 CASES = [k+str(r) for k in ('sym','asym') for r in (20,30,40,50)]
 
 
@@ -62,10 +65,22 @@ def run(bank):
     g.sort_indices()
     assert (g!=g.T).nnz==0 and g.diagonal().all()
     fixed={m:np.load(ABL/'long_grid/orders'/bank/f'{m}.npz')['ids'][:2000] for m in ('maxherding','probcover')}
+    edges=None
+    if LOCKED:
+        import closer
+        edges=closer.distances(bank,g,x)
+        if bank=='byol':
+            path=pilot.CACHE/'radius_screen_20261212/byol/pc_r060/graph.npz'
+            assert digest(path)=='3849fad68e9cd96323dcf6a87aed76df0d17450bd1536b45fbceaea5433f3e00'
+            graph=load_npz(path).astype(bool).tocsr()
+            graph.sort_indices()
+            fixed['control060']=pilot.pick(graph,np.zeros(len(x),bool),np.ones(len(x),np.int64),2000)
+            old=np.load(pilot.BASE/'radius_screen_20261212/byol/orders/pc_r060.npz')
+            np.testing.assert_array_equal(old['local'],fixed['control060'][:1400])
     cases=[(str(seed),c) for seed in DRAWS for c in CASES]
     if bank!='imagenet50':
         cases.insert(0,('fixed','cifar100n'))
-    folder=HERE/'unseen'/bank
+    folder=HERE/TAG/bank
     folder.mkdir(exist_ok=True,parents=True)
     for draw,c in cases:
         path=folder/f'{draw}_{c}.csv'
@@ -79,11 +94,11 @@ def run(bank):
             sha=digest_array(full)
             assert sha!=meta['annotations'][c][1]
             y=full[eligible]
-        ids=order('pc_every_decay',x,x,near,g,y,fixed['probcover'])
+        ids=order(METHOD,x,x,near,g,y,fixed['probcover'],edges)
         if draw=='fixed':
-            np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/'pc_every_decay.npz')['local'])
+            np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/f'{METHOD}.npz')['local'])
         data=[]
-        for m,h in {**fixed,'pc_every_decay':ids}.items():
+        for m,h in {**fixed,METHOD:ids}.items():
             sim=test @ x[h].T
             for b in range(100,2001,100):
                 sel=h[:b]
@@ -97,31 +112,38 @@ def run(bank):
 
 
 def collect():
-    d=pd.concat([pd.read_csv(p) for p in sorted((HERE/'unseen').glob('*/*.csv'))])
-    assert len(d)==(3*3*8+2)*20*3
+    d=pd.concat([pd.read_csv(p) for p in sorted((HERE/TAG).glob('*/*.csv'))])
+    assert len(d)==(len(DRAWS)*3*8+2)*20*3+int(LOCKED)*(len(DRAWS)*8+1)*20
     assert d.groupby(['bank','condition','draw']).annotation_sha256.nunique().eq(1).all()
     assert d[d.bank!='imagenet50'].groupby(['draw','condition']).annotation_sha256.nunique().eq(1).all()
     synthetic=d[d.condition!='cifar100n']
-    assert synthetic.groupby(['bank','condition']).annotation_sha256.nunique().eq(3).all()
+    assert synthetic.groupby(['bank','condition']).annotation_sha256.nunique().eq(len(DRAWS)).all()
+    assert set(synthetic.draw.astype(int))==set(DRAWS)
     t=synthetic.pivot(index=['bank','condition','budget','draw'],columns='method',values='one_nn')
-    assert t.notna().all().all()
+    assert t[[METHOD,'maxherding','probcover']].notna().all().all()
     t['best2']=t[['maxherding','probcover']].max(axis=1)
     rows=[]
-    for ref in ['probcover','maxherding','best2']:
-        avg=t.pc_every_decay.sub(t[ref]).groupby(level=[0,1,2]).mean().round(6)
+    references=['probcover','maxherding','best2']
+    if LOCKED:
+        assert t.control060.notna().equals(pd.Series(t.index.get_level_values(0)=='byol',index=t.index))
+        t['with060']=t[['best2','control060']].max(axis=1,skipna=False)
+        references+=['control060','with060']
+    for ref in references:
+        avg=t[METHOD].sub(t[ref]).dropna().groupby(level=[0,1,2]).mean().round(6)
         for cap in [1400,2000]:
             part=avg.reset_index(name='gain').query('budget<=@cap')
             rows.append(part.assign(win=part.gain.gt(0),tie=part.gain.eq(0)).groupby(['bank','condition']).agg(
                 wins=('win','sum'),ties=('tie','sum'),mean_pp=('gain','mean')).reset_index().assign(reference=ref,cap=cap))
     result=pd.concat(rows,ignore_index=True)
-    result.to_csv(HERE/'unseen.csv',index=False,float_format='%.6f')
-    d.to_csv(HERE/'unseen_scores.csv',index=False,float_format='%.6f')
+    result.to_csv(HERE/f'{TAG}.csv',index=False,float_format='%.6f')
+    d.to_csv(HERE/f'{TAG}_scores.csv',index=False,float_format='%.6f')
     print(result.query('cap==1400 and reference=="probcover"').round(2).to_string(index=False))
 
 
 if __name__=='__main__':
-    if sys.argv[1:]==['report']:
+    args=[s for s in sys.argv[1:] if s!='--closer']
+    if args==['report']:
         collect()
     else:
-        for bank in sys.argv[1:] or BANKS:
+        for bank in args or BANKS:
             run(bank)
