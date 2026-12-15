@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## Clean follow-up · Shared votes
+
+In the [ablation page](http://127.0.0.1:18510/coverherding-ablation), choose **Matched radii → Scorecard**. The [shared-vote study](SPREAD.md) compares 14 variants at the clean-tuned parent radii with ordinary MaxHerding, both U-Herding references, both relevant ProbCover radii and NPC. On clean 1NN, Shared votes won 13/14 at +0.54 pp on CIFAR-100 SimCLR, 13/14 at +0.93 on ImageNet50 BYOL and only 3/14 at −0.67 on CIFAR-100 BYOL against the strongest including NPC. On the matched CPU MLP it won 19/42 against ProbCover (+0.12 pp). These are exploratory results with selected radii. See the linked study for the proof, exact method, per-bank CIs and results on the separate official human condition.
+
 ## Current candidate · closer only with disagreement
 
 **Supported for symmetric synthetic noise with cosine 1NN.** The [new five-draw comparison](locked.csv) fixes the rule, first 100 and all radii, then varies the hidden training annotations. Acquisition never sees the simulated flips. Each target gets one vote per disagreeing peer among 13 neighbors. Only a candidate in its original ProbCover ball and strictly closer than its nearest labeled image can collect those votes. Remove a claimed target for the rest of the batch. The rule changes the selected examples, with an average of 920, 842 and 947 examples different from plain ProbCover at 1,400 labels across the original symmetric rates on BYOL, SimCLR and ImageNet50.

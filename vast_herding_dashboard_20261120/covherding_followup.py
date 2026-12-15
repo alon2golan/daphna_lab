@@ -24,12 +24,12 @@ STYLES={**cov.STYLES,HUMAN['pc_switch_cover']:('#2675cf','solid','square'),HUMAN
 NPC_SCORES=ROOT/'npc_pairs.csv'
 
 
-def draw(data, names, metrics, ref, prefix):
+def draw(data, names, metrics, ref, prefix, budgets=HORIZON):
     points=data.copy()
     points['method']=points.method.map(names)
     for label,field in metrics.items():
         st.subheader(label,anchor=False)
-        fig=cov.ui.comparison_chart(points,{field:label},list(names.values()),HORIZON,
+        fig=cov.ui.comparison_chart(points,{field:label},list(names.values()),budgets,
                                     reference=names.get(ref),fit_budget_axis=True,solid_lines=True,styles=STYLES)
         fig.layout.annotations=()
         fig.update_layout(height=520,hovermode="x unified",margin=dict(t=18,b=144),
@@ -450,3 +450,142 @@ def reach_panel(bank):
         check=m.pivot(index='condition',columns=['cap','reference'],values='entry').reindex(cov.SYNTHETIC)
         st.dataframe(check.rename(index=cov.ui.condition_name,columns={1400:'100–1,400',2000:'100–2,000',
                      'pc_closer_every_vote':'Closer only · disagreement','best2':'Best of two'}),width='stretch')
+
+
+SHARED={'spread':'Shared votes','direct':'Shared + direct','sqrt':'Shared · square root',
+        'equal':'Shared · normalized','cap':'Shared · capped','stop':'Shared · uncovered only',
+        'remaining':'Shared · fraction left','binary':'ProbCover · fraction left',
+        'walk':'First-hit disagreement','rival':'First-hit rival',
+        'pc_attainable':'ProbCover · best local coverage','pc_possible':'ProbCover · full local coverage',
+        'mh_attainable':'MaxHerding · best local coverage','mh_possible':'MaxHerding · full local coverage'}
+STYLES.update({m:(color,'solid',shape) for m,color,shape in zip(SHARED.values(),
+    ['#00865F','#C3372E','#7C3FBD','#009CC6','#A26315','#5B7800','#492DA4','#834125','#BB1976','#34A447','#003CB1','#9451A2','#2D8D96','#533700'],
+    ['triangle-up','diamond','circle','square','triangle-up','circle','diamond','square','x','star','star','cross','triangle-down','x'],strict=True)})
+STYLES['ProbCover · 0.65']=('#976716','solid','triangle-down')
+
+
+def spread_results():
+    scores=pd.read_csv(ROOT/'spread.csv')
+    if len(scores)!=580 or scores.duplicated(['bank','condition','budget']).any():
+        raise ValueError('Missing or repeated spread scores')
+    for bank,radius in [('byol',.6),('simclr',.65),('imagenet50',.85)]:
+        subset=scores[scores.bank.eq(bank)]
+        expected=['clean',*cov.SYNTHETIC]+([] if bank=='imagenet50' else ['cifar100n'])
+        if not subset.radius.eq(radius).all() or set(subset.condition)!=set(expected):
+            raise ValueError('Unexpected radius or annotations')
+        for c,part in subset.groupby('condition'):
+            if sorted(part.budget)!=cov.BUDGETS:
+                raise ValueError('Missing budget')
+            ids=[m for m in SHARED if not c.startswith(('sym','asym')) or m not in ('walk','rival')]
+            if part[ids].isna().any().any():
+                raise ValueError('Incomplete candidate history')
+            first=part[part.budget.eq(100)].iloc[0]
+            for m in ids:
+                parent='maxherding' if m.startswith('mh_') else 'plain'
+                if abs(first[m]-first[parent])>1e-5:
+                    raise ValueError('First batch differs from its parent')
+            small=part[part.budget.isin(HORIZON)]
+            refs=['plain','probcover','maxherding','uherding','published']
+            for name,columns in [('strongest',refs),('all',refs+['npc'])]:
+                if not small[name].eq(small[columns].max(axis=1,skipna=False)).all():
+                    raise ValueError('Incomplete comparison')
+    return scores
+
+
+def spread_table(data):
+    out=[]
+    for m,title in SHARED.items():
+        if data[m].isna().all():
+            continue
+        parent='maxherding' if m.startswith('mh_') else 'plain'
+        row={'Method':title,'Parent':'MaxHerding' if m.startswith('mh_') else 'ProbCover'}
+        for ref,label in [(parent,'Paired parent'),('strongest','Best without NPC'),('all','Best including NPC')]:
+            delta=(data[m]-data[ref]).round(6)
+            if len(delta)!=14 or delta.isna().any():
+                raise ValueError('Expected exactly 14 paired budgets')
+            row[label]=f'{delta.gt(0).sum()}/14 ({delta.mean():+.2f})'
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def spread(view):
+    a,b=st.columns([1.25,1])
+    bank=BANKS[a.selectbox('Dataset and feature bank',list(BANKS),key='cova_sp_bank')]
+    cases=['clean',*cov.SYNTHETIC]+([] if bank=='imagenet50' else ['cifar100n'])
+    case=b.selectbox('Noise condition',cases,format_func=cov.ui.condition_name,key='cova_sp_case')
+    data=spread_results()
+    part=data[data.bank.eq(bank)&data.condition.eq(case)]
+    st.caption(f'Every rule starts with its parent’s first 100 labels. The ball radius is {part.radius.iloc[0]:.2f}. '
+               'Radii were chosen on the clean test set. Treat these comparisons as exploratory. '
+               'Each new rule keeps every label. The NPC reference retains its own filter.')
+    st.markdown('**Shared votes** splits each covered image’s vote equally among the neighborhoods that contain it. '
+                'A candidate earns only the increase over the best vote each target has already received.')
+    refs={'plain':'ProbCover','maxherding':'MaxHerding','uherding':HUMAN['uherding'],
+          'published':HUMAN['released_uherding'],'npc':'Netta’s NPC'}
+    if bank=='byol':
+        refs['probcover']='ProbCover · 0.65'
+    chosen=st.multiselect('Acquisition variants',list(SHARED),default=['spread'],format_func=SHARED.get,key='cova_sp_vars')
+    active={m:SHARED[m] for m in chosen if part[m].notna().all()}
+    if len(active)!=len(chosen):
+        st.caption('First-hit weights were tested on clean and human labels only.')
+    names={**refs,**active}
+    ref=st.selectbox('1NN reference',list(refs),format_func=refs.get,key='cova_sp_ref') if view=='Accuracy vs. reference' else None
+    curves,summary=st.tabs(['Learning curves','Scorecard'])
+    cpu=None
+    if case in ('clean','cifar100n'):
+        cpu=pd.read_csv(ROOT/'spread_cpu.csv')
+        cpu=cpu[cpu.bank.eq(bank)&cpu.condition.eq(case)]
+        paired=cpu.pivot(index='budget',columns='method',values='cpu_mlp')
+        if list(paired.index)!=HORIZON or paired.isna().any().any() or paired.loc[100].nunique()!=1:
+            raise ValueError('Incomplete matched MLP scores')
+    with curves:
+        if cpu is not None and 'spread' in active:
+            st.caption('The 300-epoch CPU MLP check always compares Shared votes with its paired ProbCover, 100–1,400 labels.')
+            draw(cpu,{'plain':'ProbCover','spread':'Shared votes'},{'MLP · paired CPU check':'cpu_mlp'},
+                 'plain' if ref else None,'ch_spcpu')
+        long=part.melt(id_vars='budget',value_vars=list(names),var_name='method',value_name='one_nn')
+        draw(long,names,{'Cosine 1NN':'one_nn'},ref,'ch_spnn',cov.BUDGETS)
+        if part[list(names)].isna().any().any():
+            st.caption('Some reference runs stop at 1,400 or 1,500. Gaps have no measured score.')
+    with summary:
+        st.caption('Cosine 1NN · wins over 14 budgets, mean gain in percentage points in parentheses. '
+                   'The strongest reference is chosen separately at each budget from MaxHerding, both U-Herding runs '
+                   'and ProbCover including both BYOL radii. The last column adds NPC with its original AUM mask. Ties do not count as wins.')
+        st.dataframe(spread_table(part[part.budget.isin(HORIZON)]),width='stretch',hide_index=True)
+        st.subheader('Shared votes across feature banks',anchor=False)
+        table=[]
+        for label,other in BANKS.items():
+            q=data[data.condition.eq(case)&data.bank.eq(other)&data.budget.isin(HORIZON)]
+            if len(q):
+                row=spread_table(q).iloc[0].to_dict()
+                table.append({'Dataset and features':label,**{k:v for k,v in row.items() if k not in ('Method','Parent')}})
+        st.dataframe(pd.DataFrame(table),width='stretch',hide_index=True)
+        if cpu is not None:
+            stats=pd.read_csv(ROOT/'spread_uncertainty.csv')
+            stat=stats[stats.bank.eq(bank)&stats.condition.eq(case)].iloc[0]
+            d=part[part.budget.isin(HORIZON)]
+            if abs((d.spread-d.plain).mean()-stat.gain)>1e-5:
+                raise ValueError('Mismatched paired interval')
+            st.caption(f'Shared votes vs. paired ProbCover on this bank · 1NN {stat.gain:+.2f} pp, '
+                       f'95% interval [{stat.lower:+.2f}, {stat.upper:+.2f}]. '
+                       '5,000 resamples of test images within class, keeping all 14 budgets together. '
+                       'The interval conditions on these selections and excludes variation from tuning or new training pools.')
+            delta=(paired.spread-paired.plain).round(6)
+            st.subheader('Shared votes vs. ProbCover · MLP',anchor=False)
+            st.caption(f'{delta.gt(0).sum()}/14 wins and {delta.eq(0).sum()} ties. Mean gain {delta.mean():+.2f} pp.')
+            st.dataframe(paired.rename(columns={'spread':'Shared votes','plain':'ProbCover'}).assign(
+                **{'Gain (pp)':delta}).rename_axis('Labels').reset_index(),width='stretch',hide_index=True)
+
+        with st.expander('Why does sharing votes change the selected images?'):
+            st.markdown('**Shared score = ordinary coverage − split cost.** Each target gets more credit when '
+                        'one selected ball can cover its nearby images together. The split cost is the credit '
+                        'lost when those images are covered by different balls.')
+            g=pd.read_csv(ROOT/'spread_geometry.csv')
+            g=g[g.bank.eq(bank)&g.budget.isin(HORIZON)].set_index(['method','budget'])[['covered','shared','split_cost']]
+            change=g.loc['spread']-g.loc['plain']
+            if len(change)!=14 or (change.covered-change.split_cost-change.shared).abs().max()>1e-5:
+                raise ValueError('Inconsistent geometry')
+            st.caption('Mean changes vs. paired ProbCover over 100–1,400 labels. Values are percentages of the '
+                       'training pool. Selection uses the same features for every noise setting.')
+            st.dataframe(pd.DataFrame([{'Coverage (pp)':change.covered.mean(),'Split cost (pp)':change.split_cost.mean(),
+                                        'Shared score (pp)':change.shared.mean()}]).round(3),hide_index=True,width='stretch')

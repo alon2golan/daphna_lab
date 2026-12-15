@@ -352,8 +352,11 @@ def page():
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
         return
-    study=st.segmented_control("Study",["Acquisition weights","CIFAR-100N · all references","NPC · rejected centers"],
+    study=st.segmented_control("Study",["Acquisition weights","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
                                default="Acquisition weights",key="cova_study")
+    if study=="Matched radii":
+        followup.spread(view)
+        return
     if study=="CIFAR-100N · all references":
         followup.human(view)
         return

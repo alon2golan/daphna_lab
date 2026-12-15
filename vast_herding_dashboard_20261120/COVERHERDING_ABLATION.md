@@ -300,3 +300,53 @@ The plain closer rule can overlook an area if the old label and every peer agree
 | Closer only · add coverage | $O_j+u_j$ |
 
 For an uncovered target with $u_j=4/13$, the three votes are $4/13$, $1$ and $17/13$. For a target already covered in an earlier batch they are all $4/13$. A target only votes once in the current batch. Multiplying all votes by 13 allows integer scoring.
+
+### Matched radii · shared votes
+
+Start with plain ProbCover at radius 0.60 on CIFAR-100 BYOL, 0.65 on CIFAR-100 SimCLR and 0.85 on ImageNet50 BYOL. Earlier work selected these radii on the clean test set. Take its first 100 images. **Change only how a candidate gets credit for covering nearby images.**
+
+1. Let $B_i$ be the training images within the radius of candidate $i$. Define $A_{ij}=1$ if $j$ belongs to $B_i$, zero elsewhere. Plain ProbCover gives each such image one vote.
+2. Let $N_j$ contain target $j$ and its 13 nearest other images. Count $d_t$, the number of these neighborhoods containing image $t$. Each covered image $t$ splits a single vote evenly between these $d_t$ targets.
+3. Compute the credit from candidate $i$ to target $j$. Every row still sums to the number of images covered by the candidate.
+
+$$F_{ij}=\sum_{t\in B_i\cap N_j}\frac{1}{d_t},\quad \sum_jF_{ij}=|B_i|.$$
+
+4. Let $S$ include labeled images and those chosen in the current batch. Set $K=F$, $\omega_j=1$ and choose the candidate with the largest total **increase** in credit. This is the same greedy calculation as MaxHerding. Using $K=A$ instead recovers ProbCover.
+
+$$i^*=\arg\max_{i\notin S}\sum_j\omega_j\max\left(0,K_{ij}-\max_{s\in S}K_{sj}\right).$$
+
+5. Add the winner to $S$ immediately. After 100 choices get the batch's labels. Keep all labels. Evaluate with the same raw-feature cosine 1NN or the same 300-epoch MLP in both arms. Repeat. All shared-vote selections depend only on training features, so we use the same order for each noise setting.
+
+**Example.** One image inside a ball belongs to two neighborhoods. It sends ½ vote to each. A second belongs to three, including one of those two, and sends ⅓ to each. Together they send ⅚ to the shared target. If its previous best was ½, the increase for this target is ⅓. The goal is to reward coverage across nearby regions without crediting the same target twice.
+
+**Why this can help.** Let $U_j$ be all the credit from the covered images in $N_j$, counting each image once. Let $M_j$ be the most credit from a single selected center. Then $M_j\le U_j$ and the sum of $U_j$ is exactly the number of images covered. This gives the identity
+
+$$\sum_j M_j = |\bigcup_{i\in S} B_i| - \sum_j(U_j-M_j).$$
+
+For two neighborhood contributors worth ½ each, separate centers may cover one each. Plain coverage counts both and the shared score for this neighborhood is ½. A single ball covering both raises that neighborhood's score to 1. This can help when nearby images share a class. It can hurt near class boundaries. The identity uses unrounded credit.
+
+For alternatives, define $W_j=\sum_{t\in N_j}1/d_t$ and $V_j=\max_i F_{ij}$. The first counts the total possible votes. The second is what the best single ball actually covers. Set $C_j=\max_{s\in S}F_{sj}$ and $O_t=1$ for images outside all selected balls, zero otherwise. Let $R_j=\sum_{t\in N_j}O_t/d_t$.
+
+| Variant | Credit $K_{ij}$ | Weight $\omega_j$ | Question |
+|---|---|---|---|
+| Shared votes | $F_{ij}$ | $1$ | Can nearby targets share a vote? |
+| Shared + direct | $F_{ij}+A_{ij}$ | $1$ | Should the original image have a direct vote too? |
+| Shared · square root | $F_{ij}$ | $1/\sqrt{W_j}$ | Does partial normalization help? |
+| Shared · normalized | $F_{ij}$ | $1/W_j$ | Should all targets have equal possible credit? |
+| Shared · capped | $\min(F_{ij},1)$ | $1$ | Should a target ever get more than one vote? |
+| Shared · uncovered only | $F_{ij}$ | $O_j$ | Stop voting when the target itself is covered? |
+| Shared · fraction left | $F_{ij}$ | $R_j/W_j$ | What fraction of the local vote is still uncovered? |
+| ProbCover · fraction left | $A_{ij}$ | $R_j/W_j$ | Does this weight alone improve ProbCover? |
+| ProbCover or MaxHerding · best local coverage | Original parent | $1-C_j/V_j$ | Has the best available ball been found? |
+| ProbCover or MaxHerding · full local coverage | Original parent | $\max(0,1-C_j/W_j)$ | How much could be missing even with the best ball? |
+
+Each MaxHerding variant starts from that method’s original 100 labels and uses its original full Gaussian, $K_{ij}=\exp(-\lVert x_i-x_j\rVert^2)$. Every weight above is updated after each choice. We store shared credits to five decimal places before comparing gains, with ties decided in pool order.
+
+### Matched radii · first-hit weights
+
+These two alternatives start with the same plain ProbCover labels and use its original binary balls. Only the target weights change. A path asks what class we would find by moving through similar training images. This idea draws on [graph-based active learning by Zhu, Lafferty and Ghahramani](https://pages.cs.wisc.edu/~jerryzhu/pub/zglactive.pdf).
+
+1. At each batch boundary, assign a labeled image a vector with one at its observed class and zeros elsewhere. Every unlabeled vector starts at zero.
+2. Repeat 13 times. Each unlabeled image takes the average of its 13 closest other images' vectors from the previous step. Keep labeled vectors fixed. The entry for class $c$ is the probability of first encountering a labeled image of class $c$ in at most 13 moves.
+3. Divide each vector by its sum to get $p_j(c)$ conditional on reaching any label. Let $a_j$ be the nearest labeled image's class. **First-hit disagreement** uses $1-p_j(a_j)$. **First-hit rival** uses $\max_c p_j(c)-p_j(a_j)$. Give one vote if the path cannot reach a label. If all available scores vanish, use plain coverage.
+4. Use these weights throughout the next batch of 100. Newly selected images cover their balls immediately. Only revealed labels become sources for the next round. The readout is the original 1NN. The screen covers clean and fixed human labels.
