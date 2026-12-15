@@ -1,4 +1,4 @@
-"""Temporal slicing, cross-page alignment and no MLP imputations."""
+"""Full budget display, cross-page alignment and no MLP imputations."""
 from pathlib import Path
 import sys
 import pandas as pd
@@ -24,16 +24,18 @@ def check():
     chart=app.plot(random,['one_nn','local'],'one_nn')
     np.testing.assert_array_equal(chart.data[0].y,0)
     assert chart.data[0].x[-1]==10000
+    partial=app.plot(random[random.budget<=2000],['local'])
+    assert partial.layout.xaxis.range==chart.layout.xaxis.range
+    assert partial.layout.xaxis.tickvals[0]==100 and partial.layout.xaxis.tickvals[-1]==10000
+    assert partial.data[0].x[-1]==2000
     t=AppTest.from_file(str(HERE/'classifier_tab.py'),default_timeout=20).run()
     assert not t.exception
+    assert all(widget.label!='Budget range' for widget in t.segmented_control)
+    assert len(t.selectbox(key='heads_budget').options)==36
     t.segmented_control(key='heads_acquisition').set_value('random').run()
     assert not t.exception and t.selectbox(key='heads_budget').value==10000
-    t.segmented_control(key='heads_horizon').set_value('2,500–10,000').run()
-    assert not t.exception and len(t.selectbox(key='heads_budget').options)==16
-    t.segmented_control(key='heads_horizon').set_value('100–2,000').run()
-    assert not t.exception and len(t.selectbox(key='heads_budget').options)==20
-    for name in ('2,500–6,000','6,500–10,000'):
-        t.segmented_control(key='heads_horizon').set_value(name).run()
-        assert not t.exception and len(t.selectbox(key='heads_budget').options)==8
-    print('Published acquisition pairs and budget controls verified.')
+    t.segmented_control(key='heads_view').set_value('Accuracy vs. reference').run()
+    assert not t.exception and len(t.selectbox(key='heads_budget').options)==36
+    assert all(widget.label!='Budget range' for widget in t.segmented_control)
+    print('Verified paired results and full-range charts without budget buttons.')
 if __name__=='__main__':check()

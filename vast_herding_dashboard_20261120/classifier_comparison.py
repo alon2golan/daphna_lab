@@ -38,8 +38,10 @@ def extended():
     return ext
 
 def budget_view(data, key, bank, methods):
-    sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
-    budgets=BUDGETS[RANGES[sel]]
+    budgets = BUDGETS
+    if key is not None:
+        sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
+        budgets=BUDGETS[RANGES[sel]]
     data=data[data.budget.isin(budgets)]
     if "probcover" in methods and bank=="imagenet50" and budgets[-1]>9000:
         st.caption("At 9,047 labels ProbCover covered the entire pool. The 9,500 and 10,000 points break zero-gain ties by lowest unused image ID.")
@@ -116,8 +118,8 @@ def plot(block, chosen, ref=None):
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=425, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    lo,hi=int(block.budget.min()),int(block.budget.max())
-    ticks=[lo]+[b for b in BUDGETS if lo<b<=hi and b%(1000 if hi>2000 else 200)==0]
+    lo,hi=BUDGETS[0],BUDGETS[-1]
+    ticks=[lo]+[b for b in BUDGETS if b%1000==0]
     fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
                      range=[lo-50,hi+75])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
@@ -173,8 +175,8 @@ def page():
         st.caption("Uniform sampling without replacement from 45,000 training images. "
                    "All three classifiers use the same first B images of one shuffle (seed 0) at budget B.")
     else:
-        data = data[data.budget.between(100, 10000) & data.method.isin(methods)]
-    data=budget_view(data,"heads_horizon",bank,methods)
+        data = data[data.method.isin(methods)]
+    data=budget_view(data,None,bank,methods)
     available = [key for key in HEADS if key in data]
     refs = [key for key in ["mlp","one_nn","global","local"] if key in available]
     prefix = "heads_random_" if which == "random" else "heads_"
