@@ -1,5 +1,4 @@
-"""Smoke-test every selector and each measured point against the dashboard export."""
-import json
+"""Verify the fixed-radius classifier view against archived labeled sets and plotted scores."""
 from pathlib import Path
 import sys
 
@@ -7,80 +6,84 @@ import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-HERE=Path(__file__).resolve().parent
-ROOT=HERE.parents[2]
+ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
 from vast_herding_dashboard_20261120 import classifier_comparison as app
 
 
 def check():
-    data=pd.read_csv(app.SOURCE)
-    assert set(data.bank)=={k for mapping in app.BANKS.values() for k in mapping}
-    assert not data.duplicated(['bank','condition','draw','budget','method']).any()
-    assert data.five_nn.isna().equals(data.fitted_count.lt(5))
-    assert data[['local','global','one_nn','mlp']].notna().all().all()
-    assert len(data)==6085 and data.five_nn.count()==6077
-    assert data.npc_linear.notna().equals(data.method.eq('npc'))
-    assert data.loc[data.method.eq('npc') & data.mlp.notna(),'mlp'].ne(data.npc_linear).any()
-    n=0
-    for (_,_,_),d in data.groupby(['bank','condition','draw']):
-        radii=app.radius_options(d)
-        assert list(radii)[0]=='pc_calibrated'
-        assert {'pc_calibrated','probcover','maxherding','uherding'}<=set(d.method)
-        if d.bank.iloc[0] not in ['stl10','tinyimagenet']:
-            assert 'npc' in set(d.method)
-        for m,sub in d.groupby('method'):
-            sub=sub.sort_values('budget')
-            expected=1400 if m=='pc_tuned' or sub.bank.iloc[0] in ['stl10','tinyimagenet'] else 2000
-            if m=='npc' and sub.bank.iloc[0]=='imagenet50' and sub.condition.iloc[0]=='asym50':
-                expected=1500
-            assert sub.budget.tolist()==list(range(100,expected+1,100))
-            f=app.plot(sub,compact=True)
-            assert len(f.data)==5
-            for (head,(name,_,_)),trace in zip(app.STYLES.items(),f.data):
-                assert trace.name==name and trace.connectgaps is False and trace.line.dash=='solid'
-                np.testing.assert_array_equal(trace.x,sub.budget)
-                np.testing.assert_allclose(trace.y,sub[head],rtol=0,atol=0,equal_nan=True)
-                np.testing.assert_array_equal(trace.customdata[:,0],sub.fitted_count)
-            n+=len(sub)
-    assert n==len(data)
-    a=AppTest.from_file(str(app.SOURCE.with_name('classifier_tab.py')),default_timeout=35).run()
-    def page(count,split=True):
+    d = app.measurements()
+    assert set(d.bank)=={"byol","simclr","imagenet50"}
+    assert len(d)==2315
+    assert d.five_nn.isna().equals(d.fitted_count.lt(5))
+    assert d.npc_linear.notna().equals(d.method.eq("npc"))
+    assert not d.duplicated(["bank","method","budget","condition"]).any()
+    assert d[["one_nn","local","global"]].notna().all().all()
+    missing = d[d.mlp.isna()]
+    assert missing.budget.gt(1400).all() and missing.bank.eq('imagenet50').all() and missing.method.eq('probcover').all()
+    grid = pd.read_csv(app.SOURCE.with_name("dec13_radius_grid.csv"))
+    winners = grid[grid.mlp_rank.eq(1)].set_index("bank").radius.to_dict()
+    assert winners==app.RADIUS=={"byol":.65,"simclr":.65,"imagenet50":.85}
+    raw=pd.read_csv(app.SOURCE)
+    fingerprints=["bank","budget","condition","annotation_sha256","membership_key"]
+    for bank,radius in winners.items():
+        pc=d[d.bank.eq(bank)&d.method.eq("probcover")]
+        assert len(pc)==(180 if bank=="imagenet50" else 200)
+        assert pc.radius.eq(radius).all()
+        arm="pc_tuned" if bank=="imagenet50" else "probcover"
+        archived=raw[raw.bank.eq(bank)&raw.method.eq(arm)]
+        paired=pc.merge(archived,on=fingerprints,validate="one_to_one")
+        assert len(paired)==len(archived)
+        for k in app.HEADS:
+            np.testing.assert_array_equal(paired[k+"_x"],paired[k+"_y"])
+    for (bank,condition,method),block in d.groupby(["bank","condition","method"]):
+        expected=1500 if (bank,condition,method)==("imagenet50","asym50","npc") else 2000
+        assert block.budget.tolist()==list(range(100,expected+1,100))
+        for ref in (None,"mlp","global"):
+            f=app.plot(block, list(app.HEADS), ref)
+            for (head,name),trace in zip(app.HEADS.items(),f.data,strict=True):
+                assert trace.name==name and not trace.connectgaps and trace.line.dash=="solid"
+                np.testing.assert_array_equal(trace.x,block.budget)
+                y=block[head] if ref is None else (block[head]-block[ref]).round(6)
+                np.testing.assert_array_equal(trace.y,y)
+                np.testing.assert_array_equal(trace.customdata[:,0],block.fitted_count)
+        scores=app.scorecard(block,["local"],"mlp")
+        dif=(block.local-block.mlp).dropna().round(6)
+        assert scores.iloc[0]["Wins"]==f"{dif.gt(0).sum()}/{len(dif)}"
+        assert abs(scores.iloc[0]["Mean gain (pp)"]-dif.mean())<=.005001
+    a=AppTest.from_file(str(app.SOURCE.with_name("classifier_tab.py")),default_timeout=25).run()
+    def page(plots):
         assert not a.exception,a.exception
-        charts=a.get('plotly_chart')
-        assert len(charts)==count
-        for c in charts:
-            p=json.loads(c.proto.spec)
-            assert len(p['data'])==5
-            assert ('yaxis5' in p['layout'])==split
+        assert len(a.get("plotly_chart"))==plots
+        assert [t.label for t in a.tabs]==["Learning curves","Scorecard"]
+        assert all("radius" not in s.label.lower() for s in a.selectbox)
     page(4)
-    assert any('Chen-style' in m.value for m in a.markdown)
-    assert a.selectbox(key='heads_condition').value=='clean'
-    for b in ['simclr','barlow','moco','byol']:
-        a.selectbox(key='heads_bank').set_value(b).run()
-        a.selectbox(key='heads_condition').set_value('cifar100n').run()
-        page(4)
-    a.selectbox(key='heads_dataset').set_value('ImageNet50').run()
-    a.selectbox(key='heads_condition').set_value('asym50').run()
-    a.segmented_control(key='heads_acquisition').set_value('npc').run()
+    assert a.selectbox(key="heads_condition").value=="clean"
+    a.segmented_control(key="heads_acquisition").set_value("probcover").run()
+    a.multiselect(key="heads_selected").set_value(["local","global"]).run()
+    a.selectbox(key="heads_condition").set_value("cifar100n").run()
+    a.selectbox(key="heads_bank").set_value("simclr").run()
+    assert a.multiselect(key="heads_selected").value==["local","global"]
     page(1)
-    assert len(a.dataframe[0].value)==15 and any('zero images' in s.value for s in a.caption)
-    a.toggle(key='heads_separate').set_value(False).run()
-    page(1,False)
-    a.segmented_control(key='heads_acquisition').set_value('probcover').run()
-    a.selectbox(key='heads_radius_imagenet50').set_value('pc_tuned').run()
-    assert any('Exploratory only' in s.value for s in a.caption)
-    page(1,False)
-    a.segmented_control(key='heads_acquisition').set_value('all').run()
-    for ds in ['Tiny ImageNet','STL-10']:
-        a.selectbox(key='heads_dataset').set_value(ds).run()
-        a.selectbox(key='heads_condition').set_value('sym30').run()
-        page(3,False)
-    a.selectbox(key='heads_draw').set_value(22).run()
-    page(3,False)
-    print('Verified',n,'budget rows across',data.groupby(['bank','condition','draw']).ngroups,
-          'bank/label settings, five traces, both layouts, all datasets and sparse NPC points.')
+    a.segmented_control(key="heads_view").set_value("Accuracy vs. reference").run()
+    a.selectbox(key="heads_reference").set_value("global").run()
+    assert len(a.dataframe[0].value)==1
+    a.selectbox(key="heads_condition").set_value("clean").run()
+    a.selectbox(key="heads_dataset").set_value("ImageNet50").run()
+    a.selectbox(key="heads_end").set_value(2000).run()
+    page(1)
+    assert any("0.85" in c.value for c in a.caption)
+    a.selectbox(key="heads_condition").set_value("asym50").run()
+    a.segmented_control(key="heads_acquisition").set_value("npc").run()
+    page(1)
+    assert any("zero images" in c.value for c in a.caption)
+    assert a.selectbox(key="heads_budget").options[0]=="1500"
+    a.selectbox(key="heads_budget").set_value(1500).run()
+    assert len(a.dataframe[1].value)==1
+    a.segmented_control(key="heads_view").set_value("Pseudocode").run()
+    assert not a.exception and len(a.markdown)==1 and "13" in a.markdown[0].value
+    print("Verified",len(d),"rows across all datasets, conditions, selectors and both accuracy views.")
 
 
-if __name__=='__main__':
+if __name__=="__main__":
     check()
