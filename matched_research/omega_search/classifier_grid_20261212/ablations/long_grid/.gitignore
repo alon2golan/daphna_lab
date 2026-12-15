@@ -1,0 +1,8 @@
+__pycache__/
+*_initial.npz
+/logs/
+/orders/
+/private/
+/fusion/
+/fusion_lock.json
+/fusion_validation.csv

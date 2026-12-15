@@ -53,3 +53,5 @@ If the cat prototype scores 0.81 and the dog prototype scores 0.59, predict **ca
 | MLP | Train a neural classifier for 300 epochs with a separate validation set. Predict the class with the highest output score. |
 
 **7. Measure accuracy.** Compare predictions to the clean test labels at every budget. Subtract the reference accuracy at that same budget to get the gain in percentage points. A change from 42% to 45% is **+3 pp**. Count strict wins and average gains over the budgets where both scores exist.
+
+**Extended budgets.** Continue the original selections in batches of 100. Evaluate every 100 labels up to 2,000 and every 500 from 2,500 through 10,000. On ImageNet50, ProbCover reaches complete coverage at 9,047. Every remaining image has zero marginal gain. We take the smallest unused ID first. This affects the last two checkpoints. Missing measurements stay blank.

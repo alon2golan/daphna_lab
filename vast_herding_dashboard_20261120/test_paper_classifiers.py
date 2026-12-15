@@ -11,11 +11,11 @@ from vast_herding_dashboard_20261120 import paper_classifiers as app
 
 def test_data():
     d = app.measurements()
-    assert len(d) == 2315 and d.seed.eq(0).all() and d.draw.eq(0).all()
+    assert len(d[d.budget<=2000]) == 2315 and d.seed.eq(0).all() and d.draw.eq(0).all()
     assert d.groupby(['bank','condition']).annotation_sha256.nunique().eq(1).all()
     assert d.groupby(['bank','condition','method']).ngroups == 116
     assert d[[k for k in app.HEADS if k != "mlp"]].apply(lambda col: col.between(0,100)).all().all()
-    assert d.mlp.between(0,100).all()
+    assert d[d.budget<=2000].mlp.between(0,100).all() and d.mlp.dropna().between(0,100).all()
     table = app.overview(d)
     assert len(table) == 32
     mlp = table[(table.Dataset=='All') & (table.Reference=='MLP')].iloc[0]
@@ -28,7 +28,9 @@ def test_data():
     assert pc.radius.eq(pc.bank.map({'byol':.65,'simclr':.65,'imagenet50':.85})).all()
     for (bank, case, method), block in d.groupby(['bank','condition','method']):
         end = 1500 if (bank,case,method)==('imagenet50','asym50','npc') else 2000
-        assert block.budget.tolist()==list(range(100,end+1,100))
+        assert block[block.budget<=2000].budget.tolist()==list(range(100,end+1,100))
+        n=len(block[block.budget>2000])
+        assert block[block.budget>2000].budget.tolist()==list(range(2500,10001,500))[:n]
         if method!='npc':
             assert block.fitted_count.eq(block.budget).all()
         scores = app.summary(block,app.REFERENCES)

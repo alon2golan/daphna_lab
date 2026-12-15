@@ -27,6 +27,29 @@ HEADS = {key: style[0] for key, style in STYLES.items()}
 VIEWS = ["Accuracy", "Accuracy vs. reference", "Pseudocode"]
 
 
+def extended():
+    path=SOURCE.with_name("classifier_long.csv")
+    if not path.exists():
+        return pd.DataFrame()
+    ext=pd.read_csv(path)
+    assert ext.budget.isin(range(2500,10001,500)).all()
+    assert (ext.fitted_count<=ext.budget).all()
+    return ext
+
+def budget_view(data, key, bank, methods):
+    sel=st.segmented_control("Budget range",["100–10,000","100–2,000","2,500–10,000"],
+                             default="100–10,000",key=key) or "100–10,000"
+    if sel=="100–2,000":return data[data.budget<=2000]
+    if "probcover" in methods and bank=="imagenet50":
+        st.caption("At 9,047 labels ProbCover covered the entire pool. The 9,500 and 10,000 points break zero-gain ties by lowest unused image ID.")
+    if sel=="2,500–10,000":data=data[data.budget>2000]
+    gaps=[ACQUISITIONS[m] for m in methods if data[(data.method==m)&(data.budget>2000)].shape[0]<16]
+    if gaps:st.caption("Extended results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
+    if data.empty:
+        st.info("No measurements available for this combination yet.")
+        st.stop()
+    return data
+
 def measurements():
     raw = pd.read_csv(SOURCE)
     # pc_tuned was tuned on 1NN. Use it only for ImageNet50 where it also won the MLP sweep.
@@ -48,6 +71,9 @@ def measurements():
                 raise ValueError("ImageNet50 classifier histories do not match the saved labeled images.")
             extra = extra.drop(columns="_merge")
         data = pd.concat([data, extra], ignore_index=True)
+    extra=extended()
+    if not extra.empty:
+        data=pd.concat([data,extra[extra.method!="random"]],ignore_index=True)
     coverage = data[data.method.eq("probcover")]
     if not coverage.radius.eq(coverage.bank.map(RADIUS)).all():
         raise ValueError("ProbCover radius does not match the selected feature bank.")
@@ -65,6 +91,10 @@ def random_scores(clean):
     assert rows.fitted_count.eq(rows.budget).all() and rows.test_count.eq(10000).all()
     assert set(rows.annotation_sha256) == set(clean.annotation_sha256)
     assert set(rows.membership_key).isdisjoint(clean.membership_key)
+    more=extended()
+    if not more.empty:
+        more=more[(more.method=="random")&(more.condition=="clean")][rows.columns]
+        rows=pd.concat([rows,more],ignore_index=True)
     return rows
 
 
@@ -86,8 +116,8 @@ def plot(block, chosen, ref=None):
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=425, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    fig.update_xaxes(title_text="Label budget", tickvals=[100, *range(200, 2001, 200)],
-                     tickformat=",d", hoverformat=",d", range=[75, 2025])
+    fig.update_xaxes(title_text="Label budget", tickvals=[100,500,*range(1000,10001,1000)] if block.budget.max()>2000 else [100,*range(200,2001,200)],
+                     tickformat=",d", hoverformat=",d", range=[40,10100] if block.budget.max()>2000 else [75,2025])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig
@@ -141,7 +171,8 @@ def page():
         st.caption("Uniform sampling without replacement from 45,000 training images. "
                    "All three classifiers use the same first B images of one shuffle (seed 0) at budget B.")
     else:
-        data = data[data.budget.between(100, 2000) & data.method.isin(methods)]
+        data = data[data.budget.between(100, 10000) & data.method.isin(methods)]
+    data=budget_view(data,"heads_horizon",bank,methods)
     available = [key for key in HEADS if key in data]
     refs = [key for key in ["mlp","one_nn","global","local"] if key in available]
     prefix = "heads_random_" if which == "random" else "heads_"
@@ -170,6 +201,9 @@ def page():
         for method in methods:
             block = data[data.method.eq(method)]
             st.subheader(ACQUISITIONS[method], anchor=False)
+            if block.empty:
+                st.caption("No measured pairs in this range.")
+                continue
             fig = plot(block, lines, ref if relative else None)
             if fig.data:
                 st.plotly_chart(fig, width="stretch", key="heads_plot_"+method, config={"displaylogo":False})

@@ -1,6 +1,6 @@
 ### Same labels, different classifiers
 
-**1. Freeze the labeled set.** For each budget from 100 to 2,000 in steps of 100, reuse the exact MaxHerding or ProbCover prefix, or the first images in a uniform shuffle. Keep every labeled image and its observed label. Test images never influence fitting. The primary analysis uses 100–1,400 labels.
+**1. Freeze the labeled set.** For each budget from 100 to 10,000, reuse the exact MaxHerding or ProbCover prefix, or the first images in a uniform shuffle. Keep every labeled image and its observed label. Test images never influence fitting. The primary analysis uses 100–1,400 labels.
 
 **2. Choose the vectors used for covariance.** Normalize frozen embeddings with $u(x)=x/\|x\|_2$ and write $z_i=u(x_i)$. The original Local classifier uses the 13 nearest other training images by cosine similarity. Global uses the same pool.
 
@@ -32,6 +32,22 @@ $$\mu_c=u\left(\sum_{i\in L:y_i=c}v_i\right),\qquad \hat y_x=\arg\max_c v_x^\top
 | Unlabeled pool | Keep all labels and add 0, 1, 5, 10, 25, 50 or 75 percent of the remaining pool. Recompute the mean, neighbors and covariance on that subset. Original Local is 100 percent. |
 | Local + Global | Normalize each covariance to unit trace, then interpolate in 10 percent increments. The endpoints are Global and Local. |
 | Adaptive radius | Replace the 13 neighbors by all other images within a Euclidean radius on unit features. If a ball is empty, use the closest other image. This classifier radius is independent of the ProbCover acquisition radius. |
+
+### New experiments through 10,000 labels
+
+Use the same selections and noisy labels for every comparison. Keep selecting 100 images at a time. Measure every 100 labels up to 2,000 and every 500 after that. On ImageNet50, ProbCover covers the entire pool at 9,047 images and takes unused IDs in order for the final two points.
+
+**Ten validation leaders.** Rank the original 310 settings at 100–1,400 labels by averaging clean and symmetric validation accuracy with equal weights. Give each bank and selection method equal weight. Freeze the ten leaders. Change just one of the neighbour count, shrinkage, exponent or final feature normalization at a time. There are 182 distinct settings including the starting variants. Results previously measured under identical settings appear once.
+
+**Choose one common setting.** Give clean and symmetric validation equal weight. Also weight the low range (100–1,400) and the extended range (2,500–10,000) equally. The best common Local variant keeps 13 neighbours and uses $\lambda=0.75,\alpha=1.25$. This is a stronger version of the previous regularized inverse. For a unit feature $z_i$ use
+
+$$v_i=u\left((D+3\tau I)^{-5/4}(z_i-\bar z)\right).$$
+
+**Local + Global scores.** Build prototypes in each space independently. For each class $c$ represented in the labeled set, let $s_L(c)$ and $s_G(c)$ be its two cosine similarities to the query. At budget $B$ for a dataset with $C$ possible classes, predict
+
+$$r_B=\frac{B}{B+\beta C},\qquad \hat y=\arg\max_c\big((1-r_B)s_L(c)+r_Bs_G(c)\big).$$
+
+Use the common Local setting above. Test Global with $\alpha$ of 0.25 or 0.4. Test $\beta$ of 5, 15, 30, 60 or 120 and fixed $r=0.5$. At $B=\beta C$, both scores receive equal weight. This test was motivated by seeing that Global improved at larger budgets. It is exploratory. The validation score uses the same two budget ranges and two regimes as before.
 
 ### Which pieces helped?
 

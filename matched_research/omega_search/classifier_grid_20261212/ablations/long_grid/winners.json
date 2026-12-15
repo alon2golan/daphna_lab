@@ -1,0 +1,23 @@
+{
+  "common": {
+    "low_clean": "reg0.75_a1.25",
+    "low_sym": "joint100_l0.5_a0.75",
+    "high_clean": "joint5_l0.5_a1",
+    "high_sym": "joint5_l0.5_a0.75",
+    "both": "reg0.75_a1.25",
+    "low": "joint100_l0.5_a0.75",
+    "high": "joint5_l0.5_a1"
+  },
+  "parent": {
+    "reg0.5_a0.75": "joint5_l0.5_a0.75",
+    "reg0.75_a1": "reg0.75_a1.25",
+    "reg0.5_a1": "reg0.6_a1",
+    "k100_a0.4": "k5_a0.4",
+    "reg0.3_a0.5": "reg0.3_a0.65",
+    "reg0.2_a0.5": "joint5_l0.2_a0.5",
+    "k50_a0.4": "k5_a0.4",
+    "reg0.3_a0.75": "reg0.5_a0.75",
+    "k100_a0.5": "k5_a0.5",
+    "k50_a0.5": "joint50_l0.3_a0.5"
+  }
+}

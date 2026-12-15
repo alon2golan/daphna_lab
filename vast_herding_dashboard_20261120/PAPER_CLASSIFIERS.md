@@ -56,3 +56,5 @@ Floor the eigenvalues of $D$ at $10^{-6}$ times their mean before raising them t
 **4. Score on the original clean test set.** If Local predicts 46% correctly and SimpleShot predicts 43% on the same labeled set, the gain is **+3 percentage points**. The scorecard counts strict wins over matched budgets. Budget points reuse images and labels, so they are correlated.
 
 **Scope.** These are comparisons of classifier rules. Bae, Bateni and Pezeshkpour studied active few-shot learning with different training protocols. Simple CNAPS is the inductive variant. We reuse the same rule when two papers share it. The clean, synthetic and official CIFAR-100N human-label conditions are separate.
+
+**Extended budgets.** Continue the original selections in batches of 100. Evaluate every 100 labels up to 2,000 and every 500 from 2,500 through 10,000. On ImageNet50, ProbCover reaches complete coverage at 9,047. Every remaining image has zero marginal gain. We take the smallest unused ID first. This affects the last two checkpoints. Missing measurements stay blank.

@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from vast_herding_dashboard_20261120.classifier_comparison import measurements as archived_scores
+from vast_herding_dashboard_20261120.classifier_comparison import measurements as archived_scores, budget_view, extended
 
 SOURCE = Path(__file__).with_name("paper_classifiers.csv")
 BANKS = {"CIFAR-100": {"byol": "BYOL", "simclr": "SimCLR"}, "ImageNet50": {"imagenet50": "BYOL"}}
@@ -35,6 +35,9 @@ PAPERS = (
 
 def measurements():
     paper = pd.read_csv(SOURCE)
+    extra=extended()
+    if not extra.empty:
+        paper=pd.concat([paper,extra[extra.method!="random"][paper.columns]],ignore_index=True)
     keys = ["bank", "method", "condition", "budget", "seed", "draw", "membership_key",
             "annotation_sha256", "fitted_count", "test_count", "radius", "local", "global"]
     archived = archived_scores()
@@ -61,8 +64,8 @@ def plot(block, chosen, ref=None):
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=440, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    fig.update_xaxes(title_text="Label budget", tickvals=[100, *range(200, 2001, 200)],
-                     tickformat=",d", hoverformat=",d", range=[75, 2025])
+    fig.update_xaxes(title_text="Label budget", tickvals=[100,500,*range(1000,10001,1000)] if block.budget.max()>2000 else [100,*range(200,2001,200)],
+                     tickformat=",d", hoverformat=",d", range=[40,10100] if block.budget.max()>2000 else [75,2025])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig
@@ -125,6 +128,7 @@ def page():
     all_data = measurements()
     data = all_data[all_data.bank.eq(bank) & all_data.condition.eq(case)
                     & all_data.method.isin(methods)].sort_values("budget")
+    data=budget_view(data,"pcmp_horizon",bank,methods)
     relative = view == "Accuracy vs. reference"
     left, right = st.columns([3, 1]) if relative else (st, None)
     chosen = left.multiselect("Classifiers", list(HEADS), default=[key for key in HEADS if key != "cosine"],
@@ -139,10 +143,10 @@ def page():
         st.caption("MLP uses a separate clean validation set for checkpoint selection.")
         missing = data[data.mlp.isna()]
         if not missing.empty:
-            st.caption(f"ProbCover has {len(missing)} unavailable MLP scores at {missing.budget.min():,}–"
+            st.caption(f"There are {len(missing)} pending MLP scores at {missing.budget.min():,}–"
                        f"{missing.budget.max():,} labels. MLP comparisons use only measured pairs.")
     if "probcover" in methods:
-        radius = data.loc[data.method.eq("probcover"), "radius"].iloc[0]
+        radius = all_data.loc[all_data.bank.eq(bank) & all_data.method.eq("probcover"), "radius"].iloc[0]
         st.caption(f"ProbCover · δ = {radius:.2f}. The earlier clean test sweep chose this radius, so this acquisition is exploratory.")
     if "npc" in methods:
         st.caption("NPC · δ = 0.65. Every classifier uses the same images retained by AUM. The x-axis counts all labels.")
@@ -155,6 +159,9 @@ def page():
         for method in methods:
             block = data[data.method.eq(method)]
             st.subheader(AL[method], anchor=False)
+            if block.empty:
+                st.caption("No measured pairs in this range.")
+                continue
             st.plotly_chart(plot(block, lines, ref), width="stretch", key="pcmp_plot_"+method,
                             config={"displaylogo": False})
     with scores:

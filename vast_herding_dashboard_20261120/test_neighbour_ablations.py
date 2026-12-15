@@ -42,13 +42,36 @@ def check():
         for grid in ['Neighbour count','Local shrinkage','Global shrinkage']:
             fig=app.heat(d,app.REF,14,grid)
             assert np.shape(fig.data[0].z)==((15,13) if grid=='Neighbour count' else (10,4))
+    extended=dict(np.load(app.EXT))
+    d=app.select(extended,'all','sym','all')
+    assert d[app.REF].shape==(36,36)
+    assert len(set(app.label(k) for k in d))==len(d)
+    f=app.refinements(d)
+    assert len(f)==10
+    assert f[f['Starting variant']==app.label(app.STABLE)]['Changed'].item()=='α'
+    assert len(app.META['ten'])==10 and len(app.META['design'])==182
+    for k in [app.REF,app.GLOB,app.STABLE]:
+        np.testing.assert_allclose(d[k][:,:20],app.select(data,'all','sym','all')[k])
+    assert np.sum(d[app.SHARED][:,:14]>d[app.REF][:,:14])==500
+    assert np.sum(d[app.SHARED][:,20:]>d[app.REF][:,20:])==572
+    fig=app.curve(d,[app.REF,app.SHARED],app.REF)
+    assert list(fig.data[0].x)==list(range(100,2001,100))+list(range(2500,10001,500))
     a=AppTest.from_file(str(HERE/'neighbour_ablations_tab.py'),default_timeout=25).run()
     assert not a.exception and len(a.get('plotly_chart'))==2
     assert a.selectbox(key='abl_case').value=='clean'
     a.segmented_control(key='abl_view').set_value('Accuracy vs. reference').run()
     a.selectbox(key='abl_case').select('sym').run()
+    a.selectbox(key='abl_reference').select(app.BEST).run()
+    assert not a.exception
+    a.selectbox(key='abl_reference').select(app.REF).run()
     a.selectbox(key='abl_method').select('random').run()
-    for fam in app.sets(data['keys'].tolist()):
+    a.segmented_control(key='abl_range').set_value('2,500–10,000').run()
+    assert len(a.selectbox(key='abl_detail').options)==16
+    a.selectbox(key='abl_group').select('One change per leader').run()
+    a.selectbox(key='abl_parent').select(app.STABLE).run()
+    assert a.selectbox(key='abl_reference'+app.STABLE).value==app.STABLE
+    a.segmented_control(key='abl_range').set_value('100–2,000').run()
+    for fam in a.selectbox(key='abl_group').options:
         a.selectbox(key='abl_group').select(fam).run()
         assert not a.exception,a.exception
     a.selectbox(key='abl_reference').select('pool0').run()
@@ -59,6 +82,6 @@ def check():
     assert not a.exception and 'CIFAR-100N · human' not in a.selectbox(key='abl_case').options
     a.segmented_control(key='abl_view').set_value('Pseudocode').run()
     assert not a.exception and 'Local' in a.markdown[-1].value
-    print('Verified all 310 variants, three banks, paired win counts, heatmaps and controls.')
+    print('Verified old and new grids, all budgets, leader filters, heatmaps and paired win counts.')
 
 if __name__=='__main__':check()
