@@ -1,0 +1,10 @@
+__pycache__/
+/*/orders/
+/*/cpu/
+/*/nearest/
+/*/native/
+/*/peer.csv
+/repeats/
+/discount_repeats/
+/unseen/
+/live_native.csv

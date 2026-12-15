@@ -1,0 +1,318 @@
+"""Exploratory changes to target weights, kept separate from the nine-method study."""
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from vast_herding_dashboard_20261120 import covherding as cov
+
+WEIGHTS = {
+    "pc_every_vote": "All-target disagreement",
+    "pc_reopen_direct": "Reopen on direct disagreement",
+    "pc_every_once": "Disagreement · one revisit",
+    "pc_every_decay": "Disagreement · diminishing votes",
+    "pc_reopen_once": "Direct · one revisit",
+    "pc_reopen_decay": "Direct · diminishing votes",
+    "pc_reopen_quarter": "Direct · quarter vote",
+    "pc_reopen_tenth": "Direct · tenth vote",
+    "pc_reopen_capped": "Neighbor vote · one revisit",
+    "pc_reopen_votes": "Reopen by neighbor disagreement",
+    "pc_reopen_gap": "Reopen by raw gap",
+    "pc_reopen_local_gap": "Reopen by local gap",
+    "pc_every_local_gap": "All-target local gap",
+    "mh_votes": "MaxHerding · neighbor disagreement",
+    "mh_local_gap": "MaxHerding · local gap",
+    "mh_reopen_direct": "MaxHerding · uncovered or disputed",
+    "pc_votes": "Neighbor disagreement",
+    "pc_local_gap": "Local prototype gap",
+    "pc_local_rescue": "Local gap + base vote",
+    "pc_rescue": "Ball disagreement + base vote",
+    "pc_error": "Direct disagreement",
+    "pc_mass": "Ball disagreement",
+    "pc_gap": "Raw prototype gap",
+    "pc_blend": "Direct disagreement + base vote",
+    "pc_anchor": "Direct agreement + base vote",
+    "pc_coherence": "Neighbor consensus",
+    "pc_strong": "Majority disagreement",
+    "pc_local_mass": "Ball of local gaps",
+    "pc_discovery": "Neighbors’ own disagreements",
+    "pc_balance": "Inverse class count",
+    "pc_sqrt": "Inverse square root of class count",
+    "pc_supply": "Inverse nearest class count",
+    "pc_demand": "Predicted to labeled class ratio",
+    "pc_local_balance": "Local inverse class count",
+    "pc_margin": "Prototype margin",
+    "pc_local_margin": "Local prototype margin",
+    "pc_conflict": "Prototype score difference",
+    "pc_local_conflict": "Local prototype score difference",
+}
+LABELS = {**cov.NAMES, **WEIGHTS}
+PALETTE = ["#0672ce", "#078961", "#9827ac", "#da3838", "#7741cf", "#A97712",
+           "#178996", "#A04775", "#411C8D", "#548516", "#B0580F"]
+STYLES = {**cov.STYLES, **{label: (PALETTE[i % len(PALETTE)], "solid",
+                                 ("circle", "triangle-up", "square", "diamond")[i%4])
+                            for i, label in enumerate(WEIGHTS.values())}}
+BANKS = {k:v for k,v in cov.BANKS.items() if v in ("byol","simclr","imagenet50")}
+FOCUS = ["pc_every_vote","pc_every_decay","pc_reopen_direct"]
+
+
+def results(bank, released=False):
+    radius = .85 if bank=="imagenet50" else .65
+    ref = cov.encoder_results(bank, radius, released)
+    raw = pd.read_csv(cov.STUDY / "accuracy.csv")
+    exp = cov.sync.overlay(raw[raw.bank.eq(bank)].copy(),bank)
+    assert set(exp.method) <= set(WEIGHTS)
+    data = pd.concat([ref,exp], ignore_index=True)
+    assert data.seed.eq(0).all() and data.groupby('condition').annotation_sha256.nunique().eq(1).all()
+    assert not data.duplicated(['method','condition','budget']).any()
+    assert data.one_nn.between(0,100).all() and data.mlp.dropna().between(0,100).all()
+    assert set(exp.budget) <= set(cov.BUDGETS) and exp.changed.between(0,exp.budget).all()
+    for prefix, base in [('pc_', 'probcover'), ('mh_', 'maxherding')]:
+        methods = [m for m in WEIGHTS if m.startswith(prefix)]
+        first = data[(data.method.isin([*methods, base])) & data.budget.eq(100)]
+        assert first.groupby('condition').membership_key.nunique().eq(1).all()
+    return data
+
+
+def paired_panel(bank, field):
+    # Compute the comparisons from exactly the observations used for the current plots.
+    data = results(bank)
+    released = cov.released_scores(bank).assign(method="published")
+    frame = pd.concat([data, released],ignore_index=True)
+    frame = frame[frame.budget.le(1400)]
+    table = frame.pivot(index=["condition","budget"], columns="method",values=field)
+    refs3 = ["maxherding","probcover","uherding"]
+    table["best3"] = table[refs3].max(axis=1,skipna=False)
+    table["best4"] = table[refs3+["npc"]].max(axis=1,skipna=False)
+    table["best5"] = table[refs3+["npc","published"]].max(axis=1,skipna=False)
+    refs = {"probcover":"ProbCover","maxherding":"MaxHerding","best3":"Best of three","best4":"Three + NPC",
+            "best5":"Three + NPC + published U"}
+    regimes = {"clean":"Clean","sym":"Symmetric 20–50%","asym":"Asymmetric 20–50%",
+               "cifar100n":"CIFAR-100N · human"}
+    comparisons=[]
+    candidates=table.loc[:,table.columns.isin(WEIGHTS)]
+    for ref in refs:
+        gains=candidates.sub(table[ref],axis=0).round(6)
+        for regime, part in gains.groupby(gains.index.get_level_values(0).str.rstrip("0123456789")):
+            for name in part:
+                paired=part[name].dropna()
+                if len(paired):
+                    comparisons.append((regime,name,ref,f"{(paired>0).sum()}/{len(paired)} ({paired.mean():+.2f})"))
+    if not comparisons:
+        return pd.DataFrame()
+    rows=pd.DataFrame(comparisons, columns=["regime","method","reference","result"])
+    table=rows.pivot(index=["regime","method"],columns="reference",values="result").reindex(columns=refs)
+    table.index = table.index.set_names(["Regime","Weight"])
+    table = table.rename(columns=refs,index=regimes, level=0).rename(index=WEIGHTS,level=1)
+    return table.reset_index()
+
+
+def cpu_chart(bank, case, selected, ref):
+    path=cov.STUDY/'cpu_pairs.csv'
+    if not path.exists():
+        return
+    cpu=pd.read_csv(path)
+    sub=cpu[cpu.bank.eq(bank) & cpu.condition.eq(case)]
+    original=sub[['budget','baseline']].drop_duplicates().rename(columns={'baseline':'cpu_mlp'}).assign(method='probcover')
+    rows=pd.concat([sub,original],ignore_index=True)
+    active=[m for m in selected if m in rows.method.values]
+    if len(active)<2 or (ref and ref not in active):
+        return
+    values=rows[rows.method.isin(active)].copy()
+    values['method']=values.method.map(LABELS)
+    st.subheader("MLP · paired CPU check",anchor=False)
+    st.caption("Both arms trained for 300 epochs on CPU. Only the three measured budgets are shown. "
+               "Full GPU curves will appear separately as the jobs finish.")
+    fig=cov.ui.comparison_chart(values,{"cpu_mlp":"MLP"},[LABELS[k] for k in active],
+                                sorted(values.budget.unique().tolist()),reference=LABELS.get(ref),
+                                fit_budget_axis=True,solid_lines=True,styles=STYLES)
+    fig.layout.annotations=()
+    fig.update_layout(height=380,margin=dict(t=18,b=95),hovermode='x unified')
+    fig.update_xaxes(tickvals=[400,800,1400],range=[315,1485],title_text='Label budget')
+    for trace in fig.data:
+        trace.hovertemplate=trace.legendgroup+' · '+('%{y:+.2f} pp' if ref else '%{y:.2f}%')+'<extra></extra>'
+    st.plotly_chart(fig,width='stretch',key='cova_cpuplot',config={'displaylogo':False})
+
+
+def cpu_panel(bank, case):
+    path = cov.STUDY/'cpu_pairs.csv'
+    if not path.exists():
+        return
+    data = pd.read_csv(path)
+    rows = data[data.bank.eq(bank) & data.condition.eq(case)].copy()
+    if rows.empty:
+        return
+    rows["method"] = rows.method.map(WEIGHTS)
+    with st.expander("Paired CPU check · 300-epoch MLP"):
+        st.caption("The same archived training routine ran on CPU for both selections. "
+                   "These spot checks are separate from the GPU curves.")
+        st.dataframe(rows[["method","budget","baseline","cpu_mlp","gain"]].rename(columns={
+            "method":"Weight","budget":"Budget","baseline":"ProbCover (%)","cpu_mlp":"Variant (%)",
+            "gain":"Gain (pp)"}).round(2), hide_index=True, width="stretch")
+
+
+def repeats(bank):
+    st.subheader("Two additional symmetric-noise draws · cosine 1NN", anchor=False)
+    st.caption("Each row averages the two paired gains at each budget before counting wins. "
+               "The strongest reference is chosen separately for each draw, rate and budget. "
+               "The original exploratory draw is excluded. Human labels are fixed and counted once elsewhere.")
+    data=pd.read_csv(cov.STUDY/"confirmation.csv")
+    if (cov.STUDY/'discount.csv').exists():
+        data=pd.concat([data,pd.read_csv(cov.STUDY/'discount.csv')],ignore_index=True)
+        st.caption("The two diminishing-vote variants are exploratory follow-ups using the same draws.")
+    data=data[data.bank.eq(bank)].copy()
+    data['entry'] = data.apply(lambda r: f"{r.wins}/14 ({r.mean_pp:+.2f})",axis=1)
+    table=data.pivot(index=['method','condition'],columns='reference',values='entry')
+    table.index=table.index.set_names(['Method','Noise'])
+    table=table.rename(index=WEIGHTS,level=0).rename(index=cov.ui.condition_name,level=1)
+    order={'probcover':'ProbCover','maxherding':'MaxHerding','uherding':'U-Herding · full pool',
+           'best3':'Best of three','released_uherding':'U-Herding · published',
+           'with_published':'Including published U','npc':'Netta’s NPC','all':'Best including NPC'}
+    st.dataframe(table[list(order)].rename(columns=order).reset_index(),width='stretch',hide_index=True)
+
+
+def new_draws(bank):
+    path=cov.STUDY/'unseen.csv'
+    if not path.is_file():
+        return
+    st.subheader("Diminishing disagreement · three new draws", anchor=False)
+    st.caption("One fixed method, three new noise draws and no filtering. Each win uses the mean "
+               "paired 1NN gain at one budget. The strongest of two is chosen per draw before averaging. "
+               "These draws have no U-Herding or NPC runs.")
+    data=pd.read_csv(path)
+    data=data[data.bank.eq(bank)].copy()
+    data["entry"]=data.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
+    table=data.pivot(index="condition",columns=["cap","reference"],values="entry").reindex(cov.SYNTHETIC)
+    table=table.rename(columns={"probcover":"ProbCover","maxherding":"MaxHerding","best2":"Best of two"})
+    table=table.rename(columns={1400:"100–1,400",2000:"100–2,000"},index=cov.ui.condition_name)
+    st.dataframe(table, width="stretch")
+
+
+def diagnostic(bank,case):
+    path=cov.STUDY/'peer.csv'
+    if not path.is_file():
+        return
+    frame=pd.read_csv(path)
+    d=frame[frame.bank.eq(bank) & frame.condition.eq(case)].copy()
+    if d.empty:
+        return
+    with st.expander("Separate label filtering check · same labeled images"):
+        st.caption("Each mask keeps a subset of exactly the same selected images. This is an inference "
+                   "diagnostic. It contributes no scores to the acquisition graphs or win counts.")
+        budget=st.selectbox("Filter check budget",[1400,800,400,200,100],key="cov_peer_budget")
+        q=d[d.budget.eq(budget)].copy()
+        q["rule"]=q.rule.str.replace("rank_", "Chance ≤ ", regex=False).str.replace("z_", "Similarity z > ", regex=False)
+        q.loc[q.rule.eq("all"),["space","rule"]]=["—","All labels"]
+        q["method"]=q.method.map({**WEIGHTS,"unit":"ProbCover"})
+        st.dataframe(q.pivot(index=['space','rule'],columns='method',values=['one_nn','kept']).rename(
+            columns={'one_nn':'1NN (%)','kept':'Retained'}).round(2),width='stretch')
+        st.caption("Chance is the probability that randomly placed labels would put a same-class peer at "
+                   "least as close. Similarity z is the closest same-class cosine in standard deviations "
+                   "above the row mean, with zero on the diagonal. Local uses the residual transform. "
+                   "Both predict with raw cosine 1NN on the retained set.")
+
+
+def cpu_summary(bank):
+    path=cov.STUDY/'cpu_pairs.csv'
+    if not path.is_file():
+        return
+    checks=pd.read_csv(path)
+    checks=checks[checks.bank.eq(bank)].copy()
+    checks['Regime']=checks.condition.str.rstrip('0123456789').replace(
+        {'sym':'Symmetric','asym':'Asymmetric','clean':'Clean','cifar100n':'CIFAR-100N · human'})
+    checks["Weight"]=checks.method.map(WEIGHTS)
+    if checks.empty:
+        return
+    st.subheader("Paired CPU MLP checks",anchor=False)
+    st.caption("Both arms were retrained on CPU with the same 300-epoch MLP. The reference is plain "
+               "ProbCover. Each pair uses one of the budgets 400, 800 and 1,400. Positive gains favor the weight.")
+    summary=checks.assign(Win=checks.gain.gt(0)).groupby(['Regime','Weight']).agg(
+        Wins=('Win','sum'),Pairs=('gain','size'),Gain=('gain','mean')).reset_index()
+    st.dataframe(summary.rename(columns={'Gain':'Mean gain (pp)'}).round(2),hide_index=True,width='stretch')
+
+
+def page():
+    st.title("coverherding ablation")
+    view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
+                                default="Accuracy", key="cova_view") or "Accuracy"
+    if view == "Pseudocode":
+        st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
+        return
+    a,b,c = st.columns([1.4,1,1.2])
+    bank = BANKS[a.selectbox("Dataset and feature bank", list(BANKS), key="cova_bank")]
+    case = b.selectbox("Noise condition", ["clean", *cov.SYNTHETIC]+([] if bank=="imagenet50" else ["cifar100n"]),
+                       format_func=cov.ui.condition_name, key="cova_case")
+    released = c.selectbox("U-Herding protocol", ["Full pool · h = 1", "Authors’ release"], key="cova_u") == "Authors’ release"
+    if cov.sync.ENABLED.is_file():
+        cov.sync.live()
+    data = results(bank,released)
+    current = data[data.condition.eq(case)]
+    st.caption("Each variant starts from its parent’s first 100 images. The default weights change how covered "
+               "targets vote in ProbCover. The scorecard includes independent checks of symmetric and asymmetric noise.")
+    if case.startswith("sym"):
+        st.caption("The 1NN result is strongest under symmetric noise. AUM-filtered NPC leads on both CIFAR-100 "
+                   "encoders in the repeats. Against ProbCover on the CPU MLP, disagreement with diminishing "
+                   "votes won 5 of 36 symmetric-noise pairs across the three banks (−1.30 pp).")
+    if bank=="imagenet50":
+        st.caption("Exploratory ImageNet50 comparison. ProbCover radius 0.85 came from a clean test sweep. "
+                   "NPC retains its original 0.65.")
+    else:
+        st.caption("ProbCover radius 0.65. CIFAR-100N uses fixed human labels and is reported separately.")
+    options = ["probcover","maxherding","uherding","npc", *WEIGHTS, *cov.VARIANTS]
+    selected = st.multiselect("Methods to show", options,
+                              default=["probcover","maxherding","uherding","npc",*FOCUS],
+                              format_func=LABELS.get,key="cova_methods3")
+    if not selected:
+        st.info("Select methods to compare.")
+        return
+    absent = [LABELS[m] for m in selected if m not in current.method.values]
+    if absent:
+        st.info("No measurements for this condition · " + ", ".join(absent))
+    relative = view=="Accuracy vs. reference"
+    ref = st.selectbox("Reference",selected,format_func=LABELS.get,key="cova_ref") if relative else None
+    plots, board = st.tabs(["Learning curves","Scorecard"])
+    with plots:
+        candidates = current[current.method.isin(set(selected)&set(WEIGHTS))]
+        if not candidates.empty:
+            done = int(candidates.mlp.count())
+            st.caption(f"Selected ablations · {candidates.one_nn.count()} cosine 1NN and {done} GPU MLP scores. "
+                       "Only measured values are shown.")
+        use_cpu = not candidates.empty and not candidates.mlp.notna().any()
+        if use_cpu:
+            cpu_chart(bank,case,selected,ref)
+        cov.draw_curves(current, selected, ref, LABELS, STYLES, prefix="cova",
+                        require_methods=set(selected)&set(WEIGHTS), skip_mlp=use_cpu)
+        cpu_panel(bank,case)
+    with board:
+        if ref is None:
+            ref=st.selectbox("Scorecard reference",selected,format_func=LABELS.get,key="cova_sref")
+        metric=st.radio("Evaluation",["Cosine 1NN","MLP"],horizontal=True,key="cova_metric")
+        field=cov.METRICS[metric]
+        st.subheader("Selected methods · 100–2,000 labels", anchor=False)
+        st.caption("Only matched budgets count. Ties are separate. Each row uses one seed.")
+        scores=cov.scorecard(data,selected,ref,field,LABELS)
+        if len(scores):
+            st.dataframe(scores, hide_index=True,width="stretch")
+        else:
+            st.info("No measured pairs yet.")
+        if field=="one_nn":
+            repeats(bank)
+            new_draws(bank)
+            diagnostic(bank,case)
+        else:
+            cpu_summary(bank)
+        st.subheader("All ablations · 100–1,400 labels",anchor=False)
+        st.caption("Wins / pairs (mean gain in pp). Best of three takes the highest accuracy at each budget and "
+                   "noise level among MaxHerding, full-pool U-Herding and ProbCover. The next columns add NPC "
+                   "and published U-Herding. Missing controls are excluded from that column. The four rates "
+                   "make 56 paired points per synthetic noise type. These nested budgets share labels.")
+        table=paired_panel(bank,field)
+        if len(table):
+            st.dataframe(table,hide_index=True,width="stretch")
+        else:
+            st.info("Waiting for neural scores.")
+        if not candidates.empty:
+            st.subheader("Images changed relative to the parent", anchor=False)
+            st.caption("Count of images absent from the same-budget parent set. MaxHerding variants use MaxHerding. All others use ProbCover.")
+            st.dataframe(candidates.pivot(index='budget',columns='method',values='changed').rename(
+                columns=WEIGHTS).astype("Int64"),width="stretch")

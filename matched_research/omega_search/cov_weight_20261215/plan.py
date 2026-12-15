@@ -30,6 +30,15 @@ def plan():
                       'mlp','one_nn']].to_csv(HERE/'archive_native.csv', index=False)
     tasks('published', [(b,c,'released_uherding','full') for c in CASES for b in BANKS[1:]
                         if (b,c) != ('imagenet50','cifar100n')])
+    tasks('discount_mlp', [(b,c,m,'full') for c in CASES
+                           for m in ['pc_every_decay','pc_reopen_decay'] for b in BANKS[:3]
+                           if (b,c) != ('imagenet50','cifar100n')])
+    tasks('reopen_mlp', [(b,c,m,'full') for c in CASES[:6]
+                         for m in ['pc_reopen_direct','pc_every_vote'] for b in BANKS[:3]
+                         if (b,c) != ('imagenet50','cifar100n')])
+    tasks('noise_mlp', [(b,c,m,'full') for c in CASES[2:] + CASES[:2]
+                        for m in ['pc_local_gap','pc_votes'] for b in BANKS[:3]
+                        if c not in CASES[:2] or (m=='pc_votes' and (b,c) in PRIMARY)])
     tasks('pilot_mlp', [(b,c,m,'full') for m in ['pc_rescue','pc_local_rescue','pc_local_gap','pc_mass']
                         for b,c in PRIMARY])
 

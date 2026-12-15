@@ -1,0 +1,127 @@
+"""Previously unused symmetric and asymmetric label draws, no tuning."""
+import hashlib
+import io
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+from scipy.sparse import load_npz
+
+import pilot
+from pilot import HERE, ABL, order, unit, local, CASE, validated, metadata, membership, digest
+from fresh_inputs import BANKS
+SOURCE = Path('/private/tmp/cov-weight-head-20261215')
+sys.path[:0] = [str(HERE.parents[2]),str(SOURCE)]
+from vast_noisy.noise import generate_noise
+
+DRAWS = (2026121501,2026121502,2026121503)
+CASES = [k+str(r) for k in ('sym','asym') for r in (20,30,40,50)]
+
+
+def digest_array(a):
+    out=io.BytesIO()
+    np.save(out,a,allow_pickle=False)
+    return hashlib.sha256(out.getvalue()).hexdigest()
+
+
+def annotated(bank,clean,case,seed):
+    rate=int(case[-2:])/100.
+    if bank=='imagenet50':
+        # Original grid.prepare draws one permutation before the flip permutation.
+        # The partition is always seed zero, only the simulated flips change.
+        rng=np.random.default_rng(seed)
+        rng.permutation(len(clean))
+        ids=rng.permutation(len(clean))[:round(rate*len(clean))]
+        other=(clean+rng.integers(1,50,len(clean)))%50
+        y=clean.copy()
+        y[ids]=other[ids] if case.startswith('sym') else (clean[ids]+1)%50
+        return y
+    groups=SOURCE/'superclasses.json'
+    assert digest(groups)=='cd0b84973042743f1719cccfb94939d784659737e2aa74f46e86e8bcf25886ce'
+    data=SimpleNamespace(train_labels=clean,classes=100,dataset='cifar100')
+    return generate_noise(data,case[:-2],rate,seed,groups_path=str(groups))[0]
+
+
+def run(bank):
+    x,near,g,eligible,labels,test,truth=validated(bank)
+    x=unit(x)
+    test=unit(test)
+    meta=metadata(bank)
+    clean=np.load(local(Path(meta['annotations']['clean'][0])))
+    for c in CASES:
+        y=annotated(bank,clean,c,0)
+        np.testing.assert_array_equal(y,np.load(local(Path(meta['annotations'][c][0]))))
+        np.testing.assert_array_equal(y[eligible],labels[c])
+    print('Verified all original noise vectors',bank,flush=True)
+    if bank=='imagenet50':
+        path=pilot.CACHE/'radius_screen_20261212/imagenet50/pc_r085/graph.npz'
+        assert digest(path)==pilot.R85
+        g=load_npz(path).astype(bool).tocsr()
+    g.sort_indices()
+    assert (g!=g.T).nnz==0 and g.diagonal().all()
+    fixed={m:np.load(ABL/'long_grid/orders'/bank/f'{m}.npz')['ids'][:2000] for m in ('maxherding','probcover')}
+    cases=[(str(seed),c) for seed in DRAWS for c in CASES]
+    if bank!='imagenet50':
+        cases.insert(0,('fixed','cifar100n'))
+    folder=HERE/'unseen'/bank
+    folder.mkdir(exist_ok=True,parents=True)
+    for draw,c in cases:
+        path=folder/f'{draw}_{c}.csv'
+        if path.exists():
+            continue
+        if draw=='fixed':
+            y=labels[c]
+            sha=meta['annotations'][c][1]
+        else:
+            full=annotated(bank,clean,c,int(draw))
+            sha=digest_array(full)
+            assert sha!=meta['annotations'][c][1]
+            y=full[eligible]
+        ids=order('pc_every_decay',x,x,near,g,y,fixed['probcover'])
+        if draw=='fixed':
+            np.testing.assert_array_equal(ids,np.load(HERE/bank/'orders'/c/'pc_every_decay.npz')['local'])
+        data=[]
+        for m,h in {**fixed,'pc_every_decay':ids}.items():
+            sim=test @ x[h].T
+            for b in range(100,2001,100):
+                sel=h[:b]
+                pred=y[sel[sim[:,:b].argmax(1)]]
+                data.append(dict(bank=bank,draw=draw,condition=c,budget=b,method=m,seed=0,
+                    annotation_sha256=sha,membership_key=membership(eligible[sel],y[sel]),
+                    one_nn=100*np.mean(pred==truth)))
+        np.savez_compressed(path.with_suffix('.npz'),selected=ids)
+        pd.DataFrame(data).to_csv(path,index=False,float_format='%.6f')
+        print(bank,c,draw,flush=True)
+
+
+def collect():
+    d=pd.concat([pd.read_csv(p) for p in sorted((HERE/'unseen').glob('*/*.csv'))])
+    assert len(d)==(3*3*8+2)*20*3
+    assert d.groupby(['bank','condition','draw']).annotation_sha256.nunique().eq(1).all()
+    assert d[d.bank!='imagenet50'].groupby(['draw','condition']).annotation_sha256.nunique().eq(1).all()
+    synthetic=d[d.condition!='cifar100n']
+    assert synthetic.groupby(['bank','condition']).annotation_sha256.nunique().eq(3).all()
+    t=synthetic.pivot(index=['bank','condition','budget','draw'],columns='method',values='one_nn')
+    assert t.notna().all().all()
+    t['best2']=t[['maxherding','probcover']].max(axis=1)
+    rows=[]
+    for ref in ['probcover','maxherding','best2']:
+        avg=t.pc_every_decay.sub(t[ref]).groupby(level=[0,1,2]).mean().round(6)
+        for cap in [1400,2000]:
+            part=avg.reset_index(name='gain').query('budget<=@cap')
+            rows.append(part.assign(win=part.gain.gt(0),tie=part.gain.eq(0)).groupby(['bank','condition']).agg(
+                wins=('win','sum'),ties=('tie','sum'),mean_pp=('gain','mean')).reset_index().assign(reference=ref,cap=cap))
+    result=pd.concat(rows,ignore_index=True)
+    result.to_csv(HERE/'unseen.csv',index=False,float_format='%.6f')
+    d.to_csv(HERE/'unseen_scores.csv',index=False,float_format='%.6f')
+    print(result.query('cap==1400 and reference=="probcover"').round(2).to_string(index=False))
+
+
+if __name__=='__main__':
+    if sys.argv[1:]==['report']:
+        collect()
+    else:
+        for bank in sys.argv[1:] or BANKS:
+            run(bank)

@@ -21,18 +21,22 @@ def unit(x):
     return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-20)
 
 
-def pick(graph, covered, omega, count=100):
+def pick(graph, covered, omega, count=100, forbidden=None):
     """Exact incremental ProbCover counts, stable ties by eligible pool order."""
     assert graph.has_canonical_format and omega.dtype == np.int64 and omega.min() >= 0
     w = omega.copy()
     w[covered] = 0
     degree = graph @ w
+    if forbidden is not None:
+        degree[forbidden] = -1
     batch = []
     for _ in range(count):
         i = int(degree.argmax())
         if degree[i] == 0:
             w = (~covered).astype(np.int64)
             degree = graph @ w
+            if forbidden is not None:
+                degree[forbidden] = -1
             i = int(degree.argmax())
             assert degree[i] > 0
         batch.append(i)
@@ -73,22 +77,46 @@ def weight(name, z, near, g, covered, current, selected, observed):
             return np.rint(100000*np.exp(-gap / max(gap.mean(),1e-6))).astype(np.int64)
         gap = logits.max(1)-logits[np.arange(len(z)), nearest]
         return np.rint(100000 * gap).astype(np.int64)
+    if name in ('pc_reopen_once','pc_reopen_decay','pc_reopen_quarter','pc_reopen_tenth'):
+        if name in ('pc_reopen_quarter','pc_reopen_tenth'):
+            return np.where(covered, wrong, 4 if name=='pc_reopen_quarter' else 10)
+        times = np.bincount(g[selected].indices,minlength=len(covered))
+        if name == 'pc_reopen_once':
+            return np.where(covered, wrong*(times==1), 1)
+        return np.where(covered, np.rint(100000*wrong/(1+times)), 100000).astype(np.int64)
     if name == 'pc_blend':
         return 1 + wrong
     if name == 'pc_anchor':
         return 2 - wrong
     if name == 'pc_rescue':
         return g @ ((1+wrong) * ~covered)
+    if name in ('pc_reopen_direct', 'pc_reopen_local_direct'):
+        return np.where(covered, wrong, 1)
     if name == 'pc_error':
         return wrong
     if name == 'pc_mass':
         return g @ (wrong * ~covered)
     votes = pred[near]
     same = (votes == nearest[:, None]).sum(1)
+    if name == 'pc_reopen_votes':
+        return np.where(covered, 13 - same, 13)
+    if name in ('pc_every_once', 'pc_every_decay', 'pc_reopen_capped'):
+        times = np.bincount(g[selected].indices,minlength=len(covered))
+        if name == 'pc_every_once':
+            return (13-same)*(times<=1)
+        if name == 'pc_reopen_capped':
+            return np.where(covered, (13-same)*(times==1), 13)
+        return np.rint(100000*(13-same)/(1+times)).astype(np.int64)
+    if name == 'pc_every_vote':
+        return 13 - same
     if name == 'pc_votes':
         return votes.shape[1] - same
     counts = np.zeros((len(z), len(centers)), dtype=np.int16)
     np.add.at(counts, (np.arange(len(z))[:, None], votes), 1)
+    if name in ('pc_reopen_gap', 'pc_reopen_local_gap'):
+        return np.where(covered, counts.max(1) - same, 13)
+    if name == 'pc_every_local_gap':
+        return counts.max(1) - same
     if name == 'pc_coherence':
         return counts.max(1).astype(np.int64)
     if name == 'pc_local_rescue':
@@ -112,7 +140,14 @@ def order(name, x, z, near, g, y, parent):
     best = np.full(len(x), -np.inf)
     for b in range(0, 2000, 100):
         w = weight(name, z, near, g, covered, current, history, y[history])
-        batch = pick(g, covered, w)
+        if name.startswith(('pc_reopen_', 'pc_every_')):
+            # Old labels may have left unrepresented targets. New centers still cover at once.
+            current_mask = np.zeros(len(x), dtype=bool)
+            current_mask[history] = True
+            batch = pick(g, current_mask, w, forbidden=history)
+            covered |= current_mask
+        else:
+            batch = pick(g, covered, w)
         if b == 0 or name == 'unit':
             np.testing.assert_array_equal(batch, parent[b:b+100])
         history = np.r_[history, batch]
@@ -142,6 +177,9 @@ def evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, tru
 
 def run(bank, names, cases):
     x, near, g, eligible, labels, test, truth = validated(bank)
+    max_based = all(name.startswith('mh_') for name in names)
+    assert all(m.startswith('mh_')==max_based for m in names)
+    baseline = 'maxherding' if max_based else 'probcover'
     if bank == 'imagenet50':
         path = CACHE / 'radius_screen_20261212/imagenet50/pc_r085/graph.npz'
         assert digest(path) == R85
@@ -155,8 +193,8 @@ def run(bank, names, cases):
     queries = unit(np.vstack([full[val], test]))
     truth = np.r_[clean[val], truth]
     x = unit(x)
-    parent = np.load(ABL/'long_grid/orders'/bank/'probcover.npz')['ids'][:2000]
-    results = pd.read_csv(BASE / ('cov085_20261215/accuracy.csv' if bank == 'imagenet50'
+    parent = np.load(ABL/'long_grid/orders'/bank/(baseline+'.npz'))['ids'][:2000]
+    results = pd.read_csv(BASE / ('cov085_20261215/accuracy.csv' if bank == 'imagenet50' and not max_based
                                   else f'adaptive_coverage/split_20261208/exports/{bank}/accuracy.csv'))
     dest = HERE / bank
     z_local = None
@@ -177,10 +215,14 @@ def run(bank, names, cases):
             if 'local' in name and z_local is None:
                 z_local = unit(np.load(ABL/'class_metric/cache'/bank/'L_unit_x.npy'))
             z = z_local if 'local' in name else x
-            selected = order(name, x, z, near, g, y, parent)
+            if max_based:
+                import max_weight
+                selected = max_weight.order(bank, name, x, z, near, g, y, parent, weight)
+            else:
+                selected = order(name, x, z, near, g, y, parent)
             scores = evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, len(val))
-            ref = results[(results.condition==c) & (results.method=='probcover')].sort_values('budget')
-            n = 20 if name == 'unit' else 1
+            ref = results[(results.condition==c) & (results.method==baseline)].sort_values('budget')
+            n = 20 if name in ('unit','mh_unit') else 1
             np.testing.assert_array_equal(scores.membership_key[:n], ref.membership_key[:n])
             np.testing.assert_allclose(scores.one_nn[:n], ref.one_nn[:n], atol=.041)
             np.savez_compressed(path.with_suffix('.npz'), local=selected, rows=eligible[selected], known=y[selected])

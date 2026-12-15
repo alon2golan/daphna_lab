@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from vast_herding_dashboard_20261120 import omega_study as ui
+from vast_herding_dashboard_20261120 import omega_study as ui, covherding_sync as sync
 
 
 BANKS = {
@@ -49,6 +49,7 @@ def released_scores(bank):
         if path.exists():
             new = pd.read_csv(path)
             rows = pd.concat([rows, new[new.bank.eq(bank)]], ignore_index=True)
+        rows = sync.overlay(rows,bank,release=True)
     return rows.assign(method="uherding")
 
 
@@ -108,12 +109,17 @@ def scorecard(data, selected, ref, field, names=NAMES):
     return pd.DataFrame(rows).round(3)
 
 
-def draw_curves(data, selected, ref, labels=NAMES, styles=STYLES, prefix="cov9"):
+def draw_curves(data, selected, ref, labels=NAMES, styles=STYLES, prefix="cov9", require_methods=None, skip_mlp=False):
     rows = data[data.method.isin(selected)].copy()
     rows["method"] = rows.method.map(labels)
     names = [labels[k] for k in selected]
     for title, field in METRICS.items():
+        if skip_mlp and field=="mlp":
+            continue
         st.subheader(title, anchor=False)
+        if require_methods and not data[data.method.isin(require_methods)][field].notna().any():
+            st.caption("No scores for the selected ablations with this classifier yet.")
+            continue
         if ref and not rows[rows.method.eq(labels[ref])][field].notna().any():
             st.info("No measured reference scores for this setting.")
             continue
@@ -148,6 +154,8 @@ def page():
         radius = right.radio("Radius", [0.85, 0.65], horizontal=True, key="cov9_radius")
     else:
         radius = 0.65
+    if sync.ENABLED.is_file():
+        sync.live()
     source = released_scores(bank)
     complete = len(source) == (180 if bank == "imagenet50" else 200)
     released = False

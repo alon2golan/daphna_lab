@@ -1,0 +1,5 @@
+--- a/vast_herding_dashboard_20261120/app.py
++++ b/vast_herding_dashboard_20261120/app.py
+@@ -414,1 +414,2 @@
+         st.Page(covherding_page, title="CovHerding", url_path="covherding"),
++        st.Page("coverherding_ablation_tab.py", title="coverherding ablation", url_path="coverherding-ablation"),

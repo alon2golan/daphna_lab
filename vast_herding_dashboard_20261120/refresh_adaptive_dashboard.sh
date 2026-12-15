@@ -24,11 +24,13 @@ if [[ -s "$app/dec12_scores.csv" ]]; then
     done
     rsync -aR "$app"/{dec12_comparison.py,dec12_tab.py,dec12_scores.csv,dec12_selection.csv} "$live_root/"
 fi
-for module in adaptive_coverage.py omega_study.py covherding.py covherding_archive.py graph_variance.py recent_acquisitions.py npc_paired_trials.py; do
+for module in adaptive_coverage.py omega_study.py covherding.py covherding_sync.py coverherding_ablation.py coverherding_ablation_tab.py covherding_archive.py graph_variance.py recent_acquisitions.py npc_paired_trials.py; do
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
-rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,covherding_archive.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,COVHERDING_ARCHIVE.md,COVHERDING_BASIC.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
-for scores in matched_research/omega_search/cov085_20261215/{basic,accuracy}.csv; do
+rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,covherding_sync.py,coverherding_ablation.py,coverherding_ablation_tab.py,COVERHERDING_ABLATION.md,covherding_archive.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,COVHERDING_ARCHIVE.md,COVHERDING_BASIC.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
+for scores in matched_research/omega_search/cov085_20261215/{basic,accuracy}.csv \
+    matched_research/omega_search/{adaptive_coverage/published_uherding,graph_variance_weight_20261211/released_controls,classifier_grid_20261212/npc}/accuracy.csv \
+    matched_research/omega_search/cov_weight_20261215/{accuracy,archive_native,confirmation,discount,unseen,cpu_pairs,released,peer}.csv; do
     if [[ -s "$scores" ]]; then rsync -aR "$scores" "$live_root/"; fi
 done
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"
@@ -114,6 +116,10 @@ if ! /usr/bin/grep -Fq 'url_path="covherding"' "$live_root/$app/app.py"; then
     changed=true
 fi
 
+if ! /usr/bin/grep -Fq 'url_path="coverherding-ablation"' "$live_root/$app/app.py"; then
+    patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/coverherding_ablation_navigation.patch"
+    changed=true
+fi
 if [[ -s "$app/dec12_scores.csv" ]] && ! /usr/bin/grep -Fq 'url_path="12-12-temp"' "$live_root/$app/app.py"; then
     patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/dec12_navigation.patch"
     changed=true
