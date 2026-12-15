@@ -151,6 +151,23 @@ def cpu_panel(bank, case):
             "gain":"Gain (pp)"}).round(2), hide_index=True, width="stretch")
 
 
+def repeat_overview(frame):
+    """Aggregate the same fixed weight across all four rates on each bank."""
+    labels = {"best3": "Best of three", "with_published": "Including published U",
+              "npc": "Netta’s NPC alone", "all": "Best including NPC"}
+    selected = frame[frame.method.eq("pc_every_decay") & frame.reference.isin(labels)]
+    rows = []
+    for name, bank in BANKS.items():
+        row = {"Dataset and feature bank": name}
+        for key, label in labels.items():
+            rates = selected[selected.bank.eq(bank) & selected.reference.eq(key)]
+            if sorted(rates.condition) != ["sym20", "sym30", "sym40", "sym50"]:
+                return pd.DataFrame()
+            row[label] = f"{rates.wins.sum()}/56 ({rates.mean_pp.mean():+.2f})"
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def repeats(bank):
     st.subheader("Two additional symmetric-noise draws · cosine 1NN", anchor=False)
     st.caption("Each row averages the two paired gains at each budget before counting wins. "
@@ -160,6 +177,15 @@ def repeats(bank):
     if (cov.STUDY/'discount.csv').exists():
         data=pd.concat([data,pd.read_csv(cov.STUDY/'discount.csv')],ignore_index=True)
         st.caption("The two diminishing-vote variants are exploratory follow-ups using the same draws.")
+        summary=repeat_overview(data)
+        if not summary.empty:
+            st.markdown("**Disagreement · diminishing votes across all three feature banks**")
+            st.caption("Wins / 56 (mean gain in percentage points) across 100–1,400 labels and 20–50% symmetric "
+                       "noise. Best of three includes ProbCover, MaxHerding and full-pool U-Herding. The next "
+                       "column adds the authors’ U-Herding. The last includes both U-Herding versions and NPC. "
+                       "The ImageNet50 radius was chosen on the clean test set.")
+            st.dataframe(summary, width="stretch", hide_index=True)
+            st.markdown("**By noise level for the selected feature bank**")
     data=data[data.bank.eq(bank)].copy()
     data['entry'] = data.apply(lambda r: f"{r.wins}/14 ({r.mean_pp:+.2f})",axis=1)
     table=data.pivot(index=['method','condition'],columns='reference',values='entry')

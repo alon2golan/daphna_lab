@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import sys
 import numpy as np
+import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 HERE = Path(__file__).resolve().parent
@@ -12,6 +13,11 @@ from vast_herding_dashboard_20261120.test_covherding_nine import numbers
 
 
 def test():
+    draws = pd.read_csv(a.cov.STUDY/"discount.csv")
+    table = a.repeat_overview(draws)
+    assert table["Best of three"].tolist()==["51/56 (+4.00)", "51/56 (+2.25)", "50/56 (+4.25)"]
+    assert a.repeat_overview(draws[draws.condition!="sym30"]).empty
+    assert a.repeat_overview(pd.concat([draws,draws])).empty
     app = AppTest.from_file(str(HERE/'coverherding_ablation_tab.py'),default_timeout=30).run()
     assert not app.exception and app.title[0].value=="coverherding ablation"
     assert app.selectbox(key="cova_case").value=="clean"

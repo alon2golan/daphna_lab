@@ -33,6 +33,16 @@ def test_results():
         assert len(pub[pub.method.eq("uherding")]) == len(cov.released_scores(bank))
         actual += data.method.isin(cov.VARIANTS).sum()
         for field in cov.METRICS.values():
+            for case in ["clean","asym50"]:
+                side = cov.against_references(data,case,field,list(cov.NAMES))
+                assert side.shape == (9,6)
+                tab = data[data.condition.eq(case)].pivot(index="budget",columns="method",values=field).dropna()
+                assert len(tab) == (15 if bank=="imagenet50" and case=="asym50" else 20)
+                best = tab[list(cov.REFERENCES)].max(axis=1)
+                for j, method in enumerate(cov.VARIANTS):
+                    dif = (tab[method]-best).round(6)
+                    assert side.at[j,"Best of four"] == f"{(dif>0).sum()}/{len(dif)} ({dif.mean():+.2f})"
+                assert cov.against_references(data,case,field,["npc"]).empty
             first = next(iter(cov.NAMES))
             scores = cov.scorecard(data, list(cov.NAMES), first, field)
             assert len(scores) == data.condition.nunique() * 12

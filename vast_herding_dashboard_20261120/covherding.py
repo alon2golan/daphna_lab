@@ -109,6 +109,23 @@ def scorecard(data, selected, ref, field, names=NAMES):
     return pd.DataFrame(rows).round(3)
 
 
+def against_references(data, case, field, selected):
+    """Keep the same budgets across all columns, including the per-budget best."""
+    candidates = [k for k in selected if k in VARIANTS]
+    values = data[data.condition.eq(case)].pivot(index="budget", columns="method", values=field)
+    refs = values.reindex(columns=list(REFERENCES)).dropna().rename(columns=REFERENCES)
+    refs["Best of four"] = refs.max(axis=1)
+    rows = []
+    for method in candidates:
+        diffs = refs.rsub(values[method], axis=0).dropna().round(6)
+        if len(diffs):
+            row = {"Variant": VARIANTS[method]}
+            for name, gain in diffs.items():
+                row[name] = f"{int((gain > 0).sum())}/{len(gain)} ({gain.mean():+.2f})"
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def draw_curves(data, selected, ref, labels=NAMES, styles=STYLES, prefix="cov9", require_methods=None, skip_mlp=False):
     rows = data[data.method.isin(selected)].copy()
     rows["method"] = rows.method.map(labels)
@@ -203,6 +220,14 @@ def page():
             ref = st.selectbox("Scorecard reference", selected, format_func=NAMES.get, key="cov9_score_ref")
         metric = st.radio("Evaluation", list(METRICS), horizontal=True, key="cov9_metric")
         field = METRICS[metric]
+        side_by_side = against_references(data, case, field, selected)
+        if not side_by_side.empty:
+            st.subheader(f"Against all four references · {ui.condition_name(case)}", anchor=False)
+            st.caption("Each cell shows wins / shared budgets (mean gain in percentage points). "
+                       "Best of four takes the highest reference accuracy at each budget. "
+                       "All columns use only budgets measured for all four references. Ties count as zero wins.")
+            st.dataframe(side_by_side, hide_index=True, width="stretch")
+        st.subheader(f"All noise settings vs. {NAMES[ref]}", anchor=False)
         st.caption("Each row compares the same noise setting and only budgets measured for both methods. "
                    "Ties count separately. Positive gains favor the listed variant.")
         scores = scorecard(data, selected, ref, field)
