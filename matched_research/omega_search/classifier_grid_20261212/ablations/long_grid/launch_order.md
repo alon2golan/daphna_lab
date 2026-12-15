@@ -34,3 +34,25 @@ bash submit.sh fusion 0-35%6 fusecheck2 2
 ```
 
 Slurm aftercorr binds each long classifier evaluation to the corresponding completed acquisition task. For a new run, adjust the cluster paths and destination in the refresh helper. Run replay_long.py against the aligned lab cache for the independent check.
+
+For the additional retrospective Global checks run the same fusion worker in extra mode. This only evaluates the three simple Global settings on the two repeat draws.
+
+```sh
+bash submit.sh fusion 0-35%8 fuseGlobal1 1 extra
+bash submit.sh fusion 0-35%8 fuseGlobal2 2 extra
+```
+
+## Live extension arrays submitted 15 December
+
+For this run use the existing refresh script. It downloads measurements, checks label order and matched histories, and updates the ablation and the two classifier pages when called with `publish`. Additional results do not change the locked ablation choices.
+
+| Stage | Phoenix arrays |
+|---|---|
+| U-Herding label histories | 32968779, 32968870 |
+| NPC label histories | 32969020, 32969690 |
+| Extra validation draws | 32969133 |
+| Native MLP on MaxHerding and ProbCover | 32969134 |
+| Additional classifiers on U-Herding | 32969083, 32969084, 32969135, 32969136 |
+| Additional classifiers on NPC | 32969691, 32969692, 32969693, 32969694 |
+
+The ablation uses Random, MaxHerding and ProbCover. Extended U-Herding, NPC and MLP jobs contribute only to the separate classifier panels. The classifier workers start after the matching acquisition finishes. All measured budgets use observed labels.

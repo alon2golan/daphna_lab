@@ -2,9 +2,12 @@
 
 [Neighbour ablations](http://127.0.0.1:18510/neighbour-ablations) · [Local and Global Neighbours](http://127.0.0.1:18510/classifier-comparison) · [Local vs. paper classifiers](http://127.0.0.1:18510/paper-classifiers)
 
-## Findings
+## Budget recommendations
 
-Use **Local with 13 neighbours, λ=0.75 and α=1.25** at low budgets. At larger budgets the strongest general result in these follow-ups comes from giving more weight to Global as the number of labels increases. This changes inference only. All methods within a comparison reuse identical images, observed labels and test targets.
+See [winners by budget](BUDGETS.md) or open **Accuracy → Budget winners** in the app. Choose **MaxHerding + ProbCover** to see the active-learning results alone. The original ten candidates and the pooled validation choices below predate the three-way breakdown.
+
+## Initial validation choices
+ This changes inference only. All methods within a comparison reuse identical images, observed labels and test targets.
 
 | Range | Selected classifier | Labels | Test accuracy | Gain over original Local | Gain over original Global | Gain over the better original at each point | Wins over both |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -51,10 +54,17 @@ From this directory use Python with NumPy and pandas for the aggregate files.
 python3 lock_followup.py
 python3 assemble.py
 python3 report.py
+python3 regimes.py
+python3 sensitivity.py
+python3 budget_report.py
+python3 test_counts.py
+python3 test_regimes.py
 python3 ../../../../../vast_herding_dashboard_20261120/test_neighbour_ablations.py
 python3 ../../../../../vast_herding_dashboard_20261120/test_classifier_long.py
 python3 ../../../../../vast_herding_dashboard_20261120/test_paper_classifiers.py
 ```
+
+Use the lab cache to run `verify_input.py`, `replay_long.py` and `replay_within.py` for independent data checks. The middle-budget replay uses double-precision NumPy and reconstructs the class means directly.
 
 To rerun on Phoenix, first prepare the previous study and use its verified cache. Run stage.py in the study environment to check the full CIFAR-100N alignment and validate old U-Herding prefixes, then variants.py and port.py. Upload the resulting scripts, locked.csv and initial order files to a fresh study folder. common.py points to the pinned earlier inputs. Run the commands in launch_order.md in sequence. No model features, raw annotations or individual image IDs are included in the public study files.
 

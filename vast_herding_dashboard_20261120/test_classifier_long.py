@@ -32,5 +32,8 @@ def check():
     assert not t.exception and len(t.selectbox(key='heads_budget').options)==16
     t.segmented_control(key='heads_horizon').set_value('100–2,000').run()
     assert not t.exception and len(t.selectbox(key='heads_budget').options)==20
+    for name in ('2,500–6,000','6,500–10,000'):
+        t.segmented_control(key='heads_horizon').set_value(name).run()
+        assert not t.exception and len(t.selectbox(key='heads_budget').options)==8
     print('Published acquisition pairs and budget controls verified.')
 if __name__=='__main__':check()

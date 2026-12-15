@@ -9,7 +9,7 @@ python3 test_neighbour_ablations.py
 python3 test_paper_classifiers.py
 rsync -rt --delay-updates classifier_long.csv neighbour_extended.npz neighbour_design.json \
     CLASSIFIER_COMPARISON.md PAPER_CLASSIFIERS.md neighbour_ablations.md \
-    classifier_comparison.py paper_classifiers.py neighbour_ablations.py "$live/"
+    budget_bands.py classifier_comparison.py paper_classifiers.py neighbour_ablations.py "$live/"
 if [[ "${1:-}" != scores ]]; then
     launchctl kickstart -k "gui/$(id -u)/local.daphna.herding-dashboard-18510"
 fi

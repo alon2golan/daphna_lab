@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from vast_herding_dashboard_20261120.budget_bands import RANGES, BUDGETS
 
 
 BANKS = {"CIFAR-100": {"byol": "BYOL", "simclr": "SimCLR"}, "ImageNet50": {"imagenet50": "BYOL"}}
@@ -37,14 +38,13 @@ def extended():
     return ext
 
 def budget_view(data, key, bank, methods):
-    sel=st.segmented_control("Budget range",["100–10,000","100–2,000","2,500–10,000"],
-                             default="100–10,000",key=key) or "100–10,000"
-    if sel=="100–2,000":return data[data.budget<=2000]
-    if "probcover" in methods and bank=="imagenet50":
+    sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
+    budgets=BUDGETS[RANGES[sel]]
+    data=data[data.budget.isin(budgets)]
+    if "probcover" in methods and bank=="imagenet50" and budgets[-1]>9000:
         st.caption("At 9,047 labels ProbCover covered the entire pool. The 9,500 and 10,000 points break zero-gain ties by lowest unused image ID.")
-    if sel=="2,500–10,000":data=data[data.budget>2000]
-    gaps=[ACQUISITIONS[m] for m in methods if data[(data.method==m)&(data.budget>2000)].shape[0]<16]
-    if gaps:st.caption("Extended results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
+    gaps=[ACQUISITIONS.get(m,m.title()) for m in methods if data[data.method==m].budget.nunique()<len(budgets)]
+    if gaps:st.caption("Results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
     if data.empty:
         st.info("No measurements available for this combination yet.")
         st.stop()
@@ -116,8 +116,10 @@ def plot(block, chosen, ref=None):
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=425, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    fig.update_xaxes(title_text="Label budget", tickvals=[100,500,*range(1000,10001,1000)] if block.budget.max()>2000 else [100,*range(200,2001,200)],
-                     tickformat=",d", hoverformat=",d", range=[40,10100] if block.budget.max()>2000 else [75,2025])
+    lo,hi=int(block.budget.min()),int(block.budget.max())
+    ticks=[lo]+[b for b in BUDGETS if lo<b<=hi and b%(1000 if hi>2000 else 200)==0]
+    fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
+                     range=[lo-50,hi+75])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig

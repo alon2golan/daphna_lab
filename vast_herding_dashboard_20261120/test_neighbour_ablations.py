@@ -46,6 +46,14 @@ def check():
     d=app.select(extended,'all','sym','all')
     assert d[app.REF].shape==(36,36)
     assert len(set(app.label(k) for k in d))==len(d)
+    valid=app.select(extended,'all','sym','all',split=0)
+    for cuts,points in zip(app.BANDS.values(),[[20,8,8],[14,8,14]]):
+        rows=app.leaders(valid,d,cuts,np.maximum(d[app.REF],d[app.GLOB]))
+        assert [row['pairs'] for row in rows]==[36*n for n in points]
+        assert all(row['accuracy']<=row['maximum'] for row in rows)
+    assert [r['choice'] for r in app.leaders(valid,d,(2000,6000),d[app.GLOB])]==['joint100_l0.5_a0.75','fusion0.4_b0','fusion0.4_b30']
+    act=app.select(extended,'all','sym','active')
+    np.testing.assert_allclose(act[app.REF],d[app.REF].reshape(3,3,4,36)[:,1:].reshape(24,36))
     f=app.refinements(d)
     assert len(f)==10
     assert f[f['Starting variant']==app.label(app.STABLE)]['Changed'].item()=='α'
@@ -57,7 +65,7 @@ def check():
     fig=app.curve(d,[app.REF,app.SHARED],app.REF)
     assert list(fig.data[0].x)==list(range(100,2001,100))+list(range(2500,10001,500))
     a=AppTest.from_file(str(HERE/'neighbour_ablations_tab.py'),default_timeout=25).run()
-    assert not a.exception and len(a.get('plotly_chart'))==2
+    assert not a.exception and len(a.get('plotly_chart'))==3
     assert a.selectbox(key='abl_case').value=='clean'
     a.segmented_control(key='abl_view').set_value('Accuracy vs. reference').run()
     a.selectbox(key='abl_case').select('sym').run()
@@ -67,6 +75,10 @@ def check():
     a.selectbox(key='abl_method').select('random').run()
     a.segmented_control(key='abl_range').set_value('2,500–10,000').run()
     assert len(a.selectbox(key='abl_detail').options)==16
+    for interval in ['2,500–6,000','6,500–10,000']:
+        a.segmented_control(key='abl_range').set_value(interval).run()
+        assert not a.exception and len(a.selectbox(key='abl_detail').options)==8
+    a.radio(key='abl_rule').set_value(list(app.BANDS)[1]).run()
     a.selectbox(key='abl_group').select('One change per leader').run()
     a.selectbox(key='abl_parent').select(app.STABLE).run()
     assert a.selectbox(key='abl_reference'+app.STABLE).value==app.STABLE
@@ -76,7 +88,7 @@ def check():
         assert not a.exception,a.exception
     a.selectbox(key='abl_reference').select('pool0').run()
     a.selectbox(key='abl_run').select(3).run()
-    assert not a.exception and len(a.get('plotly_chart'))==1
+    assert not a.exception and len(a.get('plotly_chart'))==2
     a.selectbox(key='abl_case').select('human').run()
     a.selectbox(key='abl_bank').select('imagenet50').run()
     assert not a.exception and 'CIFAR-100N · human' not in a.selectbox(key='abl_case').options

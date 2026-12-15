@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from vast_herding_dashboard_20261120.budget_bands import RANGES, BUDGETS
 from vast_herding_dashboard_20261120.classifier_comparison import measurements as archived_scores, budget_view, extended
 
 SOURCE = Path(__file__).with_name("paper_classifiers.csv")
@@ -64,8 +65,10 @@ def plot(block, chosen, ref=None):
             hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=440, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    fig.update_xaxes(title_text="Label budget", tickvals=[100,500,*range(1000,10001,1000)] if block.budget.max()>2000 else [100,*range(200,2001,200)],
-                     tickformat=",d", hoverformat=",d", range=[40,10100] if block.budget.max()>2000 else [75,2025])
+    lo,hi=int(block.budget.min()),int(block.budget.max())
+    ticks=[lo]+[b for b in BUDGETS if lo<b<=hi and b%(1000 if hi>2000 else 200)==0]
+    fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
+                     range=[lo-50,hi+75])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig

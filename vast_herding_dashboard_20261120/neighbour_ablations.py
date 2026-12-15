@@ -6,11 +6,12 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from vast_herding_dashboard_20261120.budget_bands import BUDGETS, RANGES, BANDS, leaders
 
 SOURCE=Path(__file__).with_suffix('.npz')
 BANKS={'all':'All three banks','byol':'CIFAR-100 · BYOL','simclr':'CIFAR-100 · SimCLR','imagenet50':'ImageNet50 · BYOL'}
 CASES={'clean':'Clean','sym':'Symmetric · 20–50%',**{f'sym{r}':f'Symmetric {r}%' for r in (20,30,40,50)},'human':'CIFAR-100N · human'}
-METHODS={'all':'All three','random':'Random','max':'MaxHerding','pc':'ProbCover'}
+METHODS={'all':'All three','random':'Random','max':'MaxHerding','pc':'ProbCover','active':'MaxHerding + ProbCover'}
 REF='k13_a0.25'
 GLOB='k0_a0.25'
 BEST='original_upper_bound'
@@ -19,11 +20,8 @@ STABLE='reg0.75_a1'
 EXT=SOURCE.with_name('neighbour_extended.npz')
 OPTIONS=SOURCE.with_name('neighbour_design.json')
 META=json.loads(OPTIONS.read_text())
-BUDGETS=list(range(100,2001,100))+list(range(2500,10001,500))
-RANGES={'100–10,000':slice(None),'100–1,400':slice(14),'100–2,000':slice(20),
-        '2,500–10,000':slice(20,None),'100–400':slice(4)}
 SHARED='reg0.75_a1.25'
-MAIN=[REF,STABLE,SHARED,GLOB,'k0_a0.4',META['blend']]
+MAIN=[REF,STABLE,SHARED,GLOB,'within','k0_a0.4',META['blend']]
 SPECIAL={BEST:'Better original Local or Global · hindsight',REF:'Local · original', GLOB:'Global · original', 'k0_a0':'Centered cosine · no whitening',
          'raw':'Raw cosine prototypes','randgraph':'13 random neighbours','pairs':'Pairwise differences',
          'diag':'Diagonal covariance','labeled_D':'Labeled covariance · full mean',
@@ -88,7 +86,8 @@ def select(bundle,bank,case,method,draw=0,split=1):
         x=np.mean([bundle[b+str(i)][...,split].astype('float64') for i in draws],axis=0)
         x=np.take(x,ix,axis=2)*100/bundle[b+'_den'][split]
         a=np.stack([x[:,:10].mean(1),x[:,10],x[:,11]],axis=1)
-        if method!='all':
+        if method=='active':a=a[:,1:]
+        elif method!='all':
             j=list(METHODS).index(method)-1
             a=a[:,j:j+1]
         out.append(a.reshape(len(a),-1,a.shape[-1]))
@@ -131,7 +130,7 @@ def curve(data,keys,ref=None,budgets=None):
                         hovertemplate=label(k)+' · '+hover+'<extra></extra>')
     fig.update_layout(height=485,margin=dict(l=10,r=10,t=8,b=15),hovermode='x unified',
                       legend=dict(orientation='h',y=-.17))
-    fig.update_xaxes(title_text='Label budget',range=[budgets[0]-45,budgets[-1]+75],tickvals=([budgets[0],*range(3000 if budgets[0]>2000 else 1000,10001,1000)] if budgets[-1]>2000 else [100,*range(200,budgets[-1]+1,200)]),tickformat=',d')
+    fig.update_xaxes(title_text='Label budget',range=[budgets[0]-45,budgets[-1]+75],tickvals=[budgets[0],*[b for b in budgets[1:] if b%(1000 if budgets[-1]>2000 else 200)==0]],tickformat=',d')
     fig.update_yaxes(title_text='Accuracy (%)' if ref is None else 'Gain vs. '+label(ref)+' (pp)',zeroline=False)
     return fig
 
@@ -167,7 +166,7 @@ def page():
         return
     bundle=packed(str(EXT),EXT.stat().st_mtime_ns)
     legacy=packed(str(SOURCE),SOURCE.stat().st_mtime_ns)
-    horizon=st.segmented_control('Budget range',list(RANGES)[:-1],default='100–10,000',key='abl_range') or '100–10,000'
+    horizon=st.segmented_control('Budget range',list(RANGES),default='100–10,000',key='abl_range') or '100–10,000'
     period=RANGES[horizon]
     budgets=BUDGETS[period]
     a,b,c,d=st.columns([1.4,1.3,1.15,1.2])
@@ -180,8 +179,10 @@ def page():
     a,b,c=st.columns([1.6,1.6,1])
     split=1 if c.selectbox('Evaluation',['Test','Validation'],key='abl_split')=='Test' else 0
     data={}
+    full={}
     if not draw or 'repeats' in bundle:
-        data={k:v[:,period] for k,v in select(bundle,bank,case,method,draw,split).items()}
+        full=select(bundle,bank,case,method,draw,split)
+        data={k:v[:,period] for k,v in full.items()}
     if budgets[-1]<=2000:
         data.update({k:v[:,period] for k,v in select(legacy,bank,case,method,draw,split).items()})
     if not data:
@@ -191,7 +192,7 @@ def page():
     count=len(original.intersection(data))
     if count<len(original):
         st.caption(f'{count} of {len(original)} original settings have complete paired scores in this range. Select 100–2,000 for the full original study.')
-    if bank in ('imagenet50','all') and method in ('pc','all') and budgets[-1]>9000 and case!='human':
+    if bank in ('imagenet50','all') and method in ('pc','all','active') and budgets[-1]>9000 and case!='human':
         st.caption('ImageNet50 ProbCover reached full coverage at 9,047. The last two budgets break zero-gain ties by lowest unused ID.')
     groups=sets(data)
     family=a.selectbox('Experiment family',list(groups),key='abl_group')
@@ -226,15 +227,51 @@ def page():
                    'Clean and human labels stay fixed, so MaxHerding and ProbCover reuse those results. The combined view averages both draws before counting wins.')
     if case=='human':
         st.caption('Official CIFAR-100N human labels, evaluated on clean CIFAR-100 test images. Only the two CIFAR-100 feature banks apply.')
-    if method in ('all','pc'):
+    if method in ('all','pc','active'):
         st.caption('ProbCover uses the prior clean-test radius sweep (0.65 for CIFAR-100 and 0.85 for ImageNet50). Treat these selections as exploratory.')
     st.caption('Each feature bank, acquisition method and included noise rate has equal weight. Random averages ten shuffles. '
-               'The reference is '+label(ref)+'. Shortlist methods were chosen after exploration.')
+               'The curve reference is '+label(ref)+'. Shortlist methods were chosen after exploration.')
     if family=='Shortlist':
         st.caption('Local uses 13 neighbours unless k is shown. The joint validation choice uses λ=0.75 and α=1.25. '
                    'Select Ten validation leaders or One change per leader to inspect the follow-ups.')
     relative=view=='Accuracy vs. reference'
-    curves,board,heatmaps=st.tabs(['Learning curves','Scorecard','Heatmaps'])
+    curves,summary,board,heatmaps=st.tabs(['Learning curves','Budget winners','Scorecard','Heatmaps'])
+    with summary:
+        st.subheader('Which classifier wins as the budget grows?',anchor=False)
+        st.caption('All three ranges are shown together. Dataset, labels, selection and run follow the filters above. '
+                   'This comparison covers every variant with all 36 budgets, regardless of the curves or family selected.')
+        rule=st.radio('Budget cutoffs',list(BANDS),horizontal=True,key='abl_rule')
+        if rule==list(BANDS)[0]:
+            st.caption('Low through 2,000 · Mid through 6,000 · High above 6,000. '
+                       'Adapted from [U-Herding, Fig. 4a](https://arxiv.org/pdf/2412.20644#page=9). '
+                       'We apply the CIFAR-100 cutoffs to both datasets and stop at 10,000.')
+        else:
+            st.caption('Low through 1,400 · Mid through 3,000 · High above 3,000. Each checkpoint belongs to one range.')
+        if full:
+            va=select(bundle,bank,case,method,draw,0) if split else full
+            bound=np.maximum(full[REF],full[GLOB])
+            rows=leaders(va,full,BANDS[rule],bound)
+            frame=pd.DataFrame([{'Range':tier,'Labels':r['band'],'Validation pick':label(r['choice']),
+                'Accuracy (%)':r['accuracy'],'Gain (pp)':r['gain'],'Wins':f"{r['wins']}/{r['pairs']}",
+                'Highest observed':label(r['peak']),'Peak (%)':r['maximum'],'Within 0.10 pp':r['within_01']}
+                for tier,r in zip(['Low','Mid','High'],rows)])
+            st.caption(f'{len(full)} settings. Validation chooses the classifier. Accuracy, gains and wins use '
+                       +('test' if split else 'validation')+' scores. The reference here is the better original Local or Global at each matched point.')
+            st.dataframe(frame.round(3),hide_index=True,width='stretch')
+            if any(r['choice']=='within' or r['peak']=='within' for r in rows):
+                st.caption('Within-class covariance uses only the labeled images for the covariance. Subtract the observed class mean from each image, then apply the original quarter power to the resulting covariance. The full training pool still determines the centering mean.')
+            common=label(rows[0]['fixed'])
+            switch=sum(r['gain_vs_fixed'] for r in rows)/3
+            st.markdown(f'**Does switching help?** Choosing separately in each range gives **{switch:+.3f} pp** '
+                        f'compared with using **{common}** throughout. Validation chooses the common setting with equal weight per range.')
+            st.caption('Highest observed is the best mean on the displayed split. The last column counts settings within 0.10 pp of it. '
+                       'Nested budgets share images. Win counts describe consistency and do not measure statistical significance.')
+            lines=list(dict.fromkeys([REF,GLOB,rows[0]['fixed'],*[r['choice'] for r in rows]]))
+            paired={**full,BEST:bound}
+            st.plotly_chart(curve(paired,[BEST,*lines] if relative else lines,BEST if relative else None),
+                            key='abl_winner_curve',width='stretch',config={'displaylogo':False})
+            st.download_button('Download budget winners',pd.DataFrame(rows).to_csv(index=False),'winners.csv','text/csv')
+        else:st.info('The complete follow-up grid is pending for this run.')
     with curves:
         if relative:st.caption('Gray marks zero. Positive values favor the displayed classifier over the reference.')
         if selected:

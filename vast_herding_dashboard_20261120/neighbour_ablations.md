@@ -1,12 +1,18 @@
 ### Same labels, different classifiers
 
-**1. Freeze the labeled set.** For each budget from 100 to 10,000, reuse the exact MaxHerding or ProbCover prefix, or the first images in a uniform shuffle. Keep every labeled image and its observed label. Test images never influence fitting. The primary analysis uses 100–1,400 labels.
+**1. Freeze the labeled set.** For each budget from 100 to 10,000, reuse the exact MaxHerding or ProbCover prefix, or the first images in a uniform shuffle. Keep every labeled image and its observed label. Test images never influence fitting. The original shortlist used 100–1,400 labels. The Budget winners view compares three ranges.
 
 **2. Choose the vectors used for covariance.** Normalize frozen embeddings with $u(x)=x/\|x\|_2$ and write $z_i=u(x_i)$. The original Local classifier uses the 13 nearest other training images by cosine similarity. Global uses the same pool.
 
 $$d_i^{L}=z_i-\frac1k\sum_{j\in N_k(i)}z_j, \qquad d_i^{G}=z_i.$$
 
 $$\bar d=\frac1N\sum_i d_i,\quad D=\frac1N\sum_i(d_i-\bar d)(d_i-\bar d)^\top.$$
+
+**Within-class covariance** changes the vectors used to estimate $D$. For each labeled image $i$, subtract the mean of images carrying the same observed label $y_i$. For a class with only one example, the difference is zero. This estimates variation among images of one observed class. Wrong labels can mix classes.
+
+$$\bar z_c=\frac{1}{|L_c|}\sum_{i\in L_c} z_i,\qquad d_i=z_i-\bar z_{y_i},\qquad D=\frac1{|L|}\sum_{i\in L}d_id_i^\top.$$
+
+Use the same full-pool feature mean for centering in step 3. Keep $\lambda=0$ and $\alpha=0.25$.
 
 **3. Choose how strongly to rescale directions.** Let $p$ be the feature dimension and $\tau=\operatorname{tr}(D)/p$ the average variance. Shrinkage moves extreme variances toward this average. The original settings are $\lambda=0,\alpha=0.25$.
 
@@ -48,6 +54,15 @@ $$v_i=u\left((D+3\tau I)^{-5/4}(z_i-\bar z)\right).$$
 $$r_B=\frac{B}{B+\beta C},\qquad \hat y=\arg\max_c\big((1-r_B)s_L(c)+r_Bs_G(c)\big).$$
 
 Use the common Local setting above. Test Global with $\alpha$ of 0.25 or 0.4. Test $\beta$ of 5, 15, 30, 60 or 120 and fixed $r=0.5$. At $B=\beta C$, both scores receive equal weight. This test was motivated by seeing that Global improved at larger budgets. It is exploratory. The validation score uses the same two budget ranges and two regimes as before.
+
+### Budget winners
+
+We split the 36 common checkpoints at 2,000 and 6,000 total labels. [U-Herding, Fig. 4a](https://arxiv.org/pdf/2412.20644#page=9) uses these endpoints for supervised CIFAR-100. Our frozen-feature evaluation extends this convention to ImageNet50. The measured ranges are 100–2,000, 2,500–6,000 and 6,500–10,000. The sensitivity view moves the cutoffs to 1,400 and 3,000. Every checkpoint appears once.
+
+1. On the selected banks, annotation conditions and acquisition methods, choose the classifier with the highest mean validation accuracy per range. Average the ten random orders first. Weight each remaining bank, method, rate and checkpoint equally within its range.
+2. Report test accuracy on those same settings. For each matched comparison, subtract the higher of original Local and original Global test accuracy. This hindsight bound needs test labels and serves only to evaluate results.
+3. For one rule across all budgets, select the classifier with the highest equally weighted average of the three validation means. Its parameters are fixed across budgets. A score blend can still vary its weight with the budget.
+4. The observed peak shows which setting had the highest mean on the displayed split. It is descriptive. The analysis is retrospective, the budget points overlap in their labeled images, and tiny differences may reverse on new data.
 
 ### Which pieces helped?
 

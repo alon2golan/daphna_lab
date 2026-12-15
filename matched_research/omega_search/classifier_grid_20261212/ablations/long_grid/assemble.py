@@ -16,8 +16,8 @@ def files(group):
         if '.pending.' in f.name:continue
         with np.load(f,allow_pickle=False) as z:
             yield {k:z[k] for k in z.files if k!='info'}
-def fused(b,d):
-    folder=ROOT/'scores_mix'/b
+def fused(b,d,group='scores_mix'):
+    folder=ROOT/group/b
     paths=[folder/f'd{d}_{i}.npz' for i in range(12)]
     if not all(f.exists() for f in paths):return {}
     items=list(files(paths))
@@ -67,6 +67,7 @@ def bank_scores(archive,b,draw,audit):
         for f in files(folder.glob(f'extra{draw}.npz')):extra.update(f)
     assert set(new)<=set(old)
     out={k:np.concatenate([old[k],v],axis=2) for k,v in new.items()}
+    if draw:extra.update(fused(b,draw,"scores_global"))
     for k,v in extra.items():
         if k in old:
             check(k,v[:,:,:20],old[k],'old')
