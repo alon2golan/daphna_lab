@@ -23,3 +23,11 @@ The [full comparison](NOISE_TRANSFER.md) shows that extending the ball to includ
 | ImageNet50 BYOL | 52/56 +6.82 | 52/56 +5.80 | 54/56 +15.60 | 49/56 +4.17 |
 
 On ImageNet50, smoothing beats the expanded reference set in 12, 12, 13 and 12 of 14 budgets at 20, 30, 40 and 50%. On CIFAR the result does not transfer. At 50% asymmetric noise smoothing beats the three main references in 13/14 on ImageNet50 and 0/14 on both CIFAR BYOL and SimCLR. Every budget out to 2,000 is in the chart.
+
+## Matched MLP check
+
+The same memberships were evaluated using both classifiers. Across 30 paired checkpoints at 20% and 50% symmetric noise, smoothed votes won 29/30 (+4.19 pp) with cosine 1NN and 1/30 (−3.11 pp) with the MLP. Disagreement won 28/30 (+3.86) with 1NN and 3/30 (−2.98) with MLP. The reference here is the maximum of MaxHerding, full-pool U-Herding and the matched ProbCover, evaluated separately at each budget with the same classifier. No original NPC result enters this check.
+
+The separate human condition gave 12/12 (+1.82) for smoothing with 1NN and 0/12 (−2.12) with MLP. Disagreement won 12/12 (+1.79) with 1NN and 2/12 (−2.02) with MLP. This check rules out a general claim of better labeled sets across readouts. The selector explicitly targets changes to the nearest labeled example, which the MLP does not directly use.
+
+Run noise_cpu.py byol simclr moco barlow imagenet50 then noise_cpu.py report. The source orders for U-Herding on the two additional banks are under cifar100_covsplit_20261208 on Phoenix. Membership hashes are checked against the original archives and the 210 fits are in noise_mlp.csv.

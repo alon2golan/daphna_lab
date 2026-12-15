@@ -132,6 +132,27 @@ At first, $T$ contains the unlabeled images. If all scores vanish, use one vote 
 
 **Example.** If three of the 13 predictions agree, disagreement is $10/13$. With $p=0.8$ the reliability vote is $0.8-3/13$. If the other 13 targets together have disagreement 7, the smoothed vote is $(10/13+7)/14$. These weights change which images get labeled.
 
+### Closer votes → MaxHerding
+
+Start with the 100 images chosen by ordinary MaxHerding. After each batch compute $D_j=13u_j$, the number of peer predictions disagreeing with the nearest labeled class from Step 2 above. Compute the largest similarity to a labeled image at batch start, $C_j=\max_{l\in L}K_{lj}$, and the remaining gap $G_j=1-C_j$.
+
+For each of 100 selections take the eligible image with the largest score. Here $P$ contains this batch's choices so far. Start $P$ empty and add the winner immediately. Keep the target weights fixed until the new 100 labels arrive.
+
+$$K_{ij}=\exp(-\|x_i-x_j\|^2),\qquad S(i)=\sum_j\omega_j\max\big(0,K_{ij}-\max_{l\in L\cup P}K_{lj}\big).$$
+
+| Method | Target weight |
+|---|---|
+| MaxHerding | $1$ |
+| Disagreement | $D_j$ |
+| Inverse gap | $1/G_j$ |
+| Relative votes | $D_j/G_j$ |
+
+A zero gap gives zero possible improvement, so use weight zero for that target in the last two variants. Suppose one target has 8 votes and is already 0.90 covered. An image that reaches 0.95 closes half of the remaining 0.10. It earns 4 relative votes. This changes only the target weight in MaxHerding. No label is rejected.
+
+**Closer votes → ProbCover** also tests $D_j/G_j$ and $D_jG_j$ in the binary closer rule. They keep the original ball and change only the target weight. For these variants, $C_j$ uses the same Gaussian distances to the labels that ProbCover has collected so far.
+
+**Closer votes → MLP check** shows the same labeled sets with two evaluation methods. Here the selectors are matched ProbCover, MaxHerding, full-pool U-Herding, closer disagreement and smoothed votes. The last two are ProbCover variants. Each classifier uses every observed label.
+
 ### Other ways to revisit a region
 
 **Disagreement · diminishing votes** discounts **All-target disagreement** each time a labeled image covers the target. **Reopen on direct disagreement** gives a disputed target one vote. These are separate ablations.

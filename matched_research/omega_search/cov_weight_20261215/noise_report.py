@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 from peer_grid import IDX,baseline
 from neighbor_radius import VARIANTS
+from closer_gap import GAPS
 from noise_transfer import BUDGETS,HERE,FIXED,RULES
 KEY=['bank','condition','budget']
 REFS=['fine_pc','maxherding','uherding','best3','npc','all','combined','disagreement']
@@ -65,13 +66,14 @@ def show(s,cols):
     print(sub.groupby(['method','bank','group']).agg({'wins':'sum','mean_pp':'mean'}).round(2))
 
 def write():
-    data=pd.concat([load_orders('noise_fixed',RULES),load_orders('noise_radius',VARIANTS)],ignore_index=True)
+    data=pd.concat([load_orders('noise_fixed',RULES),load_orders('noise_radius',VARIANTS),
+                    load_orders('noise_gap',GAPS)],ignore_index=True)
     assert data.groupby(KEY).annotation_sha256.nunique().eq(1).all()
-    assert len(data)==4900
+    assert len(data)==6860
     data.to_csv(HERE/'noise_comparison.csv',index=False,float_format='%.7f')
     df=controls().merge(data.pivot(index=KEY,columns='method',values='one_nn').reset_index(),on=KEY,validate='one_to_one')
     assert len(df)==980
-    s=summarize(df,RULES+VARIANTS)
+    s=summarize(df,RULES+VARIANTS+GAPS)
     s.to_csv(HERE/'noise_scores.csv',index=False,float_format='%.7f')
     show(s,['best3','npc','combined','disagreement'])
 

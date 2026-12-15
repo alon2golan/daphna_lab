@@ -2,6 +2,14 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Separate acquisition and classifier effects
+
+Open **coverherding ablation → Closer votes**. On three [fresh symmetric label draws](FRESH_GAP.md) the two ProbCover disagreement rules beat the stronger of MaxHerding and fixed ProbCover controls at 149 and 150 of 168 checkpoints (+4.49 and +4.41 pp). Use **Fresh draws** to see these partial comparisons. The original 49-setting panel includes U-Herding and NPC. On **MLP check**, smoothed votes won 29/30 with all-label 1NN but 1/30 with the CPU MLP. It also lost to NPC on the two main CIFAR banks with 1NN. The broad SOTA criterion is still unmet.
+
+## December 16 · Relative gain in MaxHerding
+
+In **coverherding ablation → Closer votes → MaxHerding** the [normalized disagreement weight](RELATIVE_GAIN.md) improves full-pool MaxHerding at 149/168 symmetric-noise checkpoints (+3.92 pp) with all-label 1NN. It also gains +0.81 over the matched disagreement weight. It wins only 108/168 against the three strongest references. Transferring the [same change to the ProbCover rule](CLOSER_GAP.md) lost 0.95 pp.
+
 ## December 16 · Fixed-radius disagreement on five banks
 
 Open **coverherding ablation → Closer votes → Scorecard**. At symmetric 20–50% noise the [original disagreement rule](NOISE_TRANSFER.md) wins 239/280 against the strongest of three on 1NN, +3.55 pp. [Smoothed votes](NEIGHBOR_RADIUS.md) wins 246/280, +3.52 pp. This small difference does not justify the extra computation. Both lose to NPC on CIFAR BYOL and SimCLR, and each uses only one noise draw here. See the separate reports for the earlier five-draw check at other radii.
