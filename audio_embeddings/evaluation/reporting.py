@@ -39,7 +39,9 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 
 def _aggregate(rows: list[dict], identity: tuple[str, ...] = IDENTITY) -> list[dict]:
-    """Mean/std of every numeric metric per ``identity`` group (over seeds and folds)."""
+    """Mean, std and standard error of the mean of every numeric metric per ``identity``
+    group (over seeds and folds). Plots and the markdown table show the standard error
+    (``std / sqrt(n)``): the question is how far the mean moves, not how spread runs are."""
     metric_fields = sorted({key for row in rows for key, value in row.items()
                             if isinstance(value, (int, float)) and not isinstance(value, bool)
                             and key not in NON_METRICS and key not in identity})
@@ -57,19 +59,20 @@ def _aggregate(rows: list[dict], identity: tuple[str, ...] = IDENTITY) -> list[d
             if observed:
                 item[f"{metric}_mean"] = float(np.mean(observed))
                 item[f"{metric}_std"] = float(np.std(observed, ddof=1)) if len(observed) > 1 else 0.0
+                item[f"{metric}_sem"] = item[f"{metric}_std"] / float(np.sqrt(len(observed)))
         summary.append(item)
     return sorted(summary, key=_sort_budget)
 
 
 def _summary_markdown(summary: list[dict]) -> str:
     lines = ["# Audio active learning score summary", "",
-             "Mean +/- standard deviation across available seeds/folds. Settings remain grouped by dataset, backbone, adaptation, selector, and budget.", "",
+             "Mean +/- standard error of the mean (std / sqrt(runs)) across available seeds/folds; scores.csv/score_summary.csv also hold the std. Settings remain grouped by dataset, backbone, adaptation, selector, and budget.", "",
              "| Dataset | Backbone | Mode | Method | Budget | Mean queries | Runs | Metrics |",
              "|---|---|---|---|---:|---:|---:|---|"]
     metric_fields = sorted({key[:-5] for row in summary for key in row if key.endswith("_mean")
                             and key not in {"mean_actual_queries"}})
     for row in summary:
-        metrics = "; ".join(f"{metric}: {row[metric + '_mean']:.4f} +/- {row.get(metric + '_std', 0):.4f}"
+        metrics = "; ".join(f"{metric}: {row[metric + '_mean']:.4f} +/- {row.get(metric + '_sem', 0):.4f}"
                              for metric in metric_fields if metric + "_mean" in row)
         budget = f"{row.get('nominal_budget')} {row.get('budget_unit')}"
         if row.get("delta") is not None:
@@ -103,7 +106,7 @@ def _plot_summaries(run_dir: Path, summary: list[dict]) -> None:
                 label = str(method) + (f" delta={delta}" if delta is not None else "")
                 x = [float(point.get("mean_actual_queries", point.get("nominal_query_target", 0))) for point in points]
                 y = [float(point[f"{metric}_mean"]) for point in points]
-                e = [float(point.get(f"{metric}_std", 0)) for point in points]
+                e = [float(point.get(f"{metric}_sem", 0)) for point in points]
                 ax.errorbar(x, y, yerr=e, marker="o", capsize=2, label=label)
                 low_points = [(xx, yy, ee) for xx, yy, ee, p in zip(x, y, e, points)
                               if float(p.get("nominal_budget") or 0) <= low_cutoff]

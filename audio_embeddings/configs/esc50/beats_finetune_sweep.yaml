@@ -53,5 +53,7 @@ sweep:
       adaptation: fine_tune
     - acquisition.method: cls_al
       adaptation: fine_tune
+      training.cls_alpha_long: 0.99    # CLS-AL paper (Geng et al., 2025): long-term EMA
+      training.cls_alpha_short: 0.85   # short-term EMA
   slurm:
     time: "72:00:00"

@@ -173,7 +173,7 @@ python -m audio_embeddings extract-array --preprocessing-config audio_embeddings
   --manifest ... --audio-index ... --model ssast --checkpoint ... --checkpoint-metadata ... --output ... --job-dir ...
 ```
 
-Ready ESC-50 configs are sweeps in `audio_embeddings/configs/esc50/`: `ssast_al_hps_sweep.yaml` / `beats_al_hps_sweep.yaml` (linear probe, every method and its acquisition settings), `*_finetune_sweep.yaml` (whole encoder fine-tuned every round, including `cls_al`) and `*_ftfsd50k_al_sweep.yaml` (linear probe on an FSD50K `finetune-source` checkpoint). Expand them with `sweep`; `models_src/{SSAST,BEATs}/RUN_COMMAND_EXAMPLE.md` give the full cluster commands. Edit the manifest, checkpoint/provenance, and output paths for your machine. `min_margin` aliases `margin`, and `max_entropy` aliases `entropy`. CLS-AL requires `fine_tune`; in the linear-probe sweeps BALD uses `frozen_representation` (it needs a dropout head) and the other methods use `linearprob`. Percent budgets are cumulative global pool query counts.
+Ready ESC-50 configs are sweeps in `audio_embeddings/configs/esc50/`: `ssast_al_hps_sweep.yaml` / `beats_al_hps_sweep.yaml` (linear probe, every method and its acquisition settings), `*_finetune_sweep.yaml` (whole encoder fine-tuned every round, including `cls_al`), `*_low_budget_finetune_sweep.yaml` (the same fine-tuning at 2–10 labels per class in steps of 1, `initial_random_count` = number of classes, L2 geometry, Core-set on current features; UrbanSound8K has the same pair) and `*_ftfsd50k_al_sweep.yaml` (linear probe on an FSD50K `finetune-source` checkpoint). Expand them with `sweep`; `models_src/{SSAST,BEATs}/RUN_COMMAND_EXAMPLE.md` give the full cluster commands. Edit the manifest, checkpoint/provenance, and output paths for your machine. `min_margin` aliases `margin`, and `max_entropy` aliases `entropy`. CLS-AL requires `fine_tune`; in the linear-probe sweeps BALD uses `frozen_representation` (it needs a dropout head) and the other methods use `linearprob`. Percent budgets are cumulative global pool query counts.
 
 ### Acquisition geometry
 
@@ -195,7 +195,9 @@ Speech Commands (about 85k pool rows) and FSD50K (about 37k) are too large for d
 | `acquisition.kernel_memory_gb` | `8` | MaxHerding keeps the float32 N×N kernel in memory when N²×4 bytes fits (about N ≤ 46k at 8 GB). Above that it recomputes kernel rows block by block at each greedy step: exact, but about B times more compute. On nodes with enough RAM, raise it (about 30 for Speech Commands) to keep the kernel dense. |
 | `training.predict_batch_size` | `65536` | Rows per `predict` call on cached features (pool, dev and test). |
 | `training.micro_batch_size` | `training.batch_size` | `fine_tune` mode only: clips per forward/backward pass. Gradients are accumulated so one optimizer step still covers `training.batch_size` clips (the loss is the same full-batch mean). Lower it (e.g. 4) when fine-tuning runs out of GPU memory. |
-| `training.reset_each_round` | `false` | `fine_tune` only: every AL round fine-tunes again from the pretrained checkpoint on all labels so far. Uncertainty methods then score the pool with the previous round's model (trained on exactly the current labels) instead of training a second time. With `false` the model keeps training from round to round. |
+| `training.reset_each_round` | `false` | `fine_tune` only: every AL round fine-tunes again from the pretrained checkpoint on all labels so far. Uncertainty methods then score the pool with the previous round's model (trained on exactly the current labels) instead of training a second time. CLS-AL's EMA shadows (f_L, f_S) reset with the model: they start as copies of the freshly reset model and follow it by EMA once per epoch (`cls_alpha_long`, `cls_alpha_short`). Geometric selectors are stateless and always read the cached pretrained features. With `false` the model and the shadows keep training from round to round. |
+| `acquisition.geometry_features` | `pretrained` | `pretrained`: geometric selectors use the cached pretrained features (after `feature_transform`). `current` (`fine_tune` only): each round re-encodes the pool with the current fine-tuned encoder, as Core-set's paper does with the trained network; the first round has no labels and uses the pretrained features. A string applies to every geometric method; a mapping such as `{core_set: current}` names methods, the rest stay `pretrained`. With `reset_each_round` it uses the previous round's model; without it, the model trains once more before selecting, as uncertainty methods do. |
+| `training.feature_normalize` | `none` | `frozen_representation`/`linearprob` only: normalize the head's input features. `l2` gives unit-norm rows; `standardize` subtracts the mean and divides by the std of the labeled rows the head is fitted on (never pool, dev or test rows). It is part of the head, so prediction applies the same transform. Separate from `acquisition.feature_transform`, which only changes what geometric selectors see. |
 | `training.optimizer`, `training.betas` | `adamw`, `[0.9, 0.999]` | `fine_tune` only: `adamw` or `adam` (the official SSAST recipe uses `adam`, betas `[0.95, 0.999]`, `weight_decay: 5.0e-7`). |
 | `training.lr_scheduler` | none | `fine_tune` only: `{start, step, decay}` is SSAST's per-epoch MultiStepLR (rate × `decay` at epochs `start`, `start+step`, ...). |
 | `training.head_layernorm` | `false` | `fine_tune` only: put a LayerNorm before the head, as SSAST's `mlp_head` (LayerNorm + Linear). |
@@ -257,7 +259,7 @@ python -m audio_embeddings summarize --base-dir /shared/outputs/esc50-ssast --me
 
 **What gets plotted:**
 - One line per (method, adaptation, delta, `hp`). `hp` is the run's `sweep_job.parameters`, without the keys that only repeat the method or adaptation.
-- Each line is the mean over seeds and folds, with a ±1 std band. The x-axis is mean actual queries, so percent and count budgets can share a figure.
+- Each line is the mean over seeds and folds, with a ±1 standard-error band (std / √runs; the CSVs keep both `_std` and `_sem`). The x-axis is mean actual queries, so percent and count budgets can share a figure.
 - The full-label reference is a dashed line.
 - If two run directories have the same setting, their seeds and folds are pooled. A duplicate (fold, seed, budget) row across them is an error that names both directories.
 - `segment_er` is drawn with an inverted y-axis.
@@ -343,7 +345,7 @@ python -m audio_embeddings summarize  --base-dir /cs/labs/daphna/yael.bs444/outp
 
 Outputs go to `--output`, by default the base directory itself, so a following `summarize` draws only the chosen settings:
 - `hp_selection.csv`: per method and fold, the chosen `hp`, `delta_label`, one `param:<key>` column per swept variable, the selection metric and its validation score;
-- `hp_selected_scores.csv`: test metrics of the chosen settings, mean/std over folds and seeds per budget. **These are the numbers to report**;
+- `hp_selected_scores.csv`: test metrics of the chosen settings, mean, std and SEM over folds and seeds per budget. **These are the numbers to report**;
 - `hp_selected_rows.csv`: the chosen settings' raw rows;
 - `hp_grid.csv`: every setting, with its validation area and a `test_<metric>_mean_diagnostic_only` column;
 - `hp_selection.md`: the same table, with warnings.

@@ -30,7 +30,7 @@ training:
   weight_decay: 0.0001
   hidden_sizes: [512]
   dropout: 0.2
-  cls_alpha_long: 0.9999
+  cls_alpha_long: 0.99    # read only by cls_al (fine_tune); the *_finetune_sweep.yaml cls_al jobs set the paper's 0.99
   cls_alpha_short: 0.85
   predict_batch_size: 65536
 extraction:

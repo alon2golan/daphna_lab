@@ -210,12 +210,17 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
 
     EMA shadow copies of the encoder and head are kept only for CLS-AL
     (``make_shadows=True`` or ``shadows`` given); other methods never pay for them.
+    New shadows start as copies of the model *before* this training run (f_L and f_S
+    then diverge through their EMA rates); shadows passed in keep averaging. The caller
+    passes ``shadows=None`` whenever it resets the model, so they reset with it.
     """
     import torch
     seed_everything(seed)
     adapter.model.train()
     if head is None:
         head = build_finetune_head(int(config["embedding_dim"]), output_dim, config, adapter.device)
+    if shadows is None and make_shadows:
+        shadows = (*_clone_shadow(adapter, head), *_clone_shadow(adapter, head))
     head.train()
     train_targets = torch.as_tensor(targets, device=adapter.device)
     optimizer = _make_optimizer(list(adapter.model.parameters()) + list(head.parameters()), config)
@@ -262,7 +267,7 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
                 del features, loss
             optimizer.step()
         if shadows is not None:
-            _ema(shadows[0], shadows[1], adapter, head, float(config.get("cls_alpha_long", 0.9999)))
+            _ema(shadows[0], shadows[1], adapter, head, float(config.get("cls_alpha_long", 0.99)))
             _ema(shadows[2], shadows[3], adapter, head, float(config.get("cls_alpha_short", 0.85)))
         if checkpoint_callback is not None and ((epoch + 1) % 5 == 0 or epoch + 1 == total_epochs):
             shadow_state = None
@@ -279,8 +284,6 @@ def fit_finetune(adapter, records: list[dict], selected: list[int], targets: np.
                                                "torch": torch.get_rng_state(),
                                                "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}})
     adapter.model.eval(); head.eval()
-    if shadows is None and make_shadows:
-        shadows = (*_clone_shadow(adapter, head), *_clone_shadow(adapter, head))
     return head, shadows
 
 

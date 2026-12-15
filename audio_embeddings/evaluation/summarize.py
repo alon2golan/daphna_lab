@@ -432,7 +432,7 @@ def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[
         points = sorted(points, key=lambda item: item["mean_actual_queries"])
         x = np.asarray([item["mean_actual_queries"] for item in points], dtype=float)
         y = np.asarray([item[f"{metric}_mean"] for item in points], dtype=float)
-        spread = np.asarray([item.get(f"{metric}_std", 0.0) or 0.0 for item in points], dtype=float)
+        spread = np.asarray([item.get(f"{metric}_sem", 0.0) or 0.0 for item in points], dtype=float)
         color = colors(index % colors.N)
         axis.plot(x, y, marker="o", markersize=3, color=color, label=_legend(points[0], key in incomplete_lines))
         axis.fill_between(x, y - spread, y + spread, color=color, alpha=0.15, linewidth=0)
@@ -448,7 +448,7 @@ def _plot(output: Path, dataset: str, backbone: str, metric: str, summary: list[
     axis.set_xlabel("Actual queried examples (mean over seeds and folds)")
     axis.set_ylabel(ylabel)
     selection = f", top {top_k} + {BASELINE_METHOD}" if top_k is not None else ""
-    axis.set_title(f"{dataset} / {backbone} / {metric}  (mean +/- 1 std{selection})")
+    axis.set_title(f"{dataset} / {backbone} / {metric}  (mean +/- 1 SEM{selection})")
     axis.grid(alpha=0.25)
     axis.legend(fontsize="x-small", loc="best")
     figure.tight_layout()

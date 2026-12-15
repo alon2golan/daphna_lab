@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 
 from ..acquisition import AcquisitionContext, Sampler
-from ..classifier import fit_head, predict
+from ..classifier import feature_normalize_mode, fit_head, predict
 from ..data.manifest import manifest_digest, read_manifest
 from ..data.device import resolve_device
 from ..data.compact_utils import cleanup_expanded_batch, extract_audio_batch
@@ -224,6 +224,40 @@ def _predict_batched(model, features, objective: dict, device: str, batch_size: 
     return torch.cat(parts, dim=1 if mc_passes > 1 else 0)
 
 
+GEOMETRIC_METHODS = {"core_set": "core_set", "kcenter": "core_set", "k_center": "core_set",
+                     "probcover": "probcover", "max_herding": "max_herding", "maxherding": "max_herding",
+                     "typiclust": "typiclust"}
+
+
+def _geometry_features(al_cfg: dict, mode: str) -> dict[str, str]:
+    """``acquisition.geometry_features`` as {geometric method: "pretrained" | "current"}.
+
+    ``pretrained`` (default) selects on the cached pretrained features. ``current``
+    re-encodes the pool with the current fine-tuned encoder each round. A string applies
+    to every geometric method; a mapping names methods (others stay ``pretrained``).
+    """
+    value = al_cfg.get("geometry_features", "pretrained")
+    choices = {"pretrained", "current"}
+    if isinstance(value, str):
+        modes = {name: str(value).lower() for name in set(GEOMETRIC_METHODS.values())}
+    elif isinstance(value, dict):
+        modes = {name: "pretrained" for name in set(GEOMETRIC_METHODS.values())}
+        for key, item in value.items():
+            name = GEOMETRIC_METHODS.get(str(key).lower().replace("-", "_"))
+            if name is None:
+                raise ValueError(f"acquisition.geometry_features: {key!r} is not a geometric method "
+                                 f"({sorted(set(GEOMETRIC_METHODS.values()))})")
+            modes[name] = str(item).lower()
+    else:
+        raise ValueError("acquisition.geometry_features must be a string or a method mapping")
+    if set(modes.values()) - choices:
+        raise ValueError(f"acquisition.geometry_features values must be one of {sorted(choices)}")
+    if mode != "fine_tune" and "current" in modes.values():
+        raise ValueError("acquisition.geometry_features: current needs adaptation: fine_tune "
+                         "(a frozen encoder's current features are the cached ones)")
+    return modes
+
+
 def _score_state_path(run_dir: Path, fold_name: str, seed: int, setting_name: str) -> Path:
     safe = setting_name.replace("/", "_").replace("\\", "_").replace(" ", "_")
     return run_dir / "checkpoints" / f"{fold_name}-seed{seed}-{safe}.json"
@@ -283,6 +317,10 @@ def run_experiment(config: dict[str, Any]) -> Path:
         _budget_targets(budget_cfg, len(pool_orig))
     if "cls_al" in all_methods and mode != "fine_tune":
         raise ValueError("CLS-AL is a full fine-tuning method; set adaptation: fine_tune")
+    geometry_modes = _geometry_features(al_cfg, mode)
+    if mode == "fine_tune" and feature_normalize_mode(train_cfg) != "none":
+        raise ValueError("training.feature_normalize applies to cached-feature heads; "
+                         "fine_tune uses training.head_layernorm instead")
     if "bald" in all_methods:
         if mode == "linearprob" or float(train_cfg.get("dropout", 0)) <= 0:
             raise ValueError("BALD requires a dropout-enabled task head; linearprob mode has no dropout")
@@ -353,12 +391,13 @@ def run_experiment(config: dict[str, Any]) -> Path:
         device=device,
     )
     feature_transform = str(al_cfg.get("feature_transform", "identity")).lower()
-    if feature_transform == "l2":
-        acquisition_features = torch.nn.functional.normalize(X, p=2, dim=1, eps=1e-12)
-    elif feature_transform in {"identity", "none"}:
-        acquisition_features = X
-    else:
+    if feature_transform not in {"l2", "identity", "none"}:
         raise ValueError("acquisition.feature_transform must be identity or l2")
+
+    def geometry_transform(values):
+        return torch.nn.functional.normalize(values, p=2, dim=1, eps=1e-12) if feature_transform == "l2" else values
+
+    acquisition_features = geometry_transform(X)
     mapped_records = [records[i] for i in present]
     raw_scores: list[dict] = []
     scores_path = run_dir / "scores.jsonl"
@@ -550,7 +589,13 @@ def run_experiment(config: dict[str, Any]) -> Path:
                             if additional:
                                 train_model = long_model = short_model = None
                                 probabilities = mc_probabilities = None
-                                if method in uncertainty_methods:
+                                round_features = acquisition_features
+                                # geometry_features: current selects on the fine-tuned encoder's
+                                # pool features. Before any label there is no fine-tuned model, so
+                                # that round uses the pretrained features.
+                                current_geometry = (GEOMETRIC_METHODS.get(method) is not None and bool(selected)
+                                                    and geometry_modes[GEOMETRIC_METHODS[method]] == "current")
+                                if method in uncertainty_methods or current_geometry:
                                     if not selected:
                                         raise ValueError(f"{method} requires nonzero initial_random_count")
                                     model_train_cfg = dict(train_cfg)
@@ -564,6 +609,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                             if reset_each_round and not acquisition_resume:
                                                 finetune_adapter.model.load_state_dict(initial_backbone)
                                                 finetune_head = None
+                                                finetune_shadows = None  # CLS-AL f_L/f_S reset with the model
                                             finetune_head, finetune_shadows = fit_finetune(
                                                 finetune_adapter, mapped_records, selected, target_rows(selected),
                                                 len(class_names), objective, finetune_cfg,
@@ -579,7 +625,14 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                         probabilities = torch.full((len(X), len(class_names)), 1.0 / len(class_names), dtype=torch.float32, device=device)
                                         pool_index = torch.as_tensor(pool, dtype=torch.long, device=device)
                                         probabilities[pool_index] = pool_probs
-                                        if method == "cls_al":
+                                        if current_geometry:
+                                            # Only labeled and candidate rows (all in the pool) are read
+                                            # by the selectors; other rows stay zero.
+                                            probabilities = None
+                                            round_features = torch.zeros_like(acquisition_features)
+                                            round_features[pool_index] = geometry_transform(
+                                                torch.as_tensor(dynamic, dtype=round_features.dtype, device=round_features.device))
+                                        elif method == "cls_al":
                                             probabilities = None
                                             long_probs = _predict_batched(finetune_shadows[1], encode_records(finetune_adapter, mapped_records, pool,
                                                 config.get("preprocessing", {}), encoder=finetune_shadows[0].model,
@@ -625,7 +678,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                     pool_ids=torch.arange(len(X)),
                                     labeled_ids=torch.as_tensor(selected, dtype=torch.long),
                                     candidate_ids=torch.as_tensor(candidates, dtype=torch.long),
-                                    features=acquisition_features,
+                                    features=round_features,
                                     probabilities=probabilities,
                                     mc_probabilities=mc_probabilities,
                                     seed=seed + budget_index,
@@ -642,6 +695,10 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                 )
                                 chosen = query_result.selected_ids
                                 query_metadata = query_result.metadata
+                                if GEOMETRIC_METHODS.get(method) and geometry_modes[GEOMETRIC_METHODS[method]] == "current":
+                                    # Written only for "current" settings, so default rows are unchanged.
+                                    query_metadata = {**query_metadata,
+                                                      "geometry_features": "current" if current_geometry else "pretrained"}
                                 selected.extend(chosen.detach().cpu().tolist())
                                 state["selected"] = selected
                                 state["query_metadata"] = query_metadata
@@ -655,6 +712,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                             if reset_each_round and not evaluation_resume:
                                 finetune_adapter.model.load_state_dict(initial_backbone)
                                 finetune_head = None
+                                finetune_shadows = None  # CLS-AL f_L/f_S reset with the model
                             finetune_head, finetune_shadows = fit_finetune(
                                 finetune_adapter, mapped_records, selected, target_rows(selected),
                                 len(class_names), objective, finetune_cfg, config.get("preprocessing", {}),
@@ -753,6 +811,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
     metadata["acquisition_protocol"] = {
         "methods": all_methods,
         "feature_geometry": feature_transform,
+        "geometry_features": {name: geometry_modes[name] for name in sorted(geometry_modes)},
         "geometric_metric": "euclidean (squared distance for greedy ranking)",
         "probcover_radius": al_cfg.get("deltas", [al_cfg.get("delta")]),
         "probcover_comparison": "distance <= delta",
