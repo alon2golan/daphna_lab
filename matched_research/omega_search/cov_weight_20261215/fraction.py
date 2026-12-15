@@ -21,7 +21,7 @@ def support(g,near):
 def lazy(kernel, first, limit):
     """Exact greedy for a fixed nonnegative integer affinity, including all ties."""
     n=kernel.shape[0]
-    covered=np.zeros(n,dtype=np.int32)
+    covered=np.zeros(n,dtype=np.result_type(kernel.dtype,np.int32))
     def entries(i):
         s=slice(*kernel.indptr[i:i+2])
         return kernel.indices[s],kernel.data[s]

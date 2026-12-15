@@ -1,3 +1,46 @@
+### Shared votes · graph agreement
+
+**Goal.** A single labeled image should represent a group of visually related images well. Ordinary ProbCover gives full credit whenever several balls cover the group in pieces. Shared votes gives more credit when one ball can represent the group together. Graph agreement discounts weak matches within a ball.
+
+**Step 1. Build a ball for every potential center.** Start with an empty set of selected images $S$. Give each training image a unit feature vector $x_i$. Use the same training pool and radius $r$ as the paired ProbCover run. Define
+
+$$A_{it}=\mathbf 1[\lVert x_i-x_t\rVert_2<r].$$
+
+**Step 2. Split one vote per image.** For each target $j$, form $N_j$ from $j$ and its 13 nearest other training images. The list can extend outside the ball. Count how many lists contain image $t$. Divide its vote equally among those lists.
+
+$$d_t=\sum_j\mathbf 1[t\in N_j],\qquad P_{tj}=\frac{\mathbf 1[t\in N_j]}{d_t}.$$
+
+**Step 3. Estimate agreement without labels.** Draw a directed edge from each training image to its 13 neighbors, excluding itself. Call this matrix $R$. Let $G=R+R^\top$ and let $D$ be the diagonal matrix of its row sums. Take the eigenvectors with the $C$ largest eigenvalues of $D^{-1/2}GD^{-1/2}$, one column per known class in the dataset. Normalize each row to length one to get $z_i$. These are graph coordinates. No class labels enter this calculation.
+
+$$a_{it}=\max(0,z_i^\top z_t).$$
+
+For **Shared votes · no graph**, skip this whole step and use $a_{it}=1$.
+
+**Step 4. Replace one affinity in the greedy selection rule.** In ProbCover the score of a candidate $i$ on a target $j$ is binary, $F_{ij}=A_{ij}$. With shared votes, each image $t$ inside the candidate's ball sends a fraction of its vote to group $j$.
+
+$$F_{ij}=\sum_t A_{it}a_{it}P_{tj}.$$
+
+This changes the similarity between a candidate and a target. It cannot generally be written as a single target weight $\omega_j$ multiplying the original ball. The outer greedy formula is the same as in MaxHerding.
+
+**Step 5. Select the next image.** Start with $m_j=0$ for all targets. At each step, choose the image that adds the most credit over the best representative of each group so far.
+
+$$i^*=\arg\max_{i\notin S}\sum_j\max(0,F_{ij}-m_j),\qquad
+m_j\leftarrow \max(m_j,F_{i^*j}),\qquad S\leftarrow S\cup\{i^*\}.$$
+
+Round affinities to five decimal places before choosing. Break ties by the earliest pool index. Update immediately after every choice. Every 100 selections obtain the labels, keep them all and evaluate using the original features. The labels affect classification only. The same order therefore applies to clean, synthetic and human labels.
+
+**Small example.** Image $t$ appears in four groups. If $t$ falls inside the ball of $i$ and their graph agreement is 0.8, each group receives $0.8/4=0.20$. A second image within the ball gives the same group another 0.30. The total is 0.50. If the best labeled image already gave that group 0.35, this candidate earns just 0.15 there. Sum the gains across all groups to choose the next image.
+
+**Why it can work.** With $a=1$, every image contributes one vote overall. Sum the credit when each contributor may choose its own best ball. This equals ordinary coverage. Requiring one best ball per group can only lower the sum. The difference is the cost of representing a group with separate centers. Adding agreement also lowers the credit for weak matches.
+
+### Controls in Five-bank comparison and Matched radii
+
+- **Shared votes** and **Graph agreement · after 100** use ProbCover for the first 100 images and then the corresponding rule above. **Normalized · from zero** divides the no-graph affinity by $\sum_t P_{tj}$.
+- **Graph agreement · target** multiplies the no-graph score by $a_{ij}$ after sharing. **Graph agreement · neighbors** weights a target by the mean agreement with its 13 peers.
+- **Nearest owner** starts with ProbCover's first 100. Let $s_j$ be the nearest selected image to $j$ in the original features. If $i$ is strictly closer, count $F_{ij}-F_{s_jj}$, including losses. Otherwise count zero. Update owners after every selection. This tests whether a target should receive the score of its actual nearest image. The same change applies to the normalized, shared plus direct and graph variants.
+- **Graph proxy** uses the signed dot product $z_i^\top z_j$ directly in this nearest-owner rule. Its controls exclude the self term, add the binary ball to the dot product or multiply by that ball. These variants retain the first 100.
+- **Incoming votes** changes only $\omega_j$. Each training image $t$ chooses a representative uniformly from $V_t$, either its ProbCover ball or $N_t$. Its expected contribution gives $\omega_j=\sum_{t:j\in V_t}1/|V_t|$. Multiply the original marginal gain for target $j$ by this value. Plain ProbCover and shared votes without graph agreement start at zero. The MaxHerding control shares its original first 100. All three keep the weights fixed.
+
 ### Closer only · disagreement
 
 A closer image can change a nearest-neighbor prediction. A farther image cannot. **The first 100 images are identical to ProbCover.** After that we change two things.
@@ -350,3 +393,25 @@ These two alternatives start with the same plain ProbCover labels and use its or
 2. Repeat 13 times. Each unlabeled image takes the average of its 13 closest other images' vectors from the previous step. Keep labeled vectors fixed. The entry for class $c$ is the probability of first encountering a labeled image of class $c$ in at most 13 moves.
 3. Divide each vector by its sum to get $p_j(c)$ conditional on reaching any label. Let $a_j$ be the nearest labeled image's class. **First-hit disagreement** uses $1-p_j(a_j)$. **First-hit rival** uses $\max_c p_j(c)-p_j(a_j)$. Give one vote if the path cannot reach a label. If all available scores vanish, use plain coverage.
 4. Use these weights throughout the next batch of 100. Newly selected images cover their balls immediately. Only revealed labels become sources for the next round. The readout is the original 1NN. The screen covers clean and fixed human labels.
+
+### Region votes and two plausible labels
+
+All seven variants below change only the weight in **Closer only · disagreement**. Start with the same ProbCover first 100. Use radius 0.65 for the CIFAR banks and 0.85 for ImageNet50. Form class means using the currently labeled examples. Keep the same strictly-closer rule, greedy single claim per target in each batch and all labels for the classifier.
+
+1. For target $j$, take the nearest labeled image $i$ and its observed class $a$. Its region $C_i$ is every training image whose closest labeled image is also $i$.
+2. Classify all training images provisionally by the closest unit class mean. For each class $c$, let $q_i(c)$ be its share of these predictions in $C_i$. Let $r_i=\max_c q_i(c)-q_i(a)$. Use these predictions only to decide which new images to label.
+3. Look at the 13 nearest other images to $j$. Let $d_j$ be the fraction for which $a$ is not the first choice. Let $e_j$ be the fraction for which $a$ is outside the first **two** choices. Set $O_j=1$ when the target is outside all previous labeled balls. Otherwise $O_j=0$.
+4. Pick one weight, fixed for this 100-image batch. Reveal labels only after all 100 choices.
+
+| Weight | Vote | Motivation |
+|---|---|---|
+| Original disagreement | $d_j$ | Ask where nearby predictions contradict the label. |
+| Whole region | $1-q_i(a)$ | Check whether the same label is disputed throughout the region. |
+| Region and local | $d_j(1-q_i(a))$ | Require disagreement at both scales. |
+| Region rival | $r_i$ | Favor evidence for one alternative. |
+| Region fallback | $d_j$ if $r_i>0$, else $O_j$ | Use ordinary coverage when the region supports its current label. |
+| Two plausible labels | $e_j$ | Competing labels can both be common under asymmetric noise. |
+| Two plausible labels + coverage | $O_j+(1-O_j)e_j$ | Keep one full vote for every uncovered target. |
+| Half credit for runner-up | $(d_j+e_j)/2$ | A runner-up disagreement counts half as much. |
+
+Suppose the current class is cat. Three peers put cat first, six put cat second and four rank it lower. The original vote is 10/13, the two-label vote is 4/13 and half credit gives 7/13. If 70% of the full region predicts cat, its disagreement is 0.30. The joint vote is 3/13. No hidden noise rate is used.

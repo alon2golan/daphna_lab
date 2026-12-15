@@ -94,10 +94,20 @@ def collect():
         t['all']=t[['strongest','npc']].max(axis=1,skipna=False)
         if b!='byol':np.testing.assert_allclose(t.plain,t.probcover,atol=.041)
         dynamics=pd.read_csv(HERE/f'shortfall_{b}.csv')
-        checks=pd.concat([pd.read_csv(HERE/f'{name}_{b}.csv') for name in ('walk','remaining')]+[dynamics])
+        actual=pd.read_csv(HERE/f'nearest_{b}.csv')
+        binary=actual[actual.method.eq('nearest_plain')]
+        actual=actual[~actual.method.eq('nearest_plain')]
+        checks=pd.concat([pd.read_csv(HERE/f'{name}_{b}.csv') for name in ('walk','remaining','spectral','coherence','popularity')]+[dynamics,actual])
         keys=['bank','radius','condition','budget','seed','annotation_sha256']
         plain=scores[scores.method=='plain']
-        for method in ('walk','rival','stop','remaining','binary','pc_attainable','pc_possible','mh_attainable','mh_possible'):
+        verify=plain.merge(binary,on=keys+['membership_key'],validate='one_to_one')
+        assert len(verify)==len(binary)==len(plain)
+        np.testing.assert_allclose(verify.one_nn_x,verify.one_nn_y,atol=1e-5)
+        for method in ('walk','rival','stop','remaining','binary','pc_attainable','pc_possible','mh_attainable','mh_possible',
+                       'nearest_spread','nearest_equal','nearest_direct','graph_agreement','graph_no_self','graph_coverage','graph_inside',
+                       'cold_source','cold_spread','cold_equal','source','target','nearest_source','nearest_target','coherent',
+                       'pc_incoming_ball','pc_incoming_local','mh_incoming_ball','mh_incoming_local',
+                       'shared_incoming_ball','shared_incoming_local'):
             candidate=checks[checks.method==method]
             joined=plain.merge(candidate,on=keys,validate='one_to_one')
             assert len(joined)==len(candidate)==(20*(1+(b!='imagenet50')) if method in ('walk','rival') else len(plain))
@@ -106,7 +116,7 @@ def collect():
                 parent=ref[ref.method.eq('maxherding')&ref.budget.eq(100)]
                 assert len(parent)==len(first)
                 assert first.set_index('condition').membership_key_y.sort_index().equals(parent.set_index('condition').membership_key.sort_index())
-            else:
+            elif not method.startswith('cold_') and '_incoming_' not in method:
                 assert first.membership_key_x.eq(first.membership_key_y).all()
             t[method]=candidate.set_index(['condition','budget']).one_nn
         out.append(t.reset_index().assign(bank=b,radius=RADII[b]))

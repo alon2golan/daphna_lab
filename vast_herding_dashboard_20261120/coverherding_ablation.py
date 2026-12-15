@@ -31,6 +31,13 @@ WEIGHTS = {
     "pc_closer_every_decay": "Closer only · diminishing votes",
     "pc_closer_every_vote": "Closer only · disagreement",
     "pc_closer_every_local_vote": "Closer only · local prototypes",
+    "pc_closer_every_region": "Whole region",
+    "pc_closer_every_region_joint": "Region and local",
+    "pc_closer_every_region_rival": "Region rival",
+    "pc_closer_every_region_fallback": "Region fallback",
+    "pc_closer_every_two": "Two plausible labels",
+    "pc_closer_every_two_cover": "Two plausible labels + coverage",
+    "pc_closer_every_two_half": "Half credit for runner-up",
     "pc_closer_every_holdout": "Closer only · omit nearest",
     "pc_closer_reopen_votes": "Closer only · coverage first",
     "pc_closer_every_plus": "Closer only · add coverage",
@@ -113,6 +120,8 @@ GROUPS = {
     "Coverage and disagreement": ["pc_closer_every_vote","pc_closer_reopen_votes","pc_closer_every_plus"],
     "Prototype check": ["pc_closer_every_vote","pc_closer_every_local_vote","pc_closer_every_holdout"],
     "Predicted change": ["pc_closer_every_vote", *[m for m in WEIGHTS if m.startswith("pc_switch_")]],
+    "Region votes": ["pc_closer_every_vote", *[m for m in WEIGHTS if m.startswith("pc_closer_every_region")]],
+    "Two plausible labels": ["pc_closer_every_vote","pc_closer_reopen_votes", *[m for m in WEIGHTS if m.startswith("pc_closer_every_two")]],
     "Local rank": [m for m in WEIGHTS if "_rank_" in m],
     "1NN changes · ProbCover": [m for m in WEIGHTS if m.startswith("pc_boundary_")],
     "1NN changes · MaxHerding": [m for m in WEIGHTS if m.startswith("mh_boundary_")],
@@ -352,8 +361,12 @@ def page():
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
         return
-    study=st.segmented_control("Study",["Acquisition weights","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
+    study=st.segmented_control("Study",["Acquisition weights","Five-bank comparison","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
                                default="Acquisition weights",key="cova_study")
+    if study=="Five-bank comparison":
+        from vast_herding_dashboard_20261120 import transfer_panel
+        transfer_panel.page(view)
+        return
     if study=="Matched radii":
         followup.spread(view)
         return
@@ -424,6 +437,8 @@ def page():
         else:
             st.info("No measured pairs yet.")
         if field=="one_nn":
+            if case in ("asym40","asym50"):
+                followup.recheck(bank,case)
             followup.show_mechanism(bank,case)
             followup.locked(bank,case)
             followup.reach_panel(bank)

@@ -2,9 +2,13 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
-## Clean follow-up · Shared votes
+## December 16 · Shared votes with graph agreement
 
-In the [ablation page](http://127.0.0.1:18510/coverherding-ablation), choose **Matched radii → Scorecard**. The [shared-vote study](SPREAD.md) compares 14 variants at the clean-tuned parent radii with ordinary MaxHerding, both U-Herding references, both relevant ProbCover radii and NPC. On clean 1NN, Shared votes won 13/14 at +0.54 pp on CIFAR-100 SimCLR, 13/14 at +0.93 on ImageNet50 BYOL and only 3/14 at −0.67 on CIFAR-100 BYOL against the strongest including NPC. On the matched CPU MLP it won 19/42 against ProbCover (+0.12 pp). These are exploratory results with selected radii. See the linked study for the proof, exact method, per-bank CIs and results on the separate official human condition.
+Open **coverherding ablation → Five-bank comparison → Scorecard** for the latest measurements. The [transfer report](TRANSFER.md) gives the clean, synthetic, human, radius and smaller-pool results and reproduction steps. A single clean 1NN selector wins 55/70 budgets against the strongest of three references. The strongest three banks win 42/42 and CIFAR BYOL wins just 3/14. The MLP is much weaker. This is a change in acquisition affinity. The separate [incoming vote ablation](POPULARITY.md) changes only the target weight and fails to generalize.
+
+## Earlier clean follow-up · Shared votes
+
+In the [ablation page](http://127.0.0.1:18510/coverherding-ablation), choose **Matched radii → Scorecard**. The [shared-vote study](SPREAD.md) originally compared 14 variants at the clean-tuned parent radii with ordinary MaxHerding, both U-Herding references, both relevant ProbCover radii and NPC. On clean 1NN, Shared votes won 13/14 at +0.54 pp on CIFAR-100 SimCLR, 13/14 at +0.93 on ImageNet50 BYOL and only 3/14 at −0.67 on CIFAR-100 BYOL against the strongest including NPC. On the matched CPU MLP it won 19/42 against ProbCover (+0.12 pp). These are exploratory results with selected radii. See the linked study for the proof, exact method, per-bank CIs and results on the separate official human condition.
 
 ## Current candidate · closer only with disagreement
 

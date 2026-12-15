@@ -19,7 +19,8 @@ from vast_noisy.noise import generate_noise
 SWITCH = '--switch' in sys.argv
 MODE = '--mode' in sys.argv or SWITCH
 REACH = '--reach' in sys.argv
-LOCKED = '--closer' in sys.argv or MODE or REACH
+RECHECK = next((a.split('=')[1] for a in sys.argv if a.startswith('--recheck=')),None)
+LOCKED = '--closer' in sys.argv or MODE or REACH or RECHECK is not None
 DRAWS = tuple(range(2026121511,2026121516)) if LOCKED else (2026121501,2026121502,2026121503)
 TAG = 'locked' if LOCKED else 'unseen'
 METHOD = 'pc_closer_every_vote' if LOCKED else 'pc_every_decay'
@@ -41,6 +42,14 @@ if REACH:
     assert not MODE
     TAG = 'reach_five'
     METHOD = 'pc_closer_reopen_votes'
+
+
+if RECHECK:
+    assert not (SWITCH or MODE or REACH)
+    assert RECHECK in ('region_fallback','two','two_half')
+    TAG = RECHECK + '_retest'
+    METHOD = 'pc_closer_every_' + RECHECK
+    CASES = ['asym40','asym50']
 
 
 def digest_array(a):
@@ -145,7 +154,7 @@ def collect():
     assert set(synthetic.draw.astype(int))==set(DRAWS)
     t=synthetic.pivot(index=['bank','condition','budget','draw'],columns='method',values='one_nn')
     assert t[[METHOD,'maxherding','probcover']].notna().all().all()
-    if MODE or REACH:
+    if MODE or REACH or RECHECK:
         old = pd.read_csv(HERE/'locked_scores.csv',dtype={'draw':str})
         keys = ['bank','draw','condition','method','budget']
         base = d[~d.method.eq(METHOD)].set_index(keys).sort_index()
@@ -160,7 +169,7 @@ def collect():
     t['best2']=t[['maxherding','probcover']].max(axis=1)
     rows=[]
     references=['probcover','maxherding','best2']
-    if MODE or REACH:
+    if MODE or REACH or RECHECK:
         references+=['pc_closer_every_vote']
     if LOCKED:
         assert t.control060.notna().equals(pd.Series(t.index.get_level_values(0)=='byol',index=t.index))
@@ -179,7 +188,7 @@ def collect():
 
 
 if __name__=='__main__':
-    args=[s for s in sys.argv[1:] if s not in ('--closer','--mode','--switch','--reach')]
+    args=[s for s in sys.argv[1:] if not s.startswith('--recheck=') and s not in ('--closer','--mode','--switch','--reach')]
     if args==['report']:
         collect()
     else:

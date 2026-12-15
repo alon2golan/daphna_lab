@@ -67,7 +67,13 @@ def weight(name, z, near, g, covered, current, selected, observed):
         pred = holdout.predict(z,selected,owner,current,centers,logits)
     else:
         pred = logits.argmax(1)
+    if name.startswith('pc_every_region'):
+        import region
+        return region.score(name[len('pc_every_'):],current,pred,owner,near,covered)
     nearest = owner[current]
+    if name.startswith('pc_every_two'):
+        import region
+        return region.top_two(name[len('pc_every_'):],logits,pred,nearest,near,covered)
     wrong = (pred != nearest).astype(np.int64)
     if name in ('pc_balance', 'pc_sqrt', 'pc_supply', 'pc_demand', 'pc_local_balance'):
         n = np.bincount(owner)[pred]

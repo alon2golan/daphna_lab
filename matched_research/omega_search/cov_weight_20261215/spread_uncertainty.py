@@ -20,15 +20,18 @@ def resample(truth, paired, repeats=5000, seed=13013):
             sims[start:start+size]+=paired[idx].sum(axis=1)
     return np.quantile(sims/len(truth),[.025,.975],axis=0).T
 
-def measure(bank):
+def measure(bank,candidate='spread'):
     x,_,_,eligible,labels,test,truth=pilot.validated(bank)
     m=pilot.metadata(bank)
     scores=pd.read_csv(HERE/f'spread_{bank}.csv')
     orders=np.load(HERE/f'spread_{bank}.npz')
+    other=np.load(HERE/f'nearest_{bank}.npz') if candidate=='nearest_spread' else orders
+    if candidate=='nearest_spread':
+        scores=pd.concat([scores,pd.read_csv(HERE/f'nearest_{bank}.csv')],ignore_index=True)
     cases=['clean']+(['cifar100n'] if bank!='imagenet50' else [])
     paired=np.zeros((len(truth),len(cases)),float)
-    for method,sign in [('plain',-1),('spread',1)]:
-        ids=orders[method][:1400]
+    for method,sign in [('plain',-1),(candidate,1)]:
+        ids=other['spread'][:1400] if method==candidate else orders['plain'][:1400]
         sim=pilot.unit(test) @ pilot.unit(x)[ids].T
         for b in range(100,1401,100):
             selected=ids[:b]
@@ -48,11 +51,13 @@ def measure(bank):
         rows=scores[scores.condition.eq(c)&scores.budget.le(1400)]
         val=rows.pivot(index='budget',columns='method',values='val_nn')
         results.append(dict(bank=bank,condition=c,images=len(truth),gain=paired[:,j].mean(),
-                            lower=bounds[j,0],upper=bounds[j,1],validation=(val.spread-val.plain).mean(),
+                            lower=bounds[j,0],upper=bounds[j,1],validation=(val[candidate]-val.plain).mean(),
                             improved=int((paired[:,j]>0).sum()),hurt=int((paired[:,j]<0).sum())))
     return results
 
 if __name__=='__main__':
-    df=pd.DataFrame(r for b in RADII for r in measure(b))
+    import sys
+    cand='nearest_spread' if '--nearest' in sys.argv else 'spread'
+    df=pd.DataFrame(r for b in RADII for r in measure(b,cand))
     print(df.to_string(index=False))
-    df.to_csv(HERE/'spread_uncertainty.csv',index=False,float_format='%.6f')
+    df.to_csv(HERE/f'{cand}_uncertainty.csv',index=False,float_format='%.6f')

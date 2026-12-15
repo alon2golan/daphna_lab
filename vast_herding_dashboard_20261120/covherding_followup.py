@@ -464,6 +464,39 @@ STYLES.update({m:(color,'solid',shape) for m,color,shape in zip(SHARED.values(),
 STYLES['ProbCover · 0.65']=('#976716','solid','triangle-down')
 
 
+MORE={
+    'cold_source':('Shared votes · graph agreement','#007C5C','triangle-up'),
+    'cold_spread':('Shared votes · no graph','#0070DA','circle'),
+    'cold_equal':('Normalized · from zero','#AF4530','square'),
+    'source':('Graph agreement · after 100','#946421','triangle-down'),
+    'target':('Graph agreement · target','#BB3460','diamond'),
+    'coherent':('Graph agreement · neighbors','#811973','cross'),
+    'nearest_spread':('Shared votes · nearest owner','#9663B9','square'),
+    'nearest_source':('Graph agreement · nearest owner','#1999AC','diamond'),
+    'nearest_target':('Target agreement · nearest owner','#A74486','x'),
+    'nearest_equal':('Normalized · nearest owner','#497637','circle'),
+    'nearest_direct':('Shared + direct · nearest owner','#257392','star'),
+    'graph_agreement':('Graph proxy · nearest owner','#5C8E1A','triangle-up'),
+    'graph_coverage':('Graph proxy + coverage','#C84D19','star'),
+    'graph_no_self':('Graph proxy · exclude self','#093AB3','cross'),
+    'graph_inside':('Graph proxy · in ball','#386F34','diamond'),
+    'pc_incoming_ball':('ProbCover · incoming ball votes','#168195','square'),
+    'pc_incoming_local':('ProbCover · incoming 13-NN votes','#3912AA','cross'),
+    'mh_incoming_ball':('MaxHerding · incoming ball votes','#DC3148','x'),
+    'mh_incoming_local':('MaxHerding · incoming 13-NN votes','#5D5AC2','triangle-down'),
+    'shared_incoming_ball':('Shared · incoming ball votes','#56983B','square'),
+    'shared_incoming_local':('Shared · incoming 13-NN votes','#B86708','triangle-up')
+}
+SHARED.update({m:style[0] for m,style in MORE.items()})
+STYLES.update({name:(color,'solid',symbol) for name,color,symbol in MORE.values()})
+
+
+def spread_parent(method):
+    if method.startswith('mh_'):return 'maxherding'
+    if method.startswith('shared_incoming'):return 'cold_spread'
+    return 'plain'
+
+
 def spread_results():
     scores=pd.read_csv(ROOT/'spread.csv')
     if len(scores)!=580 or scores.duplicated(['bank','condition','budget']).any():
@@ -481,7 +514,9 @@ def spread_results():
                 raise ValueError('Incomplete candidate history')
             first=part[part.budget.eq(100)].iloc[0]
             for m in ids:
-                parent='maxherding' if m.startswith('mh_') else 'plain'
+                if m.startswith(('cold_', 'pc_incoming_', 'shared_incoming_')):
+                    continue
+                parent=spread_parent(m)
                 if abs(first[m]-first[parent])>1e-5:
                     raise ValueError('First batch differs from its parent')
             small=part[part.budget.isin(HORIZON)]
@@ -497,8 +532,8 @@ def spread_table(data):
     for m,title in SHARED.items():
         if data[m].isna().all():
             continue
-        parent='maxherding' if m.startswith('mh_') else 'plain'
-        row={'Method':title,'Parent':'MaxHerding' if m.startswith('mh_') else 'ProbCover'}
+        parent=spread_parent(m)
+        row={'Method':title,'Parent':{'maxherding':'MaxHerding','plain':'ProbCover','cold_spread':SHARED['cold_spread']}[parent]}
         for ref,label in [(parent,'Paired parent'),('strongest','Best without NPC'),('all','Best including NPC')]:
             delta=(data[m]-data[ref]).round(6)
             if len(delta)!=14 or delta.isna().any():
@@ -515,9 +550,10 @@ def spread(view):
     case=b.selectbox('Noise condition',cases,format_func=cov.ui.condition_name,key='cova_sp_case')
     data=spread_results()
     part=data[data.bank.eq(bank)&data.condition.eq(case)]
-    st.caption(f'Every rule starts with its parent’s first 100 labels. The ball radius is {part.radius.iloc[0]:.2f}. '
+    st.caption(f'The ball radius is {part.radius.iloc[0]:.2f}. '
                'Radii were chosen on the clean test set. Treat these comparisons as exploratory. '
-               'Each new rule keeps every label. The NPC reference retains its own filter.')
+               'Graph agreement and its no-graph control start at zero, as do normalized from zero '
+               'and incoming votes on ball or shared scores. Others use their parent’s first 100. NPC keeps its AUM filter.')
     st.markdown('**Shared votes** splits each covered image’s vote equally among the neighborhoods that contain it. '
                 'A candidate earns only the increase over the best vote each target has already received.')
     refs={'plain':'ProbCover','maxherding':'MaxHerding','uherding':HUMAN['uherding'],
@@ -533,15 +569,16 @@ def spread(view):
     curves,summary=st.tabs(['Learning curves','Scorecard'])
     cpu=None
     if case in ('clean','cifar100n'):
-        cpu=pd.read_csv(ROOT/'spread_cpu.csv')
+        cpu=pd.concat([pd.read_csv(ROOT/f'{tag}_cpu.csv') for tag in ['spread','nearest','coherence']])
         cpu=cpu[cpu.bank.eq(bank)&cpu.condition.eq(case)]
         paired=cpu.pivot(index='budget',columns='method',values='cpu_mlp')
-        if list(paired.index)!=HORIZON or paired.isna().any().any() or paired.loc[100].nunique()!=1:
+        if list(paired.index)!=HORIZON or paired.isna().any().any() or paired.loc[100,['plain','spread','nearest_spread']].nunique()!=1:
             raise ValueError('Incomplete matched MLP scores')
     with curves:
-        if cpu is not None and 'spread' in active:
-            st.caption('The 300-epoch CPU MLP check always compares Shared votes with its paired ProbCover, 100–1,400 labels.')
-            draw(cpu,{'plain':'ProbCover','spread':'Shared votes'},{'MLP · paired CPU check':'cpu_mlp'},
+        fits={'plain':'ProbCover',**{m:active[m] for m in active if m in ('spread','nearest_spread','cold_source')}}
+        if cpu is not None and len(fits)>1:
+            st.caption('The CPU MLP check covers measured variants vs. matched ProbCover, 100–1,400 labels.')
+            draw(cpu[cpu.method.isin(fits)],fits,{'MLP · paired CPU check':'cpu_mlp'},
                  'plain' if ref else None,'ch_spcpu')
         long=part.melt(id_vars='budget',value_vars=list(names),var_name='method',value_name='one_nn')
         draw(long,names,{'Cosine 1NN':'one_nn'},ref,'ch_spnn',cov.BUDGETS)
@@ -573,7 +610,7 @@ def spread(view):
             delta=(paired.spread-paired.plain).round(6)
             st.subheader('Shared votes vs. ProbCover · MLP',anchor=False)
             st.caption(f'{delta.gt(0).sum()}/14 wins and {delta.eq(0).sum()} ties. Mean gain {delta.mean():+.2f} pp.')
-            st.dataframe(paired.rename(columns={'spread':'Shared votes','plain':'ProbCover'}).assign(
+            st.dataframe(paired[['plain','spread']].rename(columns={'spread':'Shared votes','plain':'ProbCover'}).assign(
                 **{'Gain (pp)':delta}).rename_axis('Labels').reset_index(),width='stretch',hide_index=True)
 
         with st.expander('Why does sharing votes change the selected images?'):
@@ -589,3 +626,32 @@ def spread(view):
                        'training pool. Selection uses the same features for every noise setting.')
             st.dataframe(pd.DataFrame([{'Coverage (pp)':change.covered.mean(),'Split cost (pp)':change.split_cost.mean(),
                                         'Shared score (pp)':change.shared.mean()}]).round(3),hide_index=True,width='stretch')
+
+
+def recheck_table(bank,case):
+    methods={'locked':'Closer only · disagreement','region_fallback_retest':'Region fallback',
+             'two_retest':'Two plausible labels','two_half_retest':'Half credit for runner-up'}
+    rows=[]
+    for fname,title in methods.items():
+        data=pd.read_csv(ROOT/f'{fname}.csv')
+        x=data[data.bank.eq(bank)&data.condition.eq(case)&data.cap.eq(1400)]
+        def result(ref):
+            row=x[x.reference.eq(ref)]
+            if len(row)!=1:
+                raise ValueError('Missing paired result')
+            item=row.iloc[0]
+            if not 0<=item.wins<=14-item.ties<=14:
+                raise ValueError('Invalid win count')
+            return f'{item.wins}/14 ({item.mean_pp:+.2f})'
+        rows.append({'Weight':title,'vs. ProbCover':result('probcover'),'vs. MaxHerding':result('maxherding'),
+                     'vs. stronger of both':result('best2'),
+                     'vs. original disagreement':result('pc_closer_every_vote') if fname!='locked' else '—'})
+    return pd.DataFrame(rows)
+
+
+def recheck(bank,case):
+    st.subheader('Can two plausible labels explain disagreement?',anchor=False)
+    st.caption('Five paired annotation draws at the selected asymmetric rate. Each cell gives strict wins over '
+               '14 budgets and mean gain in pp. We take the higher reference for each draw and budget before '
+               'averaging the five differences. The learning curves use the original draw separately.')
+    st.dataframe(recheck_table(bank,case),hide_index=True,width='stretch')

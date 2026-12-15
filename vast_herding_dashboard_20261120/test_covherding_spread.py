@@ -29,14 +29,14 @@ def test():
         data=scores[scores.condition.eq('clean')&scores.bank.eq(bank)].sort_values('budget')
         np.testing.assert_allclose(numbers(chart[-1]['y']),data.spread-data.plain,atol=1e-6)
         assert chart[-1]['legendgroup']=='Shared votes'
-        assert len(app.dataframe[0].value)==14 and len(app.dataframe[1].value)==3
+        assert len(app.dataframe[0].value)==len(f.SHARED) and len(app.dataframe[1].value)==3
         assert app.dataframe[0].value.iloc[0,4].startswith('3/14' if bank=='byol' else '13/14')
         for c,part in scores[scores.bank.eq(bank)].groupby('condition'):
             table=f.spread_table(part[part.budget.le(1400)])
-            assert len(table)==(12 if c.startswith(('sym','asym')) else 14)
+            assert len(table)==len(f.SHARED)-2*int(c.startswith(('sym','asym')))
     app.multiselect(key='cova_sp_vars').set_value(['spread','walk','remaining']).run()
     app.selectbox(key='cova_sp_case').set_value('sym30').run()
-    assert not app.exception and len(app.get('plotly_chart'))==1 and len(app.dataframe[0].value)==12
+    assert not app.exception and len(app.get('plotly_chart'))==1 and len(app.dataframe[0].value)==len(f.SHARED)-2
     print('Verified tuned radii, CPU pairs, complete original-grid scores and both 1NN comparison tables.')
 
 if __name__=='__main__':test()

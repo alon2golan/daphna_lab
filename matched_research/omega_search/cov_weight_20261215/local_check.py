@@ -20,9 +20,16 @@ assert digest(Path(group.__file__)) == '5350aef66f211b4a713de3365d5c3f7f86876f46
 def run(bank, cases, methods, budgets, external=None):
     if bank!='imagenet50':
         assert "cifar100n" in cases
-    x, _, _, eligible, annotations, test, truth = validated(bank)
-    meta = metadata(bank)
-    raw = np.load(local(CASE[bank][1]),mmap_mode='r')
+    if bank in ('barlow','moco'):
+        from transfer_votes import load, ROOT
+        x,_,truth,eligible,annotations,_=load(bank)
+        meta=metadata('byol')
+        raw=np.load(ROOT/bank/'train.npy',mmap_mode='r')
+        test=np.load(ROOT/bank/'test.npy',mmap_mode='r')
+    else:
+        x, _, _, eligible, annotations, test, truth = validated(bank)
+        meta = metadata(bank)
+        raw = np.load(local(CASE[bank][1]),mmap_mode='r')
     if bank=='imagenet50':
         val = np.load(SOURCE/'imagenet50_covsplit_20261208/inputs/validation.npy')
     else:
@@ -41,7 +48,7 @@ def run(bank, cases, methods, budgets, external=None):
         for b in budgets:
             for method in (['unit',*methods] if external is None else methods):
                 record = HERE/bank/('cpu' if external is None else 'human_cpu')/f'{c}_{method}.csv'
-                record.parent.mkdir(exist_ok=True)
+                record.parent.mkdir(parents=True,exist_ok=True)
                 old = pd.read_csv(record) if record.exists() else None
                 if external is None:
                     path = HERE/bank/'orders'/c/f'{method}.npz'

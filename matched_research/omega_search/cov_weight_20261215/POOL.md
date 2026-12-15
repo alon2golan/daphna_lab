@@ -1,0 +1,5 @@
+# Consistency when the training pool changes
+
+Freeze the two versions of shared votes starting from no labels and the plain parent. No new tuning. Five random 80% subsets of each original eligible training pool, seeds 101 through 105, shared across methods. Retain the earlier radii of 0.60, 0.65, 0.85, 0.65 and 0.65 for CIFAR BYOL, CIFAR SimCLR, ImageNet50 BYOL, CIFAR MoCo and CIFAR Barlow respectively. Rebuild neighborhoods, graph coordinates and all three sequences entirely on each subset. Exclude original validation and test images from acquisition. Reuse the original fixed annotation vectors after full alignment, including CIFAR-100N. Use the same clean test set.
+
+Report the average paired test gain in percentage points, the number of subsets with positive mean gain, and how often the mean over the five subsets is positive at each of the 14 budgets. Compare to the plain parent on exactly the same pool, never to original scores on the larger pool. The primary check concerns clean 1NN. These overlapping subsets are a sensitivity analysis. They do not supply five independent test sets.
