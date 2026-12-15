@@ -16,11 +16,19 @@ SOURCE = Path('/private/tmp/cov-weight-head-20261215')
 sys.path[:0] = [str(HERE.parents[2]),str(SOURCE)]
 from vast_noisy.noise import generate_noise
 
-LOCKED = '--closer' in sys.argv
+MODE = '--mode' in sys.argv
+LOCKED = '--closer' in sys.argv or MODE
 DRAWS = tuple(range(2026121511,2026121516)) if LOCKED else (2026121501,2026121502,2026121503)
 TAG = 'locked' if LOCKED else 'unseen'
 METHOD = 'pc_closer_every_vote' if LOCKED else 'pc_every_decay'
 CASES = [k+str(r) for k in ('sym','asym') for r in (20,30,40,50)]
+
+
+if MODE:
+    # Post-hoc repeat on the SAME noise vectors. Never overwrite the locked panel.
+    TAG = 'majority'
+    METHOD = 'pc_closer_every_mode'
+    CASES = ['asym40','asym50']
 
 
 def digest_array(a):
@@ -112,8 +120,8 @@ def run(bank):
 
 
 def collect():
-    d=pd.concat([pd.read_csv(p) for p in sorted((HERE/TAG).glob('*/*.csv'))])
-    assert len(d)==(len(DRAWS)*3*8+2)*20*3+int(LOCKED)*(len(DRAWS)*8+1)*20
+    d=pd.concat([pd.read_csv(p,dtype={'draw':str}) for p in sorted((HERE/TAG).glob('*/*.csv'))])
+    assert len(d)==(len(DRAWS)*3*len(CASES)+2)*20*3+int(LOCKED)*(len(DRAWS)*len(CASES)+1)*20
     assert d.groupby(['bank','condition','draw']).annotation_sha256.nunique().eq(1).all()
     assert d[d.bank!='imagenet50'].groupby(['draw','condition']).annotation_sha256.nunique().eq(1).all()
     synthetic=d[d.condition!='cifar100n']
@@ -121,9 +129,23 @@ def collect():
     assert set(synthetic.draw.astype(int))==set(DRAWS)
     t=synthetic.pivot(index=['bank','condition','budget','draw'],columns='method',values='one_nn')
     assert t[[METHOD,'maxherding','probcover']].notna().all().all()
+    if MODE:
+        old = pd.read_csv(HERE/'locked_scores.csv',dtype={'draw':str})
+        keys = ['bank','draw','condition','method','budget']
+        base = d[~d.method.eq(METHOD)].set_index(keys).sort_index()
+        actual = old.set_index(keys).loc[base.index]
+        pd.testing.assert_frame_equal(base,actual)
+        target = old[old.method.eq('pc_closer_every_vote') & old.condition.isin(CASES)]
+        ref = target.set_index(['bank','condition','budget','draw'])
+        new = synthetic[synthetic.method.eq(METHOD)].set_index(['bank','condition','budget','draw'])
+        pd.testing.assert_series_equal(new.annotation_sha256.sort_index(),ref.annotation_sha256.sort_index())
+        t['pc_closer_every_vote'] = ref.one_nn
+        assert t.pc_closer_every_vote.notna().all()
     t['best2']=t[['maxherding','probcover']].max(axis=1)
     rows=[]
     references=['probcover','maxherding','best2']
+    if MODE:
+        references+=['pc_closer_every_vote']
     if LOCKED:
         assert t.control060.notna().equals(pd.Series(t.index.get_level_values(0)=='byol',index=t.index))
         t['with060']=t[['best2','control060']].max(axis=1,skipna=False)
@@ -141,7 +163,7 @@ def collect():
 
 
 if __name__=='__main__':
-    args=[s for s in sys.argv[1:] if s!='--closer']
+    args=[s for s in sys.argv[1:] if s not in ('--closer','--mode')]
     if args==['report']:
         collect()
     else:

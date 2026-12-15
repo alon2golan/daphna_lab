@@ -97,6 +97,9 @@ def weight(name, z, near, g, covered, current, selected, observed):
     if name == 'pc_mass':
         return g @ (wrong * ~covered)
     votes = pred[near]
+    if name in ('pc_every_expected','pc_every_distinct','pc_every_mode'):
+        import agreement
+        return agreement.score(name,votes,nearest,len(centers))
     same = (votes == nearest[:, None]).sum(1)
     if name.startswith("pc_every_owner_"):
         # Is the nearest label itself trusted? No true class enters the score.

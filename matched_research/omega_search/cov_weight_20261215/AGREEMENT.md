@@ -1,0 +1,13 @@
+# Does an alternative class need support?
+
+Freeze three changes to the target weight of Closer only · disagreement. Keep the same 13 peers, original radius, first 100 images, strict closer test, all annotations and both datasets. No class transition information enters selection. Compare the candidate against the exact closer parent on the existing draws. Screen on validation accuracy first, then report all test results using unchanged 1NN. Clean and asymmetric 50% are the weaknesses. Verify whether any gain transfers across the other asymmetric rates and all symmetric levels, showing human CIFAR-100N separately. Retain the 12 of 14 and half-point criterion against each budget's strongest reference.
+
+Write p for the predicted class frequencies among the 13 peers and a for the nearest observed label. Original disagreement uses 1 minus p(a). If a new label is drawn independently from the peer mixture, the expected match probability is the sum of squared class frequencies. The old match probability is p(a). Weight by the positive difference. This is a model of peer agreement, not an unbiased estimate of how often real noisy observations are correct. Compare a second rule using two distinct peers for the agreement probability. As a third control use the most likely class instead of sampling from p. All three use exact integer arithmetic up to a global positive factor. If all scores are zero, use the same remaining-target fallback as the parent. No modifications to the classifier.
+
+## Transfer at high asymmetric rates
+
+After the initial study the majority gap gained +1.07 pp over plain closer disagreement at 50% asymmetric noise. Its gain was negative at every other simulated rate. Repeat both 40% and 50% on the same five noise draws as the primary study. These are exploratory comparisons after seeing the primary results. Keep the human controls separately aligned. Compare to the fixed parent, ProbCover and MaxHerding. Run unseen.py --mode followed by unseen.py --mode report.
+
+## Outcome
+
+The original disagreement rule retained the strongest symmetric result in this set. Across three banks on the original draw it won 146/168 at +3.99 pp against the best of three. The expected-agreement, distinct-peer and majority-gap rules won 122, 121 and 135 respectively. None improved the clean regime. The apparent high-asymmetry benefit of the majority gap reversed on the repeat draws. At 50% it won 5/42 against its closer parent (−1.15 pp) and 0/42 against the better of MaxHerding and ProbCover (−1.93 pp). At 40% it won 1/42 against its parent (−1.23 pp). See [paired checks](majority.csv).

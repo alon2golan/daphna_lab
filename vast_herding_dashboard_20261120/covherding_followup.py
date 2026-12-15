@@ -248,13 +248,15 @@ def closer_summary(data):
     return pd.DataFrame(summaries)
 
 
-def locked(bank):
+def locked(bank,case):
     st.subheader('Closer only · disagreement on five new noise draws',anchor=False)
     st.caption('Cosine 1NN. The acquisition rule was fixed before these draws. Each win uses the mean gain over '
                'the five draws at one budget and rate. The reference is the higher of ProbCover and MaxHerding '
                'for each draw. Entries show wins / budgets (mean pp). The same test images are used throughout.')
     data=pd.read_csv(ROOT/'locked.csv')
     st.dataframe(closer_summary(data),width='stretch',hide_index=True)
+    if case in cov.SYNTHETIC:
+        paired_plot(bank,case)
     names={'best2':'Best of two','maxherding':'MaxHerding','probcover':'ProbCover','with060':'Also including radius 0.60'}
     part=data[data.bank.eq(bank)&data.reference.isin(names)].copy()
     part['entry']=part.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
@@ -263,6 +265,19 @@ def locked(bank):
     st.dataframe(table,width='stretch')
     st.caption('No NPC or U-Herding results enter these two tables. The BYOL radius sensitivity check also '
                'compares against ProbCover at 0.60. The ImageNet50 radius 0.85 was selected on the clean test set.')
+    with st.expander("Majority gap · 40% and 50% asymmetric noise"):
+        st.caption("Exploratory check on the same five draws. Change the target vote from the number of "
+                   "disagreements to the gap between the leading class count and the current label count. "
+                   "Positive values favor majority gap. Best of two includes MaxHerding and ProbCover.")
+        m=pd.read_csv(ROOT/'majority.csv')
+        m=m[m.bank.eq(bank) & m.reference.isin(['best2','pc_closer_every_vote'])].copy()
+        m['entry']=m.apply(lambda r:f"{r.wins}/{int(r.cap/100)} ({r.mean_pp:+.2f})",axis=1)
+        check=m.pivot(index='condition',columns=['cap','reference'],values='entry')
+        check=check.rename(index=cov.ui.condition_name,columns={1400:'100–1,400',2000:'100–2,000',
+                            'pc_closer_every_vote':'Closer only · disagreement','best2':'Best of two'})
+        st.dataframe(check,width='stretch')
+    if cov.sync.ENABLED.is_file():
+        watch_controls()
     scores=ROOT/'locked_u.csv'
     if scores.exists():
         u=pd.read_csv(scores)
@@ -276,3 +291,103 @@ def locked(bank):
             mapping={k:HUMAN[k] for k in ('probcover','maxherding','uherding','released_uherding')}
             mapping['with_published']='Best of four'
             st.dataframe(result.rename(columns=mapping,index=cov.ui.condition_name),width='stretch')
+
+
+def paired_gains(scores,bank,case):
+    methods=['pc_closer_every_vote','probcover','maxherding']
+    part=scores[scores.bank.eq(bank)&scores.condition.eq(case)&scores.method.isin(methods)]
+    keys=['draw','budget']
+    if (part.duplicated(keys+['method']).any() or not part.groupby(keys).annotation_sha256.nunique().eq(1).all()
+        or part.annotation_sha256.nunique()!=5 or not part.groupby('draw').annotation_sha256.nunique().eq(1).all()
+        or not part.one_nn.between(0,100).all() or not part.seed.eq(0).all()):
+        raise ValueError("Mismatched annotations or acquisitions in the locked study")
+    score=part.pivot(index=keys,columns='method',values='one_nn').reindex(columns=methods)
+    if (len(score)!=100 or score.isna().any().any() or set(part.budget)!=set(cov.BUDGETS)
+        or set(part.draw.astype(int))!=set(range(2026121511,2026121516))):
+        raise ValueError("Expected 20 measured budgets for all five draws")
+    current=score.pop(methods[0])
+    return (current-score.max(axis=1)).unstack('draw').round(6)
+
+
+def paired_plot(bank,case):
+    import plotly.graph_objects as go
+    gains=paired_gains(pd.read_csv(ROOT/'locked_scores.csv',dtype={'draw':str}),bank,case)
+    lo,hi=gains.min(1),gains.max(1)
+    fig=go.Figure()
+    fig.add_trace(go.Scatter(x=gains.index,y=hi,mode='lines',line_width=0,showlegend=False,hoverinfo='skip'))
+    fig.add_trace(go.Scatter(x=gains.index,y=lo,mode='lines',line_width=0,fill='tonexty',
+                             fillcolor='rgba(0,145,125,.16)',showlegend=False,hoverinfo='skip'))
+    fig.add_trace(go.Scatter(x=gains.index,y=gains.mean(axis=1),mode='lines+markers',name='Closer only · disagreement',
+                             customdata=list(zip(lo,hi)),line_color='#01927e',showlegend=False,
+                             hovertemplate='Closer only · disagreement<br>Mean %{y:+.2f} pp<br>Range %{customdata[0]:+.2f} to %{customdata[1]:+.2f} pp<extra></extra>'))
+    fig.add_hline(y=0,line_width=1,line_color='#858990')
+    fig.update_layout(hovermode='x unified',height=335,margin=dict(t=5,b=20),
+                      xaxis=dict(title='Label budget',tickmode='array',tickvals=[100,*range(200,2001,200)]),
+                      yaxis_title='Gain over better reference (pp)')
+    st.markdown(f'**Closer only · disagreement · {cov.ui.condition_name(case)}**')
+    st.caption('Line = mean gain over the stronger of MaxHerding and ProbCover. Shading spans the lowest to '
+               'highest gain from the five draws. The range describes observed variation across draws.')
+    st.plotly_chart(fig,width='stretch',key='ch_locked_draws',config={'displaylogo':False})
+
+
+def accept_controls(scores,root=ROOT):
+    """Keep the last verified scores if a remote job is incomplete or changed."""
+    from matched_research.omega_search.cov_weight_20261215.controls import collect
+    old_path=root/'locked_u_scores.csv'
+    board=root/'locked_u.csv'
+    frame=collect.read_scores(scores)
+    if frame.empty:
+        if old_path.exists():
+            raise ValueError('Earlier U controls missing')
+        return 0
+    if old_path.exists():
+        old=pd.read_csv(old_path,dtype={'draw':str})
+        key=collect.KEY+['method','seed','annotation_sha256','membership_key']
+        check=old.merge(frame,on=key,validate='one_to_one')
+        if len(check)!=len(old) or (check.one_nn_x-check.one_nn_y).abs().gt(1e-6).any():
+            raise ValueError('Completed U controls changed')
+        if len(old)==len(frame) and board.exists():
+            return len(frame)//14
+    data=pd.read_csv(root/'locked_scores.csv',dtype={'draw':str})
+    paired=collect.join(data,frame)
+    for df,path in [(frame,old_path),(paired,board)]:
+        if df.empty:
+            continue
+        with NamedTemporaryFile('w',dir=root,delete=False) as f:
+            df.to_csv(f,index=False,float_format='%.6f')
+        Path(f.name).replace(path)
+    return len(frame)//14
+
+
+@st.cache_data(ttl=240,show_spinner=False)
+def refresh_controls():
+    from tempfile import TemporaryDirectory
+    sock=Path(f'/tmp/daphna-lab-ssh-{os.getuid()}/gateway.sock')
+    if not sock.is_socket():
+        return None
+    try:
+        with TemporaryDirectory() as folder:
+            work=Path(folder)
+            (work/'tasks.json').write_bytes((ROOT/'controls/tasks.json').read_bytes())
+            (work/'scores').mkdir()
+            subprocess.run(['rsync','-rt','--include=*.csv','--exclude=*',
+                            '-e',f'ssh -S {sock} -o BatchMode=yes -o ProxyCommand=false',
+                            'tomn@phoenix-gw.cs.huji.ac.il:/cs/labs/daphna/tomn/projects/cov_closer_u_20261215/scores/',
+                            str(work/'scores')+'/'],timeout=20,check=True,capture_output=True)
+            return accept_controls(work)
+    except (OSError,AssertionError,KeyError,ValueError,TypeError,subprocess.SubprocessError):
+        return None
+
+
+@st.fragment(run_every=300)
+def watch_controls():
+    path=ROOT/'locked_u.csv'
+    before=path.stat().st_mtime_ns if path.is_file() else 0
+    total=refresh_controls()
+    if total is None:
+        st.caption('Live U-Herding check unavailable. Previously verified scores stay visible.')
+    elif path.is_file() and path.stat().st_mtime_ns!=before:
+        st.rerun()
+    else:
+        st.caption(f'Fresh U-Herding controls · {total} of 124 acquisitions verified. A rate enters the '
+                   'separate table when both controls complete all five draws. Human labels are fixed.')

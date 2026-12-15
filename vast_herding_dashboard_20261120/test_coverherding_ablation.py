@@ -30,7 +30,9 @@ def test():
         app.selectbox(key="cova_bank").select(label).run()
         app.selectbox(key="cova_case").select('sym40').run()
         assert not app.exception and app.multiselect[0].value==keys
-        fig=json.loads(app.get("plotly_chart")[-1].proto.spec)
+        panels=app.get("plotly_chart")
+        assert panels[-1].proto.id.endswith('ch_locked_draws')
+        fig=json.loads(panels[-2].proto.spec)
         chosen=a.results(bank)
         frame=chosen[chosen.condition.eq("sym40")].pivot(index="budget",columns="method",values="one_nn")
         for trace,key in zip(fig["data"],keys,strict=True):

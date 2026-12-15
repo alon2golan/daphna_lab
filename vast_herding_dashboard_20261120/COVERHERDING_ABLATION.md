@@ -187,3 +187,36 @@ Seven controls change the similarity function. Use unit votes in the MaxHerding 
 5. Train the original 500-epoch linear classifier on the AUM-retained labels. Evaluate 1NN separately on that same set. The main radius is the original 0.65. The ImageNet50 sensitivity check uses 0.85 for both arms.
 
 **Why this vote?** As a model, give the chance of keeping a label in a region a Beta$(1/2,1/2)$ prior. With zero retained centers and $r$ rejected centers, the predicted chance of retaining one more is $1/[2(1+r)]$. Multiplying every vote by two leaves the greedy ranking unchanged. This model is an approximation because AUM can change earlier masks.
+
+### Would a nearby candidate also cover this target?
+
+Keep the ProbCover first 100 images, radius, labels and evaluation. Let $A_{ij}$ equal one if candidate $i$ covers target $j$. Take $H$ to be the indicator of an image and its 13 nearest other training images. Compute $M=HA$ and $Q=AH^\top$.
+
+* $M_{ij}$ counts how many of the 14 images around the **candidate** cover the target.
+* $Q_{ij}$ counts how many of the 14 images around the **target** the candidate covers.
+
+If 11 nearby candidates cover a target and this candidate covers 7 of the target’s neighbors, the two counts are 11 and 7. The sum gives 18 and the product gives 77. Dividing by 28 or 196 turns those scores into probabilities without changing the selection.
+
+| Variant | Similarity $K_{ij}$ | Weight $\omega_j$ |
+|---|---|---|
+| Stability · candidate | $M_{ij}$ | $1$ |
+| Stability · candidate inside ball | $A_{ij}M_{ij}$ | $1$ |
+| Stability · either side | $M_{ij}+Q_{ij}$ | $1$ |
+| Stability · both sides | $M_{ij}Q_{ij}$ | $1$ |
+| Stability · dense targets | $A_{ij}$ | $M_{jj}$ |
+| Stability · isolated targets | $A_{ij}$ | $15-M_{jj}$ |
+
+Use the same greedy MaxHerding formula for each row. The last two are weighted ProbCover because the original binary ball is used. After picking a candidate, update the best similarity to each target immediately. These six variants use no observed labels to select images.
+
+### Does a target have a convincing alternative class?
+
+Keep the same closer-image test. Change only the vote. Let $v_c$ count the 13 neighbors predicting class $c$, and let $a$ be the nearest observed label. Write $[x]_+=\max(0,x)$.
+
+| Variant | Target vote |
+|---|---|
+| Closer only · disagreement | $13-v_a$ |
+| Closer only · expected agreement | $[\sum_c v_c^2-13v_a]_+$ |
+| Closer only · distinct peers | $[\sum_c v_c(v_c-1)-12v_a]_+$ |
+| Closer only · majority gap | $\max_c v_c-v_a$ |
+
+For expected agreement, imagine drawing two neighbors independently. Their probability of predicting the same class is $\sum_c(v_c/13)^2$. The probability of agreement with the old label is $v_a/13$. Take the positive improvement and multiply by 169 to get the integer vote. Distinct peers use different neighbors for the two draws. Majority gap uses the most common prediction. These are proxies for agreement. An actual new annotation can still be wrong.

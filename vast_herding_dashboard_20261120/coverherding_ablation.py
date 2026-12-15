@@ -14,6 +14,9 @@ WEIGHTS = {
     "pc_every_decay": "Disagreement · diminishing votes",
     "pc_closer_every_decay": "Closer only · diminishing votes",
     "pc_closer_every_vote": "Closer only · disagreement",
+    "pc_closer_every_expected": "Closer only · expected agreement",
+    "pc_closer_every_distinct": "Closer only · distinct peers",
+    "pc_closer_every_mode": "Closer only · majority gap",
     "pc_closer_reopen_direct": "Closer only · direct",
     "pc_closer_unit": "Closer only · unit",
     "pc_every_group_quota": "Diminishing votes · class count",
@@ -34,6 +37,12 @@ WEIGHTS = {
     "pc_fraction_conserve": "Neighborhood · equal votes",
     "pc_fraction_balanced": "Neighborhood · balanced votes",
     "pc_fraction_walk": "Neighborhood · ball walk",
+    "pc_fraction_candidate": "Stability · candidate",
+    "pc_fraction_inside": "Stability · candidate inside ball",
+    "pc_fraction_sides": "Stability · either side",
+    "pc_fraction_joint": "Stability · both sides",
+    "pc_fraction_dense": "Stability · dense targets",
+    "pc_fraction_rare": "Stability · isolated targets",
     "pc_reopen_once": "Direct · one revisit",
     "pc_reopen_decay": "Direct · diminishing votes",
     "pc_reopen_quarter": "Direct · quarter vote",
@@ -362,7 +371,7 @@ def page():
         else:
             st.info("No measured pairs yet.")
         if field=="one_nn":
-            followup.locked(bank)
+            followup.locked(bank,case)
             repeats(bank)
             new_draws(bank)
             if bank=="byol":

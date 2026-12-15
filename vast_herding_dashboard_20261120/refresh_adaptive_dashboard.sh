@@ -28,9 +28,10 @@ for module in adaptive_coverage.py omega_study.py covherding.py covherding_sync.
     if ! cmp -s "$app/$module" "$live_root/$app/$module"; then changed=true; fi
 done
 rsync -aR "$app"/{adaptive_coverage.py,omega_study.py,covherding.py,covherding_sync.py,covherding_followup.py,coverherding_ablation.py,coverherding_ablation_tab.py,COVERHERDING_ABLATION.md,covherding_archive.py,graph_variance.py,recent_acquisitions.py,npc_paired_trials.py,NPC_PAIRED_METHODS.md,COVHERDING.md,COVHERDING_ARCHIVE.md,COVHERDING_BASIC.md,ALL_LABEL_*.md,OMEGA_*_METHODS.md} "$live_root/"
+rsync -aR matched_research/omega_search/cov_weight_20261215/controls/{tasks.json,collect.py} "$live_root/"
 for scores in matched_research/omega_search/cov085_20261215/{basic,accuracy}.csv \
     matched_research/omega_search/{adaptive_coverage/published_uherding,graph_variance_weight_20261211/released_controls,classifier_grid_20261212/npc}/accuracy.csv \
-    matched_research/omega_search/cov_weight_20261215/{accuracy,archive_native,confirmation,discount,unseen,closer,component,locked,locked_u,cpu_pairs,released,peer,human_cpu,npc_return,radius_compare,vote_check_byol,vote_check_simclr,vote_check_imagenet50}.csv; do
+    matched_research/omega_search/cov_weight_20261215/{accuracy,archive_native,confirmation,discount,unseen,closer,component,locked,locked_scores,majority,locked_u,cpu_pairs,released,peer,human_cpu,npc_return,radius_compare,vote_check_byol,vote_check_simclr,vote_check_imagenet50}.csv; do
     if [[ -s "$scores" ]]; then rsync -aR "$scores" "$live_root/"; fi
 done
 rsync -aR matched_research/omega_search/SHORTLIST_20261211.md "$live_root/"

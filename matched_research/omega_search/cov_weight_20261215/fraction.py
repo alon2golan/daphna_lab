@@ -50,10 +50,37 @@ def lazy(kernel, first, limit):
     return np.array(out)
 
 
+STABLE = ('pc_fraction_candidate','pc_fraction_inside','pc_fraction_sides',
+          'pc_fraction_joint','pc_fraction_dense','pc_fraction_rare')
+
+
+def stable_kernel(name,g,q,m):
+    # q = A H.T, and the symmetric A implies q.T = H A.
+    if name=='pc_fraction_candidate':
+        k=q.T
+    elif name=='pc_fraction_inside':
+        k=q.T.multiply(g)
+    elif name=='pc_fraction_sides':
+        k=q+q.T
+    elif name=='pc_fraction_joint':
+        k=q.multiply(q.T)
+    elif name in ('pc_fraction_dense','pc_fraction_rare'):
+        w=q.diagonal().astype(np.int32)
+        if name=='pc_fraction_rare':
+            w=m+1-w
+        assert w.min()>=1 and w.max()<=m
+        k=g.multiply(w)
+    else:
+        raise ValueError(name)
+    return k.tocsr()
+
+
 def order(name,g,near,first,matrices,limit=2000):
     from pilot import pick
     m=near.shape[1]+1
     h,q=matrices
+    if name in STABLE:
+        return lazy(stable_kernel(name,g,q,m),first,limit)
     if name=='pc_fraction_out':
         return lazy((g @ h).tocsr(),first,limit)
     if name in ('pc_fraction_conserve','pc_fraction_walk','pc_fraction_balanced'):

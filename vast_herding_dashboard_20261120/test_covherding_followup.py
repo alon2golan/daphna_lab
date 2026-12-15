@@ -20,6 +20,37 @@ def bad(df,old=None):
     raise AssertionError("accepted invalid pair")
 
 
+def test_controls(raw):
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as folder:
+        temp=Path(folder)
+        dest=temp/'scores'
+        dest.mkdir()
+        jobs=json.loads((f.ROOT/'controls/tasks.json').read_text())
+        (temp/'tasks.json').write_text(json.dumps(jobs))
+        raw.to_csv(temp/'locked_scores.csv',index=False)
+        assert f.accept_controls(temp,temp)==0
+        # Temporary test fixture for the fixed human vector only.
+        h=jobs[0]
+        assert h['condition']=='cifar100n'
+        base=raw[raw.bank.eq(h['bank']) & raw.condition.eq(h['condition']) &
+                 raw.method.eq('probcover') & raw.budget.le(1400)]
+        for i,method in enumerate(['uherding','released_uherding']):
+            file=dest/('00_'+method+'.csv')
+            base.assign(method=method).to_csv(file,index=False)
+            assert f.accept_controls(temp,temp)==i+1
+            assert (temp/'locked_u.csv').exists()==bool(i)
+        confirmed=(temp/'locked_u.csv').read_bytes()
+        base.assign(method=method,one_nn=1.).to_csv(file,index=False)
+        try:
+            f.accept_controls(temp,temp)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Overwrote verified U-Herding scores')
+        assert (temp/'locked_u.csv').read_bytes()==confirmed
+
+
 def test():
     app=AppTest.from_file(str(HERE/'coverherding_ablation_tab.py'),default_timeout=35).run()
     assert not app.exception
@@ -34,6 +65,23 @@ def test():
         pass
     else:
         raise AssertionError('Repeated score panel incorrectly permitted')
+    raw=pd.read_csv(f.ROOT/'locked_scores.csv',dtype={'draw':str})
+    test_controls(raw)
+    for bank in f.BANKS.values():
+        for case in f.cov.SYNTHETIC:
+            d=f.paired_gains(raw,bank,case)
+            for cap in [1400,2000]:
+                mean=d.loc[:cap].mean(axis=1).round(6)
+                row=results.query('bank==@bank and condition==@case and reference=="best2" and cap==@cap').iloc[0]
+                assert mean.gt(0).sum()==row.wins and mean.eq(0).sum()==row.ties
+                assert abs(mean.mean()-row.mean_pp)<1e-6
+    for broken in [raw.iloc[1:],raw.assign(annotation_sha256="x"),pd.concat([raw,raw])]:
+        try:
+            f.paired_gains(broken,'byol','asym20')
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid locked plot data")
     app.segmented_control(key='cova_study').set_value('CIFAR-100N · all references').run()
     app.segmented_control(key='cova_view').set_value('Accuracy vs. reference').run()
     for label,bank in list(f.BANKS.items())[:2]:
