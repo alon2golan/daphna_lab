@@ -1,5 +1,7 @@
 # Which neighbors may receive a shared vote?
 
+The results below use the earlier radius grid. Use the [updated comparison](GRID.md) for the stronger ProbCover control.
+
 Keep each original radius and the entire fixed shared-vote selector. Change one binary matrix, the list of eligible vote recipients. Each image splits one vote among its recipients. Previously t sends to j if t is in j's 13-neighbor list. This favors images with few incoming links. The primary alternative is to require the relationship to be mutual. Two further controls accept either direction, or reverse the arrow so that t gives to its own neighbors. Include self in all cases so that no vote is lost. Test all three with and without the same graph-agreement factor. Reproduce the two original orders first. Use all five encoders and conditions including verified human annotations. Report the entire 14-budget clean comparison against all controls. The earlier tests and radius choices make this exploratory.
 
 ## Follow-up before checking the smaller pools

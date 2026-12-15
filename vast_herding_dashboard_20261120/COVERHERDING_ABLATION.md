@@ -57,6 +57,32 @@ For $r=0.65$ and $p=2$, two steps of length 0.40 cost $0.32$. This is below $0.6
 - **Path** replaces only $A$ in shared votes with $A^{(p)}$ including self. The peer lists and $z_i$ stay fixed.
 - **Start** uses that path ball only to select the first 100 by ordinary greedy coverage. Initialize $m_j$ using those actual images and the original direct ball. From then on, use ProbCover, shared votes or graph agreement as named. Every label still counts toward the budget.
 
+### Radius checks
+
+**Matched comparisons.** Choose one fixed radius for the ProbCover reference per feature bank. The finer sweep found 0.625 for MoCo and 0.825 for ImageNet50 on clean test accuracy. The previous original methods keep their own radii. The updated comparison counts a win only when the candidate beats both the old and new ProbCover runs, MaxHerding and full-pool U-Herding at that budget. The stronger column adds NPC and the authors’ U-Herding where measured. Treat the test-selected radii as exploratory.
+
+**Several radii.** Keep the same greedy rule and replace the binary ball by the fraction of radii that include each image.
+
+$$\bar A_{it}=\frac1{|R|}\sum_{r\in R}\mathbf 1[\lVert x_i-x_t\rVert_2<r].$$
+
+The seven radii range from 0.55 through 0.70 on CIFAR-100 and 0.775 through 0.925 on ImageNet50, spaced by 0.025. The three-radius control uses the middle three. For example, at distance 0.61 on CIFAR-100, the four radii from 0.625 through 0.70 count. The score is $4/7$. Use this directly in the outer greedy formula or in place of $A$ inside either shared-vote variant. For unshared balls the nearest center attains the maximum at every radius, so the greedy gain equals average additional coverage over the radii.
+
+**Validation radius.** Fix one radius for each selector using the highest mean clean validation 1NN accuracy over the 14 budgets. Pair with the identical radius for ordinary ProbCover. Keep the same choice for all noisy conditions. The held-out validation labels are outside the active budget. This diagnostic measures sensitivity to tuning.
+
+**Number of peers.** Change the number of other images in the vote-sharing list to 0, 3 or 39. Keep 13 in the graph-agreement step. Zero gives each image its own vote without sharing.
+
+**Self-credit.** A center can always represent itself. To test how much this matters, either zero $F_{ii}$ after sharing to exclude the center as a target or zero $A_{ii}$ before sharing to remove its vote from every group. With plain ProbCover they coincide.
+
+### Weight-only checks in Matched radii · random alternatives
+
+Keep the original first 100 and each parent's original score. Let $n$ be the training pool size, $m$ the current label count at the start of each batch and $p_j=|B_j|/n$. Imagine $m$ alternative centers drawn uniformly with replacement. A given center can cover target $j$ with probability $p_j$. The number of alternatives reaching it is $X_j\sim\mathrm{Binomial}(m,p_j)$.
+
+**Expected share** splits one unit of credit among a new representative and those alternatives.
+
+$$\omega_j=\mathbb E\frac1{1+X_j}=\frac{1-(1-p_j)^{m+1}}{(m+1)p_j}.$$
+
+**Random miss** uses $(1-p_j)^m$. **Random hit** uses $1-(1-p_j)^m$. The random centers are a calculation only. The real candidates are always chosen greedily. For example, when $m=1$ and $p_j=0.2$, the expected share is $0.8+0.2/2=0.9$.
+
 ### Weight-only checks in Matched radii
 
 **Discount each path** uses the ordinary ProbCover or MaxHerding score. Begin with that method's original 100 selected images. At every subsequent choice, count how many selected centers can reach target $j$ in the $p=5$ path ball. Call this number $c_j$. Change only the target weight to $\omega_j=1/(1+c_j)$. **Discount once** uses $\omega_j=1$ for untouched targets and $1/2$ otherwise. Update after each selection, even inside a batch. For example, a target reached by three centers has weight $1/4$ under the first rule and $1/2$ under the second.

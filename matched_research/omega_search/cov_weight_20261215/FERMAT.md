@@ -1,5 +1,7 @@
 # Additional graph control
 
+The results below use the earlier radius grid. Use the [updated comparison](GRID.md) for the stronger ProbCover control.
+
 Compare against [Bhusal et al., Fermat ProbCover, Algorithm 1](https://arxiv.org/abs/2611.13448). This is an independent implementation on our embeddings and split. The paper uses other datasets. We use the previously fixed Euclidean radius on each of the five feature banks and exponents 2, 3 and 5. We do not claim these are the authors' tuned values. The direct graph is the matched ProbCover graph. Use the sum of Euclidean edge lengths raised to p, with a cutoff equal to radius raised to p. Dijkstra is truncated at that cutoff. Algorithm 1 excludes self edges. Check a second version that includes self like our lab's native ProbCover. Use eligible unselected centers and stable pool-order ties.
 
 Keep the same budgets, clean test images, cosine 1NN and original annotation vectors, including aligned human labels on all CIFAR feature banks. One geometric selection shared across settings. Compare the strongest of the six runs at each budget as an extra stress test, separately from the original references. The direct graph is fixed before evaluation. Recheck against all-pairs shortest paths on small graphs.

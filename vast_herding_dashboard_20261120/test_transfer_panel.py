@@ -23,7 +23,8 @@ def check():
     for (bank,c),t in raw[raw.budget.le(1400)].groupby(['bank','condition']):
         score=grid[grid.bank.eq(bank)&grid.condition.eq(c)&grid.limit.eq(1400)]
         for r in score.itertuples():
-            if r.reference=='plus_npc':v=t[['best3','npc']].max(axis=1)
+            if r.reference=='plus_npc':v=t[['prior_best3','npc']].max(axis=1)
+            elif r.reference in ('best3','all'):v=t['prior_'+r.reference]
             else:v=t[r.reference]
             d=(t[r.method]-v).round(6)
             assert len(d)==14 and d.gt(0).sum()==r.wins and d.eq(0).sum()==r.ties
@@ -38,7 +39,7 @@ def check():
         app.selectbox(key='cov5_bank').select(label).run()
         assert not app.exception
         cpu,nn=[json.loads(p.proto.spec)['data'] for p in app.get('plotly_chart')]
-        assert len(cpu)==5 and len(nn)==7+int(bank in ui.plots.BANKS.values())+int(bank=='byol')
+        assert len(cpu)==5+int(bank in ("moco","imagenet50")) and len(nn)==7+int(bank in ("moco","imagenet50"))+int(bank in ui.plots.BANKS.values())+int(bank=='byol')
         t=raw[raw.bank.eq(bank)&raw.condition.eq('clean')].sort_values('budget')
         f=fits[fits.bank.eq(bank)&fits.condition.eq('clean')].pivot(index='budget',columns='method',values='cpu_mlp')
         assert nn[-3]['legendgroup']==cpu[-2]['legendgroup']==ui.ARMS[ui.PRIMARY]
@@ -51,10 +52,11 @@ def check():
     app.radio(key='cov5_score').set_value(ui.MUTUAL).run()
     assert not app.exception
     table=app.dataframe[0].value
-    assert sum(int(v.split('/')[0]) for v in table['Best of three'])==62
-    assert sum(int(v.split('/')[0]) for v in table['Also with Fermat'])==38
+    assert sum(int(v.split('/')[0]) for v in table['Before finer sweep'])==62
+    assert sum(int(v.split('/')[0]) for v in table['Best of three'])==47
+    assert sum(int(v.split('/')[0]) for v in table['Also with Fermat'])==33
     app.multiselect(key='cov5_extra').set_value(['fermat2','fermat3_self','first5_source']).run()
-    assert not app.exception and len(json.loads(app.get('plotly_chart')[1].proto.spec)['data'])==11
+    assert not app.exception and len(json.loads(app.get('plotly_chart')[1].proto.spec)['data'])==12
     app.selectbox(key='cov5_case').set_value('asym50').run()
     assert not app.exception and len(app.get('plotly_chart'))==1
     app.selectbox(key='cov5_bank').select(ui.NAMES['moco']).run()
@@ -62,6 +64,6 @@ def check():
     assert not app.exception and len(app.get('plotly_chart'))==2 and len(app.dataframe[0].value)==4
     app.segmented_control(key='cova_view').set_value('Pseudocode').run()
     assert not app.exception and 'Graph agreement' in app.markdown[-1].value
-    print('Checked original retained NPC scores, all 49 grids, 630 CPU fits, five banks and graph views.')
+    print('Checked original retained NPC scores, all 49 grids, 672 CPU fits, five banks and graph views.')
 
 if __name__=='__main__':check()

@@ -32,6 +32,19 @@ NAMES = {v:k for k,v in cov.BANKS.items()}
 RADII = {'byol':.60, 'simclr':.65, 'barlow':.65, 'moco':.65, 'imagenet50':.85}
 
 
+FINE={**RADII,'moco':.625,'imagenet50':.825}
+
+
+def controls(b):
+    names=BASE.copy()
+    if FINE[b]!=RADII[b]:
+        names['plain']=f'ProbCover · {RADII[b]:.2f}'
+        names['fine_pc']=f'ProbCover · {FINE[b]:.3f}'
+        plots.STYLES[names['plain']]=plots.STYLES['ProbCover']
+        plots.STYLES[names['fine_pc']]=('#8C611F','solid','triangle-down')
+    return names
+
+
 def conditions(b):
     return ['clean', *cov.SYNTHETIC] + (['cifar100n'] if b != 'imagenet50' else [])
 
@@ -62,17 +75,27 @@ def read_scores():
         raise ValueError('Missing graph comparison')
     frame['paths']=frame[list(FERMAT)].max(axis=1,skipna=False)
     frame['combined']=frame[['all','paths']].max(axis=1,skipna=False)
+    peers=pd.read_csv(ROOT/'peer_grid.csv')
+    frame=frame.merge(peers,on=keys,validate='one_to_one').copy()
+    if len(frame)!=len(expected) or not frame.bank.map(FINE).eq(frame.fine_radius).all():
+        raise ValueError('Unmatched radius grid')
+    if not frame.fine_pc.between(0,100).all():
+        raise ValueError('Missing stronger reference')
+    for col in ['best3','all','combined']:
+        frame['prior_'+col]=frame[col]
+        frame[col]=frame[[col,'fine_pc']].max(axis=1,skipna=False)
     return frame
 
 
 def read_mlp(frame):
-    table=pd.concat([pd.read_csv(ROOT/'transfer_mlp.csv'),pd.read_csv(ROOT/'mutual_mlp.csv')])
+    table=pd.concat([pd.read_csv(ROOT/'transfer_mlp.csv'),pd.read_csv(ROOT/'mutual_mlp.csv'),pd.read_csv(ROOT/'fine_mlp.csv')])
     keys=['bank','condition','budget']
-    methods=[*BASE,PRIMARY,MUTUAL]
+    methods=[*BASE,PRIMARY,MUTUAL,'fine_pc']
     raw=frame[frame.condition.isin(['clean','cifar100n']) & frame.budget.isin(HORIZON)]
     long=raw.melt(id_vars=keys,value_vars=methods,var_name='method',value_name='source_nn')
+    long=long[long.method.ne('fine_pc') | long.bank.isin(['moco','imagenet50'])]
     joined=table.merge(long,on=keys+['method'],validate='one_to_one')
-    if (len(joined)!=len(table) or len(table)!=630 or not joined.seed.eq(0).all()
+    if (len(joined)!=len(table) or len(table)!=672 or len(long)!=672 or not joined.seed.eq(0).all()
         or not joined.cpu_mlp.between(0,100).all() or not joined.membership_key.str.fullmatch('[0-9a-f]{64}').all()
         or not joined.groupby(['bank','condition']).annotation_sha256.nunique().eq(1).all()):
         raise ValueError('Missing paired CPU fit')
@@ -95,13 +118,19 @@ def card(scores,case,method,mlp=False):
         t=scores[scores.bank.eq(b)&scores.condition.eq(case)&scores.budget.isin(HORIZON)]
         if mlp:
             t=t.pivot(index='budget',columns='method',values='cpu_mlp')
-            t['best3']=t[list(BASE)].max(axis=1,skipna=False)
-        row={'Dataset and features':label,'Radius':RADII[b], 'Best of three':result(t[method]-t.best3)}
+            t['prior_best3']=t[list(BASE)].max(axis=1,skipna=False)
+            t['best3']=t[list(controls(b))].max(axis=1,skipna=False)
+            if 'fine_pc' not in t:t['fine_pc']=t.plain
+        row={'Dataset and features':label, 'Best of three':result(t[method]-t.best3),
+             'Before finer sweep':result(t[method]-t.prior_best3)}
         if not mlp:
             row['With NPC and published U¹']=result(t[method]-t['all'])
             row['Also with Fermat']=result(t[method]-t.combined)
+        row['Matched radius']=RADII[b]
+        row['Updated radius']=FINE[b]
+        row['Updated ProbCover']=result(t[method]-t.fine_pc)
         for ref,name in BASE.items():
-            row[name]=result(t[method]-t[ref])
+            row['Matched ProbCover' if ref=='plain' else name]=result(t[method]-t[ref])
         if not mlp:
             row['Netta’s NPC']=result(t[method]-t.npc)
             row['Published U']=result(t[method]-t.published) if b in plots.BANKS.values() else '—'
@@ -143,9 +172,9 @@ def sensitivity(case,method):
             out.append(row)
         st.dataframe(pd.DataFrame(out),hide_index=True,width='stretch')
     if case=='clean' and method==PRIMARY:
-        st.subheader('How much does the radius matter?',anchor=False)
-        st.caption('Compare the fixed rule with ProbCover at its best fixed clean test radius and then with the '
-                   'highest ProbCover score across the radius grid at each budget. This second test favors ProbCover.')
+        st.subheader('Original radius sweep · before adding intermediate values',anchor=False)
+        st.caption('For the full sweep including new radii, choose Radius checks. This older sweep compares the rule with '
+                   'the best fixed radius and with the highest ProbCover score at each budget.')
         grid=pd.read_csv(ROOT/'transfer_radius.csv')
         out=[{'Dataset and features':NAMES[r.bank],'Radius':r.radius,'Best fixed radius':f'{r.wins}/14 ({r.gain:+.2f})',
               'Best at each budget':f'{r.max_by_budget_wins}/14 ({r.max_by_budget_gain:+.2f})'}
@@ -161,10 +190,11 @@ def page(view):
     frame=read_scores()
     selected=frame[frame.bank.eq(b)&frame.condition.eq(case)].sort_values('budget')
     cpu=read_mlp(frame) if case in ('clean','cifar100n') else None
-    st.caption(f'ProbCover radius {RADII[b]:.2f}. Each image in the ball splits its vote among nearby groups. '
+    st.caption(f'Matched ProbCover radius {RADII[b]:.2f}. Each image in the ball splits its vote among nearby groups. '
                'Graph agreement reduces the vote if the selected center poorly represents the image. '
                'The mutual rule requires both images to list each other. All three default variants start from zero. NPC uses its own AUM filter and radius 0.65.')
-    refs={**BASE,'npc':'Netta’s NPC'}
+    base=controls(b)
+    refs={**base,'npc':'Netta’s NPC'}
     if b in plots.BANKS.values():refs['published']=plots.HUMAN['released_uherding']
     if b=='byol':refs['probcover']='ProbCover · 0.65'
     variants=st.multiselect('1NN acquisition variants',list(ARMS),default=[PRIMARY,MUTUAL,SIMPLE],
@@ -176,13 +206,13 @@ def page(view):
     names={**refs,**{m:ARMS[m] for m in variants},**{m:ADDITIONAL[m] for m in extra}}
     ref=None
     if view=='Accuracy vs. reference':
-        options=BASE if cpu is not None else refs
+        options=base if cpu is not None else refs
         ref=st.selectbox('Reference',list(options),format_func=options.get,key='cov5_ref')
     curves,scorecard=st.tabs(['Learning curves','Scorecard'])
     with curves:
         if cpu is not None:
             slice_cpu=cpu[cpu.bank.eq(b)&cpu.condition.eq(case)]
-            plots.draw(slice_cpu,{**BASE,PRIMARY:ARMS[PRIMARY],MUTUAL:ARMS[MUTUAL]},{'MLP · 300 epochs on CPU':'cpu_mlp'},ref,'cov5_cpu')
+            plots.draw(slice_cpu,{**base,PRIMARY:ARMS[PRIMARY],MUTUAL:ARMS[MUTUAL]},{'MLP · 300 epochs on CPU':'cpu_mlp'},ref,'cov5_cpu')
             st.caption('Matched CPU fits cover both graph rules and three references at 100–1,400 labels.')
         else:
             st.caption('The synthetic noise grid has cosine 1NN scores only. Each rate uses one paired draw.')
@@ -195,9 +225,10 @@ def page(view):
         choice=st.radio('Scorecard method',[PRIMARY,MUTUAL],format_func=ARMS.get,horizontal=True,key='cov5_score')
         st.caption('Strict wins over the 14 budgets from 100 to 1,400. Mean gain in pp appears in parentheses. '
                    'Best of three takes the highest score at each budget from MaxHerding, full-pool U-Herding and '
-                   'ProbCover (both BYOL radii for 1NN). ¹ Add NPC and published U where measured. '
+                   'ProbCover, including the additional 0.625 MoCo and 0.825 ImageNet50 runs and both BYOL radii for 1NN. '
+                   'Before finer sweep omits the two new runs. ¹ Add NPC and published U where measured. '
                    'The next column also includes all six Fermat runs. Each comparison takes the best reference again at every budget. '
-                   'The original three radii used clean test scores. MoCo and Barlow Twins used 0.65 fixed before transfer.')
+                   'The finer sweep chose one fixed radius per bank on the clean test set. These are exploratory comparisons.')
         st.markdown('**Cosine 1NN**')
         st.dataframe(card(frame,case,choice),hide_index=True,width='stretch')
         if cpu is not None:

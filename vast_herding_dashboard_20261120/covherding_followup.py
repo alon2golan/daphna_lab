@@ -465,6 +465,12 @@ STYLES['ProbCover · 0.65']=('#976716','solid','triangle-down')
 
 
 MORE={
+    'pc_compete_share':('ProbCover · expected share','#603091','star'),
+    'pc_compete_miss':('ProbCover · random miss','#1F7294','triangle-up'),
+    'pc_compete_hit':('ProbCover · random hit','#833441','circle'),
+    'mh_compete_share':('MaxHerding · expected share','#256C93','star'),
+    'mh_compete_miss':('MaxHerding · random miss','#8E8010','cross'),
+    'mh_compete_hit':('MaxHerding · random hit','#BA4B18','circle'),
     'pc_reach_count':('ProbCover · discount each path','#BA6A18','square'),
     'pc_reach_once':('ProbCover · discount once','#8A50C6','diamond'),
     'mh_reach_count':('MaxHerding · discount each path','#007990','circle'),
