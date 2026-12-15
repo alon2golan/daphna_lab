@@ -60,6 +60,15 @@ def summarize(raw, end=1400):
 
 if __name__=='__main__':
     raw=load()
+    if len(raw)==2160 and raw.mlp.notna().all():
+        # Publish a full native snapshot only when all 12 methods have both readouts.
+        assert set(raw.method)==set(ARMS)|{'probcover','maxherding'}
+        assert raw.groupby(['condition','budget']).method.nunique().eq(12).all()
+        fields=COLUMNS+['seed','annotation_sha256','membership_key','mlp','one_nn']
+        assert not raw[fields].isna().any().any()
+        target=HERE/'accuracy.csv'
+        raw[fields].sort_values(COLUMNS).to_csv(target.with_suffix('.tmp'),index=False,float_format='%.6f')
+        target.with_suffix('.tmp').replace(target)
     basic = raw[raw.method.isin(['maxherding','probcover','uncovered_support','radius_count'])]
     if len(basic) == 720:
         original = pd.read_csv(HERE.parent / 'radius_screen_20261212/imagenet50/accuracy.csv')

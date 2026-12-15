@@ -69,6 +69,12 @@ def figure(rows, methods=METHODS):
 
 def page():
     st.title("12.12 temp tab")
+    section = st.segmented_control("Section", ["12.12 comparisons", "CovHerding archive"],
+                                   default="12.12 comparisons", key="dec12_section")
+    if section == "CovHerding archive":
+        from vast_herding_dashboard_20261120.covherding_archive import page as archive
+        archive()
+        return
     selection = st.toggle("Acquisition only · same classifier", value=st.query_params.get("selection") == "1",
                           key="dec12_selection_only")
     methods = SELECTION_METHODS if selection else METHODS

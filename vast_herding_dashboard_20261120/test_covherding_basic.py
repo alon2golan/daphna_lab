@@ -1,10 +1,10 @@
-"""Streamlit smoke tests for the focused ProbCover group."""
+"""Streamlit smoke tests for the preserved ProbCover group in the CovHerding archive."""
 from streamlit.testing.v1 import AppTest
 
 
 def test_basic_group():
     app = AppTest.from_string(
-        'from vast_herding_dashboard_20261120.covherding import page\npage()',
+        'from vast_herding_dashboard_20261120.covherding_archive import page\npage()',
         default_timeout=30)
     app.session_state["cov_group"] = "ProbCover"
     app.run()
