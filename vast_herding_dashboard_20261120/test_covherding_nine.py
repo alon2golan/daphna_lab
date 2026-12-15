@@ -14,27 +14,35 @@ from vast_herding_dashboard_20261120 import covherding as cov
 
 
 def test_results():
-    assert len(cov.NAMES) == len(set(cov.NAMES.values())) == 9
+    assert len(cov.NAMES) == len(set(cov.NAMES.values())) == 13
+    assert len(cov.VARIANTS) == 9 and len(cov.REFERENCES) == 4
     assert len(cov.FAMILIES) == 3 and all(len(ids) == 3 for ids in cov.FAMILIES.values())
     original = cov.ui.DATA / "adaptive_coverage/split_20261208/exports"
     actual = 0
     for bank in cov.BANKS.values():
         data = cov.encoder_results(bank)
         expected = pd.read_csv(original / bank / "accuracy.csv")
-        expected = expected[expected.method.isin(cov.NAMES)].sort_values(["condition", "budget", "method"])
-        pd.testing.assert_frame_equal(data, expected)
-        actual += len(data)
+        expected = expected[expected.method.isin(cov.NAMES) & expected.method.ne("npc")].sort_values(["condition", "budget", "method"])
+        pd.testing.assert_frame_equal(data[data.method.ne("npc")][expected.columns].reset_index(drop=True),
+                                      expected.reset_index(drop=True))
+        native = pd.read_csv(cov.ui.DATA / "classifier_grid_20261212/npc/accuracy.csv")
+        native = native[native.bank.eq(bank)].sort_values(["condition","budget"])
+        pd.testing.assert_frame_equal(data[data.method.eq("npc")].reset_index(drop=True),
+                                      native[data.columns].reset_index(drop=True), check_dtype=False)
+        pub = cov.encoder_results(bank, released=True)
+        assert len(pub[pub.method.eq("uherding")]) == len(cov.released_scores(bank))
+        actual += data.method.isin(cov.VARIANTS).sum()
         for field in cov.METRICS.values():
             first = next(iter(cov.NAMES))
             scores = cov.scorecard(data, list(cov.NAMES), first, field)
-            assert len(scores) == data.condition.nunique() * 8
-            assert (scores.Wins + scores.Ties + scores.Losses).eq(20).all()
-            assert set(scores.Variant) == set(cov.NAMES.values()) - {cov.NAMES[first]}
+            assert len(scores) == data.condition.nunique() * 12
+            assert (scores.Wins + scores.Ties + scores.Losses).eq(scores.Pairs).all()
+            assert set(scores.Method) == set(cov.NAMES.values()) - {cov.NAMES[first]}
     original = cov.encoder_results("imagenet50")
     current = cov.encoder_results("imagenet50", 0.85)
     rerun = pd.read_csv(cov.ui.DATA / "cov085_20261215/accuracy.csv")
-    for key in cov.NAMES:
-        a = current[current.method.eq(key)].reset_index(drop=True)
+    for key in cov.VARIANTS:
+        a = current[current.method.eq(key)].drop(columns=["npc_linear","fitted_count"]).reset_index(drop=True)
         fixed = key.startswith("gaussian_")
         source = original if fixed else rerun
         b = source[source.method.eq(key)].sort_values(["condition", "budget"]).reset_index(drop=True)
@@ -65,18 +73,18 @@ def check_plots(app, count):
 def test_interface():
     app = AppTest.from_string(
         'from vast_herding_dashboard_20261120.covherding import page\npage()', default_timeout=35).run()
-    check_plots(app, 9)
-    assert not app.expander and app.selectbox(key="cov9_noise").value == "clean"
+    check_plots(app, 13)
+    assert len(app.expander)==1 and app.selectbox(key="cov9_noise").value == "clean"
     for bank in cov.BANKS:
         app.selectbox(key="cov9_bank").select(bank).run()
-        check_plots(app, 9)
+        check_plots(app, 13)
     assert app.radio(key="cov9_radius").value == .85
     assert "CIFAR-100N · human" not in app.selectbox(key="cov9_noise").options
     app.radio(key="cov9_radius").set_value(.65).run()
     app.segmented_control(key="cov9_view").set_value("Accuracy vs. reference").run()
-    check_plots(app, 9)
+    check_plots(app, 13)
     keys = ["uncovered_support", "gaussian_outer_bootstrap"]
-    app.multiselect(key="cov9_methods").set_value(keys).run()
+    app.multiselect(key="cov13_methods").set_value(keys).run()
     app.selectbox(key="cov9_ref").select(keys[1]).run()
     app.selectbox(key="cov9_noise").select("sym50").run()
     check_plots(app, 2)
@@ -92,7 +100,8 @@ def test_interface():
     assert not app.exception and not app.expander and not app.get("plotly_chart")
     text = app.markdown[-1].value
     assert all(v in text for v in [*cov.FAMILIES, *cov.PLACEMENTS])
-    assert not any(v in text for v in ["NPC", "5-NN", "U-Herding", "pilot", "density vote"])
+    assert all(v in text for v in cov.REFERENCES.values())
+    assert not any(v in text for v in ["5-NN", "pilot", "density vote"])
 
 
 def test_archive():
@@ -117,4 +126,4 @@ if __name__ == "__main__":
     test_results()
     test_interface()
     test_archive()
-    print("Verified 9,900 checkpoints, nine variants, paired charts, filters and both archive sections.")
+    print("Verified 9,900 checkpoints, nine variants and four references, paired charts, filters and both archive sections.")

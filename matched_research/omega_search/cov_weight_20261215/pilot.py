@@ -1,0 +1,199 @@
+"""Change only target weights in the ordinary fixed-radius ProbCover greedy loop."""
+import argparse
+from pathlib import Path
+import sys
+import time
+import numpy as np
+import pandas as pd
+from scipy.sparse import load_npz
+
+HERE = Path(__file__).resolve().parent
+BASE = HERE.parent
+sys.path.insert(0, str(BASE / "selection_pilot_20261212"))
+from bank import validated, membership, local, CASE, metadata, CACHE, digest
+
+ABL = BASE / "classifier_grid_20261212/ablations"
+R85 = "9b097b2ef98637a242369de5f75087258dea9799a68fc48bf894bda085bd33fb"
+PILOT = ("unit", "pc_error", "pc_mass", "pc_votes", "pc_gap", "pc_local_gap")
+
+
+def unit(x):
+    return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-20)
+
+
+def pick(graph, covered, omega, count=100):
+    """Exact incremental ProbCover counts, stable ties by eligible pool order."""
+    assert graph.has_canonical_format and omega.dtype == np.int64 and omega.min() >= 0
+    w = omega.copy()
+    w[covered] = 0
+    degree = graph @ w
+    batch = []
+    for _ in range(count):
+        i = int(degree.argmax())
+        if degree[i] == 0:
+            w = (~covered).astype(np.int64)
+            degree = graph @ w
+            i = int(degree.argmax())
+            assert degree[i] > 0
+        batch.append(i)
+        ids = graph.indices[graph.indptr[i]:graph.indptr[i+1]]
+        ids = ids[~covered[ids]]
+        covered[ids] = True
+        for j in ids:
+            if w[j]:
+                degree[graph.indices[graph.indptr[j]:graph.indptr[j+1]]] -= w[j]
+        assert degree[i] == 0
+    return np.array(batch)
+
+
+def weight(name, z, near, g, covered, current, selected, observed):
+    # 'observed' contains only the current labeled prefix.
+    if name == 'unit' or not len(selected):
+        return np.ones(len(z), dtype=np.int64)
+    _, owner = np.unique(observed, return_inverse=True)
+    centers = np.zeros((owner.max()+1, z.shape[1]), dtype=z.dtype)
+    np.add.at(centers, owner, z[selected])
+    logits = z @ unit(centers).T
+    pred = logits.argmax(1)
+    nearest = owner[current]
+    wrong = (pred != nearest).astype(np.int64)
+    if name in ('pc_balance', 'pc_sqrt', 'pc_supply', 'pc_demand', 'pc_local_balance'):
+        n = np.bincount(owner)[pred]
+        if name == 'pc_supply':
+            return np.rint(100000 / np.bincount(owner)[nearest]).astype(np.int64)
+        if name == 'pc_demand':
+            return np.rint(10000 * np.bincount(pred)[pred] / n).astype(np.int64)
+        if name == 'pc_sqrt':
+            n = np.sqrt(n)
+        return np.rint(100000 / n).astype(np.int64)
+    if name in ('pc_local_margin', 'pc_margin', 'pc_local_conflict', 'pc_conflict'):
+        if name.endswith('margin'):
+            top = np.partition(logits, -2, axis=1)[:, -2:]
+            gap = top[:, 1] - top[:, 0]
+            return np.rint(100000*np.exp(-gap / max(gap.mean(),1e-6))).astype(np.int64)
+        gap = logits.max(1)-logits[np.arange(len(z)), nearest]
+        return np.rint(100000 * gap).astype(np.int64)
+    if name == 'pc_blend':
+        return 1 + wrong
+    if name == 'pc_anchor':
+        return 2 - wrong
+    if name == 'pc_rescue':
+        return g @ ((1+wrong) * ~covered)
+    if name == 'pc_error':
+        return wrong
+    if name == 'pc_mass':
+        return g @ (wrong * ~covered)
+    votes = pred[near]
+    same = (votes == nearest[:, None]).sum(1)
+    if name == 'pc_votes':
+        return votes.shape[1] - same
+    counts = np.zeros((len(z), len(centers)), dtype=np.int16)
+    np.add.at(counts, (np.arange(len(z))[:, None], votes), 1)
+    if name == 'pc_coherence':
+        return counts.max(1).astype(np.int64)
+    if name == 'pc_local_rescue':
+        return 13 + counts.max(1) - same
+    if name == 'pc_strong':
+        return 1 + np.maximum(0, 2 * counts.max(1) - 13) * wrong
+    if name == 'pc_local_mass':
+        return g @ ((counts.max(1) - same) * ~covered)
+    if name == 'pc_discovery':
+        # number of local class votes that have no nearby labeled representative
+        return (votes != nearest[near]).sum(1) + 1
+    if name in ('pc_gap', 'pc_local_gap'):
+        return counts.max(1) - same
+    raise ValueError(name)
+
+
+def order(name, x, z, near, g, y, parent):
+    history = np.empty(0, dtype=int)
+    covered = np.zeros(len(x), dtype=bool)
+    current = np.zeros(len(x), dtype=int)
+    best = np.full(len(x), -np.inf)
+    for b in range(0, 2000, 100):
+        w = weight(name, z, near, g, covered, current, history, y[history])
+        batch = pick(g, covered, w)
+        if b == 0 or name == 'unit':
+            np.testing.assert_array_equal(batch, parent[b:b+100])
+        history = np.r_[history, batch]
+        if name != 'unit' and b < 1900:
+            sim = x @ x[batch].T
+            k = sim.argmax(1)
+            v = sim[np.arange(len(x)), k]
+            current = np.where(v > best, k+b, current)
+            best = np.maximum(v, best)
+    assert len(np.unique(history)) == 2000
+    return history
+
+
+def evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, nv):
+    pred = queries @ x[selected].T
+    out = []
+    for b in range(100, 2001, 100):
+        ids = selected[:b]
+        correct = y[ids[pred[:, :b].argmax(axis=1)]] == truth
+        out.append(dict(bank=bank, condition=c, method=name, budget=b, seed=0,
+                        annotation_sha256=meta['annotations'][c][1],
+                        membership_key=membership(eligible[ids], y[ids]),
+                        changed=len(np.setdiff1d(ids, parent[:b])),
+                        val_nn=correct[:nv].mean()*100, one_nn=correct[nv:].mean()*100))
+    return pd.DataFrame(out)
+
+
+def run(bank, names, cases):
+    x, near, g, eligible, labels, test, truth = validated(bank)
+    if bank == 'imagenet50':
+        path = CACHE / 'radius_screen_20261212/imagenet50/pc_r085/graph.npz'
+        assert digest(path) == R85
+        g = load_npz(path).astype(bool).tocsr()
+    g.sort_indices()
+    assert (g != g.T).nnz == 0 and g.diagonal().all()
+    full = np.load(local(CASE[bank][1]), mmap_mode='r')
+    meta = metadata(bank)
+    val = np.setdiff1d(np.arange(len(full)), eligible)
+    clean = np.load(local(Path(meta['annotations']['clean'][0])))
+    queries = unit(np.vstack([full[val], test]))
+    truth = np.r_[clean[val], truth]
+    x = unit(x)
+    parent = np.load(ABL/'long_grid/orders'/bank/'probcover.npz')['ids'][:2000]
+    results = pd.read_csv(BASE / ('cov085_20261215/accuracy.csv' if bank == 'imagenet50'
+                                  else f'adaptive_coverage/split_20261208/exports/{bank}/accuracy.csv'))
+    dest = HERE / bank
+    z_local = None
+    if bank != 'imagenet50':
+        assert 'cifar100n' in cases or cases == ['all']
+    for c in labels if cases == ['all'] else cases:
+        if c not in labels:
+            assert c == 'cifar100n' and bank == 'imagenet50'
+            continue
+        folder = dest / 'orders' / c
+        folder.mkdir(parents=True, exist_ok=True)
+        y = labels[c]
+        for name in names:
+            path = folder / f'{name}.csv'
+            if path.exists():
+                continue
+            start = time.monotonic()
+            if 'local' in name and z_local is None:
+                z_local = unit(np.load(ABL/'class_metric/cache'/bank/'L_unit_x.npy'))
+            z = z_local if 'local' in name else x
+            selected = order(name, x, z, near, g, y, parent)
+            scores = evaluate(name, bank, c, meta, eligible, y, selected, parent, x, queries, truth, len(val))
+            ref = results[(results.condition==c) & (results.method=='probcover')].sort_values('budget')
+            n = 20 if name == 'unit' else 1
+            np.testing.assert_array_equal(scores.membership_key[:n], ref.membership_key[:n])
+            np.testing.assert_allclose(scores.one_nn[:n], ref.one_nn[:n], atol=.041)
+            np.savez_compressed(path.with_suffix('.npz'), local=selected, rows=eligible[selected], known=y[selected])
+            scores.to_csv(path, index=False, float_format='%.8f')
+            print(bank, c, name, 'val 1NN', round(scores.val_nn[:14].mean(), 3),
+                  'changed @1400', scores.changed[13], 'time', round(time.monotonic()-start, 1), flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--banks", nargs="+", default=list(CASE))
+    p.add_argument("--cases", nargs="+", default=['clean','cifar100n'])
+    p.add_argument("--names", nargs="+", default=PILOT)
+    args = p.parse_args()
+    for bank in args.banks:
+        run(bank, args.names, args.cases)

@@ -48,3 +48,16 @@ $$i^*=\arg\max_{i\notin L\cup Q}\sum_j\omega_j B_{ij}(L\cup Q).$$
 Add $i^*$ to $Q$ immediately. Recompute the gains for the next pick while keeping $\omega$ fixed. For example, a gain of 0.25 on a target of weight 2.6 contributes 0.65 to the candidate score. The image just selected counts toward coverage even though its label is still unknown.
 
 **6. Get the labels.** After 100 picks, observe the labels for $Q$, set $L\leftarrow L\cup Q$, then empty $Q$. Evaluate an MLP and cosine 1NN on all labeled images against clean test labels. Repeat from step 3 through 2,000 labels. The scorecard compares all 20 budgets on the same feature bank, label vector and seed.
+
+### Four references
+
+All four start with zero labels. They use the same feature bank, label vector, seed and total annotation budget. The two plots evaluate each selection with the same 300-epoch MLP and cosine 1NN. The original NPC linear score is available separately under **NPC retained labels and original linear classifier**.
+
+| Reference | Step-by-step difference from the nine variants |
+|---|---|
+| **MaxHerding** | Set $B=M$ and $\omega_j=1$ in every batch. Each target earns exactly its similarity improvement. |
+| **ProbCover** | Set $B=P$ and $\omega_j=1$ in every batch. Pick the ball that adds the most uncovered images. It uses the radius selected above the plots. |
+| **U-Herding** | After the first batch, train the acquisition classifier on labeled images. Calibrate its predictions. For target $j$, take the two largest class probabilities $p_1\ge p_2$ and set $\omega_j=1-(p_1-p_2)$. With 0.50 and 0.35, the weight is 0.85. Select with $M$. The full-pool version uses $h=1$. The authors’ version samples candidates (up to 35,000) and sets $h$ to the smallest positive labeled pair distance after the cold start, with $K_{ij}=\exp(-d(i,j)^2/h^2)$. The protocol control chooses one trajectory at a time. |
+| **Netta’s NPC** | Use ProbCover at the original run’s fixed radius 0.65. After each round, train on the observed labels. For label $y_i$, average its score minus the highest competing score over training epochs, $\mathrm{AUM}_i=T^{-1}\sum_e[f_e(i,y_i)-\max_{c\ne y_i}f_e(i,c)]$. Apply the released LowBudgetAUM filter. Only retained labels supply coverage centers and train both classifiers. All labeled images still count against the budget. No rechecks. |
+
+The original ImageNet50 NPC run retained no labels at 1,600 under 50% asymmetric noise. Later scores are absent. Only paired observations count toward the scorecard. The ImageNet50 radius 0.85 was chosen using clean test results. Treat gains on this sweep as exploratory.
