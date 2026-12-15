@@ -10,10 +10,10 @@
 
 | Method | Vectors used to estimate variation | Motivation |
 |---|---|---|
-| Global neighbors | $d_i=z_i$ | Reduce the influence of directions that vary across the whole pool. |
-| Local neighbors | $d_i=z_i-\frac{1}{13}\sum_{t\in N_i}z_t$ | Reduce the influence of directions that vary even among similar images. |
+| Global neighbours | $d_i=z_i$ | Reduce the influence of directions that vary across the whole pool. |
+| Local neighbours | $d_i=z_i-\frac{1}{13}\sum_{t\in N_i}z_t$ | Reduce the influence of directions that vary even among similar images. |
 
-$N_i$ contains the 13 most similar **other training images**. For each image, Local subtracts their average vector. These neighbors help estimate variation. They never vote on the test image.
+$N_i$ contains the 13 most similar **other training images**. For each image, Local subtracts their average vector. These neighbours help estimate variation. They never vote on the test image.
 
 **4. Transform all images.** Let $\bar z$ be the training mean, $D$ the covariance of the $d_i$ vectors, and $\operatorname{unit}(v)=v/\|v\|$. Apply the same training-derived transform to each training and test image.
 
@@ -36,9 +36,6 @@ If the cat prototype scores 0.81 and the dog prototype scores 0.59, predict **ca
 | Classifier | Prediction on the same labeled set |
 |---|---|
 | 1NN | Return the label of the closest image in the original normalized features. |
-| 5NN | Take the most frequent label among the five closest images. Break a tie using the closest member of a tied class. |
 | MLP | Train a neural classifier for 300 epochs with a separate validation set. Predict the class with the highest output score. |
 
 **7. Measure accuracy.** Compare predictions to the clean test labels at every budget. Subtract the reference accuracy at that same budget to get the gain in percentage points. A change from 42% to 45% is **+3 pp**. Count strict wins and average gains over the budgets where both scores exist.
-
-With the five nearest labels dog, cat, cat, dog, cat, **1NN predicts dog** and **5NN predicts cat**. The prototype methods compare class centers instead.

@@ -1,4 +1,4 @@
-"""One acquisition history, five classifiers. Keep annotation draws separate."""
+"""One acquisition history, four classifiers. Keep annotation draws separate."""
 from pathlib import Path
 
 import pandas as pd
@@ -11,11 +11,10 @@ CASES = {'clean':'Clean', **{f'{k}{r}': f'{title} {r}%' for k,title in
          [('sym','Symmetric'),('asym','Asymmetric')] for r in (20,30,40,50)}, 'cifar100n':'CIFAR-100N · human'}
 AL = {'probcover':'ProbCover','npc':'Netta’s NPC','maxherding':'MaxHerding','uherding':'U-Herding'}
 STYLES = {
-    'local': ('Local neighbors','#1479E7','circle'),
-    'global': ('Global neighbors','#F08316','diamond'),
+    'local': ('Local neighbours','#1479E7','circle'),
+    'global': ('Global neighbours','#F08316','diamond'),
     'one_nn': ('1NN','#A457D6','triangle-up'),
     'mlp': ('MLP','#069C78','square'),
-    'five_nn': ('5NN','#DB4164','cross'),
 }
 # One preselected ProbCover graph per feature bank, shared by every classifier.
 RADIUS = {"byol": 0.65, "simclr": 0.65, "imagenet50": 0.85}
@@ -53,7 +52,7 @@ def measurements():
     assert not data.duplicated(["bank", "condition", "method", "budget"]).any()
     assert data.groupby(["bank", "condition"]).annotation_sha256.nunique().eq(1).all()
     assert data.seed.eq(0).all() and data.draw.eq(0).all()
-    return data.sort_values("budget")
+    return data.drop(columns="five_nn").sort_values("budget")
 
 
 def plot(block, chosen, ref=None):
@@ -64,18 +63,18 @@ def plot(block, chosen, ref=None):
         if values.isna().all():
             continue
         zero = key == ref
-        value = "%{y:.2f}%" if ref is None else "%{y:+.2f} pp · %{customdata[1]:.2f}%"
+        value = "%{y:.2f}%" if ref is None else "%{y:+.2f} pp · %{customdata:.2f}%"
         fig.add_scatter(
             x=block.budget, y=values, name=name, connectgaps=False,
             mode="lines" if zero else "lines+markers",
             line=dict(color="#858A94" if zero else color, width=3 if zero or key=="local" else 2.2, dash="solid"),
             marker=dict(size=6, symbol=marker),
-            customdata=block[["fitted_count", key]],
-            hovertemplate=value+" · %{customdata[0]:,} labels used<extra></extra>")
+            customdata=block[key] if ref is not None else None,
+            hovertemplate=name+" · "+value+"<extra></extra>")
     fig.update_layout(height=425, margin=dict(l=10, r=10, t=10, b=12), hovermode="x unified",
                       legend=dict(orientation="h", y=-.17))
-    fig.update_xaxes(title_text="Label budget", tickvals=list(range(200, int(block.budget.max())+1, 200)),
-                     tickformat=",d", hoverformat=",d", range=[75, block.budget.max()+25])
+    fig.update_xaxes(title_text="Label budget", tickvals=[100, *range(200, 2001, 200)],
+                     tickformat=",d", hoverformat=",d", range=[75, 2025])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {HEADS[ref]} (pp)",
                      ticksuffix="%" if ref is None else "", zeroline=False)
     return fig
@@ -100,30 +99,29 @@ def scorecard(data, chosen, ref):
 
 
 def page():
-    st.title("Classifier comparison")
+    st.title("Local and Global Neighbours")
     view = st.segmented_control("View", VIEWS, default=VIEWS[0], key="heads_view") or VIEWS[0]
     if view == "Pseudocode":
         st.markdown(SOURCE.with_name("CLASSIFIER_COMPARISON.md").read_text())
         return
 
     data = measurements()
-    c1, c2, c3, c4 = st.columns([1, 1, 1.35, 1])
+    c1, c2, c3 = st.columns([1, 1, 1.35])
     dataset = c1.selectbox("Dataset", list(BANKS), key="heads_dataset")
     features = BANKS[dataset]
     bank = c2.selectbox("Features", list(features), format_func=features.get, key="heads_bank")
     data = data[data.bank.eq(bank)]
     case = c3.selectbox("Noise condition", [c for c in CASES if c in set(data.condition)],
                         format_func=CASES.get, key="heads_condition")
-    end = c4.selectbox("Label budgets", [1400, 2000], format_func=lambda b: f"100–{b:,}", key="heads_end")
     controls = {"all":"All four", **AL}
     which = st.segmented_control("Acquisition method", list(controls), format_func=controls.get,
                                  default="all", key="heads_acquisition") or "all"
     methods = list(AL) if which == "all" else [which]
-    data = data[data.condition.eq(case) & data.budget.le(end) & data.method.isin(methods)]
+    data = data[data.condition.eq(case) & data.budget.between(100, 2000) & data.method.isin(methods)]
     left, right = st.columns([3,1])
     chosen = left.multiselect("Classifiers", list(HEADS), default=list(HEADS), format_func=HEADS.get,
                               key="heads_selected")
-    ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", ["mlp","one_nn","five_nn","global","local"],
+    ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", ["mlp","one_nn","global","local"],
                           format_func=HEADS.get, key="heads_reference")
     if not chosen:
         st.info("Choose a classifier to display.")
@@ -136,9 +134,7 @@ def page():
         st.caption("NPC keeps its original radius of 0.65. Every classifier uses the same AUM-retained images. The MLP is a separate evaluation on those images.")
     if data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
         st.caption(f"{data.mlp.isna().sum()} MLP scores are pending. Comparisons use only measured pairs.")
-    if data.five_nn.isna().any() and ("five_nn" in lines or ref == "five_nn"):
-        st.caption("5NN is blank where NPC retained fewer than five labeled images.")
-    if "npc" in methods and bank=="imagenet50" and case=="asym50" and end>1500:
+    if "npc" in methods and bank=="imagenet50" and case=="asym50":
         st.caption("NPC ends at 1,500 labels because AUM retained zero images at 1,600.")
     curves, scores = st.tabs(["Learning curves", "Scorecard"])
     with curves:

@@ -123,6 +123,11 @@ if [[ -s "$app/classifier_scores.csv" ]] && ! /usr/bin/grep -Fq 'url_path="class
     changed=true
 fi
 
+if /usr/bin/grep -Fq 'st.Page("classifier_tab.py", title="Classifier comparison",' "$live_root/$app/app.py"; then
+    patch --forward --batch -d "$live_root" -p1 < "$source_root/$app/rename_classifier.patch"
+    changed=true
+fi
+
 five=matched_research/omega_search/five_nn_20261215
 if [[ -s "$five/imagenet50.csv" && -s "$basic" ]]; then
     for module in five_nn.py five_nn_tab.py; do

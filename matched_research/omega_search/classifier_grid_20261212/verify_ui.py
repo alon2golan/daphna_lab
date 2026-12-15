@@ -15,7 +15,7 @@ def check():
     d = app.measurements()
     assert set(d.bank)=={"byol","simclr","imagenet50"}
     assert len(d)==2315
-    assert d.five_nn.isna().equals(d.fitted_count.lt(5))
+    assert "five_nn" not in d and set(app.HEADS)=={"local","global","one_nn","mlp"}
     assert d.npc_linear.notna().equals(d.method.eq("npc"))
     assert not d.duplicated(["bank","method","budget","condition"]).any()
     assert d[["one_nn","local","global"]].notna().all().all()
@@ -41,12 +41,18 @@ def check():
         assert block.budget.tolist()==list(range(100,expected+1,100))
         for ref in (None,"mlp","global"):
             f=app.plot(block, list(app.HEADS), ref)
+            assert list(f.layout.xaxis.tickvals)==[100, *range(200,2001,200)]
+            assert f.layout.xaxis.range[0]<=100 and f.layout.xaxis.range[1]>=2000
             for (head,name),trace in zip(app.HEADS.items(),f.data,strict=True):
                 assert trace.name==name and not trace.connectgaps and trace.line.dash=="solid"
                 np.testing.assert_array_equal(trace.x,block.budget)
                 y=block[head] if ref is None else (block[head]-block[ref]).round(6)
                 np.testing.assert_array_equal(trace.y,y)
-                np.testing.assert_array_equal(trace.customdata[:,0],block.fitted_count)
+                assert trace.hovertemplate.startswith(name+" · ") and "labels used" not in trace.hovertemplate
+                if ref is None:
+                    assert trace.customdata is None
+                else:
+                    np.testing.assert_array_equal(trace.customdata,block[head])
         scores=app.scorecard(block,["local"],"mlp")
         dif=(block.local-block.mlp).dropna().round(6)
         assert scores.iloc[0]["Wins"]==f"{dif.gt(0).sum()}/{len(dif)}"
@@ -54,11 +60,16 @@ def check():
     a=AppTest.from_file(str(app.SOURCE.with_name("classifier_tab.py")),default_timeout=25).run()
     def page(plots):
         assert not a.exception,a.exception
+        assert a.title[0].value=="Local and Global Neighbours"
+        assert "5NN" not in a.multiselect(key="heads_selected").options
+        assert "5NN" not in a.selectbox(key="heads_reference").options
         assert len(a.get("plotly_chart"))==plots
         assert [t.label for t in a.tabs]==["Learning curves","Scorecard"]
         assert all("radius" not in s.label.lower() for s in a.selectbox)
+        assert all(s.key!="heads_end" for s in a.selectbox)
     page(4)
     assert a.selectbox(key="heads_condition").value=="clean"
+    assert a.selectbox(key="heads_budget").value==2000
     a.segmented_control(key="heads_acquisition").set_value("probcover").run()
     a.multiselect(key="heads_selected").set_value(["local","global"]).run()
     a.selectbox(key="heads_condition").set_value("cifar100n").run()
@@ -70,7 +81,6 @@ def check():
     assert len(a.dataframe[0].value)==1
     a.selectbox(key="heads_condition").set_value("clean").run()
     a.selectbox(key="heads_dataset").set_value("ImageNet50").run()
-    a.selectbox(key="heads_end").set_value(2000).run()
     page(1)
     assert any("0.85" in c.value for c in a.caption)
     a.selectbox(key="heads_condition").set_value("asym50").run()
@@ -82,6 +92,7 @@ def check():
     assert len(a.dataframe[1].value)==1
     a.segmented_control(key="heads_view").set_value("Pseudocode").run()
     assert not a.exception and len(a.markdown)==1 and "13" in a.markdown[0].value
+    assert "5NN" not in a.markdown[0].value
     print("Verified",len(d),"rows across all datasets, conditions, selectors and both accuracy views.")
 
 

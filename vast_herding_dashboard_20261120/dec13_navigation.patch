@@ -3,4 +3,4 @@
 @@ -419,2 +419,3 @@
          st.Page("dec12_tab.py", title="12.12 temp tab", url_path="12-12-temp"),
 +        st.Page("dec13_tab.py", title="4 methods 13.12", url_path="4-methods-13-12"),
-         st.Page("classifier_tab.py", title="Classifier comparison", url_path="classifier-comparison"),
+         st.Page("classifier_tab.py", title="Local and Global Neighbours", url_path="classifier-comparison"),
