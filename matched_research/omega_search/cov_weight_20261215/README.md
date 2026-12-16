@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Target priors and the starting batch
+
+Open [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Support normalization → Target priors**. [More agreement](PEER_DIVERSITY.md) wins 39/42 clean 1NN budgets over the three main families, but its isolated effect is +0.015 points. [Path ratio](PATH_IMPORTANCE.md) fails to improve the parent. For [Mix start · disagreement](AVAILABLE.md), set Selector to **Disagreement · noisy labels** and see **Scorecard**. It wins 156/168 symmetric-noise 1NN comparisons (+3.51 points) after averaging three matched draws. The starting batch alone adds +0.02 points. Adding NPC to the comparison or checking MLP reverses the result. These are exploratory comparisons. The nine-variant main tab is unchanged.
+
 ## December 16 · Two views
 
 Open [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Support normalization → Original pools → Two views**. [Both corrections](VIEW_VOLUME.md) uses the graph volume of a selected image to scale both graph and visual overlap. Clean 1NN beats the strongest MaxHerding, U-Herding or fixed ProbCover control at 39/42 budgets (+0.749 points), 37/42 with NPC included and 31/42 on the wider comparison. The same method wins 23/42 with MLP (−0.077) and 68/168 on symmetric 1NN (−0.125). Its gain over our simpler [Fixed 50/50 mix](VIEW_AVERAGE.md) is +0.021 on the full pools and +0.039 on the 15 smaller pools, with only 8/15 subset wins. Both approaches beat the best ball coverage on average in each of the 15 smaller pools. Prefer the simpler mix until independent evidence favors the correction.

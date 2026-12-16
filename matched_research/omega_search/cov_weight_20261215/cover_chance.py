@@ -64,7 +64,9 @@ def cover(k,z,method,start=(),limit=2000,count=None):
         return (np.maximum(0,k.data[s]-seen[t])@count.weights[t]).item()
     ids=list(start)
     for i in start:take(i)
-    top=np.asarray(k.sum(axis=1)).ravel().astype(np.int64)*100000
+    # The first heap entries are used as exact scores at step zero. A static
+    # target prior may already be nonuniform before the first selection.
+    top=k@count.weights
     heap=[(-int(top[i]),int(i),0) for i in np.flatnonzero(free)]
     heapify(heap)
     for tick in range(len(ids),limit):

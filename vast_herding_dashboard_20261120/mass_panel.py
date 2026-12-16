@@ -419,7 +419,11 @@ def pair_page(view):
 
 
 def page(view):
-    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix'],horizontal=True,key='mass_pool')
+    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix','Target priors'],horizontal=True,key='mass_pool')
+    if split=='Target priors':
+        from vast_herding_dashboard_20261120 import peer_panel
+        peer_panel.page(view)
+        return
     if split=='Learning the mix':
         pair_page(view)
         return

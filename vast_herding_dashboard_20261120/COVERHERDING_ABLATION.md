@@ -30,7 +30,7 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 ### Support normalization
 
-**Question.** Should a selected image that resembles thousands of others reduce thousands of votes at full strength? Every method below keeps the same images eligible and changes only the support count used in the weight. A larger count gives a target less influence on the next choice.
+**Question.** Should a selected image that resembles thousands of others reduce thousands of votes at full strength? The support-count experiments keep the same images eligible and change only how support is counted. A larger count gives a target less influence on the next choice.
 
 1. **Build the shared kernel.** Start from steps 1–3 above. Use the mean of the three ProbCover ball indicators for $A$. On CIFAR use radii $0.600,0.625,0.650$, and on ImageNet50 use $0.825,0.850,0.875$. Let $N$ be the number of eligible training images, $C$ the class count, and $H=N/C$ the average class size. Keep the same unit graph directions $z_j$.
 2. **Measure how far each image reaches.** Set $q_{sj}=(z_s^\top z_j)^2$ and $e_s=\sum_j q_{sj}/H$. An image with $e_s=4$ contributes four times as much total support as an average class contains images. Compute each $e_s=z_s^\top(Z^\top Z)z_s/H$ using a $C$ by $C$ matrix. There is no need to store all $N^2$ overlaps.
@@ -84,6 +84,44 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 6. Pick the unselected $i$ maximizing $\sum_j\omega_j[K_{ij}-\max_{s\in S}K_{sj}]_+$, with empty maxima set to zero. Add $i$ to $S$ and repeat from step 3, including pending selections. Labels play no part in the order.
 
 **Example.** For two selected images suppose the graph cosines are $(1,0)$ and feature cosines are $(0,1)$. Both support totals are 1. Fixed 50/50 and Separate discounts give $1/2$. Joint cosine counts two contributions of $1/4$ and gives $2/3$. If the covariance transform changes the two feature cosines to $(0,0.5)$, its weight is $1/(1+(1+0.25)/2)\approx0.615$.
+
+#### Target priors
+
+**What changed?** The selector decides how much an image can help each target. The new multiplier changes how much the target matters. For example, a target could have neighbors that almost always agree.
+
+**A. Keep the selector and change one multiplier**
+
+1. Start with the same training features and eligible images as the baseline. For ProbCover use the binary ball $K_{ij}=\mathbf 1[\lVert x_i-x_j\rVert\le r]$ and $\omega_j^0=1$. The fixed radii are 0.600 for CIFAR-100 BYOL, 0.650 for SimCLR and Barlow Twins, 0.625 for MoCo and 0.825 for ImageNet50 BYOL. For MaxHerding keep its Gaussian kernel with $h=1$ and $\omega_j^0=1$. MaxHerding and **ProbCover · first 100 fixed** start with their respective first 100 selections. Ordinary ProbCover starts empty.
+2. For **Fixed 50/50 mix** start empty. Use the three-ball shared kernel from Support normalization and the two unit vectors $z_j,f_j$ from Two views. After every choice, recompute $\omega_j^0=1/(1+\sum_{s\in S}[(z_s^\top z_j)^2+(f_s^\top f_j)^2]/2)$. The selected set $S$ includes pending selections, whose labels are unknown.
+3. Pick one multiplier $a_j$ below. The baseline always uses $a_j=1$.
+4. Set $\omega_j=a_j\omega_j^0$. For each unselected candidate $i$, compute $G_i=\sum_j\omega_j[K_{ij}-\max_{s\in S}K_{sj}]_+$ with a zero maximum for an empty set. Add the candidate of largest gain to $S$ and update the maxima immediately. Ties use pool order. Obtain labels after each 100 selections and continue to 2,000. All weights use only training geometry.
+
+| Weight | Multiplier | Motivation |
+|---|---|---|
+| More agreement | $1+q_j$ | One label could represent two similar neighbors. |
+| More variety | $2-q_j$ | Different neighboring classes may each need a label. |
+| Path ratio | $t_j/d_j$ | Give more weight to targets connected indirectly to many images. |
+| Inverse path ratio | $d_j/t_j$ | Give less weight to targets already reachable through indirect paths. |
+
+**Compute agreement.** Take the 13 nearest *other* images of $j$. For each of the 78 unordered pairs $(s,t)$, square the dot product of their unit graph vectors. Average to obtain $q_j$. With ideal class indicator vectors, $q_j$ is the probability of a same-class pair. The learned graph vectors only approximate that event. At $q_j=0.8$, the first two multipliers are 1.8 and 1.2. A base weight of 0.5 becomes 0.9 or 0.6.
+
+**Compute path reach.** Count the images in the ordinary ball including the target itself to get $d_j$. Join images within the fixed radius $r$ by edges costing $(\lVert x_i-x_j\rVert/r)^3$. Count all images reachable at total cost at most one, including the target, to get $t_j$. For four direct and six reachable images the multipliers are 1.5 and 0.667. The two **Path coverage** controls instead use this reachable set as the coverage ball with unit weights, either including or excluding each center itself.
+
+**B. Disagreement · noisy labels**
+
+1. Start with the first 100 images selected by ordinary ProbCover. **Mix start** replaces just this first batch with the first 100 from Fixed 50/50 mix. Receive the 100 labels.
+2. For each observed class $c$, normalize the sum of its labeled feature vectors to obtain $\mu_c$. Assign each training image $t$ a provisional class $p_t=\arg\max_c x_t^\top\mu_c$. No test images or hidden training labels enter these estimates.
+3. For each unlabeled target $j$, find its closest labeled image $s$. Count the 13 neighbors whose predictions disagree with the observed label of $s$, giving $D_j=\sum_{t\in N_{13}(j)}\mathbf1[p_t\ne\tilde y_s]$. These neighbors exclude $j$.
+4. Count all $d_j$ images in the original fixed ball. Count the $m_j$ that are strictly closer to $j$ than $s$ is. Only these images can claim $j$ this batch. Keep the following weights fixed until the batch is labeled.
+
+| Rule | $\omega_j$ | Example with $D_j=8$, $m_j=2$, $d_j=4$ |
+|---|---|---|
+| Disagreement | $D_j$ | 8 |
+| Available fraction | $D_j m_j/d_j$ | 4 |
+| Equal contribution | $D_j d_j/m_j$ if $m_j>0$, otherwise 0 | 16 |
+
+5. Choose the available image with the largest sum of weights over targets it can claim. Remove each claimed target from this batch. When every score is zero, count eligible targets equally. After 100 choices, reveal their labels, allow targets to vote again and return to step 2. A previously labeled image is never selected again. Ordinary ProbCover uses unit weights and leaves covered targets out permanently.
+6. Evaluate with cosine 1NN using all labeled examples on the original clean test labels. Only the marked comparisons in part A also have matched MLP results. Report fixed human annotations separately from synthetic noise.
 
 #### Learning the mix
 
