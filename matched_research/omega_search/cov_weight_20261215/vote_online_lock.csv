@@ -1,0 +1,4 @@
+bank,method,seed,order_digest
+byol,instantf,0,0f5c546784d913e942ffa2495341c67d9ad0f409627e829237ab895c8705d5f0
+simclr,instantf,0,03fbc8ff7348e54b4fc0e4f061b3e01fc1479d35a5265ca216e3aa78f4849044
+imagenet50,instantf,0,9e15dc1954abc83d19c559bcf6c4c91a6d287c56cec4eb368f7e4638cb860c40

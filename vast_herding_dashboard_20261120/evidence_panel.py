@@ -171,10 +171,18 @@ def page(view):
     c=right.selectbox('Noise condition',study.conditions(b),format_func=cov.ui.condition_name,key='ev_case')
     measured=previous.measured(c)
     options=['Feature votes']
+    options.append('Vote follow-ups')
     if measured and b in FOCUS:options.extend(['Vote formula','Coverage discount'])
     if measured:options.append('Original kernels')
     group=st.selectbox('Comparison',options,key='ev_group')
     q,heads=paired()
+    if b=='byol' and measured and group not in ('Original kernels','Vote follow-ups'):
+        st.caption('This earlier MLP comparison uses ProbCover at 0.60. Choose Vote follow-ups for the additional '
+                   '0.65 control and the stricter comparison.')
+    if group=='Vote follow-ups':
+        from vast_herding_dashboard_20261120 import vote_panel
+        vote_panel.page(q,heads,b,c,view)
+        return
     if group=='Original kernels':
         data=control_panel(q)
         data=data[data.condition.eq(c)]

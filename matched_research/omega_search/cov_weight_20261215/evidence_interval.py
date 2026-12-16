@@ -6,7 +6,7 @@ from class_report import comparisons
 from evidence import BANKS
 from noise_report import KEY
 
-def run(b,aggregate):
+def run(b,aggregate,follow=False):
     x,test,truth,eligible,y,_,_,_,_,ann=inputs(b)
     assert b=='imagenet50' or 'cifar100n' in y
     ref=ref_frame(b).assign(bank=b)
@@ -38,7 +38,19 @@ def run(b,aggregate):
             pred[m]=measure(a,pd.read_csv(HERE/f'evidence_{phase}_trials.csv'),m)
         diffs=[]
         names=[]
-        for m,rivals in [('feature',{'best3':win,'scalar':base}),('times',{'best3':win,'scalar':base,'feature':pred['feature']})]:
+        comparisons_to_make=[('feature',{'best3':win,'scalar':base}),('times',{'best3':win,'scalar':base,'feature':pred['feature']})]
+        if follow:
+            now=np.load(HERE/f'immediate_orders_{b}.npz')['now3_scalar']
+            direct=pd.read_csv(HERE/f'immediate_scores_{b}.csv').query('geometry=="now3"')
+            pred['now3']=measure(now,direct,'scalar')
+            for m,phase in [('conflict','space'),('keepnn','trust'),('onlyf','overlap'),('meanf','overlap')]:
+                path=np.load(HERE/f'evidence_{phase}_{b}.npz')[c+'_'+m]
+                pred[m]=measure(path,pd.read_csv(HERE/'vote_trials.csv'),m)
+            pred['instantf']=measure(np.load(HERE/f'vote_online_{b}.npz')['ids'],pd.read_csv(HERE/'vote_online.csv'),'instantf')
+            comparisons_to_make=[(m,{'best3':win,'times':pred['times']}) for m in ('conflict','keepnn')]
+            comparisons_to_make.extend((m,{'best3':win,'scalar':base}) for m in ('onlyf','meanf'))
+            comparisons_to_make.append(('instantf',{'best3':win,'now3':pred['now3'],'meanf':pred['meanf']}))
+        for m,rivals in comparisons_to_make:
             for k,other in rivals.items():
                 diff=pred[m].astype(int)-other.astype(int)
                 names.append((m,k))
@@ -50,7 +62,14 @@ def run(b,aggregate):
     return rows
 
 if __name__=='__main__':
+    import sys
     q=comparisons()
+    if sys.argv[1:]==['follow']:
+        data=pd.DataFrame([r for b in BANKS for r in run(b,q,follow=True)])
+        assert len(data)==55 and data.lower.le(data.upper).all()
+        data.to_csv(HERE/'vote_intervals.csv',index=False,float_format='%.7f')
+        print(data.query('condition=="clean" and method=="instantf"').round(3).to_string(index=False))
+        sys.exit(0)
     data=pd.DataFrame([r for b in FIXED for r in run(b,q)])
     assert len(data)==45 and data.lower.le(data.upper).all()
     data.to_csv(HERE/'evidence_intervals.csv',index=False,float_format='%.7f')

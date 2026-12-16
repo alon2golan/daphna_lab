@@ -62,6 +62,53 @@ $$d=a_A-a_B,\qquad v=\sum_{i\in L:\,\tilde y_i\in\{A,B\}}t_i^2,\qquad u_j=\frac{
 
 **Original kernels** keeps ordinary ProbCover or full Gaussian MaxHerding intact and applies each weight ($1$, $a_j$, $u_j$, $a_j u_j$) to exactly that kernel. Each comparison begins with its own reference's original 100 labels. The shared-vote comparison changes the credit kernel as well as the weight relative to ordinary ProbCover. The same-kernel control isolates the contribution of the weight itself.
 
+#### Vote follow-ups
+
+On **Vote uncertainty → Vote follow-ups** the first three comparisons change one part of **Feature votes with discount** above. Keep the same three radii, graph, first 100 images, batches, labels and classifier. The selector sees only labels from completed batches. For each target recompute steps 2–4 at the start of every batch and apply the same greedy step 5. **Shortlist** shows one winner each from the vote-distance and reliability validation screens.
+
+**Vote distances.** Local and global covariance change only how the votes measure similarity. Define $r_i=x_i$ for global or $r_i=x_i-\frac1{13}\sum_{t\in N_{13}(i)}x_t$ for local. Use only eligible training images. Set
+
+$$D=\frac1N\sum_i(r_i-\bar r)(r_i-\bar r)^\top,\qquad f_i=\operatorname{unit}(D^{-1/4}(x_i-\bar x)).$$
+
+Floor eigenvalues at one millionth of their mean before the negative power. This reduces the influence of directions that vary a lot. Keep ordinary classifier features unchanged. **Nearest disagreement** keeps the original features. If the raw closest labeled image predicts a different class from $A$, set $u_j=1$. Otherwise use step 3 unchanged. If a target has $m_j=2$ and $u_j=0.4$, disagreement increases its weight from $0.4/3$ to $1/3$.
+
+**Class counts.** Let $n_c$ count observed labels of class $c$ and $r=|L|/C$. Recompute both the totals and the squared votes after rescaling. The first two rules test whether a class leads simply because it cast more votes.
+
+| Weight | Single change |
+| --- | --- |
+| Class means | Divide each vote for $c$ by $n_c$. A class with no labels still has zero votes. |
+| Smoothed class means | Divide each vote for $c$ by $n_c+r$ to reduce the effect of a single example. |
+| Leading class discount | Keep the old votes and multiply $a_j u_j$ by $2r/(n_A+r)$ when a class has positive votes. If the leader has three times the average count, this halves the weight. |
+
+**Reliability.** For each labeled image $i$, temporarily exclude it and predict its observed label using the other labeled images. Set $h_i=1$ when correct and 0 otherwise, including no evidence. Estimate the probability $q$ of keeping a vote. High agreement makes a large lead more convincing.
+
+| Weight | How to estimate $q$ |
+| --- | --- |
+| Nearest agreement | Predict by raw 1NN. Use $(1+\sum_i h_i)/(2+|L|)$. |
+| Vote agreement | Predict by the feature votes in step 2. Use the same fraction. |
+| Local agreement | Use the vote predictions and $q_j=(1+\sum_i t_i h_i)/(2+\sum_i t_i)$. |
+
+If each contribution survives independently with probability $q$, the perturbed gap between the original top two classes has mean $qd$ and variance $q(1-q)v$. Use its one-sided variance bound in the weight.
+
+$$u_j(q)=\frac{(1-q)v}{(1-q)v+q d^2},\qquad \omega_j=\frac{u_j(q)}{1+m_j}.$$
+
+Use $u_j=1$ for zero evidence. At $q=1/2$ this recovers the earlier product. If 8 of 10 predictions agree, $q=9/12$. For $d^2=v>0$, uncertainty falls from 0.5 to 0.25. This is a model of perturbed votes. It gives no guarantee about actual annotation quality.
+
+**Label-free overlap.** Start instead from **Batch discount**. Keep the same kernel. For each selected image $i$ and target $j$, let $s=z_i^\top z_j$ compare graph directions and $t=f_i^\top f_j$ compare centered features. Compute
+
+$$m_j=\sum_{i\in L} r_{ij},\qquad \omega_j=\frac1{1+m_j}.$$
+
+| Variant | Overlap $r_{ij}$ | Why |
+| --- | --- | --- |
+| Batch discount | $s^2$ | Count repeats of a graph direction |
+| Feature overlap | $t^2$ | Count repeats in the image features |
+| Joint overlap | $[s]_+[t]_+$ | Require positive similarity in both |
+| Average overlap | $(s^2+t^2)/2$ | Give each view an equal say |
+
+For $s=0.8,t=0.4$, one selection adds 0.64, 0.16, 0.32 or 0.40 respectively. No observed label enters these choices. A label still enters evaluation after the batch. **Immediate timing** compares average overlap with the graph-only discount when both refresh $m_j$ after every selection, including images waiting for labels. Their first image is shared. Their first 100 can differ. Compare immediate average with batch average to isolate update timing alone.
+
+**Reading the comparisons.** The plotted results use the original paired annotation vectors. The 200-draw tables apply only to fixed label-free orders. The same clean test images, budgets and training-image flips are paired within each draw. For symmetric noise at rate $p$ and $C$ classes, the expected 1NN difference between two such fixed orders is the clean difference multiplied by $1-pC/(C-1)$. U-Herding can change its choices when a label changes, so it appears in the measured charts only. Official human labels have their own condition.
+
 ### Shared votes + discount · comparisons
 
 #### What to compare

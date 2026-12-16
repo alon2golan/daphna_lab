@@ -7,13 +7,16 @@ import pandas as pd
 from radius_mixture import HERE,FIXED,inputs,radii,build,mean_ball,kernels,weighted,RADII,sha,RULES
 
 TESTS=['now3','now1']
-def immediate(k,z,limit=2000,normalizer=None):
+def immediate(k,z,limit=2000,normalizer=None,features=None):
     assert k.has_canonical_format and (k.data>=0).all() and np.issubdtype(k.dtype,np.integer)
     z=np.ascontiguousarray(z,dtype=np.float64)
     n=len(z)
     assert k.shape==(n,n) and limit<=n
     if normalizer is not None:
         assert normalizer.shape==(n,) and np.isfinite(normalizer).all() and normalizer.min()>0
+    if features is not None:
+        assert len(features)==n and normalizer is None
+        features=np.ascontiguousarray(features,dtype=np.float32)
     cover=np.zeros(n,np.int64)
     m=np.zeros(n)
     weights=np.full(n,100000,dtype=np.int64)
@@ -32,7 +35,10 @@ def immediate(k,z,limit=2000,normalizer=None):
             heappush(queue,(-gain,i,step))
         ids.append(i)
         cover[targets]=np.maximum(cover[targets],k.data[sl])
-        m+=np.square(z@z[i])
+        overlap=np.square(z@z[i])
+        if features is not None:
+            overlap=(overlap+np.square((features@features[i]).astype(float)))/2
+        m+=overlap
         denominator=m if normalizer is None else m/normalizer
         weights=np.rint(100000/(1+denominator)).astype(np.int64)
     return np.asarray(ids)

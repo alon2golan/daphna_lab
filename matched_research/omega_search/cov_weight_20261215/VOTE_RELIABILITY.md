@@ -1,0 +1,13 @@
+# Estimate how much to trust a vote
+
+The product weight for feature votes is exactly a variance bound for independent coin flips that keep each labeled contribution with probability one half. Test a change in that probability. Hold the rest of the acquisition rule and both evaluation heads fixed. The companion human vector is validated in the same way as in the [pilot](VOTE_SPACE.md). No corrective labels or noise rates are available to the selector.
+
+Let d be the lead of the most supported class over the second and v the sum of individual squared votes for these two classes. Keep each individual vote independently with probability q. For the resulting difference G between those **same** two classes, E[G]=qd and Var[G]=q(1−q)v. Cantelli gives P(G≤0) ≤ (1−q)v/((1−q)v+qd²) when v>0. Call the bound u(q) and set it to 1 if v=0. This is a perturbation model. Correlated annotation errors, other rival classes and mismatch between agreement and correctness prevent any general error guarantee. Use ω=u(q)/(1+m). No actual coin draws are required. q=1/2 gives the previous product.
+
+At the start of each batch predict every observed label from the other observed labels using the same feature votes, with no diagonal. Abstentions count as misses. Set q=(1+number correct)/(2+number labeled). This is Laplace smoothing and measures agreement with observations, including noisy ones. Check two controls. Use the same estimator from ordinary raw 1NN instead of voting. Also test a target-specific q by weighting the hits and totals by the same positive squared feature votes at the target, retaining one success and one failure as the prior. This last variant recovers one half in an unfamiliar neighborhood.
+
+Rank the three by minimum across banks of joint 1NN and ridge validation improvement over the original product, break ties in listed order, verify the best under MLP and synthetic 20–50% symmetric and asymmetric. Use a single shared formula and batch size across all banks and regimes. Record all paired clean and human test 1NN outcomes. This remains exploratory. There is no fresh independent test set.
+
+The 15 histories frozen in evidence_trust_lock.csv have digest d8cc34ee985dcbe3bf800cb21e71e8a3b09216d608ea594c2039bae2022a31b7. Raw nearest agreement won the held-out screen before test scoring. The joint changes vs. feature votes with discount are +0.046, +0.156 and +0.277 points for BYOL, SimCLR and ImageNet50. The separate 1NN validation change is −0.217, +0.056 and +0.064, so BYOL remains a concern. Freeze keepnn for the full 300-epoch head and the synthetic 1NN continuation.
+
+Synthetic continuation digest db76e089d8516e3c0d85702c5d83715d082205c765d98aeeb55c0ff15cccbffd for 24 locked orders.

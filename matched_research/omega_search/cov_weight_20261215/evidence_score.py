@@ -2,7 +2,7 @@
 import sys
 import numpy as np
 import pandas as pd
-from evidence import HERE,inputs,pilot,cases,sha,STEPS,BANKS,FIXED,RULES
+from evidence import synthetic,HERE,inputs,pilot,cases,sha,STEPS,BANKS,FIXED,RULES
 from evidence_follow import OTHERS
 from evidence_cpu import NEW
 from noise_report import KEY
@@ -15,7 +15,7 @@ def score(b,phase):
     assert b=='imagenet50' or 'cifar100n' in y
     rows=[]
     archive=np.load(HERE/f'evidence_{phase}_{b}.npz')
-    parent='extra' if phase in ('extra','noisy') else 'pilot'
+    parent='extra' if synthetic(phase) else 'pilot'
     history=np.load(HERE/f'cv_{parent}_{b}.npz')
     pins=pd.read_csv(HERE/f'evidence_{phase}_lock.csv')
     ref=pd.read_csv(HERE/'cv_trials.csv')

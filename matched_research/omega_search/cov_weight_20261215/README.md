@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Vote follow-ups
+
+[Results, formula, limitations and reproduction](VOTE_RESULTS.md). Open **coverherding ablation → Vote uncertainty → Vote follow-ups → Immediate timing** for clean 1NN and **Shortlist** for symmetric noise. The main CovHerding page remains the nine original variants and four references. Compare BYOL to both 0.60 and 0.65 ProbCover in this newer MLP check.
+
 ## December 16 · Feature votes with discount
 
 In [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) choose **Vote uncertainty**. [Results and formulas](EVIDENCE_RESULTS.md) cover the seven weight tests, direct transfers and 300-epoch MLP checks. The combined weight wins 34/42 clean 1NN comparisons and 30/42 MLP comparisons against the strongest of the three reference families on BYOL, SimCLR and ImageNet50. On the unchanged shared kernel the main incremental gain is with the MLP.

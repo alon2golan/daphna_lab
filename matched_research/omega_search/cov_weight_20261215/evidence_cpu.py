@@ -41,7 +41,7 @@ def report(phase='pilot',method=NEW,banks=BANKS):
     out=pd.concat([past,a],ignore_index=True)
     assert len(out)==11*n and out.groupby(KEY).annotation_sha256.nunique().eq(1).all()
     assert out.groupby(KEY).method.nunique().eq(11).all() and out.seed.eq(0).all()
-    out.to_csv(HERE/{'pilot':'evidence_mlp.csv','blend':'evidence_blend_mlp.csv','hold':'evidence_hold_mlp.csv'}[phase],index=False,float_format='%.7f')
+    out.to_csv(HERE/{'pilot':'evidence_mlp.csv','blend':'evidence_blend_mlp.csv','hold':'evidence_hold_mlp.csv'}.get(phase,f'evidence_{phase}_mlp.csv'),index=False,float_format='%.7f')
     z=out.pivot(index=KEY,columns='method',values='cpu_mlp')
     d=(z[method]-z[['uherding','maxherding','pc','fine_pc']].max(axis=1)).round(6)
     print(d.groupby(level=[0,1]).agg(['mean',lambda a:a.gt(0).sum()]).round(3))

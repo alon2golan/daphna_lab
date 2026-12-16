@@ -85,20 +85,31 @@ class Evidence:
             if self.square is not None:self.square[label]+=row*row
         return margin_weight(self.totals,self.square)
 
-def select(b,phase='pilot',rules=RULES,factory=Evidence):
+def synthetic(phase):
+    return phase in ('extra','noisy') or phase.startswith('syn_')
+
+def select(b,phase='pilot',rules=RULES,factory=Evidence,prepare=None,invariant=False):
     x,_,_,_,y,frozen,_,near,z,ann=inputs(b)
     assert b=='imagenet50' or 'cifar100n' in y
     k=make_kernel(b,x,frozen,near,z)
     xc=centered(x)
+    if prepare is not None:factory=prepare(x,near)
     parent=np.load(HERE/f'cv_pilot_{b}.npz')
-    if phase in ('extra','noisy'):parent=np.load(HERE/f'cv_extra_{b}.npz')
-    conditions=cases(b) if phase not in ('extra','noisy') else [c for c in y if c not in cases(b)]
+    if synthetic(phase):parent=np.load(HERE/f'cv_extra_{b}.npz')
+    conditions=cases(b) if not synthetic(phase) else [c for c in y if c not in cases(b)]
     records=[]
     paths={}
     for condition in conditions:
         ref=parent[condition+'_scalar']
         for m in rules:
-            a=weighted(k,z,m,ref[:100],weight_fn=factory(xc,lambda ix:y[condition][ix]))
+            if invariant:
+                def no_labels(ix):raise ValueError("Label-free selection requested an annotation")
+                if condition=='clean':
+                    a=weighted(k,z,m,ref[:100],weight_fn=factory(xc,no_labels))
+                else:
+                    a=paths['clean_'+m]
+            else:
+                a=weighted(k,z,m,ref[:100],weight_fn=factory(xc,lambda ix:y[condition][ix]))
             assert len(a)==len(np.unique(a))==2000 and a.min()>=0 and a.max()<len(x)
             np.testing.assert_array_equal(a[:100],ref[:100])
             paths[condition+'_'+m]=a
@@ -112,7 +123,7 @@ def lock(phase='pilot',banks=BANKS,rules=RULES):
     pins=pd.concat([pd.read_csv(HERE/f'evidence_{phase}_manifest_{b}.csv') for b in banks],ignore_index=True)
     assert not pins.duplicated(['bank','condition','method']).any()
     assert set(pins.method)==set(rules) and pins.groupby(['bank','condition']).method.nunique().eq(len(rules)).all()
-    expected=8*len(banks) if phase in ('extra','noisy') else sum(len(cases(b)) for b in banks)
+    expected=8*len(banks) if synthetic(phase) else sum(len(cases(b)) for b in banks)
     assert len(pins)==expected*len(rules)
     for b in banks:
         rec=pins[pins.bank.eq(b)]
