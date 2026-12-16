@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Shared votes + discount
+
+Start in **coverherding ablation → Shared votes + discount → Scorecard**. The [full results and reproduction guide](DIRECTION_RESULTS.md) cover the simple target weight, both fixed-radius comparisons, prior validation settings, 25 smaller pools and matching MLP fits. On clean 1NN, the scalar rule beat the highest of the three main references at 57/70 checkpoints (+0.52 pp). The gain is concentrated on SimCLR, Barlow Twins and ImageNet50. It does not carry over consistently to the MLP.
+
 ## December 16 · Vote balance and the classifier check
 
 Open **coverherding ablation → Vote balance**. Use **Target weights** for [coverage and discounting](SUPPORT_MASS.md) and [missing classes](REPRESENTED.md). **MLP check → Scorecard** compares exact labeled sets with both classifiers. [Repeated coverage](HEAD_CHECK.md) reduces how often an incorrect annotation controls a 1NN prediction but leaves the trained MLP with many nearby conflicting labels. The two-observation limit recovers much of the MLP loss but still lags on ImageNet50 and SimCLR. [Changing provisional class votes](GRAPH_VOTE.md) did not improve the original rule. Clean [peer advantage](PEER_ADVANTAGE.md) and [MaxHerding rank](BEAT_RANDOM.md) missed the stronger controls. No across-dataset SOTA conclusion.

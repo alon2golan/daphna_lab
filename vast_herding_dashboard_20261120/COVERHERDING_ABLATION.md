@@ -1,3 +1,53 @@
+### Shared votes + discount
+
+**Goal.** Choose a new label that represents many similar images. When several labeled images already represent the same part of the pool, give that part a smaller vote. This changes the selected images. All selected annotations stay in the classifier.
+
+**Start from ProbCover.** Normalize the training features $x_i$. Start with an empty selected set $S$. The training pool contains $N$ images. The ordinary ball matrix is $A_{it}=\mathbf1[\|x_i-x_t\|_2<r]$, including the center itself. In all the variants, use the same greedy gain
+
+$$G_i=\sum_{j=1}^N \omega_j[K_{ij}-b_j]_+,\qquad b_j=\max_{s\in S} K_{sj},\qquad [v]_+=\max(0,v).$$
+
+Start $b_j$ at zero. ProbCover uses $K=A$ and $\omega=1$, so this counts newly covered images. MaxHerding uses $K_{ij}=\exp(-\|x_i-x_j\|_2^2)$ and $\omega=1$. The full rule changes two components relative to ProbCover, the credit $K$ and weight $\omega$. Compared with **Shared votes · unit weight**, only $\omega$ changes.
+
+**1. Share credit inside each ball.** For each target $j$, find $N_j$ containing itself and its 13 nearest other training images. The list may extend beyond the ball. Each image $t$ divides one vote equally among targets listing it.
+
+$$d_t=\sum_j\mathbf1[t\in N_j],\qquad P_{tj}=\mathbf1[t\in N_j]/d_t.$$
+
+**2. Estimate agreement.** Build a directed graph $H$ connecting each training image to its 13 nearest other training images. Set $W=H+H^\top$ and $Q=\operatorname{diag}(W\mathbf1)$. Take the top $C$ eigenvectors of $Q^{-1/2}WQ^{-1/2}$, with $C=100$ on CIFAR and $C=50$ on ImageNet50. Normalize row $i$ to unit length to obtain $z_i$. Close directions suggest similar neighborhoods. No class labels are used in this calculation.
+
+**3. Change the credit.** If image $i$ covers $t$, give it more credit when their graph directions agree. Add the shares received by each target.
+
+$$K_{ij}=\sum_t A_{it}[z_i^\top z_t]_+P_{tj}.$$
+
+The simpler variant **Shared votes without agreement** uses $K=AP$. It still uses $z$ in the scalar discount.
+
+**4. Change the target weight once per batch.** Let $L$ contain only the labeled images from completed batches. The main rule counts how strongly they already represent $j$.
+
+$$m_j=\sum_{\ell\in L}(z_j^\top z_\ell)^2,\qquad \boxed{\omega_j=\frac{1}{1+m_j}}.$$
+
+For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then $m_j=1.25$ and $\omega_j=1/2.25=0.444$. If two candidates give new credit to separate targets, one gaining $1$ at this target and the other gaining $0.7$ at an unrepresented target, unit weights pick the first. With the discount, $0.444<0.7$, so the second wins.
+
+**5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. All selection steps use the training features alone. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
+
+#### What to compare
+
+| View | What changes |
+|---|---|
+| Original radii | Shared-vote controls use 0.600 BYOL, 0.650 SimCLR, Barlow and MoCo, and 0.850 ImageNet50. Stronger fixed ProbCover results still count. |
+| Validation radii | Use the radius selected for ordinary ProbCover by its previous clean validation sweep. BYOL and MoCo use 0.625. The other three stay the same. The validation set costs extra labels. |
+| Finer sweep | The finer test-based sweep shifts MoCo to 0.625 and ImageNet50 to 0.825. Both arms change together. Mutual keeps only two-way peer links when dividing votes. |
+| Components | Hold each $K$ fixed. Compare scalar and unit weights on plain balls, Gaussian, agreement alone, sharing alone and the full affinity. |
+| Paper checks | Include released U-Herding, calibrated ProbCover and TypiClust where verified. The scorecard adds the strongest of six Fermat controls. |
+| Smaller pools | Rebuild the full selector on five overlapping 80% training subsets. Compare to ProbCover on exactly those images. |
+| MLP check | Reuse the same selected images and observed labels. Change only the evaluation classifier. |
+
+**Leverage alternative.** With $M=I+\sum_{\ell\in L}z_\ell z_\ell^\top$, leverage uses $\omega_j=z_j^\top M^{-1}z_j$. By the determinant lemma, adding $z_j$ multiplies $\det(M)$ by $1+\omega_j$. The scalar approximation above is $1/(z_j^\top M z_j)$ and needs no matrix inverse. If class directions are orthogonal and a class already has $k$ identical representatives, both weights are exactly $1/(1+k)$. Reverse leverage uses $2-z_j^\top M^{-1}z_j$.
+
+**Local simplifications.** In Components → Shared votes without agreement, try $1/(1+c_j)$ with no eigenvectors. Let $n_t=\sum_{\ell\in L} A_{\ell t}$. Ball count uses $c_j=n_j$, average count uses $c_j=\sum_t P_{tj}n_t/\sum_t P_{tj}$ and total credit uses $c_j=\sum_t P_{tj}n_t$.
+
+**How to read the evidence.** Compare each rule with its own unit-weight parent to isolate the weight. Use the best-of-three column to test it against MaxHerding, full-pool U-Herding and the strongest fixed ProbCover settings. These results are exploratory. The test set has been inspected across many selectors and radius sweeps.
+
+---
+
 ### Vote balance
 
 **Question.** When should we select another image near a region that already has a label? The classifier stays fixed within each comparison. Every method in this study uses the labels it receives. NPC alone uses its AUM filter.
