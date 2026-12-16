@@ -394,6 +394,10 @@ def refresh_controls():
 @st.fragment(run_every=300)
 def watch_controls():
     path=ROOT/'locked_u.csv'
+    if path.is_file() and (ROOT/'locked_u_scores.csv').is_file():
+        if len(pd.read_csv(ROOT/'locked_u_scores.csv'))==124*14 and len(pd.read_csv(path))==70:
+            st.caption('All 124 U-Herding control acquisitions verified across the five synthetic draws and fixed human labels.')
+            return
     before=path.stat().st_mtime_ns if path.is_file() else 0
     total=refresh_controls()
     if total is None:

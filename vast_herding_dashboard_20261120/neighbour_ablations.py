@@ -368,7 +368,7 @@ def page():
         st.dataframe(detail.sort_values('Accuracy (%)',ascending=False).round(3),hide_index=True,width='stretch')
     with heatmaps:
         if draw:
-            st.info('Select Main study for the complete grids. Repeats evaluate only the shortlist and controls.')
+            st.info('Select Main study for the complete grids. Repeats include the class covariance and normalization experiments, shortlist and controls.')
         else:
             kind=st.segmented_control('Grid',['Neighbour count','Local shrinkage','Global shrinkage'],
                                       default='Neighbour count',key='abl_map') or 'Neighbour count'

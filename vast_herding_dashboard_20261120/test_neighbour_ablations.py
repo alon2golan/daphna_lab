@@ -70,7 +70,9 @@ def check():
     for name,g in app.EXPERIMENTS['groups'].items():
         assert len(g['ids'])==(15 if name.startswith('Class') else 11)
         assert app.sets(merged)[name]==[g['ref'],*g['ids']]
-        assert name not in app.sets(app.select(combined,'all','clean','all',1))
+        for draw in (1,2,3):
+            rep=app.select(combined,'all','clean','all',draw)
+            assert len(rep)==106 and app.sets(rep)[name]==[g['ref'],*g['ids']]
         assert all(merged[k].shape==(36,36) for k in g['ids'])
     np.testing.assert_array_equal(d[app.REF],merged[app.REF])
     a=AppTest.from_file(str(HERE/'neighbour_ablations_tab.py'),default_timeout=25).run()

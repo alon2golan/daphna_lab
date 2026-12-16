@@ -93,32 +93,47 @@ def pull():
     if not sock.is_socket():
         raise OSError("The lab socket is offline")
     reply=subprocess.run(["ssh","-S",str(sock),"-o","BatchMode=yes","-o","ProxyCommand=false",
-                         "tomn@phoenix-gw.cs.huji.ac.il","python3",SOURCE],capture_output=True,timeout=35,check=True)
+                         "tomn@phoenix-gw.cs.huji.ac.il","python3",SOURCE],capture_output=True,timeout=420,check=True)
     heads,scores=check_snapshot(json.loads(gzip.decompress(reply.stdout)))
     update_file(LONG,heads,['one_nn','local','global','mlp'])
     update_file(ITAI,scores,['itai'])
     return len(heads),len(scores)
 
 
-@st.cache_data(ttl=140,show_spinner=False)
 def refresh_snapshot():
     try:
-        pull()
-        return True
+        return pull()
     except (OSError,subprocess.SubprocessError,ValueError,TypeError,KeyError,AssertionError,EOFError):
-        return False
+        return None
 
 
-@st.fragment(run_every=180)
+@st.cache_resource
+def sync_state():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
+    return dict(pool=ThreadPoolExecutor(max_workers=1),lock=Lock(),future=None,last=0)
+
+
+@st.fragment(run_every=30)
 def live_updates():
-    stamp=lambda:tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in (LONG,ITAI))
-    before=stamp()
-    if not refresh_snapshot():
-        st.caption("Live sync is unavailable. Showing the last verified scores.")
-    elif stamp()!=before:
+    import time
+    state=sync_state()
+    stamp=tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in (LONG,ITAI))
+    previous=st.session_state.get('classifier_stamp',stamp)
+    st.session_state['classifier_stamp']=stamp
+    if stamp!=previous:
         st.rerun()
+    with state['lock']:
+        task=state['future']
+        if task is None or (task.done() and time.monotonic()-state['last']>180):
+            task=state['future']=state['pool'].submit(refresh_snapshot)
+            state['last']=time.monotonic()
+    if not task.done():
+        st.caption("Showing verified scores while checking Phoenix for completed fits.")
+    elif task.result() is None:
+        st.caption("Live sync is unavailable. Showing the last verified scores.")
     else:
-        st.caption("While this page is open it checks Phoenix for new scores every three minutes.")
+        st.caption("Phoenix scores checked. This page checks again every three minutes.")
 
 
 if __name__=='__main__':
