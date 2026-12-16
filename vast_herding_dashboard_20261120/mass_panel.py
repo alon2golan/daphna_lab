@@ -10,6 +10,9 @@ ARMS={'balance':['source','balanced','projected'],'shrink':['dimension','narrow'
 MEANS=['midpoint','geometric','harmonic']
 REPEATS=['skip_owner','skip_largest','repeats']
 BLENDS=['pair_corr','pair_gap']
+VIEWS=['joint_cos','separate','local_cov','global_cov','graph_scale','both_scale']
+FERMAT={f'fermat{p}{s}':f'Fermat p={p} · '+('with self' if s else 'without self')
+        for p in [2,3,5] for s in ('','_self')}
 NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balanced':'Balanced overlap',
        'projected':'Projected source','dimension':'Effective dimension','narrow':'Boost narrow',
        'broad':'Reduce broad','midpoint':'Fixed midpoint','sweep':'Best of three · seven radii',
@@ -17,6 +20,9 @@ NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balan
        'binary3':'Three balls · unit','balls':'Best ball coverage','fixed':'Fixed ProbCover',
        'skip_owner':'Exclude owner','skip_largest':'Exclude strongest','repeats':'Expected repeats',
        'instantf':'Fixed 50/50 mix','pair_corr':'Pair correlation','pair_gap':'Pair gap',
+       'joint_cos':'Joint cosine','separate':'Separate discounts',
+       'local_cov':'Local covariance','global_cov':'Global covariance',
+       'graph_scale':'Graph correction','both_scale':'Both corrections',
        'best_pc':'Best of seven ProbCover radii'}
 for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','triangle-up'),
                        ('balanced','#1C8276','square'),('projected','#C26800','cross'),
@@ -25,6 +31,9 @@ for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','tr
                        ('skip_owner','#BC1362','circle'),('skip_largest','#008146','triangle-up'),
                        ('repeats','#C25D00','square'),('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
                        ('pair_corr','#BC1362','circle'),('pair_gap','#007E60','triangle-up'),('instantf','#A94D00','square'),
+                       ('joint_cos','#B31265','circle'),('separate','#007E60','triangle-up'),
+                       ('local_cov','#6234AC','diamond'),('global_cov','#D79A00','triangle-down'),
+                       ('graph_scale','#007797','hexagon'),('both_scale','#D63528','cross'),
                        ('balls','#283C58','star'),('binary3','#B58100','hexagon'),('sweep','#172D55','star')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',marker)
 
@@ -128,11 +137,94 @@ def scores(q,h,c,methods):
             g=t[t.bank.eq(b)&t.condition.eq(c)&t.budget.le(1400)]
             for m in ev.available(g,methods):
                 row={'Dataset and features':ev.study.NAMES[b],'Classifier':label,'Weight':NAMES[m]}
+                if methods==VIEWS:
+                    row[NAMES['instantf']]=ev.ui.record(g[m]-g.instantf)
                 for r in ['originals','now3','dimension','source','unit','positive','poisson','maxherding','uherding','published',
                           'fine_pc','with_npc','budget_oracle','extended']:
                     key={'with_npc':'With NPC','budget_oracle':'Seven radii','extended':'Extended'}.get(r,NAMES.get(r))
                     row[key]=ev.ui.record(g[m]-g[r]) if m!=r and ev.available(g,[r]) else '—'
                 rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def view_data(q,h):
+    parent=None
+    for name,arms in [('view_average',VIEWS[:2]),('view_metric',VIEWS[2:4]),('view_volume',VIEWS[4:])]:
+        raw=pd.read_csv(ev.ROOT/(name+'_trials.csv'))
+        ev.verify(raw,4900,'one_nn')
+        controls=['instantf','now3','density3']
+        if set(raw.method)!={*controls,*arms}:
+            raise ValueError('Unexpected two-view acquisition')
+        current=raw[raw.method.isin(controls)]
+        if parent is not None and len(parent.merge(current,on=ev.PAIR,validate='one_to_one'))!=2940:
+            raise ValueError('Two-view reference selections differ')
+        parent=current
+        wide=raw.pivot(index=KEY,columns='method',values='one_nn').reset_index()
+        joined=q.merge(wide,on=KEY,validate='one_to_one',suffixes=('','_repeat'))
+        if len(joined)!=980 or joined[arms].isna().any().any():
+            raise ValueError('Missing two-view scores')
+        for m in controls:
+            np.testing.assert_allclose(joined[m],joined[m+'_repeat'],atol=1.e-6)
+        q=joined.drop(columns=[m+'_repeat' for m in controls])
+    mlp=pd.read_csv(ev.ROOT/'view_volume_mlp.csv')
+    ev.verify(mlp,140,'cpu_mlp')
+    trial=pd.read_csv(ev.ROOT/'view_volume_trials.csv')
+    match=mlp.merge(trial,on=ev.PAIR,validate='one_to_one')
+    if len(match)!=140 or set(mlp.method)!=set(VIEWS[4:]):
+        raise ValueError('Unmatched MLP selections for graph volume')
+    np.testing.assert_allclose(match.one_nn_x,match.one_nn_y,atol=1.e-6)
+    h=h.merge(mlp.pivot(index=KEY,columns='method',values='cpu_mlp').reset_index(),on=KEY,validate='one_to_one')
+    if len(h)!=70 or h[VIEWS[4:]].isna().any().any():
+        raise ValueError('Missing MLP pairs for two views')
+    f=pd.read_csv(ev.ROOT/'fermat_grid.csv')
+    q=q.merge(f[KEY+list(FERMAT)],on=KEY,validate='one_to_one')
+    if len(q)!=980 or not q[list(FERMAT)].apply(lambda col:col.between(0,100)).all().all():
+        raise ValueError('Unmatched Fermat references')
+    q['fermat_best']=q[list(FERMAT)].max(axis=1)
+    return q,h
+
+
+def view_intervals(q,c):
+    t=pd.read_csv(ev.ROOT/'view_intervals.csv')
+    family=pd.read_csv(ev.ROOT/'view_family.csv')
+    if (len(t)!=30 or not t.draws.eq(2000).all() or len(family)!=35 or not family.draws.eq(2000).all()
+            or not family['count'].eq(family.condition.map({'clean':21,'cifar100n':14})).all()):
+        raise ValueError('Missing graph correction intervals')
+    rows=[]
+    for r in t[t.condition.eq(c)&t.reference.ne('originals')].itertuples():
+        ref='originals' if r.reference=='reselected' else r.reference
+        g=q[q.bank.eq(r.bank)&q.condition.eq(c)&q.budget.le(1400)]
+        delta=(g[r.method]-g[ref]).round(6)
+        if len(delta)!=14 or delta.gt(0).sum()!=r.wins or abs(delta.mean()-r.gain)>1.e-6:
+            raise ValueError('Intervals and matching scores differ')
+        adjusted='—'
+        if ref=='originals':
+            u=family[family.method.eq(r.method)&family.bank.eq(r.bank)&family.condition.eq(c)]
+            if len(u)!=1 or u.wins.item()!=r.wins or abs(u.gain.item()-r.gain)>1.e-6:
+                raise ValueError('Simultaneous comparison mismatch')
+            adjusted=f'{u.lower.item():+.2f} to {u.upper.item():+.2f}'
+        rows.append({'Bank':ev.study.NAMES[r.bank],'Weight':NAMES[r.method],'Reference':NAMES[ref],
+                     'Wins and gain (pp)':ev.ui.record(delta),'95% interval (pp)':f'{r.lower:+.2f} to {r.upper:+.2f}',
+                     'Simultaneous 95% (pp)':adjusted,
+                     'Validation wins':f'{r.valid_wins}/14','Validation gain (pp)':round(r.valid_gain,3)})
+    return pd.DataFrame(rows)
+
+
+def view_controls(q,c):
+    names={**FERMAT,'typiclust':'TypiClust','pc_calibrated':'Calibrated ProbCover',
+           'fermat_best':'Best Fermat per budget','extended':'Best across all families'}
+    rows=[]
+    for b in ev.FOCUS:
+        g=q[q.bank.eq(b)&q.condition.eq(c)&q.budget.le(1400)]
+        if not len(g):continue
+        if len(g)!=14 or g[list(names)].isna().any().any():
+            raise ValueError('Missing controls for two-view scores')
+        best=g[['originals','npc','fermat_best','typiclust','pc_calibrated']].max(axis=1)
+        np.testing.assert_allclose(best,g.extended,atol=1.e-6)
+        for m in ['instantf',*VIEWS[4:]]:
+            row={'Bank':ev.study.NAMES[b],'Weight':NAMES[m]}
+            row.update({names[r]:ev.ui.record(g[m]-g[r]) for r in names})
+            rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -213,7 +305,19 @@ def subset_data():
         or set(t.pool_seed)!=set(range(101,106)) or not t[cols].apply(lambda v:v.between(0,100)).all().all()):
         raise ValueError('Missing training subsets')
     np.testing.assert_allclose(t.balls,t[['binary3','anchor_pc','fine_pc']].max(axis=1),atol=1.e-6)
-    return t
+    raw=pd.read_csv(ev.ROOT/'view_pools_trials.csv')
+    keys=KEY+['pool_seed']
+    if (len(raw)!=6090 or raw.duplicated(keys+['method']).any() or not raw.seed.eq(0).all()
+        or not raw.one_nn.between(0,100).all() or set(raw.method)!={'instantf','both_scale','dimension'}
+        or not raw.groupby(KEY[:2]).annotation_sha256.nunique().eq(1).all()):
+        raise ValueError('Missing paired subset runs')
+    wide=raw.pivot(index=keys,columns='method',values='one_nn').reset_index()
+    t=t.merge(wide,on=keys,how='left',validate='one_to_one',suffixes=('','_again'))
+    primary=t.bank.isin(ev.FOCUS)
+    if not t[['instantf','both_scale']].notna().all(axis=1).eq(primary).all():
+        raise ValueError('Missing two-view subset orders')
+    np.testing.assert_allclose(t.loc[primary,'dimension'],t.loc[primary,'dimension_again'],atol=1.e-6)
+    return t.drop(columns='dimension_again')
 
 
 def subset_page(view):
@@ -231,23 +335,29 @@ def subset_page(view):
     if seed:g=g[g.pool_seed.eq(seed)]
     g=g.groupby('budget',as_index=False).mean(numeric_only=True)
     refs=['balls','now3','dimension','unit3','binary3','fine_pc']
+    if b in ev.FOCUS:refs.append('instantf')
     names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
     curves,card=st.tabs(['Learning curves','Scorecard'])
     with curves:
         ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass_sub')
-        keys=list(dict.fromkeys(['dimension',*MEANS,*refs]))
+        keys=list(dict.fromkeys(['dimension',*MEANS,*ev.available(g,['both_scale']),*refs]))
         ev.plot(g,{m:names[m] for m in keys},'one_nn','Cosine 1NN',ref,g.budget.tolist())
     with card:
         st.caption('Wins over 70 pool and budget pairs per bank, including all five subsets. '
                    'A pool win means a positive average across its 14 budgets.')
         rows=[]
         for bank,v in d.groupby('bank'):
-            for m in ['dimension',*MEANS]:
+            for m in ['dimension',*MEANS,*ev.available(v,['instantf','both_scale'])]:
                 gain=v[m]-v.balls
                 pools=gain.groupby(v.pool_seed).mean().round(6).gt(0).sum()
                 row={'Dataset and features':ev.study.NAMES[bank],'Weight':NAMES[m],'Pools above best ball coverage':f'{pools}/5'}
                 for r in refs[:4]:
                     row[NAMES[r]]=ev.ui.record(v[m]-v[r]) if r!=m else '—'
+                for r in ['instantf','dimension']:
+                    if m=='both_scale':
+                        dpool=(v[m]-v[r]).groupby(v.pool_seed).mean().round(6)
+                        row['Pools above '+NAMES[r]]=f'{dpool.gt(0).sum()}/5'
+                        row[NAMES[r]]=ev.ui.record(v[m]-v[r])
                 rows.append(row)
         st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
 
@@ -326,9 +436,16 @@ def page(view):
     left,mid,right=st.columns([1.3,1,1.2])
     b=left.selectbox('Dataset and feature bank',list(ev.study.NAMES),format_func=ev.study.NAMES.get,key='mass_bank')
     c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='mass_case')
-    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means','Repeated support'],key='mass_mode')
-    methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS,'Repeated support':REPEATS}[group]
-    if group=='Repeated support':
+    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means','Repeated support','Two views'],key='mass_mode')
+    methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS,
+             'Repeated support':REPEATS,'Two views':VIEWS}[group]
+    if group=='Two views':
+        q,h=view_data(q,h)
+        st.caption('All six methods change the target weight used for selection. Joint cosine and Separate '
+                   'discounts move the averaging step. Local and Global covariance transform only the feature '
+                   'cosine. Graph correction and Both corrections reduce the influence of broad neighborhoods. '
+                   'The fixed 50/50 mix is the matched control. Evaluation uses the original features.')
+    elif group=='Repeated support':
         st.caption('The best coverage already comes from one selected image. Exclude owner removes that image '
                    'from the support count. Exclude strongest removes the largest graph overlap instead. '
                    'Expected repeats removes the estimated probability of any match. Only the weight changes.')
@@ -340,6 +457,8 @@ def page(view):
     names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
     refs=['originals','now3','source','unit','positive','poisson','maxherding','uherding','published','fine_pc']
     if group in ('Fixed means','Repeated support'):refs.insert(1,'dimension')
+    if group=='Two views':
+        refs=['instantf','originals','dimension','now3','maxherding','uherding','published','fine_pc']
     if b=='byol':refs.append('pc65')
     if b=='imagenet50':
         st.caption('The fixed ProbCover references include 0.825 and 0.850. The shared kernel uses three radii.')
@@ -349,7 +468,15 @@ def page(view):
         refs=[m for m in refs if m in base and base[m].notna().any()]
         ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass')
         hd=h[h.bank.eq(b)&h.condition.eq(c)].sort_values('budget')
-        if group=='Fixed means':
+        if group=='Two views':
+            if len(hd):
+                keys=[*VIEWS[4:],*ev.available(hd,refs)]
+                ev.plot(hd,{m:names[m] for m in keys},'cpu_mlp','MLP · 300 epochs',ref,hd.budget.tolist())
+                st.caption('Graph correction won the validation comparison. Both corrections was added after '
+                           'seeing its 1NN result. Both classifiers evaluate the same selections.')
+            else:
+                st.caption('Only 1NN was measured in this setting. All methods use training features alone to select images.')
+        elif group=='Fixed means':
             st.caption('These three rules replace the adaptive correction with a fixed mean. Only cosine 1NN was evaluated.')
         elif group=='Repeated support':
             st.caption('All selections use training features alone. The same images are evaluated with each label vector.')
@@ -369,6 +496,20 @@ def page(view):
         st.caption('Strict wins and mean change in points at 100–1,400 labels. Seven radii adds the strongest '
                    'of seven ProbCover radii at every budget. A dash means no comparison.')
         st.dataframe(scores(q,h,c,methods),hide_index=True,width='stretch')
+        if group=='Two views':
+            st.subheader('Wider comparison · 1NN')
+            st.caption('Each Fermat ProbCover column keeps a single power and self-coverage rule. The last '
+                       'two columns choose a winner again at every budget. All families includes Best of three, '
+                       'NPC, TypiClust, calibrated ProbCover and all six Fermat variants. These comparisons cover '
+                       'CIFAR-100 BYOL and SimCLR and ImageNet50 BYOL where available.')
+            st.dataframe(view_controls(q,c),hide_index=True,width='stretch')
+        if c in ('clean','cifar100n') and group=='Two views':
+            st.subheader('Graph corrections · 1NN')
+            st.caption('The 2,000 paired resamples keep all budgets of each test image together and choose Best of '
+                       'three again at each budget. Simultaneous intervals cover the seven two-view rules across '
+                       'the primary banks for the chosen condition. They exclude earlier searches and training variation. '
+                       'Open 80% subsets to check the comparison with the fixed mix on smaller training pools.')
+            st.dataframe(view_intervals(q,c),hide_index=True,width='stretch')
         if c in ('clean','cifar100n') and group=='Effective dimension':
             st.subheader('Effective dimension · 1NN')
             st.caption('The 2,000 resamples each keep all budgets of each image together, preserve class counts '

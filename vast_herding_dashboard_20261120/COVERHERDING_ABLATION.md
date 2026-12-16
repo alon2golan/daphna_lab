@@ -61,6 +61,30 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 
 **Example.** Let $e_s=4$, $q_{sj}=0.8$ and $\rho=0.5$. Immediate discount adds $0.8$, Equal source adds $0.2$ and Effective dimension adds $0.5$. Starting from zero these give the target weights $0.56$, $0.83$ and $0.67$ respectively. The same candidate can therefore win under one rule and lose under another.
 
+#### Two views
+
+**Question.** If two images look alike in the graph but different in their original features, how much should labeling one reduce the importance of the other?
+
+1. Use the same three-ball shared-vote kernel $K$ as Immediate discount. Let $z_i$ be a unit graph vector and $x_i$ the original unit image feature. Start with an empty selected set $S$.
+2. Use $f_i=\mathrm{unit}(x_i-\bar x)$ for the first three rows below. In the last two rows use the transformed feature defined below. All means and matrices use only eligible training images.
+3. For each target $j$ and selected image $s$, compute $a_s=z_s^\top z_j$ and $b_s=f_s^\top f_j$. Write $A=\sum_{s\in S}a_s^2$ and $B=\sum_{s\in S}b_s^2$. Pick one row for the whole run.
+
+| Method | Target weight $\omega_j$ | What changes |
+|---|---|---|
+| Fixed 50/50 mix | $1/(1+(A+B)/2)$ | Average the two amounts of support. This is the control. |
+| Joint cosine | $1/(1+\sum_{s\in S}((a_s+b_s)/2)^2)$ | Average the two cosines before squaring. Disagreement makes each selected image count less. |
+| Separate discounts | $\frac12(1/(1+A)+1/(1+B))$ | Average the final weights so the less represented view has more influence. |
+| Local covariance | Same as Fixed 50/50 mix | Use differences from 13 neighbors to estimate which feature directions vary locally. |
+| Global covariance | Same as Fixed 50/50 mix | Use variability across the entire pool instead. |
+| Graph correction | $1/(1+\sum_s(h_s a_s^2+b_s^2)/2)$ | Count a broad neighborhood less in the graph. |
+| Both corrections | $1/(1+\sum_s h_s(a_s^2+b_s^2)/2)$ | Apply the same correction to both cosines. |
+
+4. For Local covariance let $d_i=x_i-\frac1{13}\sum_{t\in N_{13}(i)}x_t$ with $i$ excluded. For Global covariance let $d_i=x_i$. Compute $D=\frac1N\sum_i(d_i-\bar d)(d_i-\bar d)^\top$ once and use $f_i=\mathrm{unit}(D^{-1/4}(x_i-\bar x))$ in step 2. Floor the eigenvalues at one millionth of their mean. The classifier still uses the original features.
+5. The two correction rules keep the original centered features. Let $e_s=(C/N)\sum_i(z_s^\top z_i)^2$ where $C$ is the number of classes. Set $\rho=1/\mathrm{mean}_s(e_s)$ over the entire pool and $h_s=1-\rho+\rho/e_s$ as in Effective dimension. For instance, $e_s=2$ and $\rho=0.5$ give $h_s=0.75$.
+6. Pick the unselected $i$ maximizing $\sum_j\omega_j[K_{ij}-\max_{s\in S}K_{sj}]_+$, with empty maxima set to zero. Add $i$ to $S$ and repeat from step 3, including pending selections. Labels play no part in the order.
+
+**Example.** For two selected images suppose the graph cosines are $(1,0)$ and feature cosines are $(0,1)$. Both support totals are 1. Fixed 50/50 and Separate discounts give $1/2$. Joint cosine counts two contributions of $1/4$ and gives $2/3$. If the covariance transform changes the two feature cosines to $(0,0.5)$, its weight is $1/(1+(1+0.25)/2)\approx0.615$.
+
 #### Learning the mix
 
 **Question.** When two images look similar in a graph but different in the original features, how much does each similarity tell us about sharing a class?

@@ -39,6 +39,7 @@ def check():
         gains(q,pd.read_csv(p.ev.ROOT/(file+'.csv')))
     subsets=p.subset_data()
     gains(subsets,p.read('subsets_summary'))
+    gains(subsets[subsets.bank.isin(p.ev.FOCUS)],pd.read_csv(p.ev.ROOT/'view_pools_summary.csv'))
     half=p.halves()
     gains(half,p.read('half_summary'))
     direct=p.transfers()
@@ -80,13 +81,14 @@ def check():
         for m in p.REPEATS:
             figure(app,p.NAMES[m],gains_for(q,b,c,m,'now3'))
     app.radio(key='mass_pool').set_value('80% subsets').run()
-    assert not app.exception and len(app.dataframe[0].value)==20
+    assert not app.exception and len(app.dataframe[0].value)==26
     mean=subsets.groupby(p.KEY,as_index=False).mean(numeric_only=True)
     figure(app,p.NAMES['dimension'],gains_for(mean,'byol','clean','dimension','balls'))
+    figure(app,p.NAMES['both_scale'],gains_for(mean,'byol','clean','both_scale','balls'))
     app.selectbox(key='mass_sub_case').set_value('cifar100n').run()
     app.selectbox(key='mass_sub_seed').set_value(104).run()
     app.selectbox(key='direction_ref_mass_sub').set_value('unit3').run()
-    for m in p.MEANS:
+    for m in [*p.MEANS,'instantf','both_scale']:
         figure(app,p.NAMES[m],gains_for(subsets[subsets.pool_seed.eq(104)],'byol','cifar100n',m,'unit3'))
     app.radio(key='mass_pool').set_value('Disjoint halves').run()
     app.selectbox(key='mass_half_idx').set_value(1).run()

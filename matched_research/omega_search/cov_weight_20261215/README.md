@@ -2,6 +2,12 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Two views
+
+Open [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Support normalization → Original pools → Two views**. [Both corrections](VIEW_VOLUME.md) uses the graph volume of a selected image to scale both graph and visual overlap. Clean 1NN beats the strongest MaxHerding, U-Herding or fixed ProbCover control at 39/42 budgets (+0.749 points), 37/42 with NPC included and 31/42 on the wider comparison. The same method wins 23/42 with MLP (−0.077) and 68/168 on symmetric 1NN (−0.125). Its gain over our simpler [Fixed 50/50 mix](VIEW_AVERAGE.md) is +0.021 on the full pools and +0.039 on the 15 smaller pools, with only 8/15 subset wins. Both approaches beat the best ball coverage on average in each of the 15 smaller pools. Prefer the simpler mix until independent evidence favors the correction.
+
+The Scorecard includes the individual Fermat controls, paired uncertainty estimates and tests of [two other ways to average](VIEW_AVERAGE.md) and [two covariance transforms](VIEW_METRIC.md). **80% subsets** shows separately rebuilt training pools. Keep these findings limited to clean 1NN. Selection changed and the evaluation heads stayed fixed.
+
 ## December 16 · Class rank and learned similarity
 
 In [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) choose **Uncertainty weights → Class rank → Scorecard**. [Ranking within a predicted class](CLASS_RANK.md) wins 39/42 clean 1NN comparisons against the strongest of MaxHerding, U-Herding and fixed ProbCover (+0.593 points). It effectively ties Immediate discount (−0.007), loses 1.326 points on ImageNet50 with MLP, and fails at 20% and 50% symmetric noise. Two cheaper predictors fall short on ImageNet50. [Learning the mix](PAIR_MIX.md), under **Support normalization**, also fails to improve the simpler fixed 50/50 mixture.
