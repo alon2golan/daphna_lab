@@ -28,6 +28,34 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 **5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
 
+### Uncertainty weights
+
+**Start from Calibrated margin.** These four experiments change which images get labeled. Each changes just one term in the same acquisition rule. The MLP and 1NN evaluation stay fixed.
+
+1. **Before seeing any labels**, build the graph directions $z$ and shared votes $K$ in steps 1–3 above. Use the mean of three ball indicators for $A$. Use radii $0.600,0.625,0.650$ on CIFAR and $0.825,0.850,0.875$ on ImageNet50. Start with no selected images ($S$) and no labeled images ($L$). Set $b_j=0$.
+2. **First batch.** For the first 100 choices use $u_j=1$, $F_j=1$, $r_{sj}=1$. The support discount below starts immediately, even within this first batch.
+3. **Later batches.** Fit the U-Herding classifier on 80% of $L$ and use the other 20% to choose a temperature minimizing calibration error from $0.5,1,2,4,8,16,32$. Apply softmax after dividing the logits by this temperature. For each training image, including earlier selections, record the top two classes $a_j,c_j$ and probabilities $p_{1j},p_{2j}$. Set $u_j=1-p_{1j}+p_{2j}$. Freeze these predictions for 100 choices.
+4. **Choose one row below.** Compute $D_j=\sum_i K_{ij}$ once over all candidate centers in the training pool, $D_{\min}=\min_jD_j$, and $\bar u$ as the mean of the current uncertainties over that pool. For Class pair, $d_j=(e_{a_j}-e_{c_j})/\sqrt 2$, where $e_c$ has a one at class $c$ and zeros elsewhere.
+
+| Method | Target multiplier $F_j$ | Overlap factor $r_{sj}$ | Reason |
+|---|---|---|---|
+| Calibrated margin | $1$ | $1$ | Count every nearby selection. |
+| Confidence share | $(D_{\min}/D_j)^{1-\bar u}$ | $1$ | Reduce the influence of dense areas as predictions become more confident. |
+| Equal share | $D_{\min}/D_j$ | $1$ | Give every target the same total initial credit across all centers before uncertainty and support. |
+| Class pair | $1$ | $(d_s^\top d_j)^2$ | Nearby images can help separate different classes. |
+| Winner only | $1$ | $\mathbf1[a_s=a_j]$ | Count only nearby images with the same predicted winner. |
+
+5. **Recompute support** using the current predictions. Give each target its weight and score every remaining image $i$.
+
+$$m_j=\sum_{s\in S}(z_s^\top z_j)^2r_{sj},\qquad \omega_j=\frac{u_j F_j}{1+m_j},\qquad G_i=\sum_j \omega_j[K_{ij}-b_j]_+.$$
+
+6. **Select** the image with largest $G_i$, breaking ties by pool order. Add it to $S$. Immediately update $b_j=\max(b_j,K_{ij})$ and add this image's term to each $m_j$. Repeat until 100 images are waiting. Get all 100 labels, keep them all, set $L=S$, and go back to step 3. The kernels and final weights use five-decimal rounding.
+7. **Compare** clean and human labels separately. Each budget uses identical labeled samples for its two evaluations. Cosine 1NN runs to 2,000 and the 300-epoch MLP to 1,400. Compare with Calibrated margin to isolate the change, then with the best of the three reference families at each budget.
+
+**Example.** A cat–dog target has $u=0.9$. One selected neighbor has squared graph similarity $0.8$ and predicts dog–duck. Calibrated margin gives $0.9/1.8=0.5$. For Class pair the two predictions share one class, so $r=1/4$ and $\omega=0.9/(1+0.8/4)=0.75$. Sharing both classes in either order gives $r=1$, sharing none gives $0$. Winner only sees a different winner and gives $0.9$. If $D_j=4D_{\min}$ and $\bar u=0.5$, Confidence share and Equal share give $0.25$ and $0.125$, respectively.
+
+**Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP.
+
 ### Ball weights
 
 **Question.** How much should a target's vote shrink when previously selected images already represent it? Keep the same greedy gain $\sum_j\omega_j[K_{ij}-b_j]_+$ from above for every candidate $i$. These rules use only training features to choose the labeled images.

@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Uncertainty weights
+
+Choose **Uncertainty weights** in [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation). [Results and reproduction](SCARCE.md) compare Confidence share, Equal share, [Class pair and Winner only](CLASS_PAIR.md) with their acquisition parent and the strongest reference. Clean MLP improvements on SimCLR did not transfer to both other banks. On the separate human-label comparison Class pair won 22/28 MLP budgets, gaining 0.71 points, and 10/28 with 1NN. [Symmetric noise](SCARCE_NOISE.md) includes the paired 20% and 50% checks and the U-Herding order audit.
+
 ## December 16 · Ball weights and disjoint halves
 
 Open **coverherding ablation → Ball weights → Shared votes → Scorecard**, then switch to **Disjoint halves**. [Poisson share](COVER_CHANCE.md) reaches 40/42 clean 1NN wins (+0.60) on the original primary pools. It wins 17/42 with MLP (−0.41), and replacing Positive square contributed only −0.01 on 1NN. [Rebuilding the selectors on six disjoint halves](HALF_POOL.md) produced 66/84 clean wins with fixed radii and 54/84 when ProbCover gets its strongest of seven radii at every budget. The [overlap decomposition](OVERLAP_PARTS.md) shows why we kept the simpler Positive square control. The [ball agreement experiment](BALL_REPAIR.md) tested only the weights on plain MaxHerding and ProbCover.

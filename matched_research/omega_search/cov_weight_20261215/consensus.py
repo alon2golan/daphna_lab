@@ -16,16 +16,17 @@ PIN='048aa776af50a9a8f2e04401d401ca22f341ef2a0b238cdb0570f188b75b90dc'
 STUDY_PIN='615e421da57ca9e4eb56fa4295f22ce9321ba6ae3a54746f619ed2933f75659a'
 
 
-def portable():
-    """Device-only adaptation, exposing the winning class of the same probabilities."""
+def portable(runner=False):
+    """Use the original probabilities on CPU and optionally expose the second class."""
     import local_check
     from vast_noisy.herding20261119 import evaluate as e
     assert pilot.digest(Path(e.__file__))==PIN
     assert pilot.digest(Path(e.study.__file__))==STUDY_PIN
     code=inspect.getsource(e.calibrated_margin)
     assert code.count('"cuda"')==2 and code.count('return weights, dict(')==1
+    extra='rival=np.argsort(-probabilities,axis=1,kind="stable")[:,1], ' if runner else ''
     code=code.replace('"cuda"','"cpu"').replace('return weights, dict(',
-        'return weights, dict(leader=probabilities.argmax(axis=1), ')
+        'return weights, dict(leader=probabilities.argmax(axis=1), '+extra)
     env=dict(e.__dict__)
     env['logits']=lambda model,x:e.logits(model,x,device='cpu')
     exec(compile(code,e.__file__,'exec'),env)
@@ -41,10 +42,12 @@ def multiplier(method,margin,leader,label):
 
 
 class Probe:
+    runner=False
+
     def __init__(self,b,x,raw,eligible,ask,classes):
         import local_check
         self.b,self.x,self.raw,self.eligible,self.ask=b,x,raw,eligible,ask
-        self.fit=portable()
+        self.fit=portable(self.runner)
         self.unit=local_check.adapters.unit_features(raw)
         np.testing.assert_allclose(self.x,self.unit,rtol=2e-5,atol=2e-6)
         self.cfg=local_check.adapters.configuration(epochs=300,seed=0,workers=0)
@@ -59,7 +62,7 @@ class Probe:
 
     def predict(self,ids):
         key=pilot.membership(self.eligible[ids],self.observed)
-        path=STORE/self.b/(key+'.npz')
+        path=STORE/self.b/(key+('_pair.npz' if self.runner else '.npz'))
         path.parent.mkdir(parents=True,exist_ok=True)
         if not path.exists():
             with tempfile.TemporaryDirectory() as tmp:
@@ -69,12 +72,20 @@ class Probe:
             np.testing.assert_array_equal(np.sort(np.r_[fit,cal]),np.sort(ids))
             with tempfile.NamedTemporaryFile(dir=path.parent,suffix='.npz',delete=False) as f:
                 np.savez_compressed(f,margin=m,leader=info['leader'],ids=ids,observed=self.observed,
-                            temp=info['temperature'],ece=info['validation_ece'],pin=PIN)
+                            temp=info['temperature'],ece=info['validation_ece'],pin=PIN,
+                            **({'rival':info['rival']} if self.runner else {}))
             Path(f.name).replace(path)
         with np.load(path) as cache:
             np.testing.assert_array_equal(cache['ids'],ids)
             np.testing.assert_array_equal(cache['observed'],self.observed)
             assert str(cache['pin'])==PIN
+            if self.runner:
+                self.leader,self.rival=cache['leader'],cache['rival']
+                assert np.all(self.leader!=self.rival)
+                if len(ids)==100 and (STORE/self.b/(key+'.npz')).exists():
+                    with np.load(STORE/self.b/(key+'.npz')) as original:
+                        for col in ('margin','leader','temp','ece','ids','observed'):
+                            np.testing.assert_array_equal(cache[col],original[col])
             return cache['margin'],cache['leader'],float(cache['temp']),float(cache['ece']),key
 
     def weights(self,method,ids):
