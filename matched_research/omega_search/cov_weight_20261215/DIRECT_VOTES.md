@@ -1,0 +1,5 @@
+# Transfer to the unmodified selection kernels
+
+A diagnostic to isolate the single contribution of omega, fixed before measuring these direct class-weighted selections. Compare scalar, leading-class and lead-over-runner-up directly to unit weight on plain ProbCover and full Gaussian MaxHerding. Use the same 100-at-a-time label schedule, every labeled example, no filter, raw cosine 1NN. No shared votes or change to the credit kernel. Compare to the same weights on the three-radius shared kernel. The three kernels can select different first batches, but every weight on a given kernel starts with exactly the same original first 100. Use the original 20 clean and fixed human checkpoints on every CIFAR bank, and clean on ImageNet50. ProbCover uses the previously selected strongest single radius in each bank. Full MaxHerding is verified on the three focus banks with pinned exact sparse continuations, excluding only zero marginal contributions. The purpose is to compare changes within a kernel, not to select a winning kernel by dataset.
+
+The 56-order manifest was pinned before scoring. SHA-256 `c611a563530f77f1e113d091f6a1c655f8fc15a581f8ecbac3fff36f9e9d79e5`.

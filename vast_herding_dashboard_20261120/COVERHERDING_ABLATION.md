@@ -37,6 +37,7 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 | Finer sweep | The finer test-based sweep shifts MoCo to 0.625 and ImageNet50 to 0.825. Both arms change together. Mutual keeps only two-way peer links when dividing votes. |
 | Radius and weight | Compare single and averaged balls, training-only radius choices, target weights and immediate updates. |
 | Immediate checks | Check the evaluation split, 25 smaller pools, 200 paired noise draws and the MLP. |
+| Target agreement | Check class votes, volume corrections, nearest matches and two unmodified kernels. |
 | Components | Hold each $K$ fixed. Compare scalar and unit weights on plain balls, Gaussian, agreement alone, sharing alone and the full affinity. |
 | Paper checks | Include released U-Herding, calibrated ProbCover and TypiClust where verified. The scorecard adds the strongest of six Fermat controls. |
 | Smaller pools | Rebuild the full selector on five overlapping 80% training subsets. Compare to ProbCover on exactly those images. |
@@ -88,6 +89,42 @@ $$i^*=\arg\max_{i\notin S}\sum_j\frac{[K_{ij}-b_j]_+}{1+m_j}.$$
 $$\mathbb E[a_{\mathrm{noisy}}]=(1-\rho)a+\rho(1-a)/(C-1).$$
 
 For asymmetric noise use the fraction of test images whose nearest selected image would be correct after its class changes to the prescribed successor, in place of $(1-a)/(C-1)$. For each rate also draw 200 fresh training label vectors, sharing each draw across methods, budgets and encoders of the same dataset. One fixed control can win on average while different controls win individual draws. The scorecard reports both comparisons. Clean and official CIFAR-100N use their observed labels. U-Herding and NPC require rerunning label-dependent acquisition, so their measured scores remain in **Radius and weight**.
+
+**Target agreement → Class votes.** Test whether a group of labels that disagree should count less than a group that agree. Keep the three radii, $P$, $K$, greedy gain, label schedule and classifier fixed. For **each** batch do the following.
+
+1. Use only the labels from completed batches $L$. With no labels all weights are one. For each target $j$, give a labeled image $\ell$ a vote of $(z_j^\top z_\ell)^2$ for its observed class $\tilde y_\ell$. Sum the votes by class.
+
+$$a_{jc}=\sum_{\ell\in L}\mathbf 1[\tilde y_\ell=c](z_j^\top z_\ell)^2.$$
+
+2. Let $m_j=\sum_c a_{jc}$. Call the largest class total $h_j$ and the second largest $s_j$. Include zero totals for unseen classes. Equal leaders give $h_j=s_j$.
+3. Pick **one** weight from the table. Keep it fixed while selecting 100 images. Start each new selection with the current $b_j$, compute $G_i=\sum_j \omega_j[K_{ij}-b_j]_+$ over the entire pool and choose the unselected image with largest $G_i$. Set $b_j\gets\max(b_j,K_{ij})$ immediately for all targets. After the batch, reveal its annotations, add them to $L$ and repeat. Keep every label for evaluation.
+
+| Weight | $\omega_j$ | Why | Two cat votes and two dog votes |
+|---|---|---|---|
+| Unit weight | $1$ | Isolate the kernel | $1$ |
+| Batch discount | $1/(1+m_j)$ | Count every vote | $1/5$ |
+| Leading class | $1/(1+h_j)$ | Count the votes supporting the most common class | $1/3$ |
+| Lead over runner-up | $1/(1+h_j-s_j)$ | Let opposing votes cancel | $1$ |
+| Disagreeing share | $1-h_j/(1+m_j)$ | Give more weight to a large minority, plus one initial uncertainty vote | $3/5$ |
+
+If all four votes agree, every discount in this table gives $1/5$. To see why the choice matters, suppose image A adds one unit of coverage for the tied target, while B adds two units for the unanimous target. The batch discount gives A a gain of $0.2$ and B a gain of $0.4$, so **B wins**. The lead over runner-up gives A a gain of $1$ and B a gain of $0.4$, so **A wins**. These calculations use only observed labels.
+
+**Volume correction.** Broader graph directions can contain several classes. Use $e=\max(1,e_j)$ from relative occupancy. For volume blend use the count $m_j-(m_j-h_j)/e$. For volume cap use $\min(m_j,eh_j)$. Both give $\omega_j=1/(1+\text{count})$. In the tied example with $e=2$ the two counts are 3 and 4. Both rules agree with leading class if $e=1$.
+
+**Nearest match.** Instead of using the class annotations, find the nearest already labeled image $a$ to target $j$ by raw cosine. Set $q=[z_j^\top z_a]_+^2$ and keep $m_j$ from the batch discount. Match-adjusted count uses $1/(1+qm_j)$, smoothed mismatch uses $1-qm_j/(1+m_j)$ and mismatch alone uses $1-q$. When $q$ is small, these treat the target as poorly represented. With zero labels, set all weights to one.
+
+**Within batch.** Start from the immediate discount with the same three radii. Split the selected images into $L$ with known labels and $B$ awaiting labels. Use $m_j,h_j$ from the class votes above, computed only on $L$.
+
+1. Before each selection set $p_j=\sum_{i\in B}(z_j^\top z_i)^2$. This is zero when the batch is empty.
+2. The **immediate discount** uses $1/(1+m_j+p_j)$. **Leading class + pending images** changes only $m_j$ to $h_j$, so $\omega_j=1/(1+h_j+p_j)$. This assumes, temporarily, that all pending images could support the same class. After two cat votes, two dog votes and one pending vote of size one, the two weights are $1/6$ and $1/4$.
+3. Pick the unselected image maximizing $\sum_j\omega_j[K_{ij}-b_j]_+$. Update $b_j$ and add the image to $B$ immediately. Once $B$ contains 100 images, receive their labels, move them to $L$, clear $B$ and recompute the class totals. No labels are used early.
+4. **First-batch check** chooses one of the two rules once. For each of the first 100 images, predict its class from the other 99 by giving each squared direction vote to its observed class. Count how often the class with the largest total matches the held-out label. Use leading class with pending images if more than 50 match. Otherwise, use the immediate discount. With no votes, count the prediction as incorrect. Break positive ties by the lowest class index. The 50% cutoff was chosen after looking at the training diagnostic. This check can be sensitive to how many classes fit in the first batch.
+
+5. **Unit weight after 100** uses the same first 100 images and then sets every $\omega_j=1$. It tests how much the discount helps after the first batch.
+
+**Original kernels.** Keep the selected kernel exactly the same for the unit, batch discount, leading class and lead over runner-up arms. ProbCover uses the strongest fixed radius from its earlier sweep. MaxHerding uses the full Gaussian objective. The third selector uses the three-radius shared kernel. Each group begins from its own original 100 and uses the same 1NN classifier on every labeled image. This isolates the change in $\omega$. The direct replay includes clean data and the official human labels. The class-vote curves on the shared kernel also include the synthetic runs for the two shortlisted rules.
+
+**Evaluation.** The 1NN score uses the observed label on the closest selected image. For the MLP, the first 100 are identical across all the shared batch rules, so we reuse that fit after checking both the image order and the observed labels. For 200–1,400 labels, refit the unchanged 300-epoch model on each selected prefix. The leading-class and lead-over-runner-up rules were shortlisted for this check. The first-batch safeguard also has MLP scores. We recompute each changed prefix and reuse the original immediate fit for identical prefixes.
 
 **How to read the evidence.** Compare each rule with its own unit-weight parent to isolate the weight. Use the best-of-three column to test it against MaxHerding, full-pool U-Herding and the strongest fixed ProbCover settings. These results are exploratory. The test set has been inspected across many selectors and radius sweeps.
 

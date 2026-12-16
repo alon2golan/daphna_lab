@@ -13,7 +13,7 @@ MORE={'directed_reverse':'Shared votes · reverse leverage','mutual':'Mutual · 
       'mutual_reverse':'Mutual · reverse leverage','pc_ridge':'ProbCover · leverage',
       'pc_reverse':'ProbCover · reverse leverage'}
 EXPERIMENTS={'Original radii':'anchor','Validation radii':'valid','Finer sweep':'fine',
-             'Radius and weight':'radius_rules','Immediate checks':'checks',
+             'Radius and weight':'radius_rules','Immediate checks':'checks','Target agreement':'targets',
              'Components':'parts','Paper checks':'papers','Smaller pools':'pools','MLP check':'mlp'}
 RADIUS={'anchor':study.RADII,'fine':study.FINE,'valid':{**study.RADII,'byol':.625,'moco':.625}}
 PRIMARY='directed_scalar'
@@ -300,6 +300,9 @@ def page(view):
     c=right.selectbox('Noise condition',opts,format_func=cov.ui.condition_name,key='dir_case')
     curves,card=st.tabs(['Learning curves','Scorecard'])
     label='Strict wins / paired budgets (average gain in percentage points). Ties count in the denominator.'
+    if mode=='targets':
+        from vast_herding_dashboard_20261120 import target_panel
+        return target_panel.page(view,b,c,curves,card)
     if mode in ('radius_rules','checks'):
         from vast_herding_dashboard_20261120 import training_radius_panel as radius
         render=radius.panel if mode=='radius_rules' else radius.checks

@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Class votes and pending selections
+
+[Results and reproduction](CLASS_RESULTS.md) for **coverherding ablation → Shared votes + discount → Target agreement**. In **Within batch**, the guarded rule wins 38/42 clean 1NN budgets (+0.66 points) against the three reference families across BYOL, SimCLR and ImageNet50. Its additional gain over immediate is +0.06. The ImageNet50 neural and symmetric-noise results remain weak. **Original kernels** isolates the direct change of weight on MaxHerding and ProbCover.
+
 ## December 16 · Immediate CovHerding
 
 Open [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Shared votes + discount** → **Radius and weight**. The three-radius rule updates the target discount as soon as each training image is selected. On clean 1NN the method wins 38/42 against the strongest of MaxHerding, U-Herding and fixed ProbCover across CIFAR-100 BYOL, SimCLR and ImageNet50 BYOL. [Findings and reproduction](IMMEDIATE_RESULTS.md) include the mixed validation and classifier results, the 25 smaller pools and the gap between expected and single-draw noisy accuracy.
