@@ -7,7 +7,7 @@ from cover_chance_score import HERE,inputs,orders,cases,KEY,BANKS,validation,com
 
 
 def intervals(choices,truth,count=2000):
-    # First two rows are Poisson share and Positive square. The rest are controls.
+    # First two rows are the candidate and its direct parent. The rest are controls.
     z=np.asarray(choices,dtype='f')
     _,steps,n=z.shape
     flat=np.ascontiguousarray(z.reshape(-1,n).T)
@@ -30,14 +30,20 @@ def intervals(choices,truth,count=2000):
     return np.percentile(np.vstack(data),[2.5,97.5],axis=0).T
 
 
-def run(b):
+def run(b,comparison=None):
     x,test,truth,eligible,y,_,_,_,_,ann=inputs(b)
     assert b=='imagenet50' or 'cifar100n' in y
     val,valid_truth=validation(b,eligible)
-    t=pd.read_csv(HERE/'cover_chance_trials.csv')
+    if comparison is None:
+        t=pd.read_csv(HERE/'cover_chance_trials.csv').query("kernel=='shared'")
+        base=orders(b)
+        methods=['poisson','positive']
+        paths={m:base['shared_'+m] for m in methods}
+    else:
+        t,paths,methods=comparison
+        assert len(methods)==2
     master=comparisons()
     ref=ref_frame(b).assign(bank=b)
-    base=orders(b)
     direct=pd.read_csv(HERE/'direction_raw.csv')
     anchor=pd.read_csv(HERE/'direction_anchor_raw.csv')
     rel=pd.read_csv(HERE/'consensus_trials.csv')
@@ -52,8 +58,8 @@ def run(b):
             s=val@x[ids[:1400]].T
             acc=[np.mean(y[c][ids[s[:,:n].argmax(1)]]==valid_truth) for n in range(100,1401,100)]
             validations.append(acc)
-        for m in ['poisson','positive']:
-            add(base['shared_'+m],t[t.kernel.eq('shared')],m)
+        for m in methods:
+            add(paths[m],t,m)
         for m in ['maxherding','uherding','probcover']:
             add(original(b,c,m,eligible),ref,m)
         add(published(b,c,eligible,y[c]),rel,'published')
@@ -66,7 +72,7 @@ def run(b):
         best=scores[2:].max(axis=0)
         np.testing.assert_allclose(100*best,g.originals,atol=1e-6)
         ci=intervals(tests,truth)
-        for i,r in enumerate(['originals','reselected','positive']):
+        for i,r in enumerate(['originals','reselected',methods[1]]):
             refscore=scores[1] if i==2 else best
             vscore=valid[1] if i==2 else valid[2:].max(axis=0)
             rows.append(dict(bank=b,condition=c,reference=r,draws=2000,test=len(truth),validation=len(valid_truth),

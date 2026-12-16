@@ -19,7 +19,7 @@ def factor(rule,u,s):
     raise ValueError(rule)
 
 
-def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None):
+def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
     """Current coverage and support update after each pick. Only completed batches enter u."""
     assert k.has_canonical_format and k.data.min()>=0 and np.issubdtype(k.dtype,np.integer)
     z=np.ascontiguousarray(z,dtype=np.float64)
@@ -29,6 +29,9 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None):
     available=np.ones(len(z),bool)
     support=np.zeros(len(z))
     mul=np.ones(len(z))
+    def weights():
+        value=mul/(1+support) if discount is None or tick<batch else discount(mul,support)
+        return np.rint(100000*value).astype(np.int64)
     for tick in range(limit):
         if tick%batch==0:
             if tick:
@@ -38,7 +41,7 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None):
                     assert rule=='live_product'
                     support=overlap.rebuild(z,np.asarray(ids))
             # A new vote can increase the weight, so reset the heap on every label reveal.
-            w=np.rint(100000*mul/(1+support)).astype(np.int64)
+            w=weights()
             gains=np.maximum(k.data-claimed[k.indices],0)*w[k.indices]
             upper=np.add.reduceat(gains,k.indptr[:-1])
             heap=[(-int(upper[i]),int(i),tick) for i in np.flatnonzero(available)]
@@ -59,7 +62,7 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None):
         if overlap is not None and tick>=batch:
             delta*=overlap.coefficient(i)
         support+=delta
-        w=np.rint(100000*mul/(1+support)).astype(np.int64)
+        w=weights()
     return np.asarray(ids)
 
 

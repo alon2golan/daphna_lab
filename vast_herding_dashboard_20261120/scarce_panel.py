@@ -8,22 +8,23 @@ from vast_herding_dashboard_20261120 import consensus_panel as cm, evidence_pane
 KEY=ev.KEY
 GROUPS={'scarce':['confidence','equal'],'class_pair':['pair','winner']}
 ARMS=[m for group in GROUPS.values() for m in group]
+RESOLVED=['resolved','switch']
 NAMES={**cm.NAMES,'confidence':'Confidence share','equal':'Equal share','pair':'Class pair',
-       'winner':'Winner only','poisson':'Poisson share'}
+       'winner':'Winner only','poisson':'Poisson share','resolved':'Confidence count','switch':'Confidence switch'}
 for m,color,symbol in [('confidence','#0156C2','circle'),('equal','#C7016B','diamond'),
                        ('pair','#007F79','triangle-up'),('winner','#6736B7','square'),
-                       ('poisson','#B64300','diamond')]:
+                       ('poisson','#B64300','diamond'),('resolved','#105FD0','circle'),('switch','#BF1463','square')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',symbol)
 
 
 def paired():
     q,_,h,_=cm.paired()
     # The historical vote panel also used 'winner' for an unrelated control.
-    controls=KEY+['calibrated','originals','consensus','maxherding','uherding','published','fine_pc','pc65']
+    controls=KEY+['calibrated','originals','consensus','maxherding','uherding','published','fine_pc','pc65','now3']
     q=q[controls+['npc','with_npc']]
     h=h[controls]
     parent=pd.read_csv(ev.ROOT/'consensus_trials.csv').query("method=='calibrated'")
-    for prefix,arms in GROUPS.items():
+    for prefix,arms in {**GROUPS,'resolved':RESOLVED}.items():
         trial=pd.read_csv(ev.ROOT/f'{prefix}_trials.csv')
         net=pd.read_csv(ev.ROOT/f'{prefix}_mlp.csv')
         ev.verify(trial,300,'one_nn')
@@ -59,15 +60,15 @@ def paired():
     return q,h
 
 
-def score(q,h,c):
+def score(q,h,c,methods=ARMS):
     rows=[]
     for b in ev.FOCUS:
         for title,frame in [('1NN',q),('MLP',h)]:
             g=frame[frame.condition.eq(c)&frame.bank.eq(b)&frame.budget.le(1400)]
             if not len(g):continue
-            for m in ARMS:
+            for m in methods:
                 row={'Dataset and features':ev.study.NAMES[b],'Classifier':title,'Weight':NAMES[m]}
-                for k,label in [('calibrated','Calibrated margin'),('originals','Best of three'),
+                for k,label in [('calibrated','Calibrated margin'),('originals','Best of three'),('now3','Immediate discount'),
                                 ('consensus','Consensus margin'),('poisson','Poisson share'),
                                 ('maxherding','MaxHerding'),('published','Published U'),
                                 ('uherding','Full-pool U'),('fine_pc','Fixed ProbCover'),
@@ -181,27 +182,35 @@ def page(view):
         noise_page(view,b,c)
         return
     q,h=paired()
-    st.caption('Four changes to Calibrated margin. Confidence share and Equal share reduce the weight '
-               'of images that many centers can cover. Class pair and Winner only change which nearby '
-               'selections count as redundant. All four start with the same 100 images.')
+    subset=st.radio('Comparison',['Centers and classes','Confidence discount'],horizontal=True,key='scarce_group')
+    methods=RESOLVED if subset=='Confidence discount' else ARMS
+    if methods==RESOLVED:
+        st.caption('Both rules discount a target only when the model is confident. '
+                   'Confidence count scales the amount of support. Confidence switch averages two weights. '
+                   'The first 100 images are identical to Calibrated margin and Immediate discount.')
+    else:
+        st.caption('Four changes to Calibrated margin. Confidence share and Equal share reduce the weight '
+                   'of images that many centers can cover. Class pair and Winner only change which nearby '
+                   'selections count as redundant. All four start with the same 100 images.')
     curves,card=st.tabs(['Learning curves','Scorecard'])
     with curves:
         names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
         bases=['calibrated','originals','consensus','poisson','maxherding','uherding','published','fine_pc']
+        if methods==RESOLVED:bases.insert(2,'now3')
         if b=='byol':bases.append('pc65')
         ref=ev.ui.reference(view,{m:names[m] for m in bases},'scarce')
         for frame,field,title in [(h,'cpu_mlp','MLP · 300 epochs'),(q,'one_nn','Cosine 1NN')]:
             g=frame[frame.bank.eq(b)&frame.condition.eq(c)].sort_values('budget')
             if ref:g=g[g[ref].notna()]
             extra=['npc'] if field=='one_nn' else []
-            ev.plot(g,{m:names[m] for m in [*ARMS,*bases,*extra]},field,title,ref,g.budget.tolist())
+            ev.plot(g,{m:names[m] for m in [*methods,*bases,*extra]},field,title,ref,g.budget.tolist())
         st.caption('Best of three takes the highest accuracy per budget across MaxHerding, both U-Herding '
                    'implementations and the fixed ProbCover controls. Published U ends at 1,400 on SimCLR '
                    'and ImageNet50. NPC uses AUM-retained labels with 1NN.')
     with card:
         st.caption('Strict wins out of 14 budgets and mean change in percentage points. '
                    '100–1,400 labels, one seed. Ties count as zero wins. A dash means no matched result.')
-        st.dataframe(score(q,h,c),hide_index=True,width='stretch')
+        st.dataframe(score(q,h,c,methods),hide_index=True,width='stretch')
         st.caption('Both wins counts budgets where the same method beats the best of three with both classifiers. '
                    'A bank passes for a classifier with at least 12 wins out of 14 and a mean gain of '
                    'at least 0.50 percentage points. This table uses only banks with the chosen label condition.')
@@ -220,7 +229,7 @@ def joint(q,h,c):
     b=h[h.condition.eq(c)].set_index(KEY).sort_index()
     if not a.index.equals(b.index):raise ValueError('Missing matched 1NN or MLP measurement')
     rows=[]
-    for m in [*ARMS,'calibrated','consensus','poisson']:
+    for m in [*ARMS,*RESOLVED,'calibrated','consensus','poisson','now3']:
         d1=(a[m]-a.originals).round(6)
         d2=(b[m]-b.originals).round(6)
         rows.append({'Weight':NAMES[m],'Both wins':int((d1.gt(0)&d2.gt(0)).sum()),'Pairs':len(a),

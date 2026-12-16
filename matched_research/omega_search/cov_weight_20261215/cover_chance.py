@@ -45,10 +45,10 @@ class Count:
         return self.weights
 
 
-def cover(k,z,method,start=(),limit=2000):
+def cover(k,z,method,start=(),limit=2000,count=None):
     assert k.has_canonical_format and k.data.min()>=0 and np.issubdtype(k.dtype,np.integer)
     n=len(z)
-    count=Count(z,method)
+    if count is None:count=Count(z,method)
     seen=np.zeros(n,np.int64)
     free=np.ones(n,bool)
     def take(i):
@@ -80,12 +80,12 @@ def cover(k,z,method,start=(),limit=2000):
     return np.asarray(ids)
 
 
-def gaussian(b,z,m,first):
+def gaussian(b,z,m,first,count=None):
     cache=max_weight.CACHE/b
     assert json.loads((cache/'cache.json').read_text())['rbf_sha256']==max_weight.HASHES[b]
     np.testing.assert_array_equal(first,np.load(cache/'first.npy'))
     engine=max_weight.Continuation(cache)
-    count=Count(z,m)
+    if count is None:count=Count(z,m)
     ids=list(first)
     for i in ids:count.update(i)
     for _ in range(19):

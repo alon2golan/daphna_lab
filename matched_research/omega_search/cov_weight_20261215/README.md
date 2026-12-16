@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Support normalization
+
+Choose **Support normalization → Original pools → Effective dimension** in [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation). The [partial correction](MASS_SHRINK.md) to [Equal source](MASS_BALANCE.md) wins 38/42 clean 1NN checkpoints (+0.67 points) across CIFAR-100 BYOL, CIFAR-100 SimCLR and ImageNet50 BYOL. It averages +0.07 vs Immediate discount and loses slightly to it on both CIFAR banks. With MLP it wins 17/42 (−0.30) against the strongest of three, and under 20–50% symmetric noise with 1NN it wins 63/168 (−0.24). See the [split pools](MASS_HALF.md), [transfers to ordinary MaxHerding and ProbCover](MASS_DIRECT.md) and separate [confidence rules](RESOLVED.md). This is an exploratory clean 1NN candidate.
+
 ## December 16 · Uncertainty weights
 
 Choose **Uncertainty weights** in [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation). [Results and reproduction](SCARCE.md) compare Confidence share, Equal share, [Class pair and Winner only](CLASS_PAIR.md) with their acquisition parent and the strongest reference. Clean MLP improvements on SimCLR did not transfer to both other banks. On the separate human-label comparison Class pair won 22/28 MLP budgets, gaining 0.71 points, and 10/28 with 1NN. [Symmetric noise](SCARCE_NOISE.md) includes the paired 20% and 50% checks and the U-Herding order audit.

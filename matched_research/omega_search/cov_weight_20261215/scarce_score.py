@@ -5,6 +5,7 @@ import numpy as np
 
 import scarce
 import class_pair
+import resolved
 from scarce import HERE,inputs,pilot,control,BANKS,cases
 from grid_validation import validation
 from class_report import KEY,stats
@@ -113,8 +114,8 @@ def neural(study):
 
 if __name__=='__main__':
     args=sys.argv[1:]
-    study=class_pair if args[0]=='class_pair' else scarce
-    if study is class_pair:args=args[1:]
+    study={'class_pair':class_pair,'resolved':resolved}.get(args[0],scarce)
+    if study is not scarce:args=args[1:]
     if args[0]=='score':submit(study)
     elif args[0]=='mlp':neural(study)
     else:fit(args[0],args[1],*map(int,args[2:]),study)

@@ -28,6 +28,36 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 **5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
 
+### Support normalization
+
+**Question.** Should a selected image that resembles thousands of others reduce thousands of votes at full strength? Every method below keeps the same images eligible and changes only the support count used in the weight. A larger count gives a target less influence on the next choice.
+
+1. **Build the shared kernel.** Start from steps 1–3 above. Use the mean of the three ProbCover ball indicators for $A$. On CIFAR use radii $0.600,0.625,0.650$, and on ImageNet50 use $0.825,0.850,0.875$. Let $N$ be the number of eligible training images, $C$ the class count, and $H=N/C$ the average class size. Keep the same unit graph directions $z_j$.
+2. **Measure how far each image reaches.** Set $q_{sj}=(z_s^\top z_j)^2$ and $e_s=\sum_j q_{sj}/H$. An image with $e_s=4$ contributes four times as much total support as an average class contains images. Compute each $e_s=z_s^\top(Z^\top Z)z_s/H$ using a $C$ by $C$ matrix. There is no need to store all $N^2$ overlaps.
+3. **Choose one rule.** The table gives $r_{sj}$, the amount added to target $j$ after choosing image $s$. For Effective dimension, compute $\rho=1/\operatorname{mean}_s e_s$ once. Equivalently, for the eigenvalues $\lambda_k$ of $Z^\top Z$, $\rho=(\sum_k\lambda_k)^2/(C\sum_k\lambda_k^2)$. It approaches one when all graph directions have similar strength and shrinks when a few directions dominate.
+
+| Rule | Contribution $r_{sj}$ | Why |
+|---|---|---|
+| Immediate discount | $q_{sj}$ | Count all overlapping directions. This is the matched parent. |
+| Relative occupancy | $q_{sj}/e_j$ | Give each target the same total potential support from the pool. |
+| Equal source | $q_{sj}/e_s$ | Every selection adds exactly $H$ support across the entire pool. |
+| Balanced overlap | $w_s q_{sj}w_j$ | Equalize both row and column totals at $H$. Start $w=1$ and repeat $w_s\leftarrow w_s\sqrt{H/(w_s\sum_j q_{sj}w_j)}$ until all relative errors are below $10^{-9}$. |
+| Projected source | $H P_{sj}^2/P_{ss}$ | Correct for correlated graph directions. For $P=Z(Z^\top Z)^{-1}Z^\top$, $P^2=P$ gives $\sum_j P_{sj}^2=P_{ss}$. |
+| **Effective dimension** | $q_{sj}(1-\rho+\rho/e_s)$ | Apply part of the Equal source correction based on the graph itself. |
+| Boost narrow | $q_{sj}\max(1,1/e_s)$ | Increase contributions only from images with small reach. |
+| Reduce broad | $q_{sj}\min(1,1/e_s)$ | Decrease contributions only from images with large reach. |
+| Fixed midpoint · halves | $q_{sj}(1+1/e_s)/2$ | Check whether always using 50% of the correction is sufficient. |
+
+4. **Choose images.** Start with $m_j=b_j=0$. Pick the remaining image with the largest gain, breaking ties by pool order.
+
+$$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
+
+5. **Update immediately.** If $s$ wins, set $m_j\leftarrow m_j+r_{sj}$ and $b_j\leftarrow\max(b_j,K_{sj})$ for every target, including within the current batch. Obtain all labels after each 100 selections and keep every one. Only training features determine the order. Score the same order under each clean or noisy annotation vector. The two validation winners, Equal source and Effective dimension, also have separate MLP results on the three primary banks.
+6. **Check robustness.** In Disjoint halves, rebuild everything inside each half of the training pool and evaluate on the same clean test images. The seven-radius comparison gives ProbCover the best of seven radii at each budget.
+7. **Test the weight on its own.** In Direct transfers keep the original ProbCover ball indicator or MaxHerding Gaussian as $K$. Start from that method’s first 100 selections. Count all 100 in $m_j$, then continue with the same kernel. Compare unit weights, Immediate discount and Effective dimension. Every method keeps its own first batch and the same classifier. The first checkpoint is always a tie with its parent.
+
+**Example.** Let $e_s=4$, $q_{sj}=0.8$ and $\rho=0.5$. Immediate discount adds $0.8$, Equal source adds $0.2$ and Effective dimension adds $0.5$. Starting from zero these give the target weights $0.56$, $0.83$ and $0.67$ respectively. The same candidate can therefore win under one rule and lose under another.
+
 ### Uncertainty weights
 
 **Start from Calibrated margin.** These four experiments change which images get labeled. Each changes just one term in the same acquisition rule. The MLP and 1NN evaluation stay fixed.
@@ -55,6 +85,19 @@ $$m_j=\sum_{s\in S}(z_s^\top z_j)^2r_{sj},\qquad \omega_j=\frac{u_j F_j}{1+m_j},
 **Example.** A cat–dog target has $u=0.9$. One selected neighbor has squared graph similarity $0.8$ and predicts dog–duck. Calibrated margin gives $0.9/1.8=0.5$. For Class pair the two predictions share one class, so $r=1/4$ and $\omega=0.9/(1+0.8/4)=0.75$. Sharing both classes in either order gives $r=1$, sharing none gives $0$. Winner only sees a different winner and gives $0.9$. If $D_j=4D_{\min}$ and $\bar u=0.5$, Confidence share and Equal share give $0.25$ and $0.125$, respectively.
 
 **Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP.
+
+#### Confidence discount
+
+Start with the same shared kernel, classifier, first 100 images and batches as Calibrated margin. Let $u_j=1-p_{1j}+p_{2j}$ and $m_j=\sum_{s\in S}(z_s^\top z_j)^2$. Only how the probabilities affect the weight changes. The first batch always uses Immediate discount. After each batch refit the classifier on observed labels as above, refresh $u$ and keep it fixed for 100 choices. After every choice, update $m_j$ and $b_j$ immediately.
+
+| Rule | Weight | Idea |
+|---|---|---|
+| Immediate discount | $1/(1+m_j)$ | Coverage alone. |
+| Calibrated margin | $u_j/(1+m_j)$ | Small class gap gives more attention to a target. |
+| Confidence count | $1/(1+m_j(1-u_j))$ | Only the confident fraction of existing evidence counts. |
+| Confidence switch | $u_j+(1-u_j)/(1+m_j)$ | Average the full weight and the discounted weight, trusting the discount with probability $1-u_j$. |
+
+When $m=3$ and $u=0.5$, the weights in table order are $0.25$, $0.125$, $0.40$ and $0.625$. The last two coincide at $u=0$ or $1$. Convexity of $1/(1+x)$ means the switch gives at least as much weight as the count. This interpretation uses a model of confidence, with no claim that a top-two gap is a calibrated probability of being correct.
 
 ### Ball weights
 
