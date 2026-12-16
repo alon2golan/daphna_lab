@@ -35,6 +35,8 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 | Original radii | Shared-vote controls use 0.600 BYOL, 0.650 SimCLR, Barlow and MoCo, and 0.850 ImageNet50. Stronger fixed ProbCover results still count. |
 | Validation radii | Use the radius selected for ordinary ProbCover by its previous clean validation sweep. BYOL and MoCo use 0.625. The other three stay the same. The validation set costs extra labels. |
 | Finer sweep | The finer test-based sweep shifts MoCo to 0.625 and ImageNet50 to 0.825. Both arms change together. Mutual keeps only two-way peer links when dividing votes. |
+| Radius and weight | Compare single and averaged balls, training-only radius choices, target weights and immediate updates. |
+| Immediate checks | Compare the same selected sets on test and validation images. |
 | Components | Hold each $K$ fixed. Compare scalar and unit weights on plain balls, Gaussian, agreement alone, sharing alone and the full affinity. |
 | Paper checks | Include released U-Herding, calibrated ProbCover and TypiClust where verified. The scorecard adds the strongest of six Fermat controls. |
 | Smaller pools | Rebuild the full selector on five overlapping 80% training subsets. Compare to ProbCover on exactly those images. |
@@ -43,6 +45,38 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 **Leverage alternative.** With $M=I+\sum_{\ell\in L}z_\ell z_\ell^\top$, leverage uses $\omega_j=z_j^\top M^{-1}z_j$. By the determinant lemma, adding $z_j$ multiplies $\det(M)$ by $1+\omega_j$. The scalar approximation above is $1/(z_j^\top M z_j)$ and needs no matrix inverse. If class directions are orthogonal and a class already has $k$ identical representatives, both weights are exactly $1/(1+k)$. Reverse leverage uses $2-z_j^\top M^{-1}z_j$.
 
 **Local simplifications.** In Components → Shared votes without agreement, try $1/(1+c_j)$ with no eigenvectors. Let $n_t=\sum_{\ell\in L} A_{\ell t}$. Ball count uses $c_j=n_j$, average count uses $c_j=\sum_t P_{tj}n_t/\sum_t P_{tj}$ and total credit uses $c_j=\sum_t P_{tj}n_t$.
+
+**Radius and weight → Three radii · immediate.** This variant uses the same graph and the same greedy score. Two details change relative to the original shared-vote discount.
+
+1. Replace the hard ball by the fraction of three balls containing $t$. Use $R=\{0.600,0.625,0.650\}$ on CIFAR-100 and $R=\{0.825,0.850,0.875\}$ on ImageNet50. Each set uses the middle three entries in an existing seven-radius grid. At distance $0.610$ on CIFAR, two balls include the image, giving $A_{it}=2/3$. This reduces the jump at a single threshold.
+
+$$A_{it}=\frac{1}{|R|}\sum_{r\in R}\mathbf1[\|x_i-x_t\|_2<r].$$
+
+2. Every selection updates the weight, even before the label is known. Initialize $m_j=b_j=0$ and $S=\varnothing$. Use $K$ from step 3 with this $A$. To select the next image compute
+
+$$i^*=\arg\max_{i\notin S}\sum_j\frac{[K_{ij}-b_j]_+}{1+m_j}.$$
+
+   Add $i^*$ to $S$. For **every** $j$ set $b_j\gets\max(b_j,K_{i^*j})$ and $m_j\gets m_j+(z_{i^*}^\top z_j)^2$. Repeat until the batch reaches 100. Then get all 100 labels, keep all previous labels and evaluate. Continue from the same $b,m,S$. The discount uses the selected features only. None of the 100 annotations is revealed early.
+
+   Suppose a just-selected image matches a target’s graph direction exactly. Even though the label is pending, $m_j$ goes from 0 to 1 and $\omega_j$ drops from 1 to $1/2$. The batch version waits for all 100 labels. This timing change alone can alter the very first batch. A stale candidate score is an upper bound because both its remaining credit and every target weight can only fall. Recompute the top score until a freshly scored candidate leads, breaking ties by pool index. This gives the same choices as rescoring every candidate at every step. The implementation rounds both $K$ and $\omega$ to the nearest $10^{-5}$.
+
+**Controls.** Ordinary coverage uses $K=A,\omega=1$. Unit weight uses the same shared $K$ and $\omega=1$. Batch discount uses the same $K$ and updates $m$ only at batch boundaries. Original, validation and finer radius · immediate each use one radius from the schedule above. The last two use extra information from validation or test data. No radius is selected separately per noise level.
+
+**All other radius and weight rules.** Keep the batch update. Vary one choice relative to the indicated control.
+
+| Rule | Change and motivation |
+|---|---|
+| Three or seven radii | Average binary ball memberships over the middle three or all seven grid values. The grids step by 0.025 from 0.550 through 0.700 on CIFAR and 0.775 through 0.925 on ImageNet50. |
+| Half power and double power | Use the three-radius average. Change the weight to $(1+m_j)^{-1/2}$ or $(1+m_j)^{-2}$ to weaken or strengthen the discount. |
+| Close matches | Use the three-radius average and $m_j=\sum_{\ell\in L}[z_j^\top z_\ell]_+^4$. A cosine of 0.5 contributes 1/16 instead of 1/4. |
+| Closest 13 | Each $t$ can be covered by itself or its 13 nearest other images, including in sparse regions. |
+| Mean degree 13 | Use the smallest common radius giving at least 13 other neighbors per image **on average**, including distance ties. |
+| Graph agreement | For each grid radius run ordinary ProbCover on training features. For each $j$ find its nearest selected image $s$ other than itself. Average $a_{js}=[z_j^\top z_s]_+$ over the training pool and the 14 budgets up to 1,400. Keep the radius with the highest mean, favoring smaller radii in ties. |
+| Agreement and distance | In the preceding mean replace $a_{js}$ with $a_{js}\exp(-\|x_j-x_s\|^2)$. Distant representatives count less. |
+| Agreement and consensus | Instead multiply $a_{js}$ by the squared norm of the average graph direction among the 13 closest other images to $s$. Conflicting directions reduce confidence. |
+| Distance alone | Use only $\exp(-\|x_j-x_s\|^2)$ in that mean to isolate raw proximity. |
+
+In **Immediate checks**, test and validation use the same prefix of selected images. The validation split was examined in earlier radius studies. Neither split constitutes a fresh independent benchmark. All synthetic labels are paired by image. CIFAR-100N uses the same fixed human labels for every rule.
 
 **How to read the evidence.** Compare each rule with its own unit-weight parent to isolate the weight. Use the best-of-three column to test it against MaxHerding, full-pool U-Herding and the strongest fixed ProbCover settings. These results are exploratory. The test set has been inspected across many selectors and radius sweeps.
 

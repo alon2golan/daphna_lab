@@ -88,6 +88,6 @@ def check():
         app.selectbox(key='dir_case').set_value('clean').run()
     app.segmented_control(key='cova_view').set_value('Pseudocode').run()
     assert not app.exception and 'Share credit inside each ball' in app.markdown[-1].value
-    print('All seven shared-vote views, radius controls, 25 pools, 54 intervals, and MLP/1NN histories passed.')
+    print('All shared-vote views, radius controls, 25 pools, 54 intervals, and MLP/1NN histories passed.')
 
 if __name__=='__main__':check()
