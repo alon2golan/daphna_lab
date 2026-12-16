@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Angular overlap and revisiting neighborhoods
+
+[Clean and noisy results, paired checks and reproduction](REVISIT_RESULTS.md). Open **coverherding ablation → Angular overlap** for the immediate graph weights or **Revisiting neighborhoods → Symmetric 50%** for the three noisy pilots. Positive square wins 39/42 clean 1NN checkpoints against the three reference families on the three primary banks. Its gain over its own parent is only +0.01 points. It loses all 14 ImageNet50 MLP comparisons against the strongest reference.
+
 ## December 16 · Vote follow-ups
 
 [Results, formula, limitations and reproduction](VOTE_RESULTS.md). Open **coverherding ablation → Vote uncertainty → Vote follow-ups → Immediate timing** for clean 1NN and **Shortlist** for symmetric noise. The main CovHerding page remains the nine original variants and four references. Compare BYOL to both 0.60 and 0.65 ProbCover in this newer MLP check.

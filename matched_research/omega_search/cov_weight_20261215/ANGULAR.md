@@ -1,0 +1,20 @@
+# Probability of two images sharing a bucket
+
+Clean 1NN often improves with the immediate graph discount. Test one replacement for the squared overlap in that rule. Keep the same three-radius coverage kernel, eligible images, all-label evaluation, first selection, 100-at-a-time labels and immediate updates. No training annotation is needed for selection. Use every available clean, synthetic 20–50% symmetric and asymmetric condition, and the separate, validated fixed CIFAR-100N vector on both CIFAR banks. Score 100 through 2,000 labels in hundreds. The primary horizon is 100 through 1,400.
+
+[Charikar's angular hashing](https://www.cs.princeton.edu/courses/archive/spring04/cos598B/bib/CharikarEstim.pdf) gives p(a) = 1 − acos(a)/π for the probability that two unit vectors of cosine a lie on the same side of a random origin hyperplane. With h = ceil(log2 C) independent cuts there are at least as many possible buckets as classes C, and the chance of a common bucket is p(a)^h. Compute this exactly, without drawing cuts. The sum of these probabilities is the expected number of earlier centers in the target's bucket. This sum needs no independence assumption across image pairs. Give a target weight 1/(1+sum). This is a discount on an expected count, not an expectation of a reciprocal. The angular law is established. Its usefulness for this selection rule is the question here.
+
+- Graph. Use a from the same spectral coordinates z as the immediate parent.
+- Above chance. Replace the graph collision probability by its positive excess over an orthogonal pair, normalized to one for self. This tests whether a background term common to almost all earlier choices flattens the weights.
+- Two views. Average the graph and centered-feature collision probabilities. Its one-change parent is Immediate average overlap.
+- Positive square. Clip graph cosines to nonnegative before squaring in the original weight. This tests whether simply eliminating negative correlations suffices.
+
+Lock complete orders before validation scores. Rank by the smallest clean validation gain across the three banks vs the graph-only immediate parent, using the average of cosine 1NN and cosine class means for each bank. Continue the highest ranked collision rule to the unchanged 300-epoch MLP under clean and human annotations, even on a negative screen. Include the positive-square control in all geometric comparisons. Test all selectors at all 20 checkpoints against the published controls and parent with 1NN. For advancement require 12/14 wins and +0.50 points in each priority bank on clean 1NN over the best of the three reference families plus a positive gain over the one-change parent. Report the MLP check separately. This is a pilot on previously studied datasets.
+
+Before validation, all 12 orders were locked with manifest SHA-256 78c8775c412cb4caa2dfa7501c09b716b59a65b2ce045ffd6293c13d216cbf7d. Before test scoring, the plain graph collision won on validation. Its gains over immediate squared overlap were +0.219, +0.038 and +0.347 points for BYOL, SimCLR and ImageNet50. The weakest gains of above-chance and two-view collisions were +0.014 and +0.003. At this stage the differences were small.
+
+After the 1NN test, the positive-square control also advances to MLP. This second check was selected after seeing its 13 of 14 wins on every bank. It is exploratory. Keep the preselected angular rule and all its measurements regardless of the result here.
+
+With the three-bank test seen, also evaluate the exact four selectors on CIFAR-100 Barlow Twins and MoCo. They have been studied for other methods but do not enter this ranking. Keep all 20 checkpoints, clean, synthetic and fixed human labels. This transfer uses 1NN with all available controls. Released U is unavailable for these two feature banks.
+
+The eight Barlow Twins and MoCo orders were locked before their scores under SHA-256 b8a8254a002de6f85ace19380e3435dbb33b0795964d7f2724bbdc57e4422b81. See the [results](REVISIT_RESULTS.md).

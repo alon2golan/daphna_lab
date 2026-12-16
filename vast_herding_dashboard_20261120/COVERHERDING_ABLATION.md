@@ -28,6 +28,57 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 **5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
 
+### Angular overlap
+
+**Question.** If we label another image with the same features, how much new information do we get? Give targets a smaller vote when many selected images already resemble them.
+
+1. Build the shared-vote matrix $K$ in steps 1–3 above, using the fraction of three balls that contain each image. The radii are $0.600,0.625,0.650$ for CIFAR and $0.825,0.850,0.875$ for ImageNet50. Begin with no selected images. Each target $j$ starts with zero credit $b_j$ and support $m_j=0$.
+2. Set $\omega_j=1/(1+m_j)$. Select the available image maximizing $\sum_j\omega_j[K_{ij}-b_j]_+$. Break ties in pool order. Set $b_j\leftarrow\max(b_j,K_{ij})$.
+3. **Change only the amount of support the new image adds.** Immediately update $m_j\leftarrow m_j+r_{ij}$ for all $j$, even before getting the label. Let $a=z_i^\top z_j$ be graph similarity and $d=f_i^\top f_j$ be similarity between mean-centered, unit-length training features. Every rule uses the same shared credit $K$.
+4. Repeat step 2. Collect labels after every 100 choices. No labels enter the selection order. Use every observed label for the same classifier in each comparison.
+
+| Method | Added support $r_{ij}$ | Reason |
+|---|---|---|
+| Immediate discount | $a^2$ | Count strong graph similarity as redundant. |
+| **Positive square** | $[a]_+^2$ | Opposite directions no longer represent one another. |
+| **Angular buckets** | $p(a)^h$ | Count the probability of sharing a bucket. |
+| **Above chance** | $[p(a)^h-2^{-h}]_+/(1-2^{-h})$ | Remove the contribution from unrelated directions. |
+| Immediate average overlap | $(a^2+d^2)/2$ | Average redundancy across graph and feature views. |
+| **Two views** | $(p(a)^h+p(d)^h)/2$ | Change the overlap measure in Immediate average overlap. |
+
+For a random plane through the origin, the chance that two vectors land on the same side is $p(a)=1-\arccos(a)/\pi$. With $h=\lceil\log_2 C\rceil$ independent cuts there are at least $C$ possible buckets, where $C$ is the class count. The chance of agreeing on every cut is $p(a)^h$. We compute this [angular hashing probability](https://www.cs.princeton.edu/courses/archive/spring04/cos598B/bib/CharikarEstim.pdf) directly. No random samples are needed.
+
+**Example.** A single selected image has graph cosine $-0.5$ with a target. Immediate discount adds $0.25$, giving weight $0.8$. Positive square adds zero, leaving weight $1$. With 100 classes, Angular buckets adds $(1/3)^7$ and leaves weight about $0.99954$.
+
+### Revisiting neighborhoods
+
+**Start with ordinary ProbCover.** An image covers training images in its fixed-radius ball, including itself. Pick the image covering the most still-uncovered targets. Mark those targets covered immediately. Repeat until the first batch of 100, then collect labels. The fixed radii are $0.600$ for CIFAR BYOL, $0.650$ for CIFAR SimCLR and $0.825$ for ImageNet50. All new rules here start with those same 100 images.
+
+1. For each observed class $c$, normalize the sum of the labeled feature vectors of that class. Call it $\mu_c$. Give each training image $t$ the provisional class $p_t=\arg\max_c x_t^\top\mu_c$. This prediction is for selection only.
+2. For a target $j$, find its nearest labeled image $l(j)$ and the 13 nearest other training images $N_j$. Let $C_j$ contain the observed labels in its ball, and $n_j$ count the images with those labels in the ball, including repeats. Compute
+$$D_j=\sum_{t\in N_j}\mathbf1[p_t\ne \tilde y_{l(j)}],\qquad M_j=\sum_{t\in N_j}\mathbf1[p_t\notin C_j].$$
+3. **Closer disagreement** gives $j$ weight $D_j$. An available center $i$ can earn this vote only if it is in the target's ball and closer than its nearest labeled image. Write $T_i=\{j:d(i,j)<r,\ d(i,j)<d(l(j),j)\}$. Use empty $U$ at the start of each batch. Select the center maximizing $\sum_{j\in T_i\setminus U}\omega_j$, then add $T_i$ to $U$. A target votes at most once in the batch. A covered target can vote again next batch if a new image is closer.
+4. Keep the predictions and weights fixed through each 100 choices. If no positive weight remains, use unit weight on eligible remaining targets. Break ties by pool order. Collect all 100 labels. Never relabel or filter an image. Repeat steps 1–4 to 2,000.
+
+**Center selection** changes who can receive votes. Space between batches requires the center to be outside the balls of all earlier labeled images. Space every selection also excludes the balls of pending selections after the first batch. Both keep $D_j$. On a line with a label at 0 and radius 1, a new center at 1.2 is eligible. It can improve a target at 0.8 but cannot get closer to a target at 0.4. The two controls begin directly from ordinary ProbCover. ProbCover with spaced batches changes center eligibility alone. Disagreement on uncovered only changes unit votes to $D_j$ alone. Both controls keep the usual rule that a covered target can never vote again.
+
+**Vote decay** keeps $T_i$ unchanged and modifies $\omega_j$.
+
+| Rule | Weight | Purpose |
+|---|---|---|
+| Missing class | $M_j$ | Ask for classes the ball lacks. |
+| Stop after two | $M_j\mathbf1[n_j<2]$ | Limit repeated visits. |
+| Halve after each label | $M_j2^{-n_j}$ | Reduce the votes gradually. |
+| Estimated error discount | $M_j e^{n_j}$ | Give less credit if a reliable label is likely present. |
+| First repeat free | $M_j e^{[n_j-1]_+}$ | Discount starting at the second label. |
+| Count only | $13 e^{n_j}$ | Check if counting observations is enough. |
+
+Here $e$ denotes estimated label error. For each labeled image, compare its observed label to the closest **other** labeled image. If the fraction agreeing is $a$ and the dataset has $C$ classes, use
+$$e=1-\frac{1+\sqrt{\max(0,(C-1)(Ca-1))}}{C}.$$
+The estimate assumes same-class pairs and independent symmetric noise. Real neighbors can differ, so this is approximate. With two labels in a ball and 8 of 13 neighbors predicting an absent class, Missing class gives 8, Halve gives 2 and Stop after two gives 0.
+
+**Region cap** changes only how disagreement votes add up in a batch. Group targets by the same nearest labeled image. In each region, the maximum total credit equals the most votes a single eligible center could reach there at the start of the batch. Take the smaller of the new votes and the region’s remaining credit, then sum over regions. For a cap of 20 with 16 votes already claimed, 12 more votes add only 4. Cap covered targets only leaves the votes of uncovered targets unrestricted. Reset the caps at the next batch.
+
 ### Vote uncertainty
 
 **Idea.** An image with four equally strong neighbors supporting the same class has more evidence than one with a single strong neighbor. A close contest between classes should keep the image worth labeling. **Feature votes** estimates that uncertainty from the labeled images. **Feature votes with discount** also considers how much of the neighborhood is already represented.

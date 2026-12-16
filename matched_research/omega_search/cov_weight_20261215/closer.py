@@ -32,17 +32,20 @@ def update(g, sim, threshold, batch):
         threshold[jj]=np.maximum(threshold[jj],sim[s])
 
 
-def choose(g, sim, threshold, labeled, w, count=100):
+def choose(g, sim, threshold, labeled, w, count=100, guard=None):
     """Greedy weighted max cover on the directed in-ball, strictly-closer edges."""
     target=g.indices
     available=sim>threshold[target]
     covered=np.zeros(len(w),bool)
     covered[labeled]=True
     chosen=[]
+    assert guard in (None,'outside','separated')
+    blocked=np.isfinite(threshold) if guard else None
     def initial(weight):
         degree=np.add.reduceat(np.where(available,weight[target],0),g.indptr[:-1])
         degree[labeled]=-1
         degree[chosen]=-1
+        if guard:degree[blocked]=-1
         return degree
     w=w.copy()
     w[covered]=0
@@ -66,4 +69,7 @@ def choose(g, sim, threshold, labeled, w, count=100):
                 degree[target[r][sim[r]>threshold[j]]] -= w[j]
         assert degree[i]==0
         degree[i]=-1
+        if guard=='separated':
+            blocked[target[s]]=True
+            degree[target[s]]=-1
     return np.array(chosen)

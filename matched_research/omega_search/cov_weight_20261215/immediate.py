@@ -7,7 +7,7 @@ import pandas as pd
 from radius_mixture import HERE,FIXED,inputs,radii,build,mean_ball,kernels,weighted,RADII,sha,RULES
 
 TESTS=['now3','now1']
-def immediate(k,z,limit=2000,normalizer=None,features=None):
+def immediate(k,z,limit=2000,normalizer=None,features=None,similarity=None):
     assert k.has_canonical_format and (k.data>=0).all() and np.issubdtype(k.dtype,np.integer)
     z=np.ascontiguousarray(z,dtype=np.float64)
     n=len(z)
@@ -35,9 +35,15 @@ def immediate(k,z,limit=2000,normalizer=None,features=None):
             heappush(queue,(-gain,i,step))
         ids.append(i)
         cover[targets]=np.maximum(cover[targets],k.data[sl])
-        overlap=np.square(z@z[i])
-        if features is not None:
-            overlap=(overlap+np.square((features@features[i]).astype(float)))/2
+        a=z@z[i]
+        if similarity is None:
+            overlap=np.square(a)
+            if features is not None:
+                overlap=(overlap+np.square((features@features[i]).astype(float)))/2
+        else:
+            f=None if features is None else (features@features[i]).astype(float)
+            overlap=similarity(a,f)
+            assert overlap.shape==m.shape and np.min(overlap)>=0
         m+=overlap
         denominator=m if normalizer is None else m/normalizer
         weights=np.rint(100000/(1+denominator)).astype(np.int64)

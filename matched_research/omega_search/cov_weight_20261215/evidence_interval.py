@@ -6,7 +6,7 @@ from class_report import comparisons
 from evidence import BANKS
 from noise_report import KEY
 
-def run(b,aggregate,follow=False):
+def run(b,aggregate,follow=False,angular=False):
     x,test,truth,eligible,y,_,_,_,_,ann=inputs(b)
     assert b=='imagenet50' or 'cifar100n' in y
     ref=ref_frame(b).assign(bank=b)
@@ -50,6 +50,16 @@ def run(b,aggregate,follow=False):
             comparisons_to_make=[(m,{'best3':win,'times':pred['times']}) for m in ('conflict','keepnn')]
             comparisons_to_make.extend((m,{'best3':win,'scalar':base}) for m in ('onlyf','meanf'))
             comparisons_to_make.append(('instantf',{'best3':win,'now3':pred['now3'],'meanf':pred['meanf']}))
+        if angular:
+            from angular import orders, parent, winner
+            direct=pd.read_csv(HERE/f'immediate_scores_{b}.csv').query('geometry=="now3"')
+            graph_ref=measure(parent(b)['now3'],direct,'scalar')
+            candidates=orders(b)
+            vs=pd.read_csv(HERE/'angular_trials.csv')
+            comparisons_to_make=[]
+            for m in [winner(),'positive']:
+                pred[m]=measure(candidates[m],vs,m)
+                comparisons_to_make.append((m,{'best3':win,'now3':graph_ref}))
         for m,rivals in comparisons_to_make:
             for k,other in rivals.items():
                 diff=pred[m].astype(int)-other.astype(int)
@@ -64,6 +74,12 @@ def run(b,aggregate,follow=False):
 if __name__=='__main__':
     import sys
     q=comparisons()
+    if sys.argv[1:]==['angular']:
+        data=pd.DataFrame([r for b in BANKS for r in run(b,q,angular=True)])
+        assert len(data)==20 and data.lower.le(data.upper).all()
+        data.to_csv(HERE/'angular_intervals.csv',index=False,float_format='%.7f')
+        print(data.query('condition=="clean" and method=="positive"').round(3).to_string(index=False))
+        sys.exit(0)
     if sys.argv[1:]==['follow']:
         data=pd.DataFrame([r for b in BANKS for r in run(b,q,follow=True)])
         assert len(data)==55 and data.lower.le(data.upper).all()
