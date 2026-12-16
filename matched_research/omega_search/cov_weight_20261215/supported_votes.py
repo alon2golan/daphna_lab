@@ -19,7 +19,7 @@ def factor(rule,u,s):
     raise ValueError(rule)
 
 
-def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None,endpoints=None):
+def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None,endpoints=None,increment=None):
     """Current coverage and support update after each pick. Only completed batches enter u."""
     assert k.has_canonical_format and k.data.min()>=0 and np.issubdtype(k.dtype,np.integer)
     z=np.ascontiguousarray(z,dtype=np.float64)
@@ -67,7 +67,10 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None,end
         available[i]=False
         claimed[t]=np.maximum(claimed[t],k.data[s])
         delta=np.square(z@z[i])
-        if overlap is not None and tick>=batch:
+        if increment is not None:
+            delta=increment(i,delta)
+            assert delta.shape==support.shape and delta.min()>=0
+        elif overlap is not None and tick>=batch:
             delta*=overlap.coefficient(i)
         support+=delta
         w=weights()

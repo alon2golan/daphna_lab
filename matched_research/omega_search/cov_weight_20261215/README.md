@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Class rank and learned similarity
+
+In [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) choose **Uncertainty weights → Class rank → Scorecard**. [Ranking within a predicted class](CLASS_RANK.md) wins 39/42 clean 1NN comparisons against the strongest of MaxHerding, U-Herding and fixed ProbCover (+0.593 points). It effectively ties Immediate discount (−0.007), loses 1.326 points on ImageNet50 with MLP, and fails at 20% and 50% symmetric noise. Two cheaper predictors fall short on ImageNet50. [Learning the mix](PAIR_MIX.md), under **Support normalization**, also fails to improve the simpler fixed 50/50 mixture.
+
 ## December 16 · Center uncertainty, two rounds and repeated support
 
 In [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) choose **Uncertainty weights → Center vs. target** or **Two consecutive rounds**, then **Scorecard**. Each option changes which images are labeled. On clean data [Center only](ENDPOINT.md) beats the strongest reference at 24/28 CIFAR MLP checkpoints (+0.80 points) but only 2/14 on ImageNet50 (−0.61). [Two-round margin](TEMPORAL_MARGIN.md) wins 26/42 clean comparisons with each head. With human labels, Center and target and Two-round margin win 26/28 and 25/28 under 1NN, falling to 4/28 and 3/28 when including NPC. The 20% and 50% symmetric noise screens failed for both methods.

@@ -59,7 +59,7 @@ def run(b,comparison=None):
             acc=[np.mean(y[c][ids[s[:,:n].argmax(1)]]==valid_truth) for n in range(100,1401,100)]
             validations.append(acc)
         for m in methods:
-            add(paths[m],t,m)
+            add(paths[c,m] if (c,m) in paths else paths[m],t,m)
         for m in ['maxherding','uherding','probcover']:
             add(original(b,c,m,eligible),ref,m)
         add(published(b,c,eligible,y[c]),rel,'published')

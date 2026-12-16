@@ -60,8 +60,8 @@ def frozen():
 
 
 def paired_noise():
-    from endpoint_noise import CENTER, TWO_ROUND, RATES, lock
-    for study in [CENTER,TWO_ROUND]:
+    from endpoint_noise import CENTER, TWO_ROUND, CLASS_RANK, RATES, lock
+    for study in [CENTER,TWO_ROUND,CLASS_RANK]:
         lock(study)
         t=pd.read_csv(HERE/f'{study.stem}_trials.csv')
         m=pd.read_csv(HERE/f'{study.stem}_mlp.csv')
@@ -76,8 +76,8 @@ def paired_noise():
                 assert len(rows)==14
                 for r in rows.itertuples():
                     assert r.changed==len(np.setdiff1d(ids[:r.budget],parent[:r.budget]))
-    assert (HERE/'noisy_endpoint_npc.csv').read_bytes()==(HERE/'noisy_temporal_npc.csv').read_bytes()
-    print('Verified all 12 synthetic orders, early parent replays, matched heads and NPC scores')
+        assert (HERE/'noisy_endpoint_npc.csv').read_bytes()==(HERE/f'{study.stem}_npc.csv').read_bytes()
+    print('Verified all 18 synthetic orders, early parent replays, matched heads and NPC scores')
 
 
 if __name__=='__main__':

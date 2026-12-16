@@ -16,7 +16,7 @@ def check():
     nos,net=p.noise_data()
     for field,g in [('one_nn',nos),('cpu_mlp',net)]:
         t=pd.concat([pd.read_csv(p.ev.ROOT/f'noisy_{study}_{field}_summary.csv')
-                     for study in ['share','pair','endpoint','temporal']])
+                     for study in ['share','pair','endpoint','temporal','class_rank']])
         for row in t.itertuples():
             frame=g[g.bank.eq(row.bank)&g.condition.eq(row.condition)]
             d=(frame[row.method]-frame[row.reference]).round(6)
@@ -60,7 +60,7 @@ def check():
             app.selectbox(key='scarce_case').set_value(c).run()
             app.selectbox(key='direction_ref_scarce_noise').set_value('originals').run()
             assert not app.exception and len(app.get('plotly_chart'))==2
-            assert [len(table.value) for table in app.dataframe]==[10,60]
+            assert [len(table.value) for table in app.dataframe]==[12,72]
             screen=app.dataframe[0].value
             row=screen[screen.Classifier.eq('MLP')&screen.Weight.eq('Class pair')].iloc[0]
             assert row['vs. MaxHerding']=='18/18 (+2.35)' and row['vs. Best U-Herding']=='14/18 (+1.24)'

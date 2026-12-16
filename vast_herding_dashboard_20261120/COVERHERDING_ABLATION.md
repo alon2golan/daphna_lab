@@ -61,6 +61,28 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 
 **Example.** Let $e_s=4$, $q_{sj}=0.8$ and $\rho=0.5$. Immediate discount adds $0.8$, Equal source adds $0.2$ and Effective dimension adds $0.5$. Starting from zero these give the target weights $0.56$, $0.83$ and $0.67$ respectively. The same candidate can therefore win under one rule and lose under another.
 
+#### Learning the mix
+
+**Question.** When two images look similar in a graph but different in the original features, how much does each similarity tell us about sharing a class?
+
+1. Follow the same setup as Immediate discount. Keep the three-ball shared kernel $K$, the candidate pool and the classifier. Define $q_{ij}=(z_i^\top z_j)^2$ using the graph directions. Center the original training features by their training mean, then scale each to unit length to get $f_i$. Set $r_{ij}=(f_i^\top f_j)^2$.
+2. Start with graph share $a=0.5$. For each target $j$ use
+
+$$\omega_j=\frac{1}{1+\sum_{s\in S}\big[a q_{sj}+(1-a)r_{sj}\big]}.$$
+
+3. Select the image maximizing $\sum_j \omega_j[K_{ij}-b_j]_+$. Add it to $S$ immediately and update the best coverage $b_j$ and both sums. After 100 selections receive those labels. Keep them all. Only the next step differs between methods.
+4. On every pair of distinct labeled images let $h_{ij}$ be 1 if the two observed labels agree and 0 otherwise. Pick one rule for $a$ and return to step 2.
+
+| Weight | Graph share for the next batch |
+|---|---|
+| Fixed 50/50 mix | Keep $a=0.5$. This is the parent. |
+| Pair gap | For each similarity take the mean on agreeing pairs minus the mean on disagreeing pairs. Clip each difference below at zero to obtain $g_q,g_r$. Set $a=g_q/(g_q+g_r)$. |
+| Pair correlation | Use the value $0\le a\le 1$ maximizing the correlation of $a q+(1-a)r$ with $h$. |
+
+For Pair correlation, let $V$ be the $2\times2$ covariance matrix of $q,r$ across pairs and $d$ their two covariances with $h$. If both entries of $v=V^{-1}d$ are positive, use $a=v_1/(v_1+v_2)$. Otherwise take the better endpoint. Fall back to 0.5 for singular $V$, a constant label-agreement indicator or no positive covariance. Pair gap also falls back to 0.5 for two zero gaps.
+
+**Example.** Suppose graph similarities average 0.8 and 0.2 among agreeing and disagreeing pairs, and feature similarities average 0.4 and 0.2. Pair gap uses $a=0.6/(0.6+0.2)=0.75$. A selected image with overlaps 0.8 and 0.2 contributes 0.65 instead of 0.50. If this is the only selection, the target weight drops from 0.667 to 0.606. Selection is the only part affected.
+
 #### Repeated support
 
 **Why try this?** The image giving target $j$ its best coverage $b_j$ already reduces the remaining gain. We ask whether counting that same image again in the support $m_j$ discounts the target too much.
@@ -107,7 +129,37 @@ $$m_j=\sum_{s\in S}(z_s^\top z_j)^2r_{sj},\qquad \omega_j=\frac{u_j F_j}{1+m_j},
 
 **Example.** A cat–dog target has $u=0.9$. One selected neighbor has squared graph similarity $0.8$ and predicts dog–duck. Calibrated margin gives $0.9/1.8=0.5$. For Class pair the two predictions share one class, so $r=1/4$ and $\omega=0.9/(1+0.8/4)=0.75$. Sharing both classes in either order gives $r=1$, sharing none gives $0$. Winner only sees a different winner and gives $0.9$. If $D_j=4D_{\min}$ and $\bar u=0.5$, Confidence share and Equal share give $0.25$ and $0.125$, respectively.
 
-**Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only, Center and target, Two-round margin and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP. The additional NPC comparison uses 1NN with AUM-retained labels.
+**Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only, Center and target, Two-round margin, Class rank and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP. The additional NPC comparison uses 1NN with AUM-retained labels.
+
+#### Class rank
+
+**Question.** If the classifier calls an image a cat, does it look like the cats we have labeled already? A less typical cat could help teach the classifier a new appearance.
+
+1. Use exactly the first 100 images, three-radius kernel $K$, unit graph directions $z$ and label access of Calibrated margin. Set $L$ to the images whose labels have arrived. Include pending choices in $S$ but keep them out of $L$ until the batch ends.
+2. Center each original training feature by the mean of the eligible training features. Scale to unit length to get $f_i$. After each complete batch, predict a class $c$ for each training target $j$ using the same calibrated classifier as above. No target label is requested here.
+3. Let $L_c$ contain the $n$ images already labeled as $c$. Temporarily add the target to this list. Compute its mean and the squared distance of each entry to that mean.
+
+$$\mu=\frac{f_j+\sum_{s\in L_c} f_s}{n+1},\qquad d_i=\|f_i-\mu\|^2.$$
+
+4. Count the target itself and every labeled example no farther from the mean. Divide by $n+1$. Call the result $R_j$. A large value means the target is near the outside of the group.
+
+$$R_j=\frac{1+\sum_{s\in L_c}\mathbf 1[d_s\le d_j]}{n+1}.$$
+
+With zero or one labeled example of that class the rank is 1. Equal distances count together. The temporary entry is discarded immediately. All targets use the same labeled set for this batch.
+
+5. **Only the target signal changes.** Use one row below, holding the signals fixed for the next 100 choices. Here $u_j=1-p_{1j}+p_{2j}$ as in Calibrated margin.
+
+| Weight | Target signal $v_j$ | Predicted class |
+|---|---|---|
+| Calibrated margin | $u_j$ | The original model supplies the probabilities. |
+| Margin times rank | $u_j R_j$ | Top class from the original model |
+| Class rank | $R_j$ | Top class from the original model |
+| Rank · nearest label | $R_j$ | Class of the labeled image with highest cosine in the original features |
+| Rank · class mean | $R_j$ | Class maximizing $f_j^\top \operatorname{unit}(\sum_{s\in L_c} f_s)$ among observed classes |
+
+6. Use $\omega_j=v_j/(1+m_j)$ with $m_j=\sum_{s\in S}(z_s^\top z_j)^2$. Choose the image $i$ with largest $\sum_j \omega_j[K_{ij}-b_j]_+$. Update $S$, $m_j$ and $b_j=\max_{s\in S}K_{sj}$ after **each** selection. After 100 choices receive and keep every label, then repeat step 2. The last two variants change which classifier supplies $c$ during acquisition. Each evaluation still uses the same labeled images and the named evaluation classifier.
+
+**Example.** Suppose the two labeled cats have features $(1,0)$ and $(0,1)$. A candidate cat at $(0.6,0.8)$ is closest to the new mean $(0.533,0.600)$, so $R_A=1/3$. A different candidate at $(-0.8,-0.6)$ is farthest from its own new mean, so $R_B=1$. If each candidate improves only its own target, the remaining gains after discount are 0.9 and 0.5, and both uncertainties are 0.8, Calibrated margin picks A (0.72 vs. 0.40). Class rank picks B (0.30 vs. 0.50).
 
 #### Two consecutive rounds
 

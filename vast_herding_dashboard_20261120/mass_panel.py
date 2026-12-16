@@ -9,12 +9,14 @@ KEY=ev.KEY
 ARMS={'balance':['source','balanced','projected'],'shrink':['dimension','narrow','broad']}
 MEANS=['midpoint','geometric','harmonic']
 REPEATS=['skip_owner','skip_largest','repeats']
+BLENDS=['pair_corr','pair_gap']
 NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balanced':'Balanced overlap',
        'projected':'Projected source','dimension':'Effective dimension','narrow':'Boost narrow',
        'broad':'Reduce broad','midpoint':'Fixed midpoint','sweep':'Best of three · seven radii',
        'geometric':'Geometric midpoint','harmonic':'Harmonic midpoint','unit3':'Shared votes · unit',
        'binary3':'Three balls · unit','balls':'Best ball coverage','fixed':'Fixed ProbCover',
        'skip_owner':'Exclude owner','skip_largest':'Exclude strongest','repeats':'Expected repeats',
+       'instantf':'Fixed 50/50 mix','pair_corr':'Pair correlation','pair_gap':'Pair gap',
        'best_pc':'Best of seven ProbCover radii'}
 for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','triangle-up'),
                        ('balanced','#1C8276','square'),('projected','#C26800','cross'),
@@ -22,6 +24,7 @@ for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','tr
                        ('broad','#862EA2','triangle-down'),('density3','#B86702','hexagon'),
                        ('skip_owner','#BC1362','circle'),('skip_largest','#008146','triangle-up'),
                        ('repeats','#C25D00','square'),('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
+                       ('pair_corr','#BC1362','circle'),('pair_gap','#007E60','triangle-up'),('instantf','#A94D00','square'),
                        ('balls','#283C58','star'),('binary3','#B58100','hexagon'),('sweep','#172D55','star')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',marker)
 
@@ -249,8 +252,67 @@ def subset_page(view):
         st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
 
 
+def pair_data():
+    q,_=data()
+    raw=pd.read_csv(ev.ROOT/'pair_mix_trials.csv')
+    pin=pd.read_csv(ev.ROOT/'pair_mix_lock.csv')
+    ev.verify(raw,300,'one_nn')
+    parent=pd.read_csv(ev.ROOT/'vote_online.csv')
+    hit=raw.merge(parent,on=ev.PAIR,validate='one_to_one')
+    check=raw.merge(pin,on=ev.PAIR,validate='one_to_one')
+    if (len(hit)!=100 or len(check)!=190 or len(pin)!=190 or set(raw.method)!={'instantf',*BLENDS}
+            or not pin.graph_fraction.between(0,1).all() or not raw.changed.between(0,raw.budget-100).all()
+            or not raw[raw.budget.eq(100)].groupby(KEY).membership_key.nunique().eq(1).all()):
+        raise ValueError('Unmatched histories or missing similarity weights')
+    np.testing.assert_allclose(hit.one_nn_x,hit.one_nn_y,atol=1.e-6)
+    t=raw.pivot(index=KEY,columns='method',values='one_nn').reset_index()
+    base=q.drop(columns=['instantf'],errors='ignore')
+    joined=base.merge(t,on=KEY,validate='one_to_one')
+    if len(joined)!=100 or joined[BLENDS].isna().any().any():raise ValueError('Missing paired budgets')
+    return joined,pin
+
+
+def pair_page(view):
+    t,pin=pair_data()
+    left,right=st.columns([1.3,1])
+    b=left.selectbox('Dataset and feature bank',ev.FOCUS,format_func=ev.study.NAMES.get,key='pair_mix_bank')
+    cases=['clean']+([] if b=='imagenet50' else ['cifar100n'])
+    c=right.selectbox('Noise condition',cases,format_func=ev.cov.ui.condition_name,key='pair_mix_case')
+    st.caption('The fixed mix averages graph and feature overlaps. Pair gap and Pair correlation learn the graph '
+               'share again after each 100 labels. Only this share changes. All three start with the same 100 images.')
+    names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
+    refs=['instantf','originals','now3','dimension','maxherding','uherding','published','fine_pc']
+    if b=='byol':refs.append('pc65')
+    curves,card=st.tabs(['Learning curves','Scorecard'])
+    with curves:
+        ref=ev.ui.reference(view,{m:names[m] for m in refs},'pair_mix')
+        g=t[t.bank.eq(b)&t.condition.eq(c)].sort_values('budget')
+        if ref:g=g[g[ref].notna()]
+        lines=[*BLENDS,*refs,*ev.available(g,['npc'])]
+        ev.plot(g,{m:names[m] for m in lines},'one_nn','Cosine 1NN',ref,g.budget.tolist())
+        st.caption('Only 1NN was evaluated. Published U-Herding ends at 1,400 on SimCLR and ImageNet50. '
+                   'Best of three takes the highest measured reference at each budget. NPC uses AUM-retained labels.')
+    with card:
+        rows=[]
+        for bank,g in t[t.condition.eq(c)&t.budget.le(1400)].groupby('bank'):
+            for m in BLENDS:
+                d=pin[pin.bank.eq(bank)&pin.condition.eq(c)&pin.method.eq(m)&pin.budget.lt(1400)]
+                row={'Dataset and features':ev.study.NAMES[bank],'Weight':names[m],
+                     'Mean graph share':f'{d.graph_fraction.mean():.1%}'}
+                for r in ['instantf','originals','now3','dimension','maxherding','uherding','published','fine_pc','with_npc']:
+                    label={'fine_pc':'Fixed ProbCover','with_npc':'Also include NPC'}.get(r,names.get(r))
+                    row[label]=ev.ui.record(g[m]-g[r])
+                rows.append(row)
+        st.caption('Strict wins and mean gain in percentage points over 100–1,400, including the first batch. '
+                   'The average graph share covers the 13 learned values used after the first 100 images.')
+        st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
+
+
 def page(view):
-    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets'],horizontal=True,key='mass_pool')
+    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix'],horizontal=True,key='mass_pool')
+    if split=='Learning the mix':
+        pair_page(view)
+        return
     if split=='80% subsets':
         subset_page(view)
         return

@@ -9,6 +9,7 @@ from types import ModuleType
 
 import endpoint
 import temporal
+import class_rank
 from scarce_noise import HERE,inputs,make_kernel,pilot,Probe,select,sha,BANKS,cases,STEPS,PAIR,KEY,CONTROLS,RATES,HUMAN,order
 from class_report import comparisons
 
@@ -24,10 +25,13 @@ class Trial(NamedTuple):
 
 CENTER=Trial(endpoint,'shared_unc',100)
 TWO_ROUND=Trial(temporal,'two_round',200)
+CLASS_RANK=Trial(class_rank,'rank_only',100)
 
 
 def parse_args(args):
-    return (TWO_ROUND,args[1:]) if args[0]=='temporal' else (CENTER,args)
+    for trial in (TWO_ROUND, CLASS_RANK):
+        if args[0]==trial.study.__name__:return trial,args[1:]
+    return CENTER,args
 
 
 def generate(b,c,trial=CENTER):
@@ -47,12 +51,11 @@ def generate(b,c,trial=CENTER):
     raw=np.load(pilot.local(pilot.CASE[b][1]),mmap_mode='r')[eligible]
     k=make_kernel(b,x,ball,near,z)
     parent=order(b,c,'calibrated',eligible,y[c])
-    temporal_run=trial.study is temporal
-    cls=temporal.TemporalProbe if temporal_run else Probe
+    cls={temporal:temporal.TemporalProbe, class_rank:class_rank.ClassProbe, endpoint:Probe}[trial.study]
     probe=cls(b,x,raw,eligible,lambda idx:y[c][idx],z.shape[1])
     def signal(graph,ids,unused):
-        return probe.weights(trial.method if temporal_run else 'calibrated',ids)
-    projection=None if temporal_run else lambda u:endpoint.factors(trial.method,u)
+        return probe.weights('calibrated' if trial==CENTER else trial.method,ids)
+    projection=None if trial!=CENTER else lambda u:endpoint.factors(trial.method,u)
     a=select(k,z,'live_product',signal,limit=1400,endpoints=projection)
     assert len(a)==len(np.unique(a))==1400 and len(probe.rows)==13
     np.testing.assert_array_equal(probe.observed,y[c][a[:-100]])

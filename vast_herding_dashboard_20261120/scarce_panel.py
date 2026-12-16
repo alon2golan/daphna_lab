@@ -11,14 +11,19 @@ ARMS=[m for group in GROUPS.values() for m in group]
 RESOLVED=['resolved','switch']
 ENDPOINT=['shared_unc','center_unc']
 TEMPORAL=['two_round','mean_unc']
+RANK=['rank_only','margin_rank']
+PREDICTORS=['nearest_label','mean_label']
 NAMES={**cm.NAMES,'confidence':'Confidence share','equal':'Equal share','pair':'Class pair',
        'winner':'Winner only','poisson':'Poisson share','resolved':'Confidence count','switch':'Confidence switch',
        'shared_unc':'Center and target','center_unc':'Center only','dimension':'Effective dimension',
-       'two_round':'Two-round margin','mean_unc':'Mean uncertainty'}
+       'two_round':'Two-round margin','mean_unc':'Mean uncertainty','rank_only':'Class rank',
+       'margin_rank':'Margin times rank','nearest_label':'Rank · nearest label','mean_label':'Rank · class mean'}
 for m,color,symbol in [('confidence','#0156C2','circle'),('equal','#C7016B','diamond'),
                        ('pair','#007F79','triangle-up'),('winner','#6736B7','square'),
                        ('poisson','#B64300','diamond'),('resolved','#105FD0','circle'),('switch','#BF1463','square'),
                        ('shared_unc','#005DC4','diamond'),('center_unc','#C6116F','circle'),('dimension','#007858','triangle-up'),
+                       ('rank_only','#BF2264','diamond'),('margin_rank','#1452AB','circle'),
+                       ('nearest_label','#6930A5','triangle-up'),('mean_label','#087B72','square'),
                        ('two_round','#1457BD','diamond'),('mean_unc','#C10B56','circle')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',symbol)
 
@@ -30,7 +35,7 @@ def paired():
     q=q[controls+['npc','with_npc']]
     h=h[controls]
     parent=pd.read_csv(ev.ROOT/'consensus_trials.csv').query("method=='calibrated'")
-    for prefix,arms in {**GROUPS,'resolved':RESOLVED,'endpoint':ENDPOINT,'temporal':TEMPORAL}.items():
+    for prefix,arms in {**GROUPS,'resolved':RESOLVED,'endpoint':ENDPOINT,'temporal':TEMPORAL,'class_rank':RANK}.items():
         trial=pd.read_csv(ev.ROOT/f'{prefix}_trials.csv')
         net=pd.read_csv(ev.ROOT/f'{prefix}_mlp.csv')
         ev.verify(trial,300,'one_nn')
@@ -55,6 +60,17 @@ def paired():
             first=g[g.budget.le(common)]
             for m in arms:
                 np.testing.assert_allclose(first[m],first.calibrated,atol=1e-6)
+    ranked=pd.read_csv(ev.ROOT/'class_rank_trials.csv')
+    cheap=pd.read_csv(ev.ROOT/'rank_source_trials.csv')
+    ev.verify(cheap,300,'one_nn')
+    common=cheap.merge(ranked,on=ev.PAIR,validate='one_to_one')
+    if (len(common)!=100 or set(cheap.method)!={'rank_only',*PREDICTORS}
+            or not cheap.changed.between(0,cheap.budget-100).all()
+            or not cheap[cheap.budget.eq(100)].groupby(KEY).membership_key.nunique().eq(1).all()):
+        raise ValueError('Unmatched Class rank controls')
+    np.testing.assert_allclose(common.one_nn_x,common.one_nn_y,atol=1e-6)
+    q=q.merge(cheap.pivot(index=KEY,columns='method',values='one_nn')[PREDICTORS],on=KEY,validate='one_to_one')
+    if len(q)!=100 or q[PREDICTORS].isna().any().any():raise ValueError('Incomplete predicted classes')
     # Keep the strongest earlier 1NN method visible under both classifiers.
     old=pd.read_csv(ev.ROOT/'cover_chance_trials.csv').query("kernel=='shared' and method=='poisson'")
     mlp=pd.read_csv(ev.ROOT/'cover_chance_mlp.csv')
@@ -81,7 +97,7 @@ def score(q,h,c,methods=ARMS):
         for title,frame in [('1NN',q),('MLP',h)]:
             g=frame[frame.condition.eq(c)&frame.bank.eq(b)&frame.budget.le(1400)]
             if not len(g):continue
-            for m in methods:
+            for m in ev.available(g,methods):
                 row={'Dataset and features':ev.study.NAMES[b],'Classifier':title,'Weight':NAMES[m]}
                 for k,label in [('calibrated','Calibrated margin'),('originals','Best of three'),('now3','Immediate discount'),
                                 ('consensus','Consensus margin'),('poisson','Poisson share'),
@@ -89,8 +105,10 @@ def score(q,h,c,methods=ARMS):
                                 ('uherding','Full-pool U'),('fine_pc','Fixed ProbCover'),
                                 ('with_npc','Also include NPC')]:
                     row[label]=ev.ui.record(g[m]-g[k]) if ev.available(g,[k]) else '—'
-                if m in ENDPOINT+TEMPORAL:
+                if m in ENDPOINT+TEMPORAL+RANK+PREDICTORS:
                     row[NAMES['dimension']]=ev.ui.record(g[m]-g.dimension)
+                if m in RANK+PREDICTORS:
+                    row['vs. Class rank']=ev.ui.record(g[m]-g.rank_only) if m!='rank_only' else '—'
                 if m=='two_round':
                     row['vs. Mean uncertainty']=ev.ui.record(g[m]-g.mean_unc)
                 elif m=='mean_unc':row['vs. Mean uncertainty']='—'
@@ -99,13 +117,13 @@ def score(q,h,c,methods=ARMS):
 
 
 REFS=['maxherding','uherding','published','pc','fine_pc']
-NOISY=['confidence','pair','winner','shared_unc','two_round']
+NOISY=['confidence','pair','winner','shared_unc','two_round','rank_only']
 
 
 def noise_data():
     def stack(suffix):
         return pd.concat([pd.read_csv(ev.ROOT/f'noisy_{study}_{suffix}.csv')
-                          for study in ['share','pair','endpoint','temporal']],ignore_index=True)
+                          for study in ['share','pair','endpoint','temporal','class_rank']],ignore_index=True)
     d=stack('trials')
     net=stack('mlp')
     arc=pd.read_csv(ev.ROOT/'noisy_share_audit.csv')
@@ -232,10 +250,14 @@ def page(view):
         return
     q,h=paired()
     options={'Centers and classes':ARMS,'Confidence discount':RESOLVED,'Center vs. target':ENDPOINT,
-             'Two consecutive rounds':TEMPORAL}
+             'Two consecutive rounds':TEMPORAL,'Class rank':RANK}
     subset=st.radio('Comparison',list(options),horizontal=True,key='scarce_group')
     methods=options[subset]
-    if methods==TEMPORAL:
+    if methods==RANK:
+        st.caption('Class rank measures how far a target falls from the center of its predicted class compared '
+                   'with the labeled examples of that class. Margin times rank multiplies that rank by uncertainty. '
+                   'The nearest-label and class-mean variants change only how the class is predicted during selection.')
+    elif methods==TEMPORAL:
         st.caption('Keep the last two predictions for each image. Mean uncertainty averages their uncertainties. '
                    'Two-round margin adds the smaller probability gap when the predicted class changes. '
                    'The first 200 selections match Calibrated margin exactly.')
@@ -255,15 +277,18 @@ def page(view):
     with curves:
         names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
         bases=['calibrated','originals','consensus','poisson','maxherding','uherding','published','fine_pc']
-        if methods in (RESOLVED,ENDPOINT,TEMPORAL):bases.insert(2,'now3')
-        if methods in (ENDPOINT,TEMPORAL):bases.insert(2,'dimension')
+        if methods in (RESOLVED,ENDPOINT,TEMPORAL,RANK):bases.insert(2,'now3')
+        if methods in (ENDPOINT,TEMPORAL,RANK):bases.insert(2,'dimension')
         if methods==TEMPORAL:bases.insert(2,'mean_unc')
+        if methods==RANK:
+            bases=['calibrated','rank_only','originals','now3','dimension','maxherding','uherding','published','fine_pc']
         if b=='byol':bases.append('pc65')
         ref=ev.ui.reference(view,{m:names[m] for m in bases},'scarce')
         for frame,field,title in [(h,'cpu_mlp','MLP · 300 epochs'),(q,'one_nn','Cosine 1NN')]:
             g=frame[frame.bank.eq(b)&frame.condition.eq(c)].sort_values('budget')
             if ref:g=g[g[ref].notna()]
             extra=['npc'] if field=='one_nn' else []
+            if methods==RANK:extra=ev.available(g,PREDICTORS)+extra
             ev.plot(g,{m:names[m] for m in [*methods,*bases,*extra]},field,title,ref,g.budget.tolist())
         st.caption('Best of three takes the highest accuracy per budget across MaxHerding, both U-Herding '
                    'implementations and the fixed ProbCover controls. Published U ends at 1,400 on SimCLR '
@@ -271,17 +296,70 @@ def page(view):
     with card:
         st.caption('Strict wins out of 14 budgets and mean change in percentage points. '
                    '100–1,400 labels, one seed. Ties count as zero wins. A dash means no matched result.')
-        st.dataframe(score(q,h,c,methods),hide_index=True,width='stretch')
+        show=methods+PREDICTORS if methods==RANK else methods
+        st.dataframe(score(q,h,c,show),hide_index=True,width='stretch')
         st.caption('Both wins counts budgets where the same method beats the best of three with both classifiers. '
                    'A bank passes for a classifier with at least 12 wins out of 14 and a mean gain of '
                    'at least 0.50 percentage points. This table uses only banks with the chosen label condition.')
         st.dataframe(joint(q,h,c),hide_index=True,width='stretch')
+        if methods==RANK:
+            st.subheader('Class rank · cosine 1NN')
+            st.caption('Each of 2,000 resamples keeps every budget of each test image together and preserves '
+                       'the number of images per class. We choose the strongest of the three reference families '
+                       'again for each budget in each resample. The intervals omit variation from training, '
+                       'pool choice and method selection.')
+            st.dataframe(rank_intervals(q,c),hide_index=True,width='stretch')
+            st.subheader('Which images did we label?')
+            st.caption('Averages from 400 to 1,400 labels. Neighbor agreement compares each selected image with '
+                       'its nearest other selected image. Effective classes decreases when the labels are less balanced. '
+                       'These observations alone cannot establish why accuracy changed.')
+            st.dataframe(rank_diagnostic(q,h,c),hide_index=True,width='stretch')
         if methods==TEMPORAL:
             st.subheader('Did changes in prediction flag mistakes?')
             st.caption('Calibrated margin selections in the 12 batches ending at 300–1,400. Compare each current '
                        'prediction with the label received after the choice. For CIFAR-100N these are human labels. '
                        'These rates describe the selected training images only.')
             st.dataframe(flip_profile(c),hide_index=True,width='stretch')
+
+
+def rank_intervals(q,c):
+    src=pd.read_csv(ev.ROOT/'class_rank_intervals.csv')
+    if len(src)!=15 or not src.draws.eq(2000).all():raise ValueError('Missing Class rank resamples')
+    records=[]
+    for rec in src[src.condition.eq(c)&src.reference.ne('originals')].itertuples():
+        r='originals' if rec.reference=='reselected' else 'calibrated'
+        a=q[q.bank.eq(rec.bank)&q.condition.eq(c)&q.budget.le(1400)]
+        delta=(a.rank_only-a[r]).round(6)
+        if len(a)!=14 or rec.wins!=delta.gt(0).sum() or abs(rec.gain-delta.mean())>1e-6:
+            raise ValueError('Mismatched Class rank intervals')
+        records.append({'Dataset and features':ev.study.NAMES[rec.bank],'Reference':NAMES[r],
+                        'Wins and gain (pp)':ev.ui.record(delta),'95% interval (pp)':f'{rec.lower:+.2f} to {rec.upper:+.2f}',
+                        'Validation wins':f'{rec.valid_wins}/14','Validation gain (pp)':round(rec.valid_gain,3)})
+    return pd.DataFrame(records)
+
+
+def rank_diagnostic(q,h,c):
+    d=pd.read_csv(ev.ROOT/'class_rank_composition.csv')
+    if len(d)!=700 or not d.seed.eq(0).all() or d.duplicated(KEY+['method']).any():
+        raise ValueError('Invalid labeled-set diagnostics')
+    t=d[d.condition.eq(c)&d.budget.between(400,1400)]
+    rows=[]
+    for bank in ev.FOCUS:
+        present=t[t.bank.eq(bank)]
+        if present.empty:continue
+        for m in ['now3','published','calibrated',*RANK]:
+            g=present[present.method.eq(m)].sort_values('budget')
+            for table,metric in [(q,'one_nn'),(h,'cpu_mlp')]:
+                current=table[table.bank.eq(bank)&table.condition.eq(c)&table.budget.between(400,1400)]
+                if len(current)!=11:raise ValueError('Missing composition pairs')
+                np.testing.assert_allclose(g[metric],current.sort_values('budget')[m],atol=1e-6)
+            rows.append({'Dataset and features':ev.study.NAMES[bank],'Method':NAMES[m],
+                         'Effective classes':round(g.effective_classes.mean(),2),
+                         'Neighbor agreement':f'{g.purity.mean():.1%}',
+                         'Mean same-class cosine':round(g.mean_same.mean(),3),
+                         'Feature effective rank':round(g['rank'].mean(),1),
+                         '1NN (%)':round(g.one_nn.mean(),2),'MLP (%)':round(g.cpu_mlp.mean(),2)})
+    return pd.DataFrame(rows)
 
 
 def passing(delta):
@@ -296,7 +374,7 @@ def joint(q,h,c):
     b=h[h.condition.eq(c)].set_index(KEY).sort_index()
     if not a.index.equals(b.index):raise ValueError('Missing matched 1NN or MLP measurement')
     rows=[]
-    for m in [*ARMS,*RESOLVED,*ENDPOINT,*TEMPORAL,'calibrated','consensus','poisson','now3','dimension']:
+    for m in [*ARMS,*RESOLVED,*ENDPOINT,*TEMPORAL,*RANK,'calibrated','consensus','poisson','now3','dimension']:
         d1=(a[m]-a.originals).round(6)
         d2=(b[m]-b.originals).round(6)
         rows.append({'Weight':NAMES[m],'Both wins':int((d1.gt(0)&d2.gt(0)).sum()),'Pairs':len(a),
