@@ -7,6 +7,7 @@ from mass_balance import ALL,HERE,KEY,product,factor,immediate,history,lock,scre
 import mass_shrink as ms
 import mass_half as half
 import mass_direct as direct
+import mass_means as means
 import resolved
 from consensus import select
 
@@ -34,8 +35,13 @@ def dense():
     rho=ratio.sum()**2/np.square(ratio).sum()/len(ratio)
     expected.update(dimension=q*(1-rho+rho/e[:,None]),narrow=q/np.minimum(1,e[:,None]),
                     broad=q/np.maximum(1,e[:,None]))
+    source=q/e[:,None]
+    expected.update(midpoint=(source+q)/2,geometric=np.sqrt(source*q),
+                    harmonic=2*q*source/np.maximum(source+q,1.e-40))
     for m,item in expected.items():
-        if m in ms.NEW:
+        if m in means.RULES:
+            v,f,den=z,means.factors(z)[m],None
+        elif m in ms.NEW:
             v,f,den=z,ms.multiplier(e,m),None
         else:v,f,den=factor(z,m)
         matrix=np.square(v@v.T)
@@ -79,16 +85,19 @@ def dense():
             score[chosen]=-1
             chosen.append(score.argmax())
         np.testing.assert_array_equal(chosen,fast)
-    print('Projection, equal totals, participation ratio and all ten exhaustive greedy replays passed')
+    print('Projection, equal totals, fixed means, participation ratio and exhaustive greedy replays passed')
 
 
 def orders():
     lock()
     ms.lock()
     direct.lock()
+    means.lock(False)
+    means.lock(True)
     resolved.lock()
     assert screen.choice()=='source' and ms.screen.choice()=='dimension'
-    for study in [screen,ms.screen]:
+    assert means.screen.choice()=='geometric'
+    for study in [screen,ms.screen,means.screen]:
         trial=pd.read_csv(HERE/f'{study.stem}_trials.csv')
         for b in ALL:
             parent=history(b,'now3')
@@ -98,6 +107,12 @@ def orders():
                 for n,rows in t.groupby('budget'):
                     assert rows.changed.eq(len(np.setdiff1d(a[:n],parent[:n]))).all()
                     if b!='imagenet50':assert 'cifar100n' in rows.condition.tolist()
+    for b in ALL:
+        reduced=np.load(HERE/f'mass_subsets_{b}.npz')
+        original=np.load(HERE/f'immediate_pools_{b}.npz')
+        for seed in means.SEEDS:
+            key=f'{seed}_now3'
+            np.testing.assert_array_equal(reduced[key],original[key])
     for b in half.BANKS:
         transfer=np.load(HERE/f'mass_direct_{b}.npz')
         frozen=np.load(HERE/f'ball_repair_{b}.npz')

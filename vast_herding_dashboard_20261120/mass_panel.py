@@ -7,15 +7,19 @@ from vast_herding_dashboard_20261120 import cover_chance_panel as cc, evidence_p
 
 KEY=ev.KEY
 ARMS={'balance':['source','balanced','projected'],'shrink':['dimension','narrow','broad']}
+MEANS=['midpoint','geometric','harmonic']
 NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balanced':'Balanced overlap',
        'projected':'Projected source','dimension':'Effective dimension','narrow':'Boost narrow',
        'broad':'Reduce broad','midpoint':'Fixed midpoint','sweep':'Best of three · seven radii',
-       'fixed':'Fixed ProbCover','best_pc':'Best of seven ProbCover radii'}
+       'geometric':'Geometric midpoint','harmonic':'Harmonic midpoint','unit3':'Shared votes · unit',
+       'binary3':'Three balls · unit','balls':'Best ball coverage','fixed':'Fixed ProbCover',
+       'best_pc':'Best of seven ProbCover radii'}
 for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','triangle-up'),
                        ('balanced','#1C8276','square'),('projected','#C26800','cross'),
                        ('midpoint','#8B4300','square'),('narrow','#008851','circle'),
                        ('broad','#862EA2','triangle-down'),('density3','#B86702','hexagon'),
-                       ('sweep','#172D55','star')]:
+                       ('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
+                       ('balls','#283C58','star'),('binary3','#B58100','hexagon'),('sweep','#172D55','star')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',marker)
 
 
@@ -46,7 +50,16 @@ def data():
         net=net.merge(h[KEY+['cpu_mlp']].rename(columns={'cpu_mlp':arms[0]}),on=KEY,validate='one_to_one')
         if len(q)!=980 or len(net)!=70 or q[arms].isna().any().any():
             raise ValueError('Incomplete support comparison')
-    return q,net
+    t=read('means_trials')
+    ev.verify(t,4900,'one_nn')
+    if set(t.method)!={'density3','now3',*MEANS}:
+        raise ValueError('Unrecognized fixed correction')
+    a=t.pivot(index=KEY,columns='method',values='one_nn').reset_index()
+    g=q.merge(a,on=KEY,validate='one_to_one',suffixes=('','_repeat'))
+    for m in ['density3','now3']:
+        np.testing.assert_allclose(g[m],g[m+'_repeat'],atol=1e-6)
+    if len(g)!=980 or g[MEANS].isna().any().any():raise ValueError('Missing fixed mean comparisons')
+    return g.drop(columns=['density3_repeat','now3_repeat']),net
 
 
 def halves():
@@ -108,7 +121,7 @@ def scores(q,h,c,methods):
             g=t[t.bank.eq(b)&t.condition.eq(c)&t.budget.le(1400)]
             for m in ev.available(g,methods):
                 row={'Dataset and features':ev.study.NAMES[b],'Classifier':label,'Weight':NAMES[m]}
-                for r in ['originals','now3','source','unit','positive','poisson','maxherding','uherding','published',
+                for r in ['originals','now3','dimension','source','unit','positive','poisson','maxherding','uherding','published',
                           'fine_pc','with_npc','budget_oracle','extended']:
                     key={'with_npc':'With NPC','budget_oracle':'Seven radii','extended':'Extended'}.get(r,NAMES.get(r))
                     row[key]=ev.ui.record(g[m]-g[r]) if m!=r and ev.available(g,[r]) else '—'
@@ -185,8 +198,58 @@ def transfers_page(view):
         st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch')
 
 
+def subset_data():
+    t=read('subsets_curves')
+    cols=['dimension',*MEANS,'now3','unit3','binary3','anchor_pc','fine_pc','balls']
+    if (len(t)!=3430 or t.duplicated(KEY+['pool_seed']).any()
+        or not t.groupby(KEY).pool_seed.nunique().eq(5).all()
+        or set(t.pool_seed)!=set(range(101,106)) or not t[cols].apply(lambda v:v.between(0,100)).all().all()):
+        raise ValueError('Missing training subsets')
+    np.testing.assert_allclose(t.balls,t[['binary3','anchor_pc','fine_pc']].max(axis=1),atol=1.e-6)
+    return t
+
+
+def subset_page(view):
+    t=subset_data()
+    left,mid,right=st.columns([1.25,1,1])
+    b=left.selectbox('Dataset and feature bank',list(ev.study.NAMES),format_func=ev.study.NAMES.get,key='mass_sub_bank')
+    c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='mass_sub_case')
+    seed=right.selectbox('Training subset',[0,*range(101,106)],format_func=lambda i:f'Seed {i}' if i else 'Mean of five',
+                         key='mass_sub_seed')
+    st.caption('Five overlapping 80% training pools per bank. Rebuild the graph and selection order inside each pool. '
+               'The test images stay fixed. Best ball coverage takes the strongest of both fixed ProbCover controls '
+               'and plain three-ball coverage at each budget in each pool. No MaxHerding or U-Herding runs here.')
+    d=t[t.condition.eq(c)]
+    g=d[d.bank.eq(b)]
+    if seed:g=g[g.pool_seed.eq(seed)]
+    g=g.groupby('budget',as_index=False).mean(numeric_only=True)
+    refs=['balls','now3','dimension','unit3','binary3','fine_pc']
+    names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
+    curves,card=st.tabs(['Learning curves','Scorecard'])
+    with curves:
+        ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass_sub')
+        keys=list(dict.fromkeys(['dimension',*MEANS,*refs]))
+        ev.plot(g,{m:names[m] for m in keys},'one_nn','Cosine 1NN',ref,g.budget.tolist())
+    with card:
+        st.caption('Wins over 70 pool and budget pairs per bank, including all five subsets. '
+                   'A pool win means a positive average across its 14 budgets.')
+        rows=[]
+        for bank,v in d.groupby('bank'):
+            for m in ['dimension',*MEANS]:
+                gain=v[m]-v.balls
+                pools=gain.groupby(v.pool_seed).mean().round(6).gt(0).sum()
+                row={'Dataset and features':ev.study.NAMES[bank],'Weight':NAMES[m],'Pools above best ball coverage':f'{pools}/5'}
+                for r in refs[:4]:
+                    row[NAMES[r]]=ev.ui.record(v[m]-v[r]) if r!=m else '—'
+                rows.append(row)
+        st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
+
+
 def page(view):
-    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers'],horizontal=True,key='mass_pool')
+    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets'],horizontal=True,key='mass_pool')
+    if split=='80% subsets':
+        subset_page(view)
+        return
     if split=='Direct transfers':
         transfers_page(view)
         return
@@ -197,14 +260,15 @@ def page(view):
     left,mid,right=st.columns([1.3,1,1.2])
     b=left.selectbox('Dataset and feature bank',list(ev.study.NAMES),format_func=ev.study.NAMES.get,key='mass_bank')
     c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='mass_case')
-    group=right.selectbox('Comparison',['Effective dimension','Equal source'],key='mass_mode')
-    methods=ARMS['shrink'] if group=='Effective dimension' else ARMS['balance']
+    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means'],key='mass_mode')
+    methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS}[group]
     rho=read('shrink_lock').query("method=='dimension'").set_index('bank').loc[b,'rho']
     st.caption(f'Equal source gives every selected image the same total influence. Effective dimension '
                f'uses {rho:.1%} of that correction on this bank. Immediate discount is the matched parent. '
                'Every other part of selection and evaluation stays fixed.')
     names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
     refs=['originals','now3','source','unit','positive','poisson','maxherding','uherding','published','fine_pc']
+    if group=='Fixed means':refs.insert(1,'dimension')
     if b=='byol':refs.append('pc65')
     if b=='imagenet50':
         st.caption('The fixed ProbCover references include 0.825 and 0.850. The shared kernel uses three radii.')
@@ -214,7 +278,9 @@ def page(view):
         refs=[m for m in refs if m in base and base[m].notna().any()]
         ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass')
         hd=h[h.bank.eq(b)&h.condition.eq(c)].sort_values('budget')
-        if len(hd):
+        if group=='Fixed means':
+            st.caption('These three rules replace the adaptive correction with a fixed mean. Only cosine 1NN was evaluated.')
+        elif len(hd):
             keys=list(dict.fromkeys(['dimension','source',*refs]))
             ev.plot(hd,{m:names[m] for m in keys},'cpu_mlp','MLP · 300 epochs',ref,hd.budget.tolist())
             st.caption('The validation winner of each stage advanced to the MLP. Both appear in this upper chart.')

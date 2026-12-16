@@ -16,6 +16,7 @@ def gains(frame,report):
     for (method,ref),t in report.groupby(['method','reference']):
         keys=['bank','condition']
         if 'half' in t:keys.extend(['half','metric'])
+        if 'pool_seed' in t:keys.append('pool_seed')
         limits=t.limit.unique() if 'limit' in t else [1400]
         for limit in limits:
             q=frame[frame.budget.le(limit)]
@@ -32,6 +33,10 @@ def check():
     for stage in p.ARMS:
         gains(q,p.read(stage+'_summary'))
         gains(h,p.read(stage+'_mlp_summary'))
+    gains(q,p.read('means_summary'))
+    gains(q,p.read('means_delta'))
+    subsets=p.subset_data()
+    gains(subsets,p.read('subsets_summary'))
     half=p.halves()
     gains(half,p.read('half_summary'))
     direct=p.transfers()
@@ -60,6 +65,19 @@ def check():
                 if len(g):figure(app,p.NAMES['dimension'],g.dimension-g[m],-1-i)
     app.selectbox(key='mass_mode').set_value('Equal source').run()
     figure(app,p.NAMES['balanced'],gains_for(q,'barlow','sym40','balanced','originals'))
+    app.selectbox(key='mass_mode').set_value('Fixed means').run()
+    app.selectbox(key='direction_ref_mass').set_value('dimension').run()
+    for m in p.MEANS:
+        figure(app,p.NAMES[m],gains_for(q,'barlow','sym40',m,'dimension'))
+    app.radio(key='mass_pool').set_value('80% subsets').run()
+    assert not app.exception and len(app.dataframe[0].value)==20
+    mean=subsets.groupby(p.KEY,as_index=False).mean(numeric_only=True)
+    figure(app,p.NAMES['dimension'],gains_for(mean,'byol','clean','dimension','balls'))
+    app.selectbox(key='mass_sub_case').set_value('cifar100n').run()
+    app.selectbox(key='mass_sub_seed').set_value(104).run()
+    app.selectbox(key='direction_ref_mass_sub').set_value('unit3').run()
+    for m in p.MEANS:
+        figure(app,p.NAMES[m],gains_for(subsets[subsets.pool_seed.eq(104)],'byol','cifar100n',m,'unit3'))
     app.radio(key='mass_pool').set_value('Disjoint halves').run()
     app.selectbox(key='mass_half_idx').set_value(1).run()
     app.selectbox(key='direction_ref_mass_half').set_value('sweep').run()

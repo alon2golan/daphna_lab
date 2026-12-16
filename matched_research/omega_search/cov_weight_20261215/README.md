@@ -4,6 +4,8 @@ The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and f
 
 ## December 16 · Support normalization
 
+The [fixed means and 25 rebuilt training subsets](MASS_MEANS.md) check the need for adaptive weighting. Effective dimension wins against ball coverage on average in all 25 clean subsets and vs Immediate discount in 20/25, with a slight loss to Immediate on CIFAR-100 BYOL. The arithmetic midpoint comes within 0.02 points overall. These subsets have no new MaxHerding or U-Herding controls.
+
 Choose **Support normalization → Original pools → Effective dimension** in [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation). The [partial correction](MASS_SHRINK.md) to [Equal source](MASS_BALANCE.md) wins 38/42 clean 1NN checkpoints (+0.67 points) across CIFAR-100 BYOL, CIFAR-100 SimCLR and ImageNet50 BYOL. It averages +0.07 vs Immediate discount and loses slightly to it on both CIFAR banks. With MLP it wins 17/42 (−0.30) against the strongest of three, and under 20–50% symmetric noise with 1NN it wins 63/168 (−0.24). See the [split pools](MASS_HALF.md), [transfers to ordinary MaxHerding and ProbCover](MASS_DIRECT.md) and separate [confidence rules](RESOLVED.md). This is an exploratory clean 1NN candidate.
 
 ## December 16 · Uncertainty weights

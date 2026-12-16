@@ -46,7 +46,9 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 | **Effective dimension** | $q_{sj}(1-\rho+\rho/e_s)$ | Apply part of the Equal source correction based on the graph itself. |
 | Boost narrow | $q_{sj}\max(1,1/e_s)$ | Increase contributions only from images with small reach. |
 | Reduce broad | $q_{sj}\min(1,1/e_s)$ | Decrease contributions only from images with large reach. |
-| Fixed midpoint · halves | $q_{sj}(1+1/e_s)/2$ | Check whether always using 50% of the correction is sufficient. |
+| Fixed midpoint | $q_{sj}(1+1/e_s)/2$ | Average the two counts, giving 50% to each. |
+| Geometric midpoint | $q_{sj}/\sqrt{e_s}$ | Take the geometric mean of the two counts. |
+| Harmonic midpoint | $2q_{sj}/(1+e_s)$ | Average the denominators. The multiplier can never exceed two. |
 
 4. **Choose images.** Start with $m_j=b_j=0$. Pick the remaining image with the largest gain, breaking ties by pool order.
 
@@ -55,6 +57,7 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 5. **Update immediately.** If $s$ wins, set $m_j\leftarrow m_j+r_{sj}$ and $b_j\leftarrow\max(b_j,K_{sj})$ for every target, including within the current batch. Obtain all labels after each 100 selections and keep every one. Only training features determine the order. Score the same order under each clean or noisy annotation vector. The two validation winners, Equal source and Effective dimension, also have separate MLP results on the three primary banks.
 6. **Check robustness.** In Disjoint halves, rebuild everything inside each half of the training pool and evaluate on the same clean test images. The seven-radius comparison gives ProbCover the best of seven radii at each budget.
 7. **Test the weight on its own.** In Direct transfers keep the original ProbCover ball indicator or MaxHerding Gaussian as $K$. Start from that method’s first 100 selections. Count all 100 in $m_j$, then continue with the same kernel. Compare unit weights, Immediate discount and Effective dimension. Every method keeps its own first batch and the same classifier. The first checkpoint is always a tie with its parent.
+8. **Vary the pool.** For 80% subsets, draw 80% of the training images without replacement and rebuild the graph. Repeat five times with seeds 101 to 105. The subsets overlap. Compare to the better of two ProbCover radii and unit-weight coverage by the three balls before vote sharing. Take the maximum within each subset and budget before averaging over subsets. No U-Herding or MaxHerding results are inferred for these subsets.
 
 **Example.** Let $e_s=4$, $q_{sj}=0.8$ and $\rho=0.5$. Immediate discount adds $0.8$, Equal source adds $0.2$ and Effective dimension adds $0.5$. Starting from zero these give the target weights $0.56$, $0.83$ and $0.67$ respectively. The same candidate can therefore win under one rule and lose under another.
 
