@@ -356,13 +356,15 @@ def cpu_summary(bank):
 
 def page():
     st.title("coverherding ablation")
+    shortcut=st.query_params.get("study")
+    support=shortcut in ("graph-prediction","replacement-chances")
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
-                                default="Accuracy", key="cova_view") or "Accuracy"
+                                default="Accuracy vs. reference" if support else "Accuracy", key="cova_view") or "Accuracy"
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
         return
     study=st.segmented_control("Study",["Acquisition weights","Ball weights","Support normalization","Uncertainty weights","Calibrated margin","Angular overlap","Revisiting neighborhoods","Vote uncertainty","Shared votes + discount","Closer votes","Vote balance","Five-bank comparison","Radius checks","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
-                               default="Acquisition weights",key="cova_study")
+                               default="Support normalization" if support else "Acquisition weights",key="cova_study")
     if study=="Support normalization":
         from vast_herding_dashboard_20261120 import mass_panel
         mass_panel.page(view)

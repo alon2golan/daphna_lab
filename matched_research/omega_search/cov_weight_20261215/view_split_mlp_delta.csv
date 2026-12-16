@@ -1,0 +1,11 @@
+bank,condition,method,reference,metric,limit,wins,ties,n,mean_pp
+byol,cifar100n,visual_prediction,originals,MLP,1400,2,0,14,-0.8492857
+byol,cifar100n,visual_prediction,instantf,MLP,1400,5,0,14,-0.2028571
+byol,clean,visual_prediction,originals,MLP,1400,9,0,14,0.1107143
+byol,clean,visual_prediction,instantf,MLP,1400,7,0,14,-0.0685714
+imagenet50,clean,visual_prediction,originals,MLP,1400,0,0,14,-1.3857143
+imagenet50,clean,visual_prediction,instantf,MLP,1400,7,1,14,-0.0114286
+simclr,cifar100n,visual_prediction,originals,MLP,1400,5,0,14,-0.4257143
+simclr,cifar100n,visual_prediction,instantf,MLP,1400,8,0,14,-0.0221429
+simclr,clean,visual_prediction,originals,MLP,1400,13,0,14,0.7035714
+simclr,clean,visual_prediction,instantf,MLP,1400,6,0,14,0.0607143

@@ -2,6 +2,12 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Graph prediction and replacement chances
+
+Open [Feature split](http://127.0.0.1:18510/coverherding-ablation?study=graph-prediction) for the clean 1NN result. [Graph prediction](VIEW_SPLIT.md) changes only the visual cosine in the fixed mix. It wins 41/42 (+0.757 points) vs the strongest MaxHerding, U-Herding or fixed ProbCover control at each budget, 40/42 when including NPC, 38/42 with the seven-radius comparison and 33/42 with the wider method set. These are separate checks. The same selections win 22/42 (−0.190) with the MLP. [Paired scores](view_split_paired.csv) show the gain over the fixed mix itself is just +0.030 under 1NN. **80% subsets** compares smaller pools. Here Graph prediction beats ball coverage on average in 15/15 pools but the parent in only 7/15.
+
+Open [Replacement chances](http://127.0.0.1:18510/coverherding-ablation?study=replacement-chances). Use the Selector menu to compare [two chances](TWO_CHANCES.md) with one chance under both first batches, [total vote weights](BALL_SHARE.md) in full Gaussian MaxHerding and [nonlinear consensus margins](MARGIN_SHAPE.md). These do not resolve transfer across classifiers. All new comparisons are confined to **coverherding ablation**.
+
 ## December 16 · Target priors and the starting batch
 
 Open [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) → **Support normalization → Target priors**. [More agreement](PEER_DIVERSITY.md) wins 39/42 clean 1NN budgets over the three main families, but its isolated effect is +0.015 points. [Path ratio](PATH_IMPORTANCE.md) fails to improve the parent. For [Mix start · disagreement](AVAILABLE.md), set Selector to **Disagreement · noisy labels** and see **Scorecard**. It wins 156/168 symmetric-noise 1NN comparisons (+3.51 points) after averaging three matched draws. The starting batch alone adds +0.02 points. Adding NPC to the comparison or checking MLP reverses the result. These are exploratory comparisons. The nine-variant main tab is unchanged.

@@ -41,12 +41,18 @@ def band(estimated, bootstrap):
     return estimated-radius*se, estimated+radius*se, radius
 
 
-def evaluate():
+def evaluate(include_split=False):
+    paths=dict(PATHS)
     base = comparisons()
     tables = {f:pd.read_csv(HERE/f'{f}_trials.csv') for f in ['view_average','view_metric','view_volume']}
     trial = pd.concat([tables['view_average'],
                        tables['view_metric'].query("method in ['local_cov','global_cov']"),
                        tables['view_volume'].query("method in ['graph_scale','both_scale']")])
+    if include_split:
+        from view_split import ARMS, history
+        more=pd.read_csv(HERE/'view_split_trials.csv')
+        trial=pd.concat([trial,more[more.method.isin(ARMS[1:])]])
+        paths.update({m:history for m in ARMS[1:]})
     records = []
     draws = {}
     cifar = None
@@ -64,7 +70,7 @@ def evaluate():
                 u=table[(table.method==m)&(table.bank==b)&(table.condition==case)&(table.budget<=1400)]
                 assert len(u)==14 and u.annotation_sha256.eq(ann[case][1]).all()
                 return correct(b,e,x,test,y[case],truth,seq,u.set_index('budget'))
-            candidates = np.stack([hits(fn(b,m),trial,m) for m,fn in PATHS.items()])
+            candidates = np.stack([hits(fn(b,m),trial,m) for m,fn in paths.items()])
             controls = [hits(original(b,case,m,e),ref,m) for m in ['maxherding','uherding','probcover']]
             controls.append(hits(published(b,case,e,y[case]),deployed,'published'))
             for stem in (['direction','direction_anchor'] if b=='imagenet50' else ['direction']):
@@ -77,7 +83,7 @@ def evaluate():
             changes=100*(candidates.mean(axis=2)-best)
             draw=resample(candidates,controls,truth,161209 if b!='imagenet50' else 161210)
             draws.setdefault(case,[]).append(draw)
-            for m,d in zip(PATHS,changes):
+            for m,d in zip(paths,changes):
                 records.append(dict(bank=b,condition=case,method=m,wins=(d>0).sum(),gain=d.mean()))
             print(b,case,'verified',flush=True)
     results = []
@@ -88,9 +94,16 @@ def evaluate():
         low,high,k = band(frame.gain.to_numpy(),samples)
         results.append(frame.assign(lower=low,upper=high,critical=k,count=len(frame),draws=DRAWS))
     out = pd.concat(results, ignore_index=True)
-    assert len(out)==35
-    out.to_csv(HERE/'view_family.csv', index=False, float_format='%.7f')
-    print(out.query("method in ['both_scale','instantf','graph_scale'] and condition=='clean'").round(3).to_string(index=False))
+    assert len(out)==len(paths)*5
+    if include_split:
+        old=pd.read_csv(HERE/'view_family.csv')
+        check=out.merge(old,on=['method','condition','bank'],validate='one_to_one')
+        assert len(check)==35
+        np.testing.assert_allclose(check.gain_x,check.gain_y,atol=1.e-6)
+    dest='view_split_family.csv' if include_split else 'view_family.csv'
+    out.to_csv(HERE/dest, index=False, float_format='%.7f')
+    keep=['instantf',*list(paths)[-2:]]
+    print(out.query("method in @keep and condition=='clean'").round(3).to_string(index=False))
 
 
 if __name__=='__main__':

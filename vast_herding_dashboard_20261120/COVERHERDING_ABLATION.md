@@ -85,6 +85,17 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 
 **Example.** For two selected images suppose the graph cosines are $(1,0)$ and feature cosines are $(0,1)$. Both support totals are 1. Fixed 50/50 and Separate discounts give $1/2$. Joint cosine counts two contributions of $1/4$ and gives $2/3$. If the covariance transform changes the two feature cosines to $(0,0.5)$, its weight is $1/(1+(1+0.25)/2)\approx0.615$.
 
+#### Feature split
+
+**Motivation.** The graph and the image features might tell us the same thing. Keep the graph part of Fixed 50/50 mix and change only which visual information the second part counts.
+
+1. Put the centered unit features in the rows of $F$ and the graph directions in the rows of $Z$. Use only the eligible training images. Find a matrix $Q$ whose columns form an orthonormal basis for the columns of $Z$.
+2. Compute $P=Q(Q^\top F)$, the least-squares prediction of the visual features from the graph. Compute the remaining detail $R=F-P$. The residual satisfies $Z^\top R=0$.
+3. **Choose the visual vector** $v_j$ from one row. Fixed 50/50 mix uses $F_j$, Graph prediction uses $\mathrm{unit}(P_j)$, and Residual detail uses $\mathrm{unit}(R_j)$.
+4. Use the same three-ball gain and update $\omega_j=1/(1+\tfrac12\sum_{s\in S}[(z_s^\top z_j)^2+(v_s^\top v_j)^2])$ after every choice. Ask for labels after each batch of 100. Evaluate on the original features.
+
+**Example.** Suppose the graph identifies two groups perfectly. Then $P_j$ is the mean feature of the group containing $j$. Two images with features $(0.8,0.6)$ and $(0.8,-0.6)$ in one group have prediction $(0.8,0)$ and residuals $(0,0.6)$ and $(0,-0.6)$. Both variants count this pair as similar because the cosine is squared. The original squared visual cosine is only $0.28^2$. This illustrates a limitation of counting opposite directions as similar.
+
 #### Target priors
 
 **What changed?** The selector decides how much an image can help each target. The new multiplier changes how much the target matters. For example, a target could have neighbors that almost always agree.
@@ -121,7 +132,52 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 | Equal contribution | $D_j d_j/m_j$ if $m_j>0$, otherwise 0 | 16 |
 
 5. Choose the available image with the largest sum of weights over targets it can claim. Remove each claimed target from this batch. When every score is zero, count eligible targets equally. After 100 choices, reveal their labels, allow targets to vote again and return to step 2. A previously labeled image is never selected again. Ordinary ProbCover uses unit weights and leaves covered targets out permanently.
-6. Evaluate with cosine 1NN using all labeled examples on the original clean test labels. Only the marked comparisons in part A also have matched MLP results. Report fixed human annotations separately from synthetic noise.
+6. Evaluate with cosine 1NN using all labeled examples on the original clean test labels. The marked comparisons also have matched MLP results. Report fixed human annotations separately from synthetic noise.
+
+#### Replacement chances
+
+**Question.** When several images could help a target, how much should that target affect the next choice? Choose one selector to compare rules with the same starting images. Each rule acquires a new batch of 100 before seeing its labels. All evaluation methods use the selected labels unchanged.
+
+**A. ProbCover start or Fixed mix start**
+
+1. Use Target priors part B, steps 1–4. For a target $j$, let $D_j$ count disagreeing neighbors, $d_j$ count all images inside its ball and $m_j$ count the ones closer than the nearest labeled image. An uncovered target has $m_j=d_j$.
+2. **Change the weight only.** Available fraction uses the chance that one uniformly chosen ball member is closer. Two chances uses the chance that *both* of two distinct members are closer. This favors targets with several possible replacements. The probabilities are computed directly.
+
+| Weight | Formula | $D=8$, $m=2$, $d=4$ |
+|---|---|---|
+| Disagreement | $D$ | 8 |
+| Available fraction | $D m/d$ | 4 |
+| Two chances | $D m(m-1)/(d(d-1))$ | $8/6$ |
+| Uncovered only | $D\,\mathbf1[m=d]$ | 0 |
+
+3. For an uncovered target, including a singleton, all four give $D$. Use step 5 of part B. **Uncovered only** permanently drops covered targets even when all scores vanish. This gives the ordinary ProbCover rule with disagreement weights. A two-chance score still selects one image at a time.
+4. The MLP check covers 400, 800 and 1,400 labels under 20% and 50% symmetric noise and separately CIFAR-100N. The other conditions have 1NN curves.
+
+**B. MaxHerding**
+
+1. Keep the full Gaussian kernel and the first 100 MaxHerding images. Given the selected set $S$, write $b_j=\max_{s\in S} K_{sj}$. The remaining improvement from candidate $i$ is $\Delta_{ij}=[K_{ij}-b_j]_+$. At each batch boundary compute $A_j=\sum_{i\notin S}\Delta_{ij}$.
+2. **Change the target weight.** MaxHerding uses 1. Disagreement uses $D_j$. Relative votes uses $D_j/(1-b_j)$. The three new weights use $\omega_j=T_j/A_j$. Use zero when the denominator vanishes.
+
+| Weight | Total $T_j$ | Why |
+|---|---|---|
+| Ball share | $d_j\mathbf1[m_j=d_j]$ | Give uncovered images their total ProbCover vote. |
+| Closer share | $m_j$ | Let covered images with closer options still contribute. |
+| Disputed share | $D_j m_j$ | Prioritize possible corrections of disputed labels. |
+
+3. Pick the available image maximizing $\sum_j \omega_j\Delta_{ij}$. Update $b_j$ and the gains after each choice. Keep weights fixed for 100 choices, obtain labels, then return to step 1. At the start of a batch, a target with $A_j>0$ contributes exactly $T_j$ across all candidates. For example, if two candidates offer 0.3 and 0.1 and the target has $m_j=2$, Closer share gives weight $2/0.4=5$ and contributions 1.5 and 0.5.
+
+**C. Consensus margin**
+
+1. Follow Calibrated margin below. Keep the three-ball kernel, graph vectors $z$, classifier, calibration and first 100 images fixed. Compute $u_j=1-(p_1-p_2)\mathbf1[c_1=a_j]$. If the classifier disagrees with the nearest labeled image, $u_j=1$.
+2. **Change only the numerator** of $\omega_j=f(u_j)/(1+\sum_{s\in S}(z_s^\top z_j)^2)$. Freeze $f$ for 100 choices. Update the denominator and the best kernel value after every choice. Maximize the same weighted gain as in B.
+
+| Weight | $f(u)$ | At $u=0.4$ |
+|---|---|---|
+| Consensus margin | $u$ | 0.40 |
+| Both thresholds | $u^2$ | 0.16 |
+| Either threshold | $1-(1-u)^2$ | 0.64 |
+
+3. Imagine two independent thresholds uniform between 0 and 1. The last two formulas give the chance that $u$ exceeds both or at least one. The former suppresses intermediate uncertainty and the latter boosts it. Use the formula directly. Choose one variant for MLP by its worst mean gain over Consensus margin on the three clean training validation sets. Use this choice everywhere, including CIFAR-100N.
 
 #### Learning the mix
 

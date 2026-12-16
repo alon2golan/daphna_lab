@@ -81,14 +81,15 @@ def check():
         for m in p.REPEATS:
             figure(app,p.NAMES[m],gains_for(q,b,c,m,'now3'))
     app.radio(key='mass_pool').set_value('80% subsets').run()
-    assert not app.exception and len(app.dataframe[0].value)==26
+    assert not app.exception and len(app.dataframe[0].value)==29
+    assert app.dataframe[0].value['Weight'].eq('Graph prediction').sum()==3
     mean=subsets.groupby(p.KEY,as_index=False).mean(numeric_only=True)
     figure(app,p.NAMES['dimension'],gains_for(mean,'byol','clean','dimension','balls'))
     figure(app,p.NAMES['both_scale'],gains_for(mean,'byol','clean','both_scale','balls'))
     app.selectbox(key='mass_sub_case').set_value('cifar100n').run()
     app.selectbox(key='mass_sub_seed').set_value(104).run()
     app.selectbox(key='direction_ref_mass_sub').set_value('unit3').run()
-    for m in [*p.MEANS,'instantf','both_scale']:
+    for m in [*p.MEANS,'instantf','both_scale','visual_prediction']:
         figure(app,p.NAMES[m],gains_for(subsets[subsets.pool_seed.eq(104)],'byol','cifar100n',m,'unit3'))
     app.radio(key='mass_pool').set_value('Disjoint halves').run()
     app.selectbox(key='mass_half_idx').set_value(1).run()

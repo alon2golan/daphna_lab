@@ -11,6 +11,7 @@ MEANS=['midpoint','geometric','harmonic']
 REPEATS=['skip_owner','skip_largest','repeats']
 BLENDS=['pair_corr','pair_gap']
 VIEWS=['joint_cos','separate','local_cov','global_cov','graph_scale','both_scale']
+SPLIT=['visual_residual','visual_prediction']
 FERMAT={f'fermat{p}{s}':f'Fermat p={p} · '+('with self' if s else 'without self')
         for p in [2,3,5] for s in ('','_self')}
 NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balanced':'Balanced overlap',
@@ -21,6 +22,7 @@ NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balan
        'skip_owner':'Exclude owner','skip_largest':'Exclude strongest','repeats':'Expected repeats',
        'instantf':'Fixed 50/50 mix','pair_corr':'Pair correlation','pair_gap':'Pair gap',
        'joint_cos':'Joint cosine','separate':'Separate discounts',
+       'visual_residual':'Residual detail','visual_prediction':'Graph prediction',
        'local_cov':'Local covariance','global_cov':'Global covariance',
        'graph_scale':'Graph correction','both_scale':'Both corrections',
        'best_pc':'Best of seven ProbCover radii'}
@@ -32,6 +34,7 @@ for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','tr
                        ('repeats','#C25D00','square'),('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
                        ('pair_corr','#BC1362','circle'),('pair_gap','#007E60','triangle-up'),('instantf','#A94D00','square'),
                        ('joint_cos','#B31265','circle'),('separate','#007E60','triangle-up'),
+                       ('visual_residual','#BC165F','diamond'),('visual_prediction','#007861','triangle-up'),
                        ('local_cov','#6234AC','diamond'),('global_cov','#D79A00','triangle-down'),
                        ('graph_scale','#007797','hexagon'),('both_scale','#D63528','cross'),
                        ('balls','#283C58','star'),('binary3','#B58100','hexagon'),('sweep','#172D55','star')]:
@@ -137,7 +140,7 @@ def scores(q,h,c,methods):
             g=t[t.bank.eq(b)&t.condition.eq(c)&t.budget.le(1400)]
             for m in ev.available(g,methods):
                 row={'Dataset and features':ev.study.NAMES[b],'Classifier':label,'Weight':NAMES[m]}
-                if methods==VIEWS:
+                if methods in (VIEWS,SPLIT):
                     row[NAMES['instantf']]=ev.ui.record(g[m]-g.instantf)
                 for r in ['originals','now3','dimension','source','unit','positive','poisson','maxherding','uherding','published',
                           'fine_pc','with_npc','budget_oracle','extended']:
@@ -147,9 +150,11 @@ def scores(q,h,c,methods):
     return pd.DataFrame(rows)
 
 
-def view_data(q,h):
+def view_data(q,h,split=False):
     parent=None
-    for name,arms in [('view_average',VIEWS[:2]),('view_metric',VIEWS[2:4]),('view_volume',VIEWS[4:])]:
+    parts=[('view_average',VIEWS[:2]),('view_metric',VIEWS[2:4]),('view_volume',VIEWS[4:])]
+    if split:parts.append(('view_split',SPLIT))
+    for name,arms in parts:
         raw=pd.read_csv(ev.ROOT/(name+'_trials.csv'))
         ev.verify(raw,4900,'one_nn')
         controls=['instantf','now3','density3']
@@ -176,6 +181,16 @@ def view_data(q,h):
     h=h.merge(mlp.pivot(index=KEY,columns='method',values='cpu_mlp').reset_index(),on=KEY,validate='one_to_one')
     if len(h)!=70 or h[VIEWS[4:]].isna().any().any():
         raise ValueError('Missing MLP pairs for two views')
+    if split:
+        neural=pd.read_csv(ev.ROOT/'view_split_mlp.csv')
+        ev.verify(neural,70,'cpu_mlp')
+        same=neural.merge(raw,on=ev.PAIR,validate='one_to_one')
+        if len(same)!=70 or not same.method.eq('visual_prediction').all():
+            raise ValueError('Feature split classifier used a different acquisition')
+        np.testing.assert_allclose(same.one_nn_x,same.one_nn_y,atol=1.e-6)
+        h=h.merge(neural[KEY+['cpu_mlp']].rename(columns={'cpu_mlp':'visual_prediction'}),
+                  on=KEY,how='left',validate='one_to_one')
+        if h.visual_prediction.isna().any():raise ValueError('Missing feature split MLP score')
     f=pd.read_csv(ev.ROOT/'fermat_grid.csv')
     q=q.merge(f[KEY+list(FERMAT)],on=KEY,validate='one_to_one')
     if len(q)!=980 or not q[list(FERMAT)].apply(lambda col:col.between(0,100)).all().all():
@@ -184,12 +199,16 @@ def view_data(q,h):
     return q,h
 
 
-def view_intervals(q,c):
-    t=pd.read_csv(ev.ROOT/'view_intervals.csv')
-    family=pd.read_csv(ev.ROOT/'view_family.csv')
-    if (len(t)!=30 or not t.draws.eq(2000).all() or len(family)!=35 or not family.draws.eq(2000).all()
-            or not family['count'].eq(family.condition.map({'clean':21,'cifar100n':14})).all()):
-        raise ValueError('Missing graph correction intervals')
+def view_intervals(q,c,split=False):
+    prefix='view_split' if split else 'view'
+    t=pd.read_csv(ev.ROOT/f'{prefix}_intervals.csv')
+    if split:t=t.assign(method='visual_prediction')
+    family=pd.read_csv(ev.ROOT/f'{prefix}_family.csv')
+    size=9 if split else 7
+    if (len(t)!=(15 if split else 30) or not t.draws.eq(2000).all()
+            or len(family)!=5*size or not family.draws.eq(2000).all()
+            or not family['count'].eq(family.condition.map({'clean':3*size,'cifar100n':2*size})).all()):
+        raise ValueError('Missing paired intervals for the feature comparison')
     rows=[]
     for r in t[t.condition.eq(c)&t.reference.ne('originals')].itertuples():
         ref='originals' if r.reference=='reselected' else r.reference
@@ -210,7 +229,7 @@ def view_intervals(q,c):
     return pd.DataFrame(rows)
 
 
-def view_controls(q,c):
+def view_controls(q,c,split=False):
     names={**FERMAT,'typiclust':'TypiClust','pc_calibrated':'Calibrated ProbCover',
            'fermat_best':'Best Fermat per budget','extended':'Best across all families'}
     rows=[]
@@ -221,7 +240,7 @@ def view_controls(q,c):
             raise ValueError('Missing controls for two-view scores')
         best=g[['originals','npc','fermat_best','typiclust','pc_calibrated']].max(axis=1)
         np.testing.assert_allclose(best,g.extended,atol=1.e-6)
-        for m in ['instantf',*VIEWS[4:]]:
+        for m in ['instantf',*(SPLIT if split else VIEWS[4:])]:
             row={'Bank':ev.study.NAMES[b],'Weight':NAMES[m]}
             row.update({names[r]:ev.ui.record(g[m]-g[r]) for r in names})
             rows.append(row)
@@ -317,7 +336,18 @@ def subset_data():
     if not t[['instantf','both_scale']].notna().all(axis=1).eq(primary).all():
         raise ValueError('Missing two-view subset orders')
     np.testing.assert_allclose(t.loc[primary,'dimension'],t.loc[primary,'dimension_again'],atol=1.e-6)
-    return t.drop(columns='dimension_again')
+    new=pd.read_csv(ev.ROOT/'view_split_pool_trials.csv')
+    pairs=new.merge(raw,on=ev.PAIR+['pool_seed'],validate='one_to_one')
+    if (len(new)!=4060 or len(pairs)!=2030 or not pairs.method.eq('instantf').all()
+            or not new.one_nn.between(0,100).all() or not new.seed.eq(0).all()
+            or not new.groupby(KEY[:2]).annotation_sha256.nunique().eq(1).all()):
+        raise ValueError('Unmatched training pools for graph prediction')
+    np.testing.assert_allclose(pairs.one_nn_x,pairs.one_nn_y,atol=1.e-6)
+    sub=new[new.method.eq('visual_prediction')][keys+['one_nn']].rename(columns={'one_nn':'visual_prediction'})
+    t=t.drop(columns='dimension_again').merge(sub,on=keys,how='left',validate='one_to_one')
+    if not t.visual_prediction.notna().eq(t.bank.isin(ev.FOCUS)).all():
+        raise ValueError('Missing training subsets for graph prediction')
+    return t
 
 
 def subset_page(view):
@@ -340,21 +370,21 @@ def subset_page(view):
     curves,card=st.tabs(['Learning curves','Scorecard'])
     with curves:
         ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass_sub')
-        keys=list(dict.fromkeys(['dimension',*MEANS,*ev.available(g,['both_scale']),*refs]))
+        keys=list(dict.fromkeys(['dimension',*MEANS,*ev.available(g,['both_scale','visual_prediction']),*refs]))
         ev.plot(g,{m:names[m] for m in keys},'one_nn','Cosine 1NN',ref,g.budget.tolist())
     with card:
         st.caption('Wins over 70 pool and budget pairs per bank, including all five subsets. '
                    'A pool win means a positive average across its 14 budgets.')
         rows=[]
         for bank,v in d.groupby('bank'):
-            for m in ['dimension',*MEANS,*ev.available(v,['instantf','both_scale'])]:
+            for m in ['dimension',*MEANS,*ev.available(v,['instantf','both_scale','visual_prediction'])]:
                 gain=v[m]-v.balls
                 pools=gain.groupby(v.pool_seed).mean().round(6).gt(0).sum()
                 row={'Dataset and features':ev.study.NAMES[bank],'Weight':NAMES[m],'Pools above best ball coverage':f'{pools}/5'}
                 for r in refs[:4]:
                     row[NAMES[r]]=ev.ui.record(v[m]-v[r]) if r!=m else '—'
                 for r in ['instantf','dimension']:
-                    if m=='both_scale':
+                    if m in ('both_scale','visual_prediction'):
                         dpool=(v[m]-v[r]).groupby(v.pool_seed).mean().round(6)
                         row['Pools above '+NAMES[r]]=f'{dpool.gt(0).sum()}/5'
                         row[NAMES[r]]=ev.ui.record(v[m]-v[r])
@@ -419,7 +449,14 @@ def pair_page(view):
 
 
 def page(view):
-    split=st.radio('Study',['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix','Target priors'],horizontal=True,key='mass_pool')
+    shortcut=st.query_params.get('study')
+    pools=['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix','Target priors','Replacement chances']
+    split=st.radio('Study',pools,index=pools.index('Replacement chances') if shortcut=='replacement-chances' else 0,
+                   horizontal=True,key='mass_pool')
+    if split=='Replacement chances':
+        from vast_herding_dashboard_20261120 import chance_weight_panel
+        chance_weight_panel.page(view)
+        return
     if split=='Target priors':
         from vast_herding_dashboard_20261120 import peer_panel
         peer_panel.page(view)
@@ -440,10 +477,21 @@ def page(view):
     left,mid,right=st.columns([1.3,1,1.2])
     b=left.selectbox('Dataset and feature bank',list(ev.study.NAMES),format_func=ev.study.NAMES.get,key='mass_bank')
     c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='mass_case')
-    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means','Repeated support','Two views'],key='mass_mode')
+    groups=['Effective dimension','Equal source','Fixed means','Repeated support','Two views','Feature split']
+    group=right.selectbox('Comparison',groups,index=groups.index('Feature split') if shortcut=='graph-prediction' else 0,
+                          key='mass_mode')
     methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS,
-             'Repeated support':REPEATS,'Two views':VIEWS}[group]
-    if group=='Two views':
+             'Repeated support':REPEATS,'Two views':VIEWS,'Feature split':SPLIT}[group]
+    if group=='Feature split':
+        q,h=view_data(q,h,split=True)
+        st.caption('Only the visual similarity in Fixed 50/50 mix changes. Graph prediction keeps the part '
+                   'of the image features that the graph can predict. Residual detail keeps what remains. '
+                   'The test classifier still receives the original images’ features.')
+        if c=='clean':
+            st.caption('At 100–1,400 labels on CIFAR-100 BYOL, SimCLR and ImageNet50 BYOL, Graph prediction '
+                       'beats Best of three in 41/42 clean 1NN comparisons and 22/42 with MLP. Its gain over '
+                       'Fixed 50/50 mix is +0.03 points with 1NN. The smaller training pools favor it in 7/15 cases.')
+    elif group=='Two views':
         q,h=view_data(q,h)
         st.caption('All six methods change the target weight used for selection. Joint cosine and Separate '
                    'discounts move the averaging step. Local and Global covariance transform only the feature '
@@ -461,8 +509,10 @@ def page(view):
     names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
     refs=['originals','now3','source','unit','positive','poisson','maxherding','uherding','published','fine_pc']
     if group in ('Fixed means','Repeated support'):refs.insert(1,'dimension')
-    if group=='Two views':
+    if group in ('Two views','Feature split'):
         refs=['instantf','originals','dimension','now3','maxherding','uherding','published','fine_pc']
+        if group=='Feature split':
+            refs[:2]=['originals','instantf']
     if b=='byol':refs.append('pc65')
     if b=='imagenet50':
         st.caption('The fixed ProbCover references include 0.825 and 0.850. The shared kernel uses three radii.')
@@ -472,7 +522,15 @@ def page(view):
         refs=[m for m in refs if m in base and base[m].notna().any()]
         ref=ev.ui.reference(view,{m:names[m] for m in refs},'mass')
         hd=h[h.bank.eq(b)&h.condition.eq(c)].sort_values('budget')
-        if group=='Two views':
+        if group=='Feature split':
+            if len(hd):
+                keys=['visual_prediction',*ev.available(hd,refs)]
+                ev.plot(hd,{m:names[m] for m in keys},'cpu_mlp','MLP · 300 epochs',ref,hd.budget.tolist())
+                st.caption('Graph prediction advanced to the MLP check after validation. Both heads evaluate the same images.')
+            else:
+                st.caption('Only 1NN was evaluated in this setting. The same images are selected for every label vector.')
+            st.caption('See Pseudocode → Feature split. To inspect smaller training pools choose 80% subsets.')
+        elif group=='Two views':
             if len(hd):
                 keys=[*VIEWS[4:],*ev.available(hd,refs)]
                 ev.plot(hd,{m:names[m] for m in keys},'cpu_mlp','MLP · 300 epochs',ref,hd.budget.tolist())
@@ -500,13 +558,20 @@ def page(view):
         st.caption('Strict wins and mean change in points at 100–1,400 labels. Seven radii adds the strongest '
                    'of seven ProbCover radii at every budget. A dash means no comparison.')
         st.dataframe(scores(q,h,c,methods),hide_index=True,width='stretch')
-        if group=='Two views':
+        if group in ('Two views','Feature split'):
             st.subheader('Wider comparison · 1NN')
             st.caption('Each Fermat ProbCover column keeps a single power and self-coverage rule. The last '
                        'two columns choose a winner again at every budget. All families includes Best of three, '
                        'NPC, TypiClust, calibrated ProbCover and all six Fermat variants. These comparisons cover '
                        'CIFAR-100 BYOL and SimCLR and ImageNet50 BYOL where available.')
-            st.dataframe(view_controls(q,c),hide_index=True,width='stretch')
+            st.dataframe(view_controls(q,c,split=group=='Feature split'),hide_index=True,width='stretch')
+        if c in ('clean','cifar100n') and group=='Feature split':
+            st.subheader('Graph prediction · 1NN')
+            st.caption('2,000 paired test-image resamples preserve class counts and all budgets for each image. '
+                       'Best of three is selected again in every draw. Simultaneous intervals cover all nine '
+                       'two-view rules and the primary banks for this condition. They exclude earlier searches '
+                       'and training pool variation. The fixed mix is the direct parent.')
+            st.dataframe(view_intervals(q,c,split=True),hide_index=True,width='stretch')
         if c in ('clean','cifar100n') and group=='Two views':
             st.subheader('Graph corrections · 1NN')
             st.caption('The 2,000 paired resamples keep all budgets of each test image together and choose Best of '
