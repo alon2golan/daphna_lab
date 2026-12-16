@@ -28,6 +28,26 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 **5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
 
+### Calibrated margin
+
+**Motivation.** A neural classifier can be confident about the wrong class. Keep an image worth labeling if its closest labeled example suggests a different class.
+
+1. **Start from Immediate product.** Use steps 1–3 above with the mean of three ball indicators. Radii are 0.600, 0.625 and 0.650 on CIFAR, or 0.825, 0.850 and 0.875 on ImageNet50. Let $S$ contain all selections and $L$ only those with known labels. Both start empty. The first batch uses $u_j=1$.
+2. **Replace the feature votes with a calibrated margin.** After each batch, train the U-Herding acquisition classifier on 80% of $L$. Choose a temperature from $0.5,1,2,4,8,16,32$ minimizing calibration error on the remaining 20%. Divide the logits by that temperature, then apply softmax. For each training target $j$, call its two largest probabilities $p_1,p_2$ and the winning class $c_1$.
+3. **Compare two rules.** For Consensus margin only, find the nearest labeled feature to $j$ by cosine similarity. Call its observed class $a_j$. Freeze the multiplier for this batch.
+
+| Rule | Multiplier $u_j$ |
+|---|---|
+| Calibrated margin | $1-(p_1-p_2)$ |
+| Consensus margin | $1-(p_1-p_2)\mathbf1[c_1=a_j]$ |
+
+4. **Keep the rest fixed.** Compute $m_j=\sum_{s\in S}(z_j^\top z_s)^2$, $\omega_j=u_j/(1+m_j)$. Select the available image maximizing $\sum_j \omega_j[K_{ij}-b_j]_+$. Break ties by pool order. Immediately update $S$, $m_j$ and $b_j=\max_{s\in S}K_{sj}$, even before observing any new labels.
+5. **After 100 selections** reveal their labels and add them all to $L$. Evaluate cosine 1NN through 2,000 and a separate 300-epoch CPU MLP trained on all labeled images through 1,400. Repeat from step 2. Keep every label.
+
+**Example.** The network says cat with 0.8 and dog with 0.1. The closest labeled image is a dog. With $m_j=1$, Calibrated margin gives this target $(1-0.7)/2=0.15$. Consensus margin gives it $1/2=0.50$. A competing target with weight 0.30 and the same coverage gain wins under the first rule and loses under the second.
+
+**Scorecard.** The three reference families are MaxHerding, U-Herding and ProbCover. The MLP evaluation now includes the same published U-Herding selections used in the 1NN comparison. Full-pool U-Herding is a separate control. Each classifier gets its own strongest reference at each budget. A joint win requires both gains to be strictly positive at that same budget.
+
 ### Angular overlap
 
 **Question.** If we label another image with the same features, how much new information do we get? Give targets a smaller vote when many selected images already resemble them.

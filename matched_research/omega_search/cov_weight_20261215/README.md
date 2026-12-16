@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Consensus margin and published U-Herding
+
+[Calibrated margin and two-classifier comparison](CONSENSUS.md). Use **Calibrated margin → Scorecard** for the updated comparison of 20 rules. The 70 added MLP controls on published U-Herding selections supersede the earlier MLP summaries below for these budgets. Consensus margin wins with both heads on 22 of 42 clean budgets. Its strong SimCLR result does not hold on ImageNet50.
+
 ## December 16 · Immediate product
 
 [Timing and uncertainty](SUPPORTED_VOTES.md). Open **coverherding ablation → Vote uncertainty → Comparison → Immediate product**. Combining feature uncertainty with the immediate discount improved clean ImageNet50 MLP by +1.21 points over the same discount without uncertainty. The gain over the existing batch product averaged +0.001 MLP points across the primary banks. Changing timing alone produced little improvement.

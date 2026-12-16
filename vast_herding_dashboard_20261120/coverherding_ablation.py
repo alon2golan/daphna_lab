@@ -361,8 +361,15 @@ def page():
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
         return
-    study=st.segmented_control("Study",["Acquisition weights","Angular overlap","Revisiting neighborhoods","Vote uncertainty","Shared votes + discount","Closer votes","Vote balance","Five-bank comparison","Radius checks","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
+    study=st.segmented_control("Study",["Acquisition weights","Calibrated margin","Angular overlap","Revisiting neighborhoods","Vote uncertainty","Shared votes + discount","Closer votes","Vote balance","Five-bank comparison","Radius checks","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
                                default="Acquisition weights",key="cova_study")
+    if study=="Calibrated margin":
+        from vast_herding_dashboard_20261120 import consensus_panel
+        consensus_panel.page(view)
+        return
+    if study in ("Vote uncertainty","Shared votes + discount","Angular overlap"):
+        st.caption("Earlier MLP comparisons use full-pool U-Herding. Calibrated margin → Scorecard "
+                   "adds the published U-Herding selections for 20 rules on clean and human labels.")
     if study=="Angular overlap":
         from vast_herding_dashboard_20261120 import angular_panel
         angular_panel.page(view)
