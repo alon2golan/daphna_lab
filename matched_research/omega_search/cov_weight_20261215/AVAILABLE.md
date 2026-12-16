@@ -97,3 +97,11 @@ python available_neural.py
 python peer_comparison.py
 python test_peer_diversity.py
 ~~~
+
+### Why 1NN and MLP moved in opposite directions
+
+Run `python available_diagnosis.py` after `available_neural.py`. [The audit](available_diagnosis.csv) replays all 120 classifier pairs for five acquisition methods, checking every selected set and its observed-label digest. It reproduces 48 previous ProbCover and Disagreement checkpoints. The only access to true training classes here is retrospective.
+
+Fix the first 100 images to the same mix start. Switching from Disagreement to Available fraction reduced the fraction of labeled images with a differently labeled neighbor in their ball from 75.32% to 62.12% on average across 18 symmetric-noise comparisons. Local conflicts fell and geometric test coverage rose at every checkpoint. MLP improved at 17/18 (+2.42 pp). These associations do not establish a causal mechanism for MLP.
+
+The cosine 1NN change has an exact accounting. Count the fraction of test images whose nearest selected image has the correct true class, subtract those matching images whose annotation is wrong, then add back lucky guesses where the true class is wrong and the annotation matches the test target. All are fractions of the entire test set. The change is +0.8478 − 1.5456 + 0.0094 ≈ -0.688 pp. Accuracy lost to corrupted annotations increased at 17/18 checkpoints. With the human annotations, conflicts decreased 16.75 points, MLP gained 0.86 and 1NN lost 0.32.

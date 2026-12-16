@@ -44,7 +44,9 @@ def check():
         frames=[h,data[k]] if k=='mix' else [data[k]]
         if k=='closer' and b=='imagenet50':
             assert len(app.dataframe[-1].value)==48
-            if c=='sym50':frames.insert(0,noisy)
+            if c=='sym50':
+                frames.insert(0,noisy)
+                assert list(app.dataframe[-2].value.index)==['Mix start · disagreement','Mix start · available','Change (pp)']
         assert len(app.get('plotly_chart'))==len(frames)
         for i,t in enumerate(frames):
             g=t[t.bank.eq(b)&t.condition.eq(c)].sort_values('budget')

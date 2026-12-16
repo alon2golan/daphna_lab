@@ -157,6 +157,28 @@ def intervals(frame,c):
                    'together and chooses the strongest reference again. The intervals exclude training-pool and noise-draw variation.')
 
 
+def diagnosis(b,c):
+    t=read('available_diagnosis')
+    if len(t)!=120 or t.duplicated(KEY+['method']).any():
+        raise ValueError('Incomplete conflict diagnostic')
+    np.testing.assert_allclose(t.one_nn,t.match-t.harm+t.rescue,atol=1.e-6)
+    methods=['mix_disagreement','mix_available']
+    paired=t[t.bank.eq(b)&t.condition.eq(c)&t.method.isin(methods)]
+    if len(paired)!=6:raise ValueError('Expected three paired diagnostic budgets')
+    cols={'conflict':'Nearby conflict','coverage':'Test coverage','exposed':'Wrong nearest label',
+          'match':'True class matches','harm':'Lost to noise','rescue':'Lucky guesses','one_nn':'1NN','mlp':'MLP'}
+    result=paired.groupby('method')[list(cols)].mean().loc[methods]
+    result.index=[NAMES[m] for m in methods]
+    result.loc['Change (pp)']=result.iloc[1]-result.iloc[0]
+    st.markdown('**What changed with Available fraction?**')
+    st.caption(ev.study.NAMES[b]+' · '+ev.cov.ui.condition_name(c)+' · average at 400, 800 and 1,400 labels. '
+               'Both rows start with the same 100 images. True classes are used only after selection.')
+    st.dataframe(result.rename(columns=cols).round(2),width='stretch')
+    st.caption('Nearby conflict measures how often a labeled image has a different annotation in its ball. '
+               'Wrong nearest label measures how often a test image uses a mislabeled neighbor. '
+               '1NN accuracy equals true class matches minus matches lost to noise plus lucky guesses.')
+
+
 def repeats(bank):
     if bank not in ev.FOCUS:return
     data=read('available_repeat_summary')
@@ -246,6 +268,7 @@ def page(view):
         scorecard(t,k,arms,c,'Cosine 1NN')
         if k=='mix':intervals(t,c)
         if k=='closer':
+            if len(h):diagnosis(b,c)
             repeats(b)
             st.caption('For Mix start rows, the parent is the same rule with a ProbCover start. '
                        'Choose Mix start · disagreement as the reference to isolate the new weight after a mix start.')
