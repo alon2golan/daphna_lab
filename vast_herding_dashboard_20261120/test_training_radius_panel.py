@@ -15,6 +15,12 @@ def check():
     assert len(q)==980*len(r.RULES)
     ref=r.study.ROOT
     p,ci=r.verification(q)
+    pool=r.small_pools()
+    heads=r.head_data()
+    replay,audit=r.replay(q)
+    assert len(r.small_table(pool,'clean'))==len(r.head_table(heads,'clean'))==10
+    assert len(r.small_table(pool,'cifar100n'))==len(r.head_table(heads,'cifar100n'))==8
+    assert len(r.replay_table(audit,'now1','sym30'))==5
     assert len(p)==1372 and len(ci)==72
     keys=['bank','condition','geometry']
     for tag in [*r.SETS,'immediate_comparisons']:
@@ -51,7 +57,7 @@ def check():
     app.segmented_control(key='cova_view').set_value('Accuracy vs. reference').run()
     app.selectbox(key='direction_ref_radius_rules').set_value('directed').run()
     figure(app,r.RULES['now3'],parts.scalar-parts.directed)
-    for g in ('nowfine','nowvalid','average3','neighbors','volume','rbf','double'):
+    for g in ('density1','density3','nowfine','nowvalid','average3','neighbors','volume','rbf','double'):
         app.selectbox(key='dir_ball_rule').set_value(g).run()
         assert not app.exception
         parts=q.query('bank=="byol" and condition=="clean" and geometry==@g').sort_values('budget')
@@ -64,11 +70,24 @@ def check():
     t=p.query('bank=="imagenet50" and geometry=="now3" and condition=="sym40"').sort_values('budget')
     figure(app,r.RULES['now3'],t.scalar-t.fine_pc)
     figure(app,r.RULES['now3'],t.val_rule-t.fine_pc_val,1)
+    app.selectbox(key='dir_which_check').set_value('Noise replay').run()
+    noise=replay.query('bank=="imagenet50" and condition=="sym40"').pivot(index='budget',columns='method',values='expected')
+    figure(app,r.RULES['now3'],noise.now3-noise.maxherding)
+    assert len(app.dataframe)==2 and len(app.dataframe[1].value)==9
+    app.selectbox(key='dir_which_check').set_value('Smaller training pools').run()
+    part=pool.query('bank=="imagenet50" and condition=="sym40"').groupby('budget').mean(numeric_only=True)
+    figure(app,r.RULES['now3'],part.now3-part.anchor_pc)
+    app.selectbox(key='dir_which_check').set_value('Test and validation').run()
     bank('simclr')
     app.selectbox(key='dir_case').set_value('cifar100n').run()
     assert not app.exception and len(app.dataframe[0].value)==8
+    app.selectbox(key='dir_which_check').set_value('MLP and 1NN').run()
+    head=heads.query('bank=="simclr" and condition=="cifar100n"').pivot(index='budget',columns='method',values='cpu_mlp')
+    figure(app,r.RULES['now3'],head.now3-head.pc)
+    app.selectbox(key='dir_immediate').set_value('now1').run()
+    assert not app.exception and len(app.dataframe[0].value)==8
     app.segmented_control(key='cova_view').set_value('Pseudocode').run()
     assert not app.exception and 'Three radii · immediate' in app.markdown[-1].value
-    print('Matched 15 settings, radius audits, intervals, validation and rendered absolute and relative curves.')
+    print('Matched 17 settings, 25 subsets, 200 draws, 300-epoch MLPs, intervals, validation and plotted scores.')
 
 if __name__=='__main__':check()

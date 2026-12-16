@@ -18,7 +18,7 @@ def run(b,tag='pool_radius',names=NAMES,orders='pool_radius',score_file='pool_sc
         radius=lock.loc[(geom,'binary')].radius
         if pd.notna(radius):
             prev=scores[scores.radius.eq(round(1000*radius))].set_index(['method','condition','budget'])
-        elif geom.startswith('average') or tag in {'discount','immediate'}:
+        elif geom.startswith('average') or tag in {'discount','immediate','density'}:
             size=3 if not geom.startswith('average') else int(geom[-1])
             frozen=pd.read_csv(HERE/f'average_{b}.csv')
             prev=frozen[frozen.method.isin([f'ball{size}_plain',f'ball{size}_directed'])].copy()
@@ -65,7 +65,7 @@ def summarize(tag,raw,geometries):
         a=group.pivot(index=KEY,columns='method',values='one_nn')
         assert len(a)==980 and a.notna().all().all()
         agree=group[group.budget.eq(100)&group.method.isin(['directed','scalar'])]
-        if tag in {'immediate','moved'}:
+        if tag in {'immediate','moved','density'}:
             assert agree.groupby(KEY).membership_key.nunique().eq(2).all()
         else:
             assert agree.groupby(KEY).membership_key.nunique().eq(1).all()

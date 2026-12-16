@@ -12,12 +12,15 @@ SETS={
     'discount_sweep':('half','double','close'),
     'immediate':('now1','now3'),
     'moved':('nowvalid','nowfine'),
+    'density':('density3','density1'),
 }
 RULES={
     'now3':'Three radii · immediate',
     'now1':'Original radius · immediate',
     'nowvalid':'Validation radius · immediate',
     'nowfine':'Finer radius · immediate',
+    'density3':'Three radii · relative occupancy',
+    'density1':'Original radius · relative occupancy',
     'average3':'Three radii · batch',
     'half':'Three radii · half power',
     'double':'Three radii · double power',
@@ -75,7 +78,7 @@ def read_data():
             raise ValueError('Unmatched radius observations in '+tag)
         ids=src[src.budget.eq(100)&src.method.ne('binary')]
         agree=ids.groupby(KEY+['geometry']).membership_key.nunique()
-        if not agree.eq(2 if tag in ('immediate','moved') else 1).all():
+        if not agree.eq(2 if tag in ('immediate','moved','density') else 1).all():
             raise ValueError('Inconsistent first batch')
         wide=src.pivot(index=KEY+['geometry'],columns='method',values='one_nn').reset_index()
         if len(wide)!=980*len(options) or wide.isna().any().any():
@@ -104,11 +107,19 @@ def read_data():
         parent=prev.loc[pd.MultiIndex.from_frame(q.loc[idx,KEY])]
         np.testing.assert_allclose(q.loc[idx,['binary','directed']],parent[['pc','directed']],atol=1e-6)
         q.loc[idx,'previous']=parent[ui.PRIMARY].to_numpy()
+    q['immediate']=np.nan
+    for suffix in ('1','3'):
+        idx=q.geometry.eq('density'+suffix)
+        immediate=q[q.geometry.eq('now'+suffix)].set_index(KEY)
+        same=immediate.loc[pd.MultiIndex.from_frame(q.loc[idx,KEY])]
+        np.testing.assert_allclose(q.loc[idx,['binary','directed']],same[['binary','directed']],atol=1e-6)
+        q.loc[idx,'immediate']=same.scalar.to_numpy()
+        q.loc[idx,'previous']=same.previous.to_numpy()
     return q
 
 def label(t):
     g=t.geometry.iloc[0]
-    if g in SAME3 or g=='average3':return '0.825 / 0.850 / 0.875' if t.bank.iloc[0]=='imagenet50' else '0.600 / 0.625 / 0.650'
+    if g in SAME3 or g in ('average3','density3'):return '0.825 / 0.850 / 0.875' if t.bank.iloc[0]=='imagenet50' else '0.600 / 0.625 / 0.650'
     if g=='average7':return '0.775 to 0.925' if t.bank.iloc[0]=='imagenet50' else '0.550 to 0.700'
     if g=='neighbors':return '13 neighbors'
     return f'{t.radius.iloc[0]:.4f}'
@@ -119,6 +130,7 @@ def row(t):
     def vs(r):return ui.record(top.scalar-top[r])
     return {'Radius':label(t),'Three references':vs('originals'),'With coverage parent':vs('matched3'),
             'Vs. unit weight':vs('directed'),'Vs. batch discount':vs('previous') if top.previous.notna().all() else '—',
+            'Vs. immediate':vs('immediate') if top.immediate.notna().all() else '—',
             'Vs. NPC':vs('npc'),'Per-budget radius':vs('retro'),'Extended':vs('strong'),
             '100–2,000¹':ui.record(t.scalar-t.matched3)}
 
@@ -139,6 +151,9 @@ def curves_for(view,bank,arm,t):
     refs['directed']=SHARED
     if t.previous.notna().all():refs['previous']=PREVIOUS
     ref=ui.reference(view,refs,'radius_rules')
+    if arm.startswith('density'):
+        refs['immediate']='Immediate · original discount'
+        plots.STYLES[refs['immediate']]=('#902062','solid','square')
     names={**refs,'scalar':RULES[arm]}
     long=t.melt(id_vars='budget',value_vars=list(names),var_name='method',value_name='one_nn')
     if arm=='nowvalid':
@@ -214,6 +229,12 @@ def checks(view,b,c,curves,card):
     q=read_data()
     pairs,limits=verification(q)
     rule=st.selectbox('Immediate rule',['now3','now1'],format_func=RULES.get,key='dir_immediate')
+    options=['Test and validation','Noise replay','Smaller training pools']
+    if c in ('clean','cifar100n'):options.append('MLP and 1NN')
+    check=st.selectbox('Check',options,key='dir_which_check')
+    if check=='Smaller training pools':return pool_view(view,b,c,rule,curves,card)
+    if check=='MLP and 1NN':return head_view(view,b,c,rule,curves,card)
+    if check=='Noise replay':return noise_view(q,view,b,c,rule,curves,card)
     t=pairs[pairs.bank.eq(b)&pairs.condition.eq(c)&pairs.geometry.eq(rule)].sort_values('budget')
     refs={'fine_pc':ui.pc_style(study.FINE[b]),'maxherding':'MaxHerding','uherding':plots.HUMAN['uherding']}
     names={**refs,'scalar':RULES[rule]}
@@ -237,3 +258,184 @@ def checks(view,b,c,curves,card):
         st.caption('Intervals use 5,000 paired resamples of test images within class, keeping all budgets together and the '
                    'winning control fixed at each budget. Only clean data and CIFAR-100N have intervals. They measure test-image '
                    'variation and exclude uncertainty from choosing rules and radii.')
+
+def replay(q):
+    raw=pd.read_csv(study.ROOT/'fixed_noise_raw.csv')
+    ana=pd.read_csv(study.ROOT/'fixed_noise.csv')
+    markers=['maxherding','probcover','plain','fine_pc']
+    if (len(raw)!=9*980 or raw.duplicated(KEY+['method']).any() or len(ana)!=2*980
+        or ana.duplicated(KEY+['geometry']).any() or set(ana.geometry)!={'now1','now3'}
+        or not raw.replicates.eq(np.where(raw.condition.str.startswith(('sym','asym')),200,1)).all()
+        or not raw[['simulated','observed','expected']].apply(lambda x:x.between(0,100)).all().all()
+        or not ana.win_all.between(0,ana.win_fixed).all() or not ana.win_fixed.between(0,1).all()):
+        raise ValueError('Incomplete fixed-order replay')
+    original=raw.pivot(index=KEY,columns='method',values='observed')
+    pred=raw.pivot(index=KEY,columns='method',values='expected')
+    if len(pred)!=980 or pred.isna().any().any():
+        raise ValueError('Missing expected score')
+    for method in ['now3','now1']:
+        measured=q[q.geometry.eq(method)].set_index(KEY).sort_index()
+        np.testing.assert_allclose(measured[['scalar','maxherding','plain','fine_pc']],
+                                   original[[method,'maxherding','plain','fine_pc']],atol=1e-6)
+        scored=ana[ana.geometry.eq(method)].set_index(KEY).sort_index()
+        np.testing.assert_allclose(scored.expected,pred[method],atol=1e-6)
+        np.testing.assert_allclose(scored.control,pred[markers].max(axis=1),atol=1e-6)
+        np.testing.assert_allclose(scored.gain,scored.expected-scored.control,atol=1e-6)
+    return raw,ana
+
+def replay_table(ana,rule,c):
+    result=[]
+    t=ana[ana.budget.le(1400)&ana.geometry.eq(rule)&ana.condition.eq(c)]
+    for b,part in t.groupby('bank'):
+        repeated=part.reps.eq(200).all()
+        result.append({'Dataset and features':study.NAMES[b],
+            'Mean vs. strongest mean':ui.record(part.gain),
+            'Simulation vs. same control':f'{part.mean_draw.mean():+.2f}' if repeated else '—',
+            'Wins vs. same control':f'{part.win_fixed.mean():.1%}' if repeated else '—',
+            'Wins vs. all on each draw':f'{part.win_all.mean():.1%}' if repeated else '—',
+            'Gain vs. best on each draw':f'{part.draw_gain.mean():+.2f}' if repeated else '—'})
+    return pd.DataFrame(result)
+
+def noise_view(q,view,b,c,rule,curves,card):
+    raw,data=replay(q)
+    t=raw[raw.bank.eq(b)&raw.condition.eq(c)]
+    refs={'maxherding':'MaxHerding','plain':ui.pc_style(study.RADII[b]),**ui.extra_pc(b)}
+    if not np.allclose(t[t.method.eq('probcover')].sort_values('budget').expected,t[t.method.eq('plain')].sort_values('budget').expected):
+        refs['probcover']='ProbCover · archive'
+        plots.STYLES[refs['probcover']]=('#82551C','solid','square')
+    refs['unit'+rule[-1]]=SHARED
+    if rule=='now3':refs['mix']=SIMPLE
+    names={**refs,rule:RULES[rule]}
+    with curves:
+        ref=ui.reference(view,refs,'immediate_noise')
+        if c.startswith(('sym','asym')):
+            metrics={'Expected accuracy · 1NN':'expected','Mean of 200 draws · 1NN':'simulated'}
+            st.caption('Each selected set is frozen before annotation. The first chart uses the exact flip probabilities. '
+                       'The second uses 200 fresh paired draws per noise level. U-Herding and NPC depend on observed labels '
+                       'and need new selections for every draw, so this comparison excludes both.')
+        else:
+            st.caption('One observed label vector. Choose a symmetric or asymmetric condition to see the 200 fresh draws.')
+            metrics={'Observed accuracy · 1NN':'observed'}
+        plots.draw(t[t.method.isin(names)],names,metrics,ref,'immediate_noise',cov.BUDGETS)
+    with card:
+        st.subheader('Fixed selections · 100–1,400 labels',anchor=False)
+        st.caption('At each budget, select the larger expected accuracy among MaxHerding and all fixed ProbCover controls. '
+                   'Count strict wins and include ties in the mean. The last two columns instead choose the strongest '
+                   'control after each random draw. Those comparisons give the controls an advantage.')
+        st.dataframe(replay_table(data,rule,c),hide_index=True,width='stretch')
+        st.subheader(study.NAMES[b]+' · noise levels',anchor=False)
+        rows=[]
+        for case in study.conditions(b):
+            one=replay_table(data,rule,case)
+            rec=one[one['Dataset and features'].eq(study.NAMES[b])].iloc[0].drop('Dataset and features')
+            rows.append({'Labels':cov.ui.condition_name(case),**rec.to_dict()})
+        st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
+        st.caption('Only synthetic rows use simulations. Each draw shares one corrupted training vector between '
+                   'all methods, budgets and encoders of the same dataset. The 14 budgets overlap.')
+
+def small_pools():
+    a=pd.read_csv(study.ROOT/'immediate_pool.csv')
+    keys=KEY+['pool_seed']
+    baseline=pd.read_csv(study.ROOT/'direction_pool_raw.csv')
+    t=a.merge(baseline,on=keys,validate='one_to_one',suffixes=('','_historic'))
+    if (len(a)!=3430 or len(t)!=3430 or set(t.pool_seed)!=set(range(101,106))
+        or not a.groupby(KEY).size().eq(5).all() or not a.budget.isin(plots.HORIZON).all()
+        or not a.drop(columns=keys).apply(lambda x:x.between(0,100)).all().all()):
+        raise ValueError('Unmatched 80% pool runs')
+    for m in ['anchor_pc','fine_pc','directed','directed_scalar']:
+        np.testing.assert_allclose(t[m],t[m+'_historic'],atol=1e-6)
+    return a
+
+def small_table(pools,c):
+    rows=[]
+    for bank,t in pools[pools.condition.eq(c)].groupby('bank'):
+        for rule in ('now3','now1'):
+            labels=['anchor_pc','fine_pc']+(['binary3'] if rule=='now3' else [])
+            d=(t[rule]-t[labels].max(axis=1)).round(6)
+            by_pool=d.groupby(t.pool_seed).mean()
+            unit,batch=('unit3','batch3') if rule=='now3' else ('directed','directed_scalar')
+            rows.append({'Dataset and features':study.NAMES[bank],'Rule':RULES[rule],
+                         'Vs. coverage controls':ui.record(d.groupby(t.budget).mean()),
+                         'Positive pools':f'{by_pool.round(6).gt(0).sum()}/5',
+                         'Smallest pool gain':f'{by_pool.min():+.2f}',
+                         'Vs. unit weight':ui.record((t[rule]-t[unit]).groupby(t.budget).mean()),
+                         'Vs. batch refresh':ui.record((t[rule]-t[batch]).groupby(t.budget).mean())})
+    return pd.DataFrame(rows)
+
+def pool_view(view,b,c,rule,curves,card):
+    d=small_pools()
+    t=d[d.bank.eq(b)&d.condition.eq(c)]
+    unit,old=('unit3','batch3') if rule=='now3' else ('directed','directed_scalar')
+    refs={'anchor_pc':ui.pc_style(study.RADII[b]),**ui.extra_pc(b),unit:SHARED,old:PREVIOUS}
+    if rule=='now3':refs['binary3']=SIMPLE
+    names={**refs,rule:RULES[rule]}
+    with curves:
+        ref=ui.reference(view,refs,'immediate_pool')
+        st.caption('Mean accuracy over five overlapping 80% training subsets. Each run rebuilds the neighbor graph, '
+                   'the graph coordinates and the entire selection order on that subset.')
+        long=t.groupby('budget')[list(names)].mean().reset_index().melt(id_vars='budget',var_name='method',value_name='one_nn')
+        plots.draw(long,names,{'Smaller training pools · 1NN':'one_nn'},ref,'immediate_pool')
+    with card:
+        st.subheader('How often does the gain survive a new pool?',anchor=False)
+        st.caption('For each pool and budget use the best of the original and finer ProbCover radii, plus ordinary '
+                   'three-ball coverage for the three-radius rule. Average paired gains across pools before counting '
+                   'wins out of 14. Positive pools counts positive means over budgets. These subsets overlap.')
+        st.dataframe(small_table(d,c),hide_index=True,width='stretch')
+
+def head_data():
+    d=pd.read_csv(study.ROOT/'immediate_mlp.csv')
+    if (len(d)!=1260 or not d.seed.eq(0).all() or not d.cpu_mlp.between(0,100).all()
+        or not d.groupby(KEY).method.nunique().eq(10).all()
+        or not d.groupby(KEY[:2]).annotation_sha256.nunique().eq(1).all()
+        or not d.membership_key.str.fullmatch('[a-f0-9]{64}').all()):
+        raise ValueError('Unpaired MLP measurements')
+    check=KEY+['annotation_sha256','membership_key','seed']
+    raw=pd.read_csv(study.ROOT/'immediate_raw.csv')
+    for name,tag,m in [('now3','now3','scalar'),('now1','now1','scalar'),
+                        ('mix_unit','now3','directed'),('mix_ball','now3','binary')]:
+        v=d[d.method.eq(name)].merge(raw[raw.geometry.eq(tag)&raw.method.eq(m)],on=check,validate='one_to_one')
+        if len(v)!=126:raise ValueError('Inconsistent MLP histories')
+        np.testing.assert_allclose(v.one_nn_x,v.one_nn_y,atol=1e-6)
+    old=pd.read_csv(study.ROOT/'direction_mlp.csv')
+    overlap=d.merge(old,on=check+['method'],validate='one_to_one')
+    if len(overlap)!=126*6:raise ValueError('Missing CPU reference')
+    for name in ['cpu_mlp','one_nn']:
+        np.testing.assert_allclose(overlap[name+'_x'],overlap[name+'_y'],atol=1e-6)
+    return d
+
+def head_table(d,c):
+    rows=[]
+    for bank,t in d[d.condition.eq(c)].groupby('bank'):
+        for rule in ('now3','now1'):
+            labels=['pc','fine_pc','maxherding','uherding']
+            row={'Dataset and features':study.NAMES[bank],'Rule':RULES[rule]}
+            for score,head in [('cpu_mlp','MLP'),('one_nn','1NN')]:
+                a=t.pivot(index='budget',columns='method',values=score)
+                if len(a)!=14 or a.isna().any().any():raise ValueError('Incomplete comparison')
+                row[head+' vs. three']=ui.record(a[rule]-a[labels].max(axis=1))
+                parents=labels+(['mix_ball'] if rule=='now3' else [])
+                row[head+' with parent']=ui.record(a[rule]-a[parents].max(axis=1))
+                row[head+' vs. unit']=ui.record(a[rule]-a['mix_unit' if rule=='now3' else 'directed'])
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+def head_view(view,b,c,rule,curves,card):
+    d=head_data()
+    t=d[d.bank.eq(b)&d.condition.eq(c)]
+    unit='mix_unit' if rule=='now3' else 'directed'
+    refs={'pc':ui.pc_style(study.RADII[b]),**ui.extra_pc(b),'maxherding':'MaxHerding',
+          'uherding':plots.HUMAN['uherding'],unit:SHARED}
+    if rule=='now3':refs['mix_ball']=SIMPLE
+    else:refs['directed_scalar']=PREVIOUS
+    names={**refs,rule:RULES[rule]}
+    with curves:
+        ref=ui.reference(view,refs,'immediate_mlp')
+        st.caption('Identical selected images and labels. The first chart uses the original 300-epoch CPU training loop. '
+                   'The second uses cosine 1NN. Clean data and the fixed CIFAR-100N labels only.')
+        plots.draw(t[t.method.isin(names)],names,{'MLP':'cpu_mlp','Cosine 1NN':'one_nn'},ref,'immediate_mlp')
+    with card:
+        st.subheader('Does the result depend on the classifier?',anchor=False)
+        st.caption('Strict wins and mean gain across 14 budgets. Three takes the strongest of MaxHerding, full-pool '
+                   'U-Herding and both measured ProbCover radii. With parent adds the same ordinary coverage control. '
+                   'Vs. unit isolates the discount on the same shared kernel.')
+        st.dataframe(head_table(d,c),hide_index=True,width='stretch')

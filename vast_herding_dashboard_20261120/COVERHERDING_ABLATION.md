@@ -36,7 +36,7 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 | Validation radii | Use the radius selected for ordinary ProbCover by its previous clean validation sweep. BYOL and MoCo use 0.625. The other three stay the same. The validation set costs extra labels. |
 | Finer sweep | The finer test-based sweep shifts MoCo to 0.625 and ImageNet50 to 0.825. Both arms change together. Mutual keeps only two-way peer links when dividing votes. |
 | Radius and weight | Compare single and averaged balls, training-only radius choices, target weights and immediate updates. |
-| Immediate checks | Compare the same selected sets on test and validation images. |
+| Immediate checks | Check the evaluation split, 25 smaller pools, 200 paired noise draws and the MLP. |
 | Components | Hold each $K$ fixed. Compare scalar and unit weights on plain balls, Gaussian, agreement alone, sharing alone and the full affinity. |
 | Paper checks | Include released U-Herding, calibrated ProbCover and TypiClust where verified. The scorecard adds the strongest of six Fermat controls. |
 | Smaller pools | Rebuild the full selector on five overlapping 80% training subsets. Compare to ProbCover on exactly those images. |
@@ -76,7 +76,18 @@ $$i^*=\arg\max_{i\notin S}\sum_j\frac{[K_{ij}-b_j]_+}{1+m_j}.$$
 | Agreement and consensus | Instead multiply $a_{js}$ by the squared norm of the average graph direction among the 13 closest other images to $s$. Conflicting directions reduce confidence. |
 | Distance alone | Use only $\exp(-\|x_j-x_s\|^2)$ in that mean to isolate raw proximity. |
 
-In **Immediate checks**, test and validation use the same prefix of selected images. The validation split was examined in earlier radius studies. Neither split constitutes a fresh independent benchmark. All synthetic labels are paired by image. CIFAR-100N uses the same fixed human labels for every rule.
+**Relative occupancy.** A common direction may need more labeled examples. For either immediate kernel, let $C$ be the number of classes and $N$ the number of training images. Compute $e_j=\frac{C}{N}\sum_t(z_j^\top z_t)^2$ over **the entire eligible training pool**, once. Replace the immediate weight by $1/(1+m_j/e_j)$. If $e_j=2$ and $m_j=1$, the weight is $2/3$ instead of $1/2$. With balanced, orthogonal class directions $e_j=1$ and the two rules agree. The scorecard’s **Vs. immediate** column isolates this change.
+
+**Immediate checks.** Each check reuses the same labels in both arms.
+
+* **Test and validation** measures the same frozen selections on two disjoint sets of evaluation images. The validation split informed earlier radius studies. Neither split is a new independent benchmark.
+* **Smaller training pools** rebuilds the graph and selects from scratch in five overlapping 80% subsets per feature bank. Every subset has its own paired coverage controls.
+* **MLP and 1NN** applies the original 300-epoch CPU classifier and cosine 1NN to the same labeled images. This check covers clean data and CIFAR-100N.
+* **Noise replay** covers only strategies that choose images without seeing annotations. If clean 1NN accuracy is $a$ as a fraction, symmetric noise at rate $\rho$ keeps each correct prediction with probability $1-\rho$ and fixes each wrong prediction with probability $\rho/(C-1)$. Thus
+
+$$\mathbb E[a_{\mathrm{noisy}}]=(1-\rho)a+\rho(1-a)/(C-1).$$
+
+For asymmetric noise use the fraction of test images whose nearest selected image would be correct after its class changes to the prescribed successor, in place of $(1-a)/(C-1)$. For each rate also draw 200 fresh training label vectors, sharing each draw across methods, budgets and encoders of the same dataset. One fixed control can win on average while different controls win individual draws. The scorecard reports both comparisons. Clean and official CIFAR-100N use their observed labels. U-Herding and NPC require rerunning label-dependent acquisition, so their measured scores remain in **Radius and weight**.
 
 **How to read the evidence.** Compare each rule with its own unit-weight parent to isolate the weight. Use the best-of-three column to test it against MaxHerding, full-pool U-Herding and the strongest fixed ProbCover settings. These results are exploratory. The test set has been inspected across many selectors and radius sweeps.
 

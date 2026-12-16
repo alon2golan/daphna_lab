@@ -7,6 +7,7 @@ from pool_radius import agreement_curve,equal_volume,HERE,sha,FIXED,RULES
 from radius_confidence import score
 from discount_sweep import demand
 from immediate import immediate
+from direction_density import normalizer
 
 def test_radius():
     rng=np.random.default_rng(416)
@@ -44,24 +45,27 @@ def test_greedy():
         t=sparse.csr_matrix(k)
         z=rng.normal(size=(n,5))
         z/=np.linalg.norm(z,axis=1,keepdims=True)
-        for rule,batch in [('half',4),('double',4),('close',4),('immediate',1)]:
+        p=z.shape[1]*np.mean((z@z.T)**2,axis=1)
+        np.testing.assert_allclose(normalizer(z),p)
+        for rule,batch in [('half',4),('double',4),('close',4),('immediate',1),('density',1)]:
             picked=[]
             cover=np.zeros(n,dtype=int)
             for step in range(n):
                 if step%batch==0:
                     a=z@z[picked].T
                     mass=(np.maximum(a,0)**4 if rule=='close' else a*a).sum(1)
+                    if rule=='density':mass/=p
                     weights=np.rint(100000/(1+mass)**{'half':.5,'double':2}.get(rule,1))
                 gains=(k-cover).clip(min=0)@weights
                 gains[picked]=-1
                 chosen=gains.argmax()
                 picked.append(chosen)
                 cover=np.maximum(cover,k[chosen])
-            actual=immediate(t,z,n) if batch==1 else weighted(t,z,rule,[],n,batch,demand)
+            actual=immediate(t,z,n,normalizer(z) if rule=='density' else None) if batch==1 else weighted(t,z,rule,[],n,batch,demand)
             np.testing.assert_array_equal(actual,picked)
 
 def test_locks():
-    for tag,archive in [('pool_radius','pool_radius'),('mix','mix_orders'),('discount','discount_orders'),('immediate','immediate_orders'),('moved','moved_orders')]:
+    for tag,archive in [('pool_radius','pool_radius'),('mix','mix_orders'),('discount','discount_orders'),('immediate','immediate_orders'),('moved','moved_orders'),('density','density_orders')]:
         lock=pd.read_csv(HERE/f'{tag}_lock.csv')
         assert not lock.duplicated(['bank','geometry','method']).any()
         for b in FIXED:
