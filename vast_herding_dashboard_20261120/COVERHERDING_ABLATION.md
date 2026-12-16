@@ -55,6 +55,18 @@ $$R_j=\frac{\sum_{i\in B_j}p_{ij}}{|B_j|},\qquad M_j=1-p_{aj}.$$
 
 Compare **Ball agreement** $R_j$, **Nearest mismatch** $M_j$ and their product $R_j M_j$. The idea is to prioritize targets whose current representative looks wrong and whose ball contains a better match. With $R_j=0.8$ and $p_{aj}=0.25$, the combined weight is $0.8(1-0.25)=0.60$. This experiment retains the original classification rule and every selected label.
 
+#### Overlap components
+
+In Shared votes, use the same selection steps and $\omega_j=1/(1+m_j)$ as Positive square. Only change how much each selected image adds to $m_j$. The exact identity $p=p^2+p(1-p)$ splits the match strength into two parts.
+
+| Rule | Contribution to $m_j$ | Reason |
+|---|---|---|
+| Positive square | $p$ | Count both partial and close matches. |
+| Overlap variance | $p(1-p)$ | A partial match is uncertain. Check whether these uncertain matches explain the gain. |
+| Squared support | $p^2$ | Near-certain matches count most. |
+
+For $p=0.8$, the two contributions are $0.16$ and $0.64$. For $p=0.5$, both are $0.25$. The second rule counts the ambiguous match more strongly. The third favors the close match. The decomposition holds for the count. The final weights are reciprocals and do not add.
+
 #### Disjoint halves
 
 To check sensitivity to the available images, shuffle the eligible training pool with seed 20261216 and split it in half. Restore the original order inside each half. Rebuild the 13-neighbor graph, spectral directions and all coverages entirely within that half. Each CIFAR half contains 22,500 images. ImageNet50 has 28,924 and 28,923. Keep the original test set and validation fold. Neither is available to the selector.

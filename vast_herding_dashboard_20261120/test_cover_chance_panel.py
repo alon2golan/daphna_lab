@@ -18,12 +18,14 @@ def check():
     d=pd.read_csv(p.ev.ROOT/'ball_repair_summary.csv')
     extra=pd.read_csv(p.ev.ROOT/'chance_transfer_summary.csv').assign(kernel='shared')
     mlp=pd.read_csv(p.ev.ROOT/'cover_chance_mlp_summary.csv').assign(kernel='shared')
-    all_rows=pd.concat([a,d,extra,mlp],ignore_index=True)
+    pieces=pd.read_csv(p.ev.ROOT/'overlap_parts_summary.csv').assign(kernel='shared')
+    neural=pd.read_csv(p.ev.ROOT/'overlap_parts_mlp_summary.csv').assign(kernel='shared')
+    all_rows=pd.concat([a,d,extra,mlp,pieces,neural],ignore_index=True)
     for (metric,k,n),part in all_rows.groupby(['metric','kernel','limit']):
         v=h if metric=='MLP' else q[k]
         v=v[v.budget.le(n)]
         for (m,r),g in part.groupby(['method','reference']):
-            pkey=p.PARENTS[k] if r=='unit' else r
+            pkey=p.PARENTS[k] if r=='unit' and k!='shared' else r
             delta=(v[m]-v[pkey]).round(6)
             grp=delta.groupby([v.bank,v.condition])
             order=g.set_index(['bank','condition']).sort_index()
@@ -66,6 +68,11 @@ def check():
             if k=='shared' and b in p.ev.FOCUS and c=='clean':
                 v=h[h.bank.eq(b)&h.condition.eq(c)].sort_values('budget')
                 figure(app,p.NAMES[m],v[m]-v[r],0)
+    app.radio(key='cc_parts').set_value('Overlap components').run()
+    for i,frame in enumerate([h,q['shared']]):
+        v=frame[frame.bank.eq('imagenet50')&frame.condition.eq('clean')].sort_values('budget')
+        figure(app,p.NAMES['variance'],v.variance-v.originals,i)
+        if i==1:figure(app,p.NAMES['squared'],v.squared-v.originals,i)
     app.radio(key='cc_pool').set_value('Disjoint halves').run()
     for b,c,i in [('byol','cifar100n',1),('simclr','clean',0),('imagenet50','clean',1)]:
         app.selectbox(key='chalf_bank').set_value(b).run()

@@ -4,7 +4,7 @@ The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and f
 
 ## December 16 · Ball weights and disjoint halves
 
-Open **coverherding ablation → Ball weights → Shared votes → Scorecard**, then switch to **Disjoint halves**. [Poisson share](COVER_CHANCE.md) reaches 40/42 clean 1NN wins (+0.60) on the original primary pools. It wins 17/42 with MLP (−0.41), and replacing Positive square contributed only −0.01 on 1NN. [Rebuilding the selectors on six disjoint halves](HALF_POOL.md) produced 66/84 clean wins with fixed radii and 54/84 when ProbCover gets its strongest of seven radii at every budget. The [ball agreement experiment](BALL_REPAIR.md) tested only the weights on plain MaxHerding and ProbCover.
+Open **coverherding ablation → Ball weights → Shared votes → Scorecard**, then switch to **Disjoint halves**. [Poisson share](COVER_CHANCE.md) reaches 40/42 clean 1NN wins (+0.60) on the original primary pools. It wins 17/42 with MLP (−0.41), and replacing Positive square contributed only −0.01 on 1NN. [Rebuilding the selectors on six disjoint halves](HALF_POOL.md) produced 66/84 clean wins with fixed radii and 54/84 when ProbCover gets its strongest of seven radii at every budget. The [overlap decomposition](OVERLAP_PARTS.md) shows why we kept the simpler Positive square control. The [ball agreement experiment](BALL_REPAIR.md) tested only the weights on plain MaxHerding and ProbCover.
 
 ## December 16 · Consensus margin and published U-Herding
 
