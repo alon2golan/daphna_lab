@@ -183,8 +183,13 @@ def repeat_page(view):
 
 
 def page(view):
-    family=st.segmented_control('Comparison',['ProbCover','MaxHerding','MLP check','Fresh draws'],
-                                default='ProbCover',key='noisec_family') or 'ProbCover'
+    trial=st.query_params.get('study') in ('closer-pairs','repeat-discount')
+    family=st.segmented_control('Comparison',['ProbCover','MaxHerding','MLP check','Fresh draws','Repeated pairs'],
+                                default='Repeated pairs' if trial else 'ProbCover',key='noisec_family') or 'ProbCover'
+    if family=='Repeated pairs':
+        from vast_herding_dashboard_20261120 import conflict_panel
+        conflict_panel.page(view)
+        return
     if family=='Fresh draws':
         repeat_page(view)
         return

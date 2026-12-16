@@ -209,10 +209,63 @@ def npc_filter_view():
     st.download_button('Download all paired filter results',df.to_csv(index=False),'npc_image50_filter.csv','text/csv')
 
 
+def fixed_blend_results(bundle):
+    """Choose once per label regime on original validation, then freeze for both repeats."""
+    chosen={}
+    results=[]
+    for c in ('clean','sym','human'):
+        valid=select(bundle,'all',c,'all',0,0)
+        if len(valid)!=509:raise ValueError('Expected the complete validation grid')
+        m=max(sorted(valid),key=lambda k:valid[k].mean())
+        chosen[c]=m
+        row={'Labels':CASES[c],'Validation choice':label(m)}
+        for draw,title in ((0,'Original'),(3,'Repeat mean')):
+            data=select(bundle,'all',c,'all',draw)
+            diff=(data[m]-np.maximum(data[REF],data[GLOB])).round(8)
+            row[title+' wins']=f'{(diff>0).sum():,}/{diff.size:,}'
+            row[title+' gain (pp)']=round(float(diff.mean()),3)
+        results.append(row)
+    return chosen,pd.DataFrame(results)
+
+
+def fixed_blend_view(bundle):
+    choices,table=fixed_blend_results(bundle)
+    st.subheader('One classifier per label regime',anchor=False)
+    st.caption('Validation picks one of 509 settings across all 36 budgets, three selection methods and '
+               'available feature banks. The table compares that choice on test images with the better '
+               'original Local or Global at each matched point. Both repeats reuse the chosen setting.')
+    st.dataframe(table,hide_index=True,width='stretch')
+    st.caption('Repeat mean averages the two extra runs before counting wins. Symmetric noise uses new '
+               'label draws. The clean and human labels are fixed, so only the random selections change there. '
+               'Each random result averages ten shuffles. Nested budgets share images.')
+    st.markdown('**Inspect the selected classifier**')
+    left,mid,right=st.columns(3)
+    bank=left.selectbox('Dataset and features',list(BANKS),format_func=BANKS.get,key='fixed_bank')
+    cases=[k for k in CASES if k!='human' or bank!='imagenet50']
+    case=mid.selectbox('Labels',cases,format_func=CASES.get,key='fixed_case')
+    method=right.selectbox('Selection',list(METHODS),format_func=METHODS.get,key='fixed_method')
+    run=st.segmented_control('Run',['Original','Both repeats'],default='Original',key='fixed_run')
+    d=select(bundle,bank,case,method,3 if run=='Both repeats' else 0)
+    m=choices['sym' if case.startswith('sym') else case]
+    d[BEST]=np.maximum(d[REF],d[GLOB])
+    st.caption('Filters change only the chart. The blend gives Global weight B/(B + βC) for B labels and C classes. '
+               'Local receives the rest. The two classifiers use the same labeled images.')
+    st.plotly_chart(curve(d,[BEST,m,REF,GLOB],BEST,BUDGETS),width='stretch',config={'displaylogo':False})
+    diff=(d[m]-d[BEST]).round(8)
+    st.caption(f'{label(m)} wins {np.count_nonzero(diff>0):,}/{diff.size:,} paired comparisons '
+               f'with a mean change of {diff.mean():+.3f} pp. The horizontal line is the better original at each point.')
+    scores=pd.DataFrame({'Budget':BUDGETS,**{label(k):d[k].mean(0) for k in [m,REF,GLOB,BEST]}})
+    st.download_button('Download chart scores',scores.to_csv(index=False),'fixed_blend.csv','text/csv')
+
+
 def page():
     st.title('Neighbour ablations')
-    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Pseudocode','NPC filter · ImageNet50'],
-                              default='Accuracy',key='abl_view') or 'Accuracy'
+    default='Fixed blend' if st.query_params.get('study')=='fixed-blend' else 'Accuracy'
+    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Fixed blend','Pseudocode','NPC filter · ImageNet50'],
+                              default=default,key='abl_view') or 'Accuracy'
+    if view=='Fixed blend':
+        fixed_blend_view(bundle_with_metrics())
+        return
     if view=='NPC filter · ImageNet50':
         npc_filter_view()
         return

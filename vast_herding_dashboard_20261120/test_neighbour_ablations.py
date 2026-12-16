@@ -117,6 +117,21 @@ def check():
     for c in ('sym20','sym30','sym40','clean'):
         a.selectbox(key='npc_diagnostic_case').select(c).run()
         assert not a.exception
+    picks,report=app.fixed_blend_results(combined)
+    assert picks=={'clean':'fusion0.4_b15','sym':'fusion0.4_b60','human':'fusion0.4_b30'}
+    assert report['Original wins'].tolist()==['295/324','1,147/1,296','196/216']
+    assert report['Repeat mean wins'].tolist()==['293/324','1,156/1,296','196/216']
+    np.testing.assert_allclose(report['Repeat mean gain (pp)'],[.532,.510,.352])
+    a.segmented_control(key='abl_view').set_value('Fixed blend').run()
+    assert not a.exception and a.dataframe[0].value.equals(report)
+    a.selectbox(key='fixed_case').select('sym20').run()
+    a.selectbox(key='fixed_bank').select('simclr').run()
+    a.selectbox(key='fixed_method').select('active').run()
+    a.segmented_control(key='fixed_run').set_value('Both repeats').run()
+    assert not a.exception and len(a.get('plotly_chart'))==1
+    chart=json.loads(a.get('plotly_chart')[0].proto.spec)
+    assert app.label(picks['sym'])==chart['data'][1]['name']
+    assert len(chart['data'][1]['x'])==36
     a.segmented_control(key='abl_view').set_value('Pseudocode').run()
     assert not a.exception and 'Local' in a.markdown[-1].value
     print('Verified old and new grids, all budgets, leader filters, heatmaps and paired win counts.')

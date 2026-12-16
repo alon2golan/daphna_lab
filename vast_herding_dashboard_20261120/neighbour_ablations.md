@@ -118,3 +118,9 @@ The 10% pool test uses the original transform. Its gains cannot be added to the 
 The joint grid selected $k=100,\alpha=0.25$ using clean BYOL validation and $k=200,\alpha=0.3$ using symmetric-noise BYOL validation. These two settings were frozen before comparing the grid on test data. Validation uses extra clean held-out labels. The shortlist and per-bank test leaders are exploratory. The repeats check the shortlisted settings on two additional noise draws and new random orders, using the same benchmarks.
 
 Training and test labels are separate. The official human condition uses the fixed CIFAR-100N vector after checking the full training order. The synthetic conditions use symmetric 20, 30, 40 and 50 percent noise. All test targets are clean.
+
+### Fixed blend
+
+Choose one classifier for each label regime by mean validation accuracy across all 509 settings. Average the 36 budgets equally from 100 to 10,000, with equal weight for each feature bank, acquisition method and included noise rate. This differs from the equal weight per budget range in Budget winners. Keep the chosen setting fixed when inspecting an individual feature bank or rate. Local uses 13 neighbors with $\lambda=0.75$ and $\alpha=1.25$. Global uses $\alpha=0.4$. The blend above uses $\beta=15$ for clean, 60 for symmetric and 30 for human annotations.
+
+For the repeat check, average the two additional runs of each classifier before choosing the better of the original Local and Global in each cell. Compare the frozen blend with that reference. Each run uses the same test images. Clean and human labels stay fixed, so their repeats are only sensitive to the new random orders. The blend changes inference only.

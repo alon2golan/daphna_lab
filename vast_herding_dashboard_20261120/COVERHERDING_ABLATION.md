@@ -824,6 +824,34 @@ For example, a target’s nearest labeled image is a cat at distance 0.40. Ten n
 
 The detailed steps and formula below start with the original ball. The section **Which image can become the new nearest neighbor?** gives the precise eligibility test.
 
+### Closer votes · repeated pairs
+
+**What is being tested?** If two labels frequently appear next to one another, another label from that area might reproduce the same disagreement. Test this idea with every labeled image kept and the same cosine 1NN classifier.
+
+1. **Start with ProbCover.** Normalize training features and find each target's 13 nearest other training images. A ball contains images within distance 0.65 on CIFAR-100 BYOL or SimCLR and 0.85 on ImageNet50 BYOL. Greedily pick the image whose ball covers the most uncovered targets. Mark them covered. Repeat until 100 images are chosen, then reveal their labels. Ordinary ProbCover continues this process throughout and never gives an already covered image another vote.
+2. **Closer disagreement changes eligibility and votes.** At each batch boundary let $L$ contain the labeled images. For each observed class, normalize the sum of its unit features. Assign every target $t$ the class $h_t$ of its most similar class vector. For target $j$, let $a_j$ be the observed label of its closest image in $L$. Give one vote to each of its 13 neighbors whose predicted class disagrees with $a_j$.
+
+$$D_j=\sum_{t\in N_{13}(j)}\mathbf 1[h_t\ne a_j].$$
+
+3. **Repeat discount changes only that weight.** Join each labeled image to its nearest other labeled image. Count each unordered image pair once. Ignore same-class pairs. Let $n_{ab}$ count edges with labels $a,b$ and $n_a=\sum_b n_{ab}$. The fraction of other conflicts involving $a$ that also involve $b$, after excluding one such edge, is
+
+$$r_{ab}=\frac{\max(0,n_{ab}-1)}{\max(1,n_a-1)}.$$
+
+Let $C_j$ be one when a labeled image is inside the target's ball and zero otherwise. Closer disagreement uses $\omega_j=D_j$. Repeat discount uses
+
+$$\omega_j=\sum_{t\in N_{13}(j)}\mathbf 1[h_t\ne a_j](1-C_jr_{a_jh_t}).$$
+
+For example, suppose three of four conflicts involving cat are with dog. Then $r_{\mathrm{cat,dog}}=2/3$. For a covered target with nearest label cat, six dog votes and seven cat votes give weight 2 instead of 6. Outside all labeled balls the same target still has weight 6.
+
+4. **Both methods select the next 100 in the same way.** Set $T$ to all unlabeled targets. Pick the remaining candidate maximizing
+
+$$\sum_{j\in T}\omega_j\mathbf 1[d(i,j)<r]\mathbf 1[d(i,j)<\min_{s\in L}d(s,j)].$$
+
+Remove its eligible targets from $T$ for this batch. If all scores reach zero, give one vote to every remaining target. Keep previous distances and weights fixed until the next batch. Reveal the 100 new labels together and repeat. No image is labeled twice.
+5. **Evaluate.** Every 100 labels, use the nearest labeled training image to classify each clean test image. On repeated draws choose the strongest control within each draw and budget, then average paired differences before counting wins. The seven-radius comparison gives ProbCover the best measured radius in hindsight. Synthetic rates and fixed human annotations stay separate.
+
+The idea of measuring local label co-occurrences is related to [Zhu, Song and Liu](https://proceedings.mlr.press/v139/zhu21e.html). Here the measured frequency only discounts target votes. No corruption matrix is supplied or fitted.
+
 ### Closer votes · five feature banks
 
 **Step 1.** Normalize the image features. Find the 13 nearest other training images $N_j$ of each target $j$. Pick the first 100 images by ordinary ProbCover. The fixed radii in this study are 0.600 for CIFAR BYOL, 0.650 for SimCLR and Barlow Twins, 0.625 for MoCo and 0.825 for ImageNet50. These came from the clean test sweep. All noise conditions use the same radius per bank.

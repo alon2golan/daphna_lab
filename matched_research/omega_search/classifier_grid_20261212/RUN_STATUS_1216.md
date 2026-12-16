@@ -36,3 +36,18 @@ In [neighbour ablations](http://127.0.0.1:18510/neighbour-ablations), use All th
 | CIFAR-100N | 30 | 196/216 | +0.355 |
 
 The best weak inverse class correction on the main clean grid improves Local by +0.308 points and Global by +0.300. It costs 0.955 and 0.926 points under symmetric noise, consistent with the additional draws above. This ablation grid has no asymmetric sweep. The main classifier comparisons do.
+
+## 12:45 cutoff checkpoint
+
+All 1,826 extended datasets of labels have verified Local, Global and 1NN results. All 1,794 planned extended MLP comparisons finished. The additional 32 random-selection points omit MLP by design. All 4,109 valid four-acquisition rows across the original and extended budgets have MLP scores. Of the 4,181 feasible protected VAST fits, 4,144 were matched and accepted. Of the 37 remaining scores, 36 are for the four acquisition methods and one is a random control. At 12:45, 16 tasks in arrays 32985463 and 32985633 were still running. The separate ImageNet50 NPC sensitivity sweep is ongoing. Existing tasks were left in place. Do not double-submit. The live classifier screen checks for further verified results while open.
+
+On complete matched rows in the 100–1,400 range, test accuracies were as follows. These include the four active selection methods. VAST gaps still change which rows are available.
+
+| Labels | Rows | 1NN | MLP | VAST | Global | Local |
+|---|---:|---:|---:|---:|---:|---:|
+| Clean | 166 | 56.445 | 58.844 | 61.239 | 61.592 | 62.089 |
+| Symmetric | 661 | 39.395 | 47.077 | 50.981 | 52.319 | 53.953 |
+| Asymmetric | 657 | 36.563 | 38.972 | 41.462 | 42.821 | 43.936 |
+| CIFAR-100N | 111 | 38.308 | 40.116 | 43.304 | 46.188 | 46.588 |
+
+The [fixed blend](http://127.0.0.1:18510/neighbour-ablations?study=fixed-blend) view now reproduces the original validation choices above. It freezes those parameters for both additional runs and averages each paired accuracy across runs before counting strict wins over the stronger of original Local and Global. For clean, symmetric and human labels, repeat means win 293/324 (+0.532), 1,156/1,296 (+0.510), and 196/216 (+0.352). The symmetric gain drops to +0.110 on CIFAR-100 SimCLR with only MaxHerding and ProbCover. The clean and human annotations stay fixed. Their two repeat runs change only random selection. These are the same test images, and the selection of validation variants followed earlier exploration.

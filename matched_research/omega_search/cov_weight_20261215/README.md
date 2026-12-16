@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Repeated label pairs and radius checks
+
+[Results and protocol](CONFLICT_REPEAT.md) · [Five draws in Streamlit](http://127.0.0.1:18510/coverherding-ablation?study=closer-pairs). Closer disagreement beats the strongest of the three geometric families in 149/168 symmetric 1NN comparisons (+3.65 points) after including the finer fixed radii, and 140/168 (+3.12) when ProbCover gets seven radii per draw and budget. The new pair discount fails its high-asymmetry test. The original method loses under the MLP check and against the expanded set including NPC.
+
 ## December 16 · Graph prediction and replacement chances
 
 [Weight only](SPLIT_TRANSFER.md) freezes the first 100 for each kernel. The graph weight helps MaxHerding by 0.278 points and hurts ProbCover by 0.155 on clean 1NN. The shared-vote combination wins 38/42 when the first batch is fixed. [Open the matched comparison](http://127.0.0.1:18510/coverherding-ablation?study=weight-transfer).
