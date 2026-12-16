@@ -61,9 +61,27 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 
 **Example.** Let $e_s=4$, $q_{sj}=0.8$ and $\rho=0.5$. Immediate discount adds $0.8$, Equal source adds $0.2$ and Effective dimension adds $0.5$. Starting from zero these give the target weights $0.56$, $0.83$ and $0.67$ respectively. The same candidate can therefore win under one rule and lose under another.
 
+#### Repeated support
+
+**Why try this?** The image giving target $j$ its best coverage $b_j$ already reduces the remaining gain. We ask whether counting that same image again in the support $m_j$ discounts the target too much.
+
+1. Start from Immediate discount above with $S$ empty. Use the same $K$ and $q_{sj}=(z_s^\top z_j)^2$. Set $b_j=m_j=0$. With no selections all corrections $a_j$ are zero.
+2. After each selection compute $m_j=\sum_{s\in S}q_{sj}$ and $b_j=\max_{s\in S}K_{sj}$. Choose one correction below.
+
+| Weight | Subtract $a_j$ | Meaning |
+|---|---|---|
+| Immediate discount | $0$ | Count all overlaps. |
+| Exclude owner | $q_{hj}$ for the first selected $h$ reaching $b_j>0$, otherwise $0$ | Omit the image already giving the best coverage. |
+| Exclude strongest | $\max_{s\in S}q_{sj}$ | Omit the largest overlap, even outside the ball. |
+| Expected repeats | $1-\prod_{s\in S}(1-q_{sj})$ | Estimate the probability of at least one match under independent matches. |
+
+3. Set **$\omega_j=1/(1+m_j-a_j)$**. Pick the remaining image $i$ maximizing $\sum_j\omega_j[K_{ij}-b_j]_+$. Include $i$ in $S$ immediately. Update the scores even when its label is pending. Repeat, receiving labels after each 100 choices. Keep all labels for cosine 1NN. No classifier or annotation influences these choices.
+
+**Example.** Suppose the best coverage comes from A. Its overlap is 0.4 and B's is 0.8. The total is 1.2. The parent weight is $1/2.2=0.455$. Exclude owner subtracts 0.4, giving 0.556. Exclude strongest subtracts 0.8, giving 0.714. Expected repeats subtracts $1-(0.6)(0.2)=0.88$, giving 0.758.
+
 ### Uncertainty weights
 
-**Start from Calibrated margin.** These four experiments change which images get labeled. Each changes just one term in the same acquisition rule. The MLP and 1NN evaluation stay fixed.
+**Start from Calibrated margin.** These experiments change which images get labeled. Each changes just one term in the same acquisition rule. The MLP and 1NN evaluation stay fixed.
 
 1. **Before seeing any labels**, build the graph directions $z$ and shared votes $K$ in steps 1–3 above. Use the mean of three ball indicators for $A$. Use radii $0.600,0.625,0.650$ on CIFAR and $0.825,0.850,0.875$ on ImageNet50. Start with no selected images ($S$) and no labeled images ($L$). Set $b_j=0$.
 2. **First batch.** For the first 100 choices use $u_j=1$, $F_j=1$, $r_{sj}=1$. The support discount below starts immediately, even within this first batch.
@@ -85,9 +103,50 @@ $$m_j=\sum_{s\in S}(z_s^\top z_j)^2r_{sj},\qquad \omega_j=\frac{u_j F_j}{1+m_j},
 6. **Select** the image with largest $G_i$, breaking ties by pool order. Add it to $S$. Immediately update $b_j=\max(b_j,K_{ij})$ and add this image's term to each $m_j$. Repeat until 100 images are waiting. Get all 100 labels, keep them all, set $L=S$, and go back to step 3. The kernels and final weights use five-decimal rounding.
 7. **Compare** clean and human labels separately. Each budget uses identical labeled samples for its two evaluations. Cosine 1NN runs to 2,000 and the 300-epoch MLP to 1,400. Compare with Calibrated margin to isolate the change, then with the best of the three reference families at each budget.
 
+**Which labels are visible?** The acquisition classifier sees only labels from completed batches. The separate evaluation MLP fits on every selected label and uses the lab's clean validation split to choose a checkpoint. That split never enters acquisition. Both evaluators score the original clean test labels. The MLP comparison uses the same validation protocol in every arm.
+
 **Example.** A cat–dog target has $u=0.9$. One selected neighbor has squared graph similarity $0.8$ and predicts dog–duck. Calibrated margin gives $0.9/1.8=0.5$. For Class pair the two predictions share one class, so $r=1/4$ and $\omega=0.9/(1+0.8/4)=0.75$. Sharing both classes in either order gives $r=1$, sharing none gives $0$. Winner only sees a different winner and gives $0.9$. If $D_j=4D_{\min}$ and $\bar u=0.5$, Confidence share and Equal share give $0.25$ and $0.125$, respectively.
 
-**Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP.
+**Symmetric noise screen.** Repeat Confidence share, Class pair, Winner only, Center and target, Two-round margin and their parent unchanged under 20% and 50% noise. Use 1NN every 100 labels to 1,400, and MLP at 400, 800 and 1,400. At 50% noise on ImageNet50, the U-Herding replay differs from its archive from 800 labels onward. Use both for 1NN and show the replay for the matched MLP. The additional NPC comparison uses 1NN with AUM-retained labels.
+
+#### Two consecutive rounds
+
+**Question.** The classifier looks confident now. Did it predict a different class before we got the last batch of labels?
+
+1. Start with the same training pool, kernel and classifier as Calibrated margin. Follow its exact first 200 selections. For images 1–100 no classifier is available. For 101–200 there is just one classifier, so use the original $u_j$. In both cases update support and coverage immediately.
+2. At every later batch, keep the last two predicted classes $a_o,a_n$ and the two gaps $g_o,g_n$ for each training target. A gap is the largest class probability minus the second largest. Only two predictions per image need to be stored. No extra training is needed.
+3. Set $\bar u=1-(g_o+g_n)/2$. Choose one row to replace the uncertainty in the usual weight. The subscripts for target $j$ are implicit in the table.
+
+| Rule | Uncertainty $v_j$ |
+|---|---|
+| Calibrated margin | $1-g_n$ |
+| Mean uncertainty | $\bar u$ |
+| Two-round margin | $\bar u+\mathbf 1[a_o\ne a_n]\min(g_o,g_n)$ |
+
+4. Set $\omega_j=v_j/(1+m_j)$ with $m_j=\sum_{s\in S}(z_s^\top z_j)^2$. Select the image with largest $\sum_j \omega_j[K_{ij}-b_j]_+$. Add it to $S$, update $m_j$ and $b_j$ immediately, and repeat. After 100 choices receive their labels. Keep every label and train the next classifier as above.
+
+**Why the smaller gap?** Imagine each classifier gives its winning class a head start equal to its gap and splits the remaining probability uniformly. When the two predictions agree, the head starts add. When they disagree, they compete. The gap of the averaged predictions becomes $|g_o-g_n|/2$. One minus that gap equals the last row of the table.
+
+**Example.** The previous classifier favored cat by 0.8 and the current one favors dog by 0.6. Calibrated margin gives 0.4. Mean uncertainty gives 0.3. Two-round margin gives $0.3+0.6=0.9$. If both had favored dog, the two-round value would have stayed at 0.3.
+
+#### Center vs. target
+
+The **center** is the candidate image $i$ we might send for labeling. A **target** $j$ is an image it could represent. The two images can have very different classifier uncertainties.
+
+1. Use the same kernel, graph, first 100 choices and classifier as in steps 1–3. Do not change any labels. Compute $u_x=1-p_{1x}+p_{2x}$ for every image $x$. Before the first labels, set every $u_x=1$.
+2. Set $m_j=\sum_{s\in S}(z_s^\top z_j)^2$. The only change is the uncertainty factor in the gain
+
+$$G_i=\sum_j \frac{W_{ij}}{1+m_j}[K_{ij}-b_j]_+.$$
+
+| Method | $W_{ij}$ | Which uncertainty counts? |
+|---|---|---|
+| Calibrated margin | $u_j$ | The target that receives better coverage. |
+| Center only | $u_i$ | The image we would actually label. |
+| Center and target | $\sqrt{u_i u_j}$ | Both images. One very confident prediction reduces that pair's contribution. |
+
+3. The last two rules also depend on $i$. Factor the center multiplier outside the sum. Round the target weight inside the sum to five decimals and keep the center multiplier at full precision. Pick the maximum. Refresh $m_j$ and $b_j$ immediately for all targets as in step 6. Refit the classifier only after receiving each batch of 100 labels.
+
+**Example.** Suppose A has remaining gain 10 with center uncertainty 0.1 and target uncertainties 0.9. B has remaining gain 8 with both uncertainties 0.6. These gains already include the support discount. Calibrated margin picks A (9 vs. 4.8), Center only picks B (1 vs. 4.8), and Center and target also picks B (3 vs. 4.8). The labeled set changes before either evaluation is run.
 
 #### Confidence discount
 

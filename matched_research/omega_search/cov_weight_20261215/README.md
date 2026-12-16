@@ -2,6 +2,12 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Center uncertainty, two rounds and repeated support
+
+In [coverherding ablation](http://127.0.0.1:18510/coverherding-ablation) choose **Uncertainty weights → Center vs. target** or **Two consecutive rounds**, then **Scorecard**. Each option changes which images are labeled. On clean data [Center only](ENDPOINT.md) beats the strongest reference at 24/28 CIFAR MLP checkpoints (+0.80 points) but only 2/14 on ImageNet50 (−0.61). [Two-round margin](TEMPORAL_MARGIN.md) wins 26/42 clean comparisons with each head. With human labels, Center and target and Two-round margin win 26/28 and 25/28 under 1NN, falling to 4/28 and 3/28 when including NPC. The 20% and 50% symmetric noise screens failed for both methods.
+
+For [the feature-only test](REDUNDANCY.md) choose **Support normalization → Original pools → Repeated support**. Expected repeats wins 38/42 against the three reference families under clean 1NN (+0.56 points) but only 18/42 against Immediate discount (−0.04 points). Keep Effective dimension as the stronger candidate for clean 1NN. The original nine methods and their four controls remain on the main page.
+
 ## December 16 · Support normalization
 
 The [fixed means and 25 rebuilt training subsets](MASS_MEANS.md) check the need for adaptive weighting. Effective dimension wins against ball coverage on average in all 25 clean subsets and vs Immediate discount in 20/25, with a slight loss to Immediate on CIFAR-100 BYOL. The arithmetic midpoint comes within 0.02 points overall. These subsets have no new MaxHerding or U-Herding controls.

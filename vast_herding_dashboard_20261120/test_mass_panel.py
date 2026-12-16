@@ -35,6 +35,8 @@ def check():
         gains(h,p.read(stage+'_mlp_summary'))
     gains(q,p.read('means_summary'))
     gains(q,p.read('means_delta'))
+    for file in ['redundancy_summary','redundancy_delta']:
+        gains(q,pd.read_csv(p.ev.ROOT/(file+'.csv')))
     subsets=p.subset_data()
     gains(subsets,p.read('subsets_summary'))
     half=p.halves()
@@ -69,6 +71,14 @@ def check():
     app.selectbox(key='direction_ref_mass').set_value('dimension').run()
     for m in p.MEANS:
         figure(app,p.NAMES[m],gains_for(q,'barlow','sym40',m,'dimension'))
+    app.selectbox(key='mass_mode').set_value('Repeated support').run()
+    for b,c in [('barlow','sym40'),('imagenet50','clean'),('byol','cifar100n')]:
+        app.selectbox(key='mass_bank').set_value(b).run()
+        app.selectbox(key='mass_case').set_value(c).run()
+        app.selectbox(key='direction_ref_mass').set_value('now3').run()
+        assert not app.exception
+        for m in p.REPEATS:
+            figure(app,p.NAMES[m],gains_for(q,b,c,m,'now3'))
     app.radio(key='mass_pool').set_value('80% subsets').run()
     assert not app.exception and len(app.dataframe[0].value)==20
     mean=subsets.groupby(p.KEY,as_index=False).mean(numeric_only=True)

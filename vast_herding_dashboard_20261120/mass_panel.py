@@ -8,17 +8,20 @@ from vast_herding_dashboard_20261120 import cover_chance_panel as cc, evidence_p
 KEY=ev.KEY
 ARMS={'balance':['source','balanced','projected'],'shrink':['dimension','narrow','broad']}
 MEANS=['midpoint','geometric','harmonic']
+REPEATS=['skip_owner','skip_largest','repeats']
 NAMES={**cc.NAMES,'source':'Equal source','density3':'Relative occupancy','balanced':'Balanced overlap',
        'projected':'Projected source','dimension':'Effective dimension','narrow':'Boost narrow',
        'broad':'Reduce broad','midpoint':'Fixed midpoint','sweep':'Best of three · seven radii',
        'geometric':'Geometric midpoint','harmonic':'Harmonic midpoint','unit3':'Shared votes · unit',
        'binary3':'Three balls · unit','balls':'Best ball coverage','fixed':'Fixed ProbCover',
+       'skip_owner':'Exclude owner','skip_largest':'Exclude strongest','repeats':'Expected repeats',
        'best_pc':'Best of seven ProbCover radii'}
 for m,color,marker in [('dimension','#0758BD','diamond'),('source','#B31268','triangle-up'),
                        ('balanced','#1C8276','square'),('projected','#C26800','cross'),
                        ('midpoint','#8B4300','square'),('narrow','#008851','circle'),
                        ('broad','#862EA2','triangle-down'),('density3','#B86702','hexagon'),
-                       ('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
+                       ('skip_owner','#BC1362','circle'),('skip_largest','#008146','triangle-up'),
+                       ('repeats','#C25D00','square'),('geometric','#BA1458','triangle-up'),('harmonic','#148940','triangle-down'),
                        ('balls','#283C58','star'),('binary3','#B58100','hexagon'),('sweep','#172D55','star')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',marker)
 
@@ -50,16 +53,17 @@ def data():
         net=net.merge(h[KEY+['cpu_mlp']].rename(columns={'cpu_mlp':arms[0]}),on=KEY,validate='one_to_one')
         if len(q)!=980 or len(net)!=70 or q[arms].isna().any().any():
             raise ValueError('Incomplete support comparison')
-    t=read('means_trials')
-    ev.verify(t,4900,'one_nn')
-    if set(t.method)!={'density3','now3',*MEANS}:
-        raise ValueError('Unrecognized fixed correction')
-    a=t.pivot(index=KEY,columns='method',values='one_nn').reset_index()
-    g=q.merge(a,on=KEY,validate='one_to_one',suffixes=('','_repeat'))
-    for m in ['density3','now3']:
-        np.testing.assert_allclose(g[m],g[m+'_repeat'],atol=1e-6)
-    if len(g)!=980 or g[MEANS].isna().any().any():raise ValueError('Missing fixed mean comparisons')
-    return g.drop(columns=['density3_repeat','now3_repeat']),net
+    for t,rules in [(read('means_trials'),MEANS),(pd.read_csv(ev.ROOT/'redundancy_trials.csv'),REPEATS)]:
+        ev.verify(t,4900,'one_nn')
+        if set(t.method)!={'density3','now3',*rules}:
+            raise ValueError('Unrecognized target correction')
+        a=t.pivot(index=KEY,columns='method',values='one_nn').reset_index()
+        g=q.merge(a,on=KEY,validate='one_to_one',suffixes=('','_repeat'))
+        for m in ['density3','now3']:
+            np.testing.assert_allclose(g[m],g[m+'_repeat'],atol=1e-6)
+        if len(g)!=980 or g[rules].isna().any().any():raise ValueError('Missing target comparisons')
+        q=g.drop(columns=['density3_repeat','now3_repeat'])
+    return q,net
 
 
 def halves():
@@ -260,15 +264,20 @@ def page(view):
     left,mid,right=st.columns([1.3,1,1.2])
     b=left.selectbox('Dataset and feature bank',list(ev.study.NAMES),format_func=ev.study.NAMES.get,key='mass_bank')
     c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='mass_case')
-    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means'],key='mass_mode')
-    methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS}[group]
-    rho=read('shrink_lock').query("method=='dimension'").set_index('bank').loc[b,'rho']
-    st.caption(f'Equal source gives every selected image the same total influence. Effective dimension '
-               f'uses {rho:.1%} of that correction on this bank. Immediate discount is the matched parent. '
-               'Every other part of selection and evaluation stays fixed.')
+    group=right.selectbox('Comparison',['Effective dimension','Equal source','Fixed means','Repeated support'],key='mass_mode')
+    methods={'Effective dimension':ARMS['shrink'],'Equal source':ARMS['balance'],'Fixed means':MEANS,'Repeated support':REPEATS}[group]
+    if group=='Repeated support':
+        st.caption('The best coverage already comes from one selected image. Exclude owner removes that image '
+                   'from the support count. Exclude strongest removes the largest graph overlap instead. '
+                   'Expected repeats removes the estimated probability of any match. Only the weight changes.')
+    else:
+        rho=read('shrink_lock').query("method=='dimension'").set_index('bank').loc[b,'rho']
+        st.caption(f'Equal source gives every selected image the same total influence. Effective dimension '
+                   f'uses {rho:.1%} of that correction on this bank. Immediate discount is the matched parent. '
+                   'Every other part of selection and evaluation stays fixed.')
     names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
     refs=['originals','now3','source','unit','positive','poisson','maxherding','uherding','published','fine_pc']
-    if group=='Fixed means':refs.insert(1,'dimension')
+    if group in ('Fixed means','Repeated support'):refs.insert(1,'dimension')
     if b=='byol':refs.append('pc65')
     if b=='imagenet50':
         st.caption('The fixed ProbCover references include 0.825 and 0.850. The shared kernel uses three radii.')
@@ -280,6 +289,8 @@ def page(view):
         hd=h[h.bank.eq(b)&h.condition.eq(c)].sort_values('budget')
         if group=='Fixed means':
             st.caption('These three rules replace the adaptive correction with a fixed mean. Only cosine 1NN was evaluated.')
+        elif group=='Repeated support':
+            st.caption('All selections use training features alone. The same images are evaluated with each label vector.')
         elif len(hd):
             keys=list(dict.fromkeys(['dimension','source',*refs]))
             ev.plot(hd,{m:names[m] for m in keys},'cpu_mlp','MLP · 300 epochs',ref,hd.budget.tolist())

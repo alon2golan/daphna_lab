@@ -19,7 +19,7 @@ def factor(rule,u,s):
     raise ValueError(rule)
 
 
-def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
+def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None,endpoints=None):
     """Current coverage and support update after each pick. Only completed batches enter u."""
     assert k.has_canonical_format and k.data.min()>=0 and np.issubdtype(k.dtype,np.integer)
     z=np.ascontiguousarray(z,dtype=np.float64)
@@ -29,6 +29,9 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
     available=np.ones(len(z),bool)
     support=np.zeros(len(z))
     mul=np.ones(len(z))
+    center=None
+    def score(i,gain):
+        return int(gain) if center is None else float(center[i])*int(gain)
     def weights():
         value=mul/(1+support) if discount is None or tick<batch else discount(mul,support)
         return np.rint(100000*value).astype(np.int64)
@@ -37,6 +40,11 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
             if tick:
                 mul=factor(rule,evidence(z,np.asarray(ids),'feature'),support)
                 assert np.all((0<=mul)&(mul<=1))
+                if endpoints is not None:
+                    assert rule=='live_product' and overlap is None and discount is None
+                    center,mul=endpoints(mul)
+                    assert center.shape==mul.shape==support.shape
+                    assert np.all((0<=center)&(center<=1)) and np.all((0<=mul)&(mul<=1))
                 if overlap is not None:
                     assert rule=='live_product'
                     support=overlap.rebuild(z,np.asarray(ids))
@@ -44,7 +52,7 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
             w=weights()
             gains=np.maximum(k.data-claimed[k.indices],0)*w[k.indices]
             upper=np.add.reduceat(gains,k.indptr[:-1])
-            heap=[(-int(upper[i]),int(i),tick) for i in np.flatnonzero(available)]
+            heap=[(-score(i,upper[i]),int(i),tick) for i in np.flatnonzero(available)]
             heapify(heap)
         while True:
             neg,i,last=heappop(heap)
@@ -52,7 +60,7 @@ def select(k,z,rule,evidence,limit=2000,batch=100,overlap=None,discount=None):
             t=k.indices[s]
             if last==tick:
                 break
-            gain=int(np.maximum(k.data[s]-claimed[t],0)@w[t])
+            gain=score(i,np.maximum(k.data[s]-claimed[t],0)@w[t])
             assert 0<=gain<=-neg
             heappush(heap,(-gain,i,tick))
         ids.append(i)

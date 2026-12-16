@@ -1,4 +1,4 @@
-"""Two isolated changes to the same margin-based acquisition weight."""
+"""Isolated changes to the same margin-based acquisition weight."""
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -9,11 +9,17 @@ KEY=ev.KEY
 GROUPS={'scarce':['confidence','equal'],'class_pair':['pair','winner']}
 ARMS=[m for group in GROUPS.values() for m in group]
 RESOLVED=['resolved','switch']
+ENDPOINT=['shared_unc','center_unc']
+TEMPORAL=['two_round','mean_unc']
 NAMES={**cm.NAMES,'confidence':'Confidence share','equal':'Equal share','pair':'Class pair',
-       'winner':'Winner only','poisson':'Poisson share','resolved':'Confidence count','switch':'Confidence switch'}
+       'winner':'Winner only','poisson':'Poisson share','resolved':'Confidence count','switch':'Confidence switch',
+       'shared_unc':'Center and target','center_unc':'Center only','dimension':'Effective dimension',
+       'two_round':'Two-round margin','mean_unc':'Mean uncertainty'}
 for m,color,symbol in [('confidence','#0156C2','circle'),('equal','#C7016B','diamond'),
                        ('pair','#007F79','triangle-up'),('winner','#6736B7','square'),
-                       ('poisson','#B64300','diamond'),('resolved','#105FD0','circle'),('switch','#BF1463','square')]:
+                       ('poisson','#B64300','diamond'),('resolved','#105FD0','circle'),('switch','#BF1463','square'),
+                       ('shared_unc','#005DC4','diamond'),('center_unc','#C6116F','circle'),('dimension','#007858','triangle-up'),
+                       ('two_round','#1457BD','diamond'),('mean_unc','#C10B56','circle')]:
     ev.plots.STYLES[NAMES[m]]=(color,'solid',symbol)
 
 
@@ -24,7 +30,7 @@ def paired():
     q=q[controls+['npc','with_npc']]
     h=h[controls]
     parent=pd.read_csv(ev.ROOT/'consensus_trials.csv').query("method=='calibrated'")
-    for prefix,arms in {**GROUPS,'resolved':RESOLVED}.items():
+    for prefix,arms in {**GROUPS,'resolved':RESOLVED,'endpoint':ENDPOINT,'temporal':TEMPORAL}.items():
         trial=pd.read_csv(ev.ROOT/f'{prefix}_trials.csv')
         net=pd.read_csv(ev.ROOT/f'{prefix}_mlp.csv')
         ev.verify(trial,300,'one_nn')
@@ -32,8 +38,9 @@ def paired():
         if set(trial.method)!={'calibrated',*arms} or set(net.method)!=set(arms):
             raise ValueError('Unexpected uncertainty selectors')
         t=trial.merge(parent,on=ev.PAIR,validate='one_to_one')
-        shared=trial[trial.budget.eq(100)].groupby(KEY).membership_key.nunique()
-        if len(t)!=100 or not shared.eq(1).all() or not trial.changed.between(0,trial.budget-100).all():
+        common=200 if prefix=='temporal' else 100
+        shared=trial[trial.budget.le(common)].groupby(KEY).membership_key.nunique()
+        if len(t)!=100 or not shared.eq(1).all() or not trial.changed.between(0,(trial.budget-common).clip(lower=0)).all():
             raise ValueError('Expected the calibrated parent with identical first batches')
         np.testing.assert_allclose(t.one_nn_x,t.one_nn_y,atol=1e-6)
         x=net.merge(trial,on=ev.PAIR,validate='one_to_one')
@@ -45,7 +52,7 @@ def paired():
         for g,n in [(q,100),(h,70)]:
             if len(g)!=n or g[arms].isna().any().any():
                 raise ValueError('Missing matched budgets')
-            first=g[g.budget.eq(100)]
+            first=g[g.budget.le(common)]
             for m in arms:
                 np.testing.assert_allclose(first[m],first.calibrated,atol=1e-6)
     # Keep the strongest earlier 1NN method visible under both classifiers.
@@ -57,6 +64,14 @@ def paired():
     h=h.merge(mlp[KEY+['cpu_mlp']].rename(columns={'cpu_mlp':'poisson'}),on=KEY,validate='one_to_one')
     if len(q)!=100 or len(h)!=70:
         raise ValueError('Missing Poisson share controls')
+    dim=pd.read_csv(ev.ROOT/'mass_shrink_trials.csv').query("method=='dimension'")
+    fits=pd.read_csv(ev.ROOT/'mass_shrink_mlp.csv')
+    linked=dim.merge(fits,on=ev.PAIR,validate='one_to_one')
+    if len(linked)!=70:raise ValueError('Missing matched Effective dimension controls')
+    np.testing.assert_allclose(linked.one_nn_x,linked.one_nn_y,atol=1e-6)
+    q=q.merge(dim[KEY+['one_nn']].rename(columns={'one_nn':'dimension'}),on=KEY,validate='one_to_one')
+    h=h.merge(fits[KEY+['cpu_mlp']].rename(columns={'cpu_mlp':'dimension'}),on=KEY,validate='one_to_one')
+    if len(q)!=100 or len(h)!=70:raise ValueError('Missing Effective dimension controls')
     return q,h
 
 
@@ -74,27 +89,36 @@ def score(q,h,c,methods=ARMS):
                                 ('uherding','Full-pool U'),('fine_pc','Fixed ProbCover'),
                                 ('with_npc','Also include NPC')]:
                     row[label]=ev.ui.record(g[m]-g[k]) if ev.available(g,[k]) else '—'
+                if m in ENDPOINT+TEMPORAL:
+                    row[NAMES['dimension']]=ev.ui.record(g[m]-g.dimension)
+                if m=='two_round':
+                    row['vs. Mean uncertainty']=ev.ui.record(g[m]-g.mean_unc)
+                elif m=='mean_unc':row['vs. Mean uncertainty']='—'
                 rows.append(row)
     return pd.DataFrame(rows)
 
 
 REFS=['maxherding','uherding','published','pc','fine_pc']
-NOISY=['confidence','pair','winner']
+NOISY=['confidence','pair','winner','shared_unc','two_round']
 
 
 def noise_data():
     def stack(suffix):
         return pd.concat([pd.read_csv(ev.ROOT/f'noisy_{study}_{suffix}.csv')
-                          for study in ['share','pair']],ignore_index=True)
+                          for study in ['share','pair','endpoint','temporal']],ignore_index=True)
     d=stack('trials')
     net=stack('mlp')
     arc=pd.read_csv(ev.ROOT/'noisy_share_audit.csv')
-    ev.verify(d,1008,'one_nn')
-    ev.verify(net,216,'cpu_mlp')
+    total=len(REFS)+len(NOISY)+1
+    ev.verify(d,112*total,'one_nn')
+    ev.verify(net,24*total,'cpu_mlp')
     if set(d.method)!={*REFS,'calibrated',*NOISY} or set(net.method)!=set(d.method):
         raise ValueError('Missing noise controls')
+    initial=d[d.budget.le(200)&d.method.isin(['calibrated','two_round'])].groupby(KEY)
+    if len(initial)!=16 or not initial.size().eq(2).all() or not initial.membership_key.nunique().eq(1).all():
+        raise ValueError('Two-round margin must replay the first 200 selections')
     joint=net.merge(d,on=ev.PAIR,validate='one_to_one')
-    if len(joint)!=216 or set(joint.budget)!={400,800,1400}:
+    if len(joint)!=24*total or set(joint.budget)!={400,800,1400}:
         raise ValueError('MLP and 1NN orders differ')
     np.testing.assert_allclose(joint.one_nn_x,joint.one_nn_y,atol=1e-6)
     a=arc.merge(d,on=ev.PAIR,validate='one_to_one')
@@ -112,6 +136,11 @@ def noise_data():
         if len(w)!=n or w.isna().any().any():
             raise ValueError('Incomplete noise grid')
         w['originals']=w[columns].max(axis=1)
+        if field=='one_nn':
+            npc=pd.read_csv(ev.ROOT/'noisy_endpoint_npc.csv')
+            w=w.merge(npc,on=KEY,validate='one_to_one')
+            if len(w)!=n or not w.npc.between(0,100).all():raise ValueError('Missing NPC comparison')
+            w['with_npc']=w[['originals','npc']].max(axis=1)
         frames.append(w)
     return frames
 
@@ -126,9 +155,11 @@ def noise_page(view,b,c):
     if b!='simclr':ev.plots.STYLES[names['pc']]=('#125B87','solid','diamond')
     bases=['calibrated','originals','maxherding','uherding','published','fine_pc']
     if b!='simclr':bases.append('pc')
-    st.caption('Confidence share, Class pair and Winner only use the same first 100 images as Calibrated margin. '
+    st.caption('All variants start with the same 100 images as Calibrated margin. '
+               'Two-round margin also shares the next 100. '
                'Three MLP checkpoints and 14 cosine 1NN '
-               'checkpoints per noise level, one fixed draw. The two SimCLR ProbCover histories coincide.')
+               'checkpoints per noise level, one fixed draw. The two SimCLR ProbCover histories coincide. '
+               'NPC uses AUM-retained labels with 1NN only.')
     if special:
         st.info('At 800 labels and above, the released U-Herding replay selects different images from the '
                 'archive. The 1NN plot includes both and uses the better one in Best of three. '
@@ -139,6 +170,7 @@ def noise_page(view,b,c):
         for frame,field,title in [(h,'cpu_mlp','MLP · 300 epochs'),(q,'one_nn','Cosine 1NN')]:
             g=frame[frame.bank.eq(b)&frame.condition.eq(c)].sort_values('budget')
             extra=['archive'] if field=='one_nn' and special else []
+            if field=='one_nn':extra.append('npc')
             ev.plot(g,{m:names[m] for m in [*NOISY,*bases,*extra]},field,title,ref,g.budget.tolist())
     with card:
         st.caption('Strict wins and mean gain in percentage points. MLP uses 400, 800 and 1,400 labels. '
@@ -155,12 +187,14 @@ def noise_page(view,b,c):
                     'vs. Best U-Herding':ev.ui.record(screen[m]-screen.filter(
                         items=['published','uherding','archive']).max(axis=1)),
                     'vs. Best ProbCover':ev.ui.record(screen[m]-screen[['pc','fine_pc']].max(axis=1)),
-                    'vs. Best of three':ev.ui.record(screen[m]-screen.originals)})
+                    'vs. Best of three':ev.ui.record(screen[m]-screen.originals),
+                    'Also include NPC':ev.ui.record(screen[m]-screen.with_npc) if field=='1NN' else '—'})
             for (bank,case),g in screen.groupby(KEY[:2]):
                 for m in NOISY:
                     rows.append({'Dataset and features':ev.study.NAMES[bank],'Noise':ev.cov.ui.condition_name(case),
                         'Classifier':field,'Weight':NAMES[m],'vs. Calibrated margin':ev.ui.record(g[m]-g.calibrated),
                         'vs. Best of three':ev.ui.record(g[m]-g.originals),
+                        'Also include NPC':ev.ui.record(g[m]-g.with_npc) if field=='1NN' else '—',
                         'vs. MaxHerding':ev.ui.record(g[m]-g.maxherding),
                         'vs. Full-pool U':ev.ui.record(g[m]-g.uherding),
                         'vs. Released replay':ev.ui.record(g[m]-g.published),
@@ -173,6 +207,21 @@ def noise_page(view,b,c):
         st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
 
 
+def flip_profile(c):
+    profile=pd.read_csv(ev.ROOT/'temporal_profile.csv')
+    t=profile[profile.method.eq('calibrated')&profile.condition.eq(c)]
+    rows=[]
+    for b,g in t.groupby('bank'):
+        if sorted(g.budget)!=list(range(300,1401,100)) or not g.seed.eq(0).all():
+            raise ValueError('Incomplete prediction history')
+        flips=g.flip_chosen.sum()
+        stable=100*len(g)-flips
+        rows.append({'Dataset and features':ev.study.NAMES[b],'Changed predictions':f'{flips}/1,200',
+                     'Error after change':f'{g.error_flip.sum()/flips:.1%}',
+                     'Error after agreement':f'{(g.error-g.error_flip).sum()/stable:.1%}'})
+    return pd.DataFrame(rows)
+
+
 def page(view):
     left,right=st.columns([1.25,1])
     b=left.selectbox('Dataset and feature bank',ev.FOCUS,format_func=ev.study.NAMES.get,key='scarce_bank')
@@ -182,9 +231,19 @@ def page(view):
         noise_page(view,b,c)
         return
     q,h=paired()
-    subset=st.radio('Comparison',['Centers and classes','Confidence discount'],horizontal=True,key='scarce_group')
-    methods=RESOLVED if subset=='Confidence discount' else ARMS
-    if methods==RESOLVED:
+    options={'Centers and classes':ARMS,'Confidence discount':RESOLVED,'Center vs. target':ENDPOINT,
+             'Two consecutive rounds':TEMPORAL}
+    subset=st.radio('Comparison',list(options),horizontal=True,key='scarce_group')
+    methods=options[subset]
+    if methods==TEMPORAL:
+        st.caption('Keep the last two predictions for each image. Mean uncertainty averages their uncertainties. '
+                   'Two-round margin adds the smaller probability gap when the predicted class changes. '
+                   'The first 200 selections match Calibrated margin exactly.')
+    elif methods==ENDPOINT:
+        st.caption('Calibrated margin uses the uncertainty of the images represented by a candidate. '
+                   'Center only uses the uncertainty of the candidate itself. Center and target uses their '
+                   'geometric mean. All three choose the same first 100 images and train on all observed labels.')
+    elif methods==RESOLVED:
         st.caption('Both rules discount a target only when the model is confident. '
                    'Confidence count scales the amount of support. Confidence switch averages two weights. '
                    'The first 100 images are identical to Calibrated margin and Immediate discount.')
@@ -196,7 +255,9 @@ def page(view):
     with curves:
         names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
         bases=['calibrated','originals','consensus','poisson','maxherding','uherding','published','fine_pc']
-        if methods==RESOLVED:bases.insert(2,'now3')
+        if methods in (RESOLVED,ENDPOINT,TEMPORAL):bases.insert(2,'now3')
+        if methods in (ENDPOINT,TEMPORAL):bases.insert(2,'dimension')
+        if methods==TEMPORAL:bases.insert(2,'mean_unc')
         if b=='byol':bases.append('pc65')
         ref=ev.ui.reference(view,{m:names[m] for m in bases},'scarce')
         for frame,field,title in [(h,'cpu_mlp','MLP · 300 epochs'),(q,'one_nn','Cosine 1NN')]:
@@ -215,6 +276,12 @@ def page(view):
                    'A bank passes for a classifier with at least 12 wins out of 14 and a mean gain of '
                    'at least 0.50 percentage points. This table uses only banks with the chosen label condition.')
         st.dataframe(joint(q,h,c),hide_index=True,width='stretch')
+        if methods==TEMPORAL:
+            st.subheader('Did changes in prediction flag mistakes?')
+            st.caption('Calibrated margin selections in the 12 batches ending at 300–1,400. Compare each current '
+                       'prediction with the label received after the choice. For CIFAR-100N these are human labels. '
+                       'These rates describe the selected training images only.')
+            st.dataframe(flip_profile(c),hide_index=True,width='stretch')
 
 
 def passing(delta):
@@ -229,7 +296,7 @@ def joint(q,h,c):
     b=h[h.condition.eq(c)].set_index(KEY).sort_index()
     if not a.index.equals(b.index):raise ValueError('Missing matched 1NN or MLP measurement')
     rows=[]
-    for m in [*ARMS,*RESOLVED,'calibrated','consensus','poisson','now3']:
+    for m in [*ARMS,*RESOLVED,*ENDPOINT,*TEMPORAL,'calibrated','consensus','poisson','now3','dimension']:
         d1=(a[m]-a.originals).round(6)
         d2=(b[m]-b.originals).round(6)
         rows.append({'Weight':NAMES[m],'Both wins':int((d1.gt(0)&d2.gt(0)).sum()),'Pairs':len(a),
