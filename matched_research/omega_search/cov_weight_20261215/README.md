@@ -4,6 +4,8 @@ The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and f
 
 ## December 16 · Graph prediction and replacement chances
 
+[Weight only](SPLIT_TRANSFER.md) freezes the first 100 for each kernel. The graph weight helps MaxHerding by 0.278 points and hurts ProbCover by 0.155 on clean 1NN. The shared-vote combination wins 38/42 when the first batch is fixed. [Open the matched comparison](http://127.0.0.1:18510/coverherding-ablation?study=weight-transfer).
+
 Open [Feature split](http://127.0.0.1:18510/coverherding-ablation?study=graph-prediction) for the clean 1NN result. [Graph prediction](VIEW_SPLIT.md) changes only the visual cosine in the fixed mix. It wins 41/42 (+0.757 points) vs the strongest MaxHerding, U-Herding or fixed ProbCover control at each budget, 40/42 when including NPC, 38/42 with the seven-radius comparison and 33/42 with the wider method set. These are separate checks. The same selections win 22/42 (−0.190) with the MLP. [Paired scores](view_split_paired.csv) show the gain over the fixed mix itself is just +0.030 under 1NN. **80% subsets** compares smaller pools. Here Graph prediction beats ball coverage on average in 15/15 pools but the parent in only 7/15.
 
 Open [Replacement chances](http://127.0.0.1:18510/coverherding-ablation?study=replacement-chances). Use the Selector menu to compare [two chances](TWO_CHANCES.md) with one chance under both first batches, [total vote weights](BALL_SHARE.md) in full Gaussian MaxHerding and [nonlinear consensus margins](MARGIN_SHAPE.md). These do not resolve transfer across classifiers. All new comparisons are confined to **coverherding ablation**.

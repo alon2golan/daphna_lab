@@ -96,6 +96,15 @@ $$\omega_j=\frac{1}{1+m_j},\qquad G_i=\sum_j\omega_j[K_{ij}-b_j]_+.$$
 
 **Example.** Suppose the graph identifies two groups perfectly. Then $P_j$ is the mean feature of the group containing $j$. Two images with features $(0.8,0.6)$ and $(0.8,-0.6)$ in one group have prediction $(0.8,0)$ and residuals $(0,0.6)$ and $(0,-0.6)$. Both variants count this pair as similar because the cosine is squared. The original squared visual cosine is only $0.28^2$. This illustrates a limitation of counting opposite directions as similar.
 
+#### Weight only
+
+**Question.** Would the same weight help if we kept the original selector and its starting batch?
+
+1. Choose a kernel $K$ once. ProbCover uses its binary ball. MaxHerding uses the full Gaussian with $h=1$. Shared votes uses the three-ball agreement score above. Copy the first 100 selections from that kernel with unit weights.
+2. Set $a_j=\max_{s\in S}K_{sj}$ for the current selection $S$. Use $\omega_j=1$ for the control. For the other two arms use step 4 of Feature split with $v_j=F_j$ or $v_j=\mathrm{unit}(P_j)$.
+3. Select $i^*=\arg\max_{i\notin S}\sum_j \omega_j\max(0,K_{ij}-a_j)$. Immediately add that image to $S$ and update both $a$ and $\omega$. Repeat to 2,000 labels. Evaluate all labeled images by cosine 1NN every 100.
+4. Compare to each kernel's own unit control. For Shared votes, also compare to the earlier runs that turned on the weight from the first selection. This last difference includes the effect of that first batch on later selections.
+
 #### Target priors
 
 **What changed?** The selector decides how much an image can help each target. The new multiplier changes how much the target matters. For example, a target could have neighbors that almost always agree.

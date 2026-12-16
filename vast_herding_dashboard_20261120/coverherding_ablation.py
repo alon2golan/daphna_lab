@@ -357,7 +357,7 @@ def cpu_summary(bank):
 def page():
     st.title("coverherding ablation")
     shortcut=st.query_params.get("study")
-    support=shortcut in ("graph-prediction","replacement-chances")
+    support=shortcut in ("graph-prediction","replacement-chances","weight-transfer")
     view = st.segmented_control("View", ["Accuracy", "Accuracy vs. reference", "Pseudocode"],
                                 default="Accuracy vs. reference" if support else "Accuracy", key="cova_view") or "Accuracy"
     if view == "Pseudocode":

@@ -316,6 +316,84 @@ def transfers_page(view):
         st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch')
 
 
+def weight_transfer():
+    """Keep the start, all score inputs and the classifier fixed within each kernel."""
+    t=pd.read_csv(ev.ROOT/'split_transfer_trials.csv')
+    early=pd.read_csv(ev.ROOT/'view_split_trials.csv')
+    early=early[early.bank.isin(ev.FOCUS)&early.method.isin(['instantf','visual_prediction'])]
+    keys=KEY+['seed','annotation_sha256']
+    if (len(t)!=5220 or not t.groupby(KEY[:2]).annotation_sha256.nunique().eq(1).all()
+            or len(early.merge(t[keys].drop_duplicates(),on=keys,validate='many_to_one'))!=1160):
+        raise ValueError('Mismatched annotations in the first-batch comparison')
+    cold=early.pivot(index=KEY,columns='method',values='one_nn').add_prefix('early_').reset_index()
+    q=cc.data()[0]['shared']
+    refs=['maxherding','uherding','published','fine_pc','npc','originals','with_npc','unit','extended','budget_oracle']
+    q=q[KEY+refs].rename(columns={'unit':'shared_unit'}).merge(cold,on=KEY,validate='one_to_one')
+    out={}
+    for k,p in {**PARENTS,'shared':'shared_unit'}.items():
+        part=t[t.kernel.eq(k)]
+        ev.verify(part,1740,'one_nn')
+        if (set(part.method)!={'unit','instantf','visual_prediction'} or not part.changed.between(0,part.budget-100).all()
+                or not part[part.budget.eq(100)].groupby(KEY).membership_key.nunique().eq(1).all()):
+            raise ValueError('The first 100 images must match')
+        g=part.pivot(index=KEY,columns='method',values='one_nn').reset_index().merge(q,on=KEY,validate='one_to_one')
+        if len(g)!=580:raise ValueError('Missing a matched weight measurement')
+        np.testing.assert_allclose(g.unit,g[p],atol=1.e-6,rtol=0)
+        out[k]=g
+    return out
+
+
+def weight_transfer_page(view):
+    frames=weight_transfer()
+    kernels={'shared':'Shared votes',**KERNELS}
+    left,mid,right=st.columns([1.25,1,1])
+    b=left.selectbox('Dataset and feature bank',ev.FOCUS,format_func=ev.study.NAMES.get,key='wt_bank')
+    c=mid.selectbox('Noise condition',ev.study.conditions(b),format_func=ev.cov.ui.condition_name,key='wt_case')
+    k=right.selectbox('Original kernel',list(kernels),format_func=kernels.get,key='wt_kernel')
+    st.caption('All three variants start with the same 100 images from '+kernels[k]+'. '
+               'Only the target weight changes from image 101. Cosine 1NN uses every labeled image.')
+    curves,card=st.tabs(['Learning curves','Scorecard'])
+    methods=['visual_prediction','instantf']
+    with curves:
+        g=frames[k]
+        g=g[g.bank.eq(b)&g.condition.eq(c)].sort_values('budget')
+        names={**NAMES,'fine_pc':ev.ui.pc_style(ev.study.FINE[b])}
+        parent=PARENTS.get(k,'unit')
+        refs=list(dict.fromkeys([parent,'originals','maxherding','fine_pc','uherding','published',*ev.available(g,['npc'])]))
+        ref=ev.ui.reference(view,{m:names[m] for m in refs+methods},'weight_transfer_'+k)
+        if ref:g=g[g[ref].notna()]
+        ev.plot(g,{m:names[m] for m in methods+refs},'one_nn','Cosine 1NN',ref,g.budget.tolist())
+        st.caption('Best of three takes the highest accuracy at each budget across ProbCover, MaxHerding '
+                   'and both U-Herding runs where available. Published U-Herding can end at 1,400.')
+    with card:
+        records=[]
+        parts=[]
+        for family,frame in frames.items():
+            for bank,g in frame[frame.condition.eq(c)&frame.budget.le(1400)].groupby('bank'):
+                for m in methods:
+                    row={'Dataset and features':ev.study.NAMES[bank],'Kernel':kernels[family],'Weight':NAMES[m]}
+                    for r,label in [('unit','vs. parent'),('originals','vs. best of three'),('with_npc','Include NPC'),
+                                    ('maxherding','MaxHerding'),('uherding','U-Herding'),('published','Published U-Herding'),
+                                    ('fine_pc','ProbCover')]:
+                        row[label]=ev.ui.record(g[m]-g[r]) if ev.available(g,[r]) else '—'
+                    records.append(row)
+                    if family=='shared':
+                        parts.append({'Dataset and features':ev.study.NAMES[bank],'Weight':NAMES[m],
+                          'ProbCover vs. best':(g.fine_pc-g.originals).mean(),
+                          'Switch to shared votes':(g.unit-g.fine_pc).mean(),
+                          'Weight from 101':(g[m]-g.unit).mean(),
+                          'Also weight first 100':(g['early_'+m]-g[m]).mean(),
+                          'Total vs. best':(g['early_'+m]-g.originals).mean()})
+        st.caption('Strict wins and average gain in percentage points at 100–1,400 labels. '
+                   'The first budget always ties the unweighted parent.')
+        st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch')
+        st.markdown('**Where did the original shared-vote gain come from?**')
+        st.caption('Read left to right. Each step changes one part of the previous run. The first four gains '
+                   'add up to the full method’s gain over the best of three, before rounding. '
+                   'Changing the first 100 choices can affect every later selection.')
+        st.dataframe(pd.DataFrame(parts).round(3),hide_index=True,width='stretch')
+
+
 def subset_data():
     t=read('subsets_curves')
     cols=['dimension',*MEANS,'now3','unit3','binary3','anchor_pc','fine_pc','balls']
@@ -450,9 +528,13 @@ def pair_page(view):
 
 def page(view):
     shortcut=st.query_params.get('study')
-    pools=['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix','Target priors','Replacement chances']
-    split=st.radio('Study',pools,index=pools.index('Replacement chances') if shortcut=='replacement-chances' else 0,
+    pools=['Original pools','Disjoint halves','Direct transfers','80% subsets','Learning the mix','Target priors','Replacement chances','Weight only']
+    default={'weight-transfer':'Weight only','replacement-chances':'Replacement chances'}.get(shortcut,'Original pools')
+    split=st.radio('Study',pools,index=pools.index(default),
                    horizontal=True,key='mass_pool')
+    if split=='Weight only':
+        weight_transfer_page(view)
+        return
     if split=='Replacement chances':
         from vast_herding_dashboard_20261120 import chance_weight_panel
         chance_weight_panel.page(view)
