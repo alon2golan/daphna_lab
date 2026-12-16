@@ -28,6 +28,39 @@ For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then 
 
 **5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
 
+### Ball weights
+
+**Question.** How much should a target's vote shrink when previously selected images already represent it? Keep the same greedy gain $\sum_j\omega_j[K_{ij}-b_j]_+$ from above for every candidate $i$. These rules use only training features to choose the labeled images.
+
+1. **Select the base rule.** MaxHerding keeps its original full-pool Gaussian, and ProbCover keeps its binary ball. Use each one's own first 100 images. Shared votes starts from zero and uses steps 1–3 above with the mean of three ball indicators. On CIFAR use radii 0.600, 0.625, 0.650. On ImageNet50 use 0.825, 0.850, 0.875. The same weight on another base keeps that base's original $K$.
+2. **Count representatives.** Let $S$ be all selected images so far, including those awaiting labels. Use the unit graph directions from step 2 above. For each target $j$, set $p_{sj}=[z_s^\top z_j]_+^2$ and $m_j=\sum_{s\in S}p_{sj}$. These similarities approximate how closely $s$ represents $j$.
+3. **Choose a weight from the table.** Every rule starts at one for an empty set. Use one for Poisson share when $m_j=0$.
+4. **Choose one image.** Take the highest gain among unselected images, breaking ties by pool order. Add it to $S$ and immediately update $b_j=\max_{s\in S}K_{sj}$ and all weights. Repeat until 100 new choices are ready. Observe all 100 labels and keep them. Continue to 2,000 labels.
+5. **Evaluate.** Use the same cosine 1NN at every budget. The shared-vote MLP comparison includes Positive square and the rule chosen on training validation, Poisson share, through 1,400 on clean and human labels. All test targets use the original clean labels.
+
+| Rule | Weight $\omega_j$ | Reason |
+|---|---|---|
+| Positive square | $1/(1+m_j)$ | Split one vote with the estimated number of representatives. |
+| Poisson share | $(1-e^{-m_j})/m_j$ | Average the share when the number of matches is uncertain. |
+| Independent matches | $\prod_{s\in S}(1-p_{sj})$ | Each image has a separate chance to represent the target. |
+| Common threshold | $1-\max_{s\in S}p_{sj}$ | A single uniform threshold decides which images match the target. |
+
+**Why Poisson share?** Model the number of matching images as $X\sim\mathrm{Poisson}(m_j)$. If $X$ images already represent the target, the next one earns a fraction $1/(1+X)$. The expected fraction is $\int_0^1\mathbb E[t^X]\,dt=\int_0^1 e^{m_j(t-1)}\,dt=(1-e^{-m_j})/m_j$. This is a model assumption. For two overlaps of 0.5 each, Positive square gives 0.50, Poisson share 0.632, Independent matches 0.25 and Common threshold 0.50.
+
+#### Ball agreement
+
+For MaxHerding and ProbCover there is a second experiment. Use the same first 100 and the same gains as above. **Update weights only between batches**. Each target $j$ has a ball $B_j$ that includes itself. Radii are 0.600 on BYOL, 0.650 on SimCLR and 0.825 on ImageNet50. Let $a$ be its nearest labeled image in the original feature space. Average the same graph overlaps in the ball.
+
+$$R_j=\frac{\sum_{i\in B_j}p_{ij}}{|B_j|},\qquad M_j=1-p_{aj}.$$
+
+Compare **Ball agreement** $R_j$, **Nearest mismatch** $M_j$ and their product $R_j M_j$. The idea is to prioritize targets whose current representative looks wrong and whose ball contains a better match. With $R_j=0.8$ and $p_{aj}=0.25$, the combined weight is $0.8(1-0.25)=0.60$. This experiment retains the original classification rule and every selected label.
+
+#### Disjoint halves
+
+To check sensitivity to the available images, shuffle the eligible training pool with seed 20261216 and split it in half. Restore the original order inside each half. Rebuild the 13-neighbor graph, spectral directions and all coverages entirely within that half. Each CIFAR half contains 22,500 images. ImageNet50 has 28,924 and 28,923. Keep the original test set and validation fold. Neither is available to the selector.
+
+Start at zero and use the shared-vote weights above. Compare with MaxHerding, full-pool U-Herding and ProbCover on each half. U-Herding trains the same acquired-only classifier each round and uses its calibrated top-two margin. The fixed radius is 0.600 on BYOL, 0.650 on SimCLR and 0.825 on ImageNet50. The stronger check allows the best ProbCover radius at each budget among seven values in increments of 0.025, from 0.550 to 0.700 on CIFAR and 0.775 to 0.925 on ImageNet50. Each comparison keeps every selected label and evaluates cosine 1NN in steps of 100 through 1,400 labels.
+
 ### Calibrated margin
 
 **Motivation.** A neural classifier can be confident about the wrong class. Keep an image worth labeling if its closest labeled example suggests a different class.

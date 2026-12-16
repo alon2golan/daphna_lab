@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Ball weights and disjoint halves
+
+Open **coverherding ablation → Ball weights → Shared votes → Scorecard**, then switch to **Disjoint halves**. [Poisson share](COVER_CHANCE.md) reaches 40/42 clean 1NN wins (+0.60) on the original primary pools. It wins 17/42 with MLP (−0.41), and replacing Positive square contributed only −0.01 on 1NN. [Rebuilding the selectors on six disjoint halves](HALF_POOL.md) produced 66/84 clean wins with fixed radii and 54/84 when ProbCover gets its strongest of seven radii at every budget. The [ball agreement experiment](BALL_REPAIR.md) tested only the weights on plain MaxHerding and ProbCover.
+
 ## December 16 · Consensus margin and published U-Herding
 
 [Calibrated margin and two-classifier comparison](CONSENSUS.md). Use **Calibrated margin → Scorecard** for the updated comparison of 20 rules. The 70 added MLP controls on published U-Herding selections supersede the earlier MLP summaries below for these budgets. Consensus margin wins with both heads on 22 of 42 clean budgets. Its strong SimCLR result does not hold on ImageNet50.

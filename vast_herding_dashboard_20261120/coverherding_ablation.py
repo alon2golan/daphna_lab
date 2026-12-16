@@ -361,8 +361,12 @@ def page():
     if view == "Pseudocode":
         st.markdown(Path(__file__).with_name("COVERHERDING_ABLATION.md").read_text())
         return
-    study=st.segmented_control("Study",["Acquisition weights","Calibrated margin","Angular overlap","Revisiting neighborhoods","Vote uncertainty","Shared votes + discount","Closer votes","Vote balance","Five-bank comparison","Radius checks","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
+    study=st.segmented_control("Study",["Acquisition weights","Ball weights","Calibrated margin","Angular overlap","Revisiting neighborhoods","Vote uncertainty","Shared votes + discount","Closer votes","Vote balance","Five-bank comparison","Radius checks","Matched radii","CIFAR-100N · all references","NPC · rejected centers"],
                                default="Acquisition weights",key="cova_study")
+    if study=="Ball weights":
+        from vast_herding_dashboard_20261120 import cover_chance_panel
+        cover_chance_panel.page(view)
+        return
     if study=="Calibrated margin":
         from vast_herding_dashboard_20261120 import consensus_panel
         consensus_panel.page(view)
