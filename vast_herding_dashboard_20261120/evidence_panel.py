@@ -172,9 +172,14 @@ def page(view):
     measured=previous.measured(c)
     options=['Feature votes']
     options.append('Vote follow-ups')
+    if b in FOCUS:options.append('Immediate product')
     if measured and b in FOCUS:options.extend(['Vote formula','Coverage discount'])
     if measured:options.append('Original kernels')
     group=st.selectbox('Comparison',options,key='ev_group')
+    if group=='Immediate product':
+        from vast_herding_dashboard_20261120 import supported_panel
+        supported_panel.page(view,b,c)
+        return
     q,heads=paired()
     if b=='byol' and measured and group not in ('Original kernels','Vote follow-ups'):
         st.caption('This earlier MLP comparison uses ProbCover at 0.60. Choose Vote follow-ups for the additional '

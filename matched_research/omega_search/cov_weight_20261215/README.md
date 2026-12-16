@@ -2,6 +2,10 @@
 
 The [main comparison](http://127.0.0.1:18510/covherding) has nine variants and four references. The [ablation page](http://127.0.0.1:18510/coverherding-ablation) has the new methods. Choose **Accuracy vs. reference → ProbCover → Scorecard → Cosine 1NN** to inspect the paired gains and repetition studies. The [formula sheet](../../../vast_herding_dashboard_20261120/COVERHERDING_ABLATION.md) gives every weight and its parent.
 
+## December 16 · Immediate product
+
+[Timing and uncertainty](SUPPORTED_VOTES.md). Open **coverherding ablation → Vote uncertainty → Comparison → Immediate product**. Combining feature uncertainty with the immediate discount improved clean ImageNet50 MLP by +1.21 points over the same discount without uncertainty. The gain over the existing batch product averaged +0.001 MLP points across the primary banks. Changing timing alone produced little improvement.
+
 ## December 16 · Angular overlap and revisiting neighborhoods
 
 [Clean and noisy results, paired checks and reproduction](REVISIT_RESULTS.md). Open **coverherding ablation → Angular overlap** for the immediate graph weights or **Revisiting neighborhoods → Symmetric 50%** for the three noisy pilots. Positive square wins 39/42 clean 1NN checkpoints against the three reference families on the three primary banks. Its gain over its own parent is only +0.01 points. It loses all 14 ImageNet50 MLP comparisons against the strongest reference.

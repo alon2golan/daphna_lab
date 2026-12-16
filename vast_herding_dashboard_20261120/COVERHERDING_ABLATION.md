@@ -111,6 +111,24 @@ $$d=a_A-a_B,\qquad v=\sum_{i\in L:\,\tilde y_i\in\{A,B\}}t_i^2,\qquad u_j=\frac{
 
 **Vote formula** changes the way $u_j$ is computed. **Effective graph votes** uses $t_i=(z_j^\top z_i)^2$ in steps 2–3. **Count variance** uses those same votes and replaces $v$ by $a_A+a_B$, the variance of the gap for independent Poisson counts. **Ridge votes** uses signed coefficients $t=f_j^\top F_L^\top(I+F_L F_L^\top)^{-1}$, where the rows of $F_L$ are the centered unit features of labeled images. For tied totals choose the lowest class ID first.
 
+#### Immediate product
+
+This timing experiment uses the same kernel, class votes and uncertainty from steps 1–3. The first selection has unit weights. **Start discounting as soon as the first image is selected**, even while its label is unknown.
+
+1. Let $S$ include all selected images, including pending choices, and $L$ include only images with observed labels. At the start of a batch compute $u_j$ from $L$ alone, with $u_j=1$ for the first batch.
+2. Set $s_j=\sum_{i\in L}(z_i^\top z_j)^2$. Track $m_j=\sum_{i\in S}(z_i^\top z_j)^2$. The first count is fixed until more labels arrive. The second grows with every selection.
+3. Pick the available image maximizing $\sum_j\omega_j[K_{ij}-b_j]_+$. Update $b_j$ as before, then immediately increase $m_j$ by the new squared graph similarity.
+4. After 100 choices reveal their labels. Repeat from step 1 up to 2,000. Keep all labels. Both new orders share the first 100 with Immediate discount.
+
+| Weight | Formula | Change |
+|---|---|---|
+| Feature votes with discount | $u_j/(1+s_j)$ | The batch product updates both terms only when labels arrive. |
+| Immediate discount | $1/(1+m_j)$ | Count pending choices without using their labels. |
+| **Immediate product** | $u_j/(1+m_j)$ | Apply the same feature uncertainty to the current discount. |
+| **Support-weighted uncertainty** | $\frac{1+s_ju_j}{1+s_j}\frac{1}{1+m_j}$ | Give the uncertainty less influence if few labeled examples represent the target. |
+
+**Example.** Two equal-credit targets have $u=0.6$ and $u=0.5$. Both have $s=1$. A pending image represents only the first, so their current supports become 2 and 1. The batch product gives them 0.30 and 0.25, favoring the first. Immediate product gives them 0.20 and 0.25, favoring the second. No label from the pending image entered the calculation.
+
 **Original kernels** keeps ordinary ProbCover or full Gaussian MaxHerding intact and applies each weight ($1$, $a_j$, $u_j$, $a_j u_j$) to exactly that kernel. Each comparison begins with its own reference's original 100 labels. The shared-vote comparison changes the credit kernel as well as the weight relative to ordinary ProbCover. The same-kernel control isolates the contribution of the weight itself.
 
 #### Vote follow-ups
