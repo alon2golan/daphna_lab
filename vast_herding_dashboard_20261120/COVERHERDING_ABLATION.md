@@ -26,7 +26,43 @@ $$m_j=\sum_{\ell\in L}(z_j^\top z_\ell)^2,\qquad \boxed{\omega_j=\frac{1}{1+m_j}
 
 For example, if two earlier labels have similarities $1$ and $0.5$ to $j$, then $m_j=1.25$ and $\omega_j=1/2.25=0.444$. If two candidates give new credit to separate targets, one gaining $1$ at this target and the other gaining $0.7$ at an unrepresented target, unit weights pick the first. With the discount, $0.444<0.7$, so the second wins.
 
-**5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. All selection steps use the training features alone. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
+**5. Select and evaluate.** Repeat 100 times per batch. Pick the available $i$ with highest $G_i$, break ties by training-pool order, add it to $S$ and update $b_j\leftarrow\max(b_j,K_{ij})$ immediately. After 100 choices, get their labels, update $L$, and repeat to 2,000. The first batch of each weighted rule equals its own unit-weight parent. The shared affinities and weights are rounded to five decimals. This scalar rule uses only training features during selection. Evaluate on the original clean test set with cosine 1NN and, where marked, the same 300-epoch MLP. Every human-label comparison uses the fixed CIFAR-100N vector separately.
+
+### Vote uncertainty
+
+**Idea.** An image with four equally strong neighbors supporting the same class has more evidence than one with a single strong neighbor. A close contest between classes should keep the image worth labeling. **Feature votes** estimates that uncertainty from the labeled images. **Feature votes with discount** also considers how much of the neighborhood is already represented.
+
+1. **Start.** Keep the shared-vote kernel $K$ from steps 1–3 above. Average the three ball indicators before computing $K$. The radii are 0.600, 0.625, 0.650 for CIFAR and 0.825, 0.850, 0.875 for ImageNet50. Set every weight to one for the first 100 selections. No labels are available during that batch.
+2. **Compute the votes.** Center each unit feature $x_i$ by the mean of the eligible training features and normalize it again to get $f_i$. For each target $j$ and each already labeled image $i$ in $L$, let $t_i=[f_j^\top f_i]_+^2$. Add up votes by the observed class, including zero totals for classes without votes.
+
+$$a_c=\sum_{i\in L:\,\tilde y_i=c}t_i,\quad A=\arg\max_c a_c,\quad B=\arg\max_{c\ne A} a_c.$$
+
+3. **Measure uncertainty.** The gap $d$ measures how far the leader is ahead of its closest rival. The sum $v$ grows when that lead depends on a few large contributions. Set $u_j=1$ if $v=0$.
+
+$$d=a_A-a_B,\qquad v=\sum_{i\in L:\,\tilde y_i\in\{A,B\}}t_i^2,\qquad u_j=\frac{v}{v+d^2}.$$
+
+4. **Change only the target weight.** Use $m_j=\sum_{i\in L}(z_j^\top z_i)^2$ and $a_j=1/(1+m_j)$ from the batch discount above. The table shows alternatives, each tested as one fixed rule.
+
+| Rule | Target weight | Motivation |
+|---|---|---|
+| Unit weight | $1$ | Isolate the shared kernel |
+| Batch discount | $a_j$ | Give less weight to regions with more labeled representatives |
+| Feature votes | $u_j$ | Prefer targets with fragile class predictions |
+| Feature votes with discount | $a_j u_j$ | Require uncertainty and limited coverage |
+| Bounded boost | $a_j(1+u_j)$ | Keep the coverage vote and at most double it |
+| Added evidence | $u_j/(1+m_j u_j)$ | Add the graph count to the effective class evidence |
+
+5. **Select.** Hold all weights fixed for 100 choices. Choose the unselected $i$ maximizing $\sum_j\omega_j[K_{ij}-b_j]_+$ and update $b_j=\max(b_j,K_{ij})$ immediately. Only then move on to the next choice. At the end of the batch get the 100 labels together, add them all to $L$ and return to step 2. Use every label for the unchanged 1NN or MLP evaluation. No rechecks.
+
+**Example.** Four cat votes of 0.25 give $d=1$, $v=0.25$ and $u_j=0.2$. One cat vote of 1 gives the same gap but $v=1$ and $u_j=0.5$. Two votes of 0.5 for different classes tie and give $u_j=1$. If $m_j=1$ in each case, the combined weights are 0.10, 0.25 and 0.50. For equal new credit, the last target has the most influence.
+
+**Why this formula?** Freeze the leading two classes. Multiply each contribution independently by a random number with mean one and variance one. The new gap has mean $d$ and variance $v$. For a positive lead, Cantelli's inequality bounds the probability of losing that lead or tying by $v/(v+d^2)$. This measures sensitivity to a hypothetical change in the votes. It does not predict the actual probability of a wrong label.
+
+**Vote formula** changes the way $u_j$ is computed. **Effective graph votes** uses $t_i=(z_j^\top z_i)^2$ in steps 2–3. **Count variance** uses those same votes and replaces $v$ by $a_A+a_B$, the variance of the gap for independent Poisson counts. **Ridge votes** uses signed coefficients $t=f_j^\top F_L^\top(I+F_L F_L^\top)^{-1}$, where the rows of $F_L$ are the centered unit features of labeled images. For tied totals choose the lowest class ID first.
+
+**Original kernels** keeps ordinary ProbCover or full Gaussian MaxHerding intact and applies each weight ($1$, $a_j$, $u_j$, $a_j u_j$) to exactly that kernel. Each comparison begins with its own reference's original 100 labels. The shared-vote comparison changes the credit kernel as well as the weight relative to ordinary ProbCover. The same-kernel control isolates the contribution of the weight itself.
+
+### Shared votes + discount · comparisons
 
 #### What to compare
 

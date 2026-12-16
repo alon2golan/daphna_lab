@@ -1,0 +1,32 @@
+# Can competing votes tell us where to label?
+
+Use the previous three-radius shared-vote kernel, identical first 100 selections, seed 0, 100-image batches and the same annotation and evaluation pipelines. Keep every label. Replace only the target weight. Use the scalar batch discount as the immediate parent and compare with unit votes, the earlier immediate discount, previous class votes and original selectors. The clean target is improvement over reference families on all three priority banks under both 1NN and MLP. A noisy alternative should work under synthetic symmetric 20–50% on multiple banks. Report fixed CIFAR-100N separately on every CIFAR run.
+
+For target j assign labeled image i a score t_i. Sum scores by observed class. Let h and s be the top two class totals. Keep unseen classes at zero and break ties by lowest class ID. Let d = h−s. Score the target by
+
+    omega = v/(v+d²)    if v>0, and 1 if there is no evidence.
+
+Hold the two leading classes fixed. Imagine that the signed gap between their votes is a random variable with mean d and variance v. Cantelli's inequality bounds the probability of a nonpositive gap by the expression above for d>0. At a tie use 1. This is a proxy for sensitivity, not a bound on true classification error, label noise or the event that any other class wins.
+
+1. **Count variance**. Let t_i=(z_iᵀ z_j)². Independently draw Poisson counts with these means. The two leading totals have difference variance v=h+s. If all votes agree, this exactly recovers the old scalar discount.
+2. **Effective votes** (primary). Keep t_i. Multiply each of the two leading classes' individual contributions by an independent mean-one, variance-one multiplier. This gives v equal to the sum of squared contributions from the two classes. With one supported class the ratio d²/v becomes the inverse sum of squared normalized weights. Four equal supporters give omega 1/5, one supporter gives 1/2 at the same total. Unequal supports matter. Opposing evidence cancels in d and adds to v.
+3. **Feature votes**. Same as effective votes, change t_i to the square of positive cosine in centered, renormalized raw features. Compute the mean from the eligible training pool only.
+4. **Ridge votes**. Same as effective votes, take t from the row of X X_Lᵀ (I+X_L X_Lᵀ)⁻¹ for j. X is the same centered unit feature bank. The scores can be negative. Freeze these coefficients when perturbing the observed vote contributions. This approximates the uncertainty of a discriminative linear model.
+
+Lock the orders before scoring. Screen on the held-out training validation split, first on the three focus banks (CIFAR-100 BYOL and SimCLR, ImageNet50 BYOL) with clean and human labels. Measure nearest-neighbor, linear ridge and cosine-prototype validation accuracy. Prioritize the rule maximizing the worst of the three clean average validation gains combining the nearest-neighbor and ridge heads equally. Also check the best joint rule on ImageNet50 if different. Inspect full 1NN test results for all pilots, even failures, after shortlisting. An MLP screen can be restricted to 400, 800 and 1,400 labels before a full 100–1,400 sweep. Use the original frozen 300-epoch CPU trainer. Include the remaining feature banks and synthetic noise for promising rules only. This is exploratory because the base kernel and past exposures already used these data.
+
+The pilot manifest (20 orders) was frozen under SHA-256 a27553579d3d78f331954d3a8059bc3e2fd99da0cc0a1de1a7f8d38155f9f7ad. Before scoring the pilots on the test set, feature votes won both preselected joint validation screens. Clean 1NN validation changes were −0.199, +0.030 and +0.426 points on BYOL, SimCLR and ImageNet50 vs. scalar. The linear head showed +1.740, +1.519 and +1.705. Lock feature votes as the sole full MLP arm for the three focus banks, including both CIFAR-100N conditions. Extend feature votes to clean and fixed human histories on Barlow Twins and MoCo, and to symmetric and asymmetric 20–50% noise on all five banks. Report every result under the same head and every failed pilot. All tests use one observed realization of the synthetic labels and one model seed unless explicitly extended.
+
+The uncertainty-coverage objective follows [Bae et al.](https://arxiv.org/abs/2412.20644). The effective-count identity has [earlier work on importance weights](https://arxiv.org/abs/1602.03572). A related margin-moment bound on the risk of a vote over classifiers appears in [Germain et al.](https://www.jmlr.org/papers/v16/germain15a.html). Here the randomness is in training examples' contributions to one target and the output is an acquisition weight. This comparison does not establish priority for the formula.
+
+## Original-kernel transfer
+
+Also run only the selected feature vote formula as a drop-in replacement for unit weight in full-pool Gaussian MaxHerding on the three priority banks and the strongest fixed ProbCover on each of the five banks. The full Gaussian objective uses the previously audited exact sparse continuation cache. Each selector starts with its own original 100 images. Verify every unit-weight selection before transfer. Compare through 2,000 using cosine 1NN on clean labels and fixed CIFAR-100N. This is a separate evidence check for an improvement due to the weight alone.
+
+The two additional banks' four clean and human orders have manifest SHA-256 37acc3bca1e0a42e4bb2b31ac74cce6a8798feb646a708ae781f88a5bd0274b6. The synthetic manifest covers all 40 bank/annotation pairs with SHA-256 4be4f4376776910456d9747ff34ed04eb1e65338bc13611f8e09e3c8edea2352.
+
+The direct-control lock contains 14 orders with SHA-256 6fbc44a9dd687e75e37d1c91539dfe83170ccca2871ba4707c6962965d6aa4e7. Two multi-bank drivers passed an extra log-file name after completing their requested datasets. The final lock verified each requested dataset and condition before any transfer or synthetic scores were accepted.
+
+## Matched noisy neural screen
+
+On the priority banks do an additional 300-epoch CPU screen for the selected feature votes and the batch-discount parent at 400, 800 and 1,400 labels under symmetric 20% and 50% noise, plus independent replays of the paired human labels. Compare with the exact three fixed reference trajectories in noise_mlp.csv (tuned ProbCover, full-pool U-Herding and MaxHerding). Require verification against the existing memberships, identical class annotations and actual clean test evaluation. Do not infer the unmeasured noise rates or budgets from these checkpoints.
