@@ -24,6 +24,9 @@ AL_STYLES = {
 STYLES = {
     'local': ('Local neighbours','#1479E7','circle'),
     'global': ('Global neighbours','#F08316','diamond'),
+    'class_cov': ('D · Class covariance','#C42B91','hexagon'),
+    'local75': ('B · Local 75 neighbours','#008BA8','triangle-right'),
+    'blend30': ('Local + Global · β=30','#758514','pentagon'),
     'one_nn': ('1NN','#A457D6','triangle-up'),
     'mlp': ('MLP','#069C78','square'),
     'supervised': ('Fully supervised · ResNet-18','#654534','triangle-down'),
@@ -32,6 +35,9 @@ STYLES = {
 # One preselected ProbCover graph per feature bank, shared by every classifier.
 RADIUS = {"byol": 0.65, "simclr": 0.65, "imagenet50": 0.85}
 SOURCE = Path(__file__).with_name("classifier_scores.csv")
+CANDIDATES = SOURCE.with_name("classifier_candidates.csv.gz")
+NEW_HEADS = ["class_cov", "local75", "blend30"]
+SHORT = "100–2,000"
 RANDOM = SOURCE.with_name("classifier_random_byol.csv")
 EXTENSION = SOURCE.with_name("classifier_imagenet50_extension.csv")
 FITS = SOURCE.parents[1] / "matched_research/omega_search/cov085_20261215/basic.csv"
@@ -48,17 +54,19 @@ def extended():
     assert (ext.fitted_count<=ext.budget).all()
     return ext
 
-def budget_view(data, key, bank, methods):
+def budget_view(data, key, bank, methods, *, short=False):
     budgets = random25.GRID if methods == ["random"] and data.budget.max()>10000 else BUDGETS
     if key is not None:
         sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
         budgets=BUDGETS[RANGES[sel]]
+    if short:
+        budgets = [b for b in budgets if b <= 2000]
     data=data[data.budget.isin(budgets)]
     if "probcover" in methods and bank=="imagenet50" and budgets[-1]>9000:
         st.caption("At 9,047 labels ProbCover covered the entire pool. The 9,500 and 10,000 points break zero-gain ties by lowest unused image ID.")
     gaps=[ACQUISITIONS.get(m,m.title()) for m in methods if data[data.method==m].budget.nunique()<len(budgets)]
     stop = {"asym30":2500, "asym40":2200, "asym50":1600, "sym50":3500}
-    if methods==["npc"] and bank=="imagenet50" and not data.empty and data.condition.iloc[0] in stop:
+    if gaps and methods==["npc"] and bank=="imagenet50" and not data.empty and data.condition.iloc[0] in stop:
         st.caption(f"NPC ends at {data.budget.max():,} displayed labels. AUM retained zero images at "
                    f"{stop[data.condition.iloc[0]]:,}, so later rounds have no classifier to evaluate.")
     elif gaps:st.caption("Results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
@@ -108,7 +116,39 @@ def random_scores(data):
     return rows
 
 
-def plot(block, chosen, ref=None, *, styles=STYLES):
+def add_candidates(data, path=CANDIDATES):
+    """Join correct counts only on the exact training history, annotations and test split."""
+    scores = pd.read_csv(path)
+    if scores.duplicated(classifier_sync.IDENTITY).any():
+        raise ValueError("Duplicate neighbour classifier results")
+    paired = data.merge(scores, on=classifier_sync.PAIRS, how="left", validate="1:1")
+    for key in NEW_HEADS:
+        counts = paired[key]
+        if not (counts.between(0, paired.test_count) & counts.mod(1).eq(0)).all():
+            raise ValueError(f"Missing, mismatched or invalid result for {HEADS[key]}")
+        paired[key] = 100 * counts / paired.test_count
+    return paired
+
+
+def remember_classifiers(widget, available):
+    # The supervised control is only available for Random. Retain explicit choices
+    # for hidden options without adding them when users select a smaller subset.
+    previous = st.session_state.get("neighbour_choices", [])
+    hidden = [k for k in previous if k not in available]
+    st.session_state.neighbour_choices = list(st.session_state[widget]) + hidden
+
+
+def classifier_picker(column, available):
+    choices = st.session_state.get("neighbour_choices", available)
+    widget = "neighbour_picks_random" if "supervised" in available else "neighbour_picks"
+    return column.multiselect("Classifiers", available,
+                              default=[k for k in choices if k in available], format_func=HEADS.get,
+                              help="Choose curves here to keep them when you change acquisition method. "
+                                   "Fully supervised is available only for Random.",
+                              key=widget, on_change=remember_classifiers, args=(widget, available))
+
+
+def plot(block, chosen, ref=None, *, styles=STYLES, short=False):
     fig = go.Figure()
     long_random = block.budget.max()>10000 or (
         'method' in block and block.method.eq('random').all() and not block.empty
@@ -135,7 +175,10 @@ def plot(block, chosen, ref=None, *, styles=STYLES):
                       legend=dict(orientation="h", y=-.17))
     lo,hi=BUDGETS[0],BUDGETS[-1]
     ticks=[lo]+[b for b in BUDGETS if b%1000==0]
-    if long_random:
+    if short:
+        hi = 2000
+        ticks = [lo, *range(200, hi+1, 200)]
+    elif long_random:
         hi = random25.GRID[-1]
         ticks = [lo, *range(2000, 25000, 2000), 25000]
     fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
@@ -186,11 +229,13 @@ def global_scorecard(wide, methods, ref):
     return pd.DataFrame(rows).round(2)
 
 
-def compare_global(data, has_random, relative):
+def compare_global(data, has_random, relative, *, short=False):
     methods = list(AL)
     if has_random:
         methods.append("random")
         data = pd.concat([data, random_scores(data)], ignore_index=True)
+    if short:
+        data = data[data.budget.between(100, 2000)]
     wide = global_scores(data)
     st.caption("Every curve uses Global neighbours. Only the acquisition method changes. "
                "NPC counts all requested labels and fits on the labels retained by AUM.")
@@ -208,9 +253,10 @@ def compare_global(data, has_random, relative):
         st.subheader("Global neighbours by acquisition method", anchor=False)
         if relative:
             st.caption("Gains use budgets measured for both methods. The gray reference is at zero.")
-        st.plotly_chart(plot(wide, lines, ref if relative else None, styles=AL_STYLES),
+        st.plotly_chart(plot(wide, lines, ref if relative else None, styles=AL_STYLES, short=short),
                         width="stretch", key="heads_plot_global", config={"displaylogo":False})
-        st.caption("Each line ends at its latest measured budget. Random extends to 25,000 for CIFAR-100 BYOL with clean or human labels.")
+        if not short:
+            st.caption("Each line ends at its latest measured budget. Random extends to 25,000 for CIFAR-100 BYOL with clean or human labels.")
     with board:
         st.caption("Each row uses only budgets shared with "+ACQUISITIONS[ref]+". Gains are in percentage points.")
         summary = global_scorecard(wide, selected, ref)
@@ -249,8 +295,10 @@ def page():
                                  default="probcover", key="heads_acquisition_v2") or "probcover"
     if which not in controls:
         which = "probcover"
+    short = st.segmented_control("Budget range", ["Full range", SHORT], default="Full range",
+                                 key="heads_range") == SHORT
     if which == COMPARE:
-        compare_global(data,has_random,view=="Accuracy vs. reference")
+        compare_global(data,has_random,view=="Accuracy vs. reference",short=short)
         if classifier_sync.ENABLED.is_file():
             classifier_sync.live_updates(random_grid=has_random and which in (COMPARE, "random"))
         return
@@ -262,20 +310,20 @@ def page():
                    "Every classifier receives the same labeled images at budget B.")
         st.caption(f"MLP uses frozen {features[bank]} features. Fully supervised trains ResNet-18 from scratch on raw images. "
                    "CIFAR-100 uses the same raw-image fit across both encoders when the labels and image order match.")
-        st.caption(" · ".join(f"{HEADS[k]} {data[k].count()}/{len(data)}" for k in random25.EPOCHS))
     else:
         data = data[data.method.isin(methods)]
-    data=budget_view(data,None,bank,methods)
-    available = [key for key in HEADS if key in data]
-    refs = [key for key in ["mlp","one_nn","global","local","itai","supervised"] if key in available]
+    data = add_candidates(budget_view(data,None,bank,methods,short=short))
     if which == "random":
-        refs = ["one_nn", "global", "local", "mlp", "itai", "supervised"]
-    prefix = "heads_random25_" if which == "random" else "heads_"
+        st.caption(" · ".join(f"{HEADS[k]} {data[k].count()}/{len(data)}" for k in random25.EPOCHS))
+    available = [key for key in HEADS if key in data]
+    refs = [key for key in ["mlp","one_nn","global","local",*NEW_HEADS,"itai","supervised"] if key in available]
     left, right = st.columns([3,1])
-    chosen = left.multiselect("Classifiers", available, default=available, format_func=HEADS.get,
-                              key=prefix+"selected_v2")
+    chosen = classifier_picker(left, available)
+    preferred = st.session_state.get("neighbour_reference", "one_nn" if which=="random" else "mlp")
     ref = right.selectbox("Reference" if view == "Accuracy vs. reference" else "Scorecard reference", refs,
-                          format_func=HEADS.get, key=prefix+"reference")
+                          index=refs.index(preferred) if preferred in refs else 0,
+                          format_func=HEADS.get, key="heads_reference_v3")
+    st.session_state.neighbour_reference = ref
     if not chosen:
         st.info("Choose a classifier to display.")
         return
@@ -307,7 +355,7 @@ def page():
             if block.empty:
                 st.caption("No measured pairs in this range.")
                 continue
-            fig = plot(block, lines, ref if relative else None)
+            fig = plot(block, lines, ref if relative else None, short=short)
             if fig.data:
                 st.plotly_chart(fig, width="stretch", key="heads_plot_"+method, config={"displaylogo":False})
             else:

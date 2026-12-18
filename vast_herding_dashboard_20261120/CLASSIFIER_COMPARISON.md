@@ -4,7 +4,7 @@
 
 **1. Fix the labeled images.** Pick an acquisition method and a budget. Copy the observed labels and image IDs into $L$. Give every classifier the same $L$. NPC first applies its original AUM filter, so the number of labels used can be smaller than the budget.
 
-**Random · all feature banks and noise conditions.** Shuffle the 45,000 eligible CIFAR-100 images or 57,847 eligible ImageNet50 images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global, 1NN, Itai, MLP and fully supervised ResNet-18 all use those same images. On CIFAR-100 with clean labels, at 100 labels the shuffle covers 57 classes. At 200 clean CIFAR-100 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
+**Random · all feature banks and noise conditions.** Shuffle the 45,000 eligible CIFAR-100 images or 57,847 eligible ImageNet50 images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. All classifiers share that image order. On CIFAR-100 with clean labels, at 100 labels the shuffle covers 57 classes. At 200 clean CIFAR-100 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
 
 **2. Normalize each feature.** Divide the image vector by its length, $z_i=x_i/\|x_i\|$. The dot product $z_i^\top z_j$ measures cosine similarity. A larger value means closer images.
 
@@ -46,6 +46,35 @@ $$\mu_c=\operatorname{unit}\!\left(\sum_{i\in L:\,y_i=c}v_i\right)$$
 $$\hat y_x=\arg\max_c v_x^\top\mu_c$$
 
 If the cat prototype scores 0.81 and the dog prototype scores 0.59, predict **cat**. Either method can win because step 3 changes the distances.
+
+### Three classifiers from the ablation study
+
+All three keep the same labeled set from step 1. In step 3, Local now uses $k$ neighbours. In step 4b, let $p$ be the feature dimension and $\tau$ the average eigenvalue of $D$ after flooring. Use
+
+$$v_i=\operatorname{unit}\!\left(((1-\lambda)D+\lambda\tau I)^{-\alpha}(z_i-\bar z)\right).$$
+
+Larger $\lambda$ pulls directional variances closer together. Larger $\alpha$ downweights high-variance directions more strongly. Recompute step 5 separately for each transformation.
+
+| Classifier | Local settings $(k,\lambda,\alpha)$ | How to score each observed class |
+|---|---|---|
+| B · Local 75 neighbours | $(75,0.75,1.25)$ | Use the Local score from step 6. A larger neighbourhood gives a broader estimate of local variation. |
+| Local + Global · β=30 | $(13,0.75,1.25)$ | Blend the Local and Global scores. Global gets more weight as the budget grows. |
+| D · Class covariance | $(50,0.5,0.75)$ | Adjust both prototypes using the labeled examples of the class, then blend their scores. |
+
+**Blend.** Global uses $\lambda=0,\ \alpha=0.4$. With $C$ dataset classes and label budget $B$, set
+
+$$r=\frac{B}{B+30C},\qquad s_c=(1-r)s_{L,c}+r s_{G,c}.$$
+
+At 1,000 labels on CIFAR-100, $r=0.25$. Local contributes 75% and Global contributes 25%. For NPC, $B$ is the requested budget. Only AUM-retained images enter the prototypes and class covariance.
+
+**D only.** Within each representation, let $\bar v_c$ be the average of the $n_c$ labeled vectors for class $c$. Compute
+
+$$D_c=\frac{1}{n_c}\sum_{i\in L:\,y_i=c}(v_i-\bar v_c)(v_i-\bar v_c)^\top,\qquad
+s_c^{\rm branch}=v_x^\top(I+0.01pD_c)^{-1}\mu_c.$$
+
+Use this score for each side of the blend. Directions with high within-class variation contribute less. With one labeled example, $D_c=0$ and that prototype stays unchanged. In all three methods predict the observed class with the highest final score.
+
+The main comparison uses the displayed acquisition history with seed 0. The ablation tab also reports averages over multiple random orders. CIFAR-100N uses the fixed human labels and is separate from synthetic noise.
 
 ### Reference classifiers
 

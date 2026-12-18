@@ -1,4 +1,4 @@
-"""Full budget display, cross-page alignment and no MLP imputations."""
+"""Paired classifier histories, budget filtering, and cross-acquisition persistence."""
 from pathlib import Path
 import sys
 import pandas as pd
@@ -35,14 +35,50 @@ def check():
     assert partial.layout.xaxis.range==chart.layout.xaxis.range
     assert partial.layout.xaxis.tickvals[0]==100 and partial.layout.xaxis.tickvals[-1]==25000
     assert partial.data[0].x[-1]==2000
+    focused=app.plot(random[random.budget<=2000],['local'],short=True)
+    assert focused.layout.xaxis.tickvals[-1]==2000 and focused.layout.xaxis.range[1]<2100
+    all_rows=pd.concat([df,*[app.random_scores(g) for _,g in df.groupby(['bank','condition'])]])
+    paired=app.add_candidates(all_rows)
+    assert len(paired)==5183 and paired[app.NEW_HEADS].notna().all().all()
+    assert len(paired[paired.budget<=2000])==2895
+    wrong=random.iloc[[0]].copy()
+    wrong["membership_key"]="mismatched"
+    try:app.add_candidates(wrong)
+    except ValueError:pass
+    else:raise AssertionError('Mismatched labeled sets accepted')
     t=AppTest.from_file(str(HERE/'classifier_tab.py'),default_timeout=20).run()
     assert not t.exception
-    assert all(widget.label!='Budget range' for widget in t.segmented_control)
+    assert t.segmented_control(key='heads_range').value=='Full range'
     assert len(t.selectbox(key='heads_budget').options)==36
+    assert set(app.NEW_HEADS)<=set(t.multiselect[0].value)
+    subset=['local75','class_cov','one_nn']
+    t.multiselect[0].set_value(subset).run()
+    t.selectbox(key='heads_reference_v3').select('local75').run()
     t.segmented_control(key='heads_acquisition_v2').set_value('random').run()
     assert not t.exception and t.selectbox(key='heads_random_budget').value==25000
+    assert t.multiselect[0].value==subset and t.selectbox(key='heads_reference_v3').value=='local75'
     t.segmented_control(key='heads_view').set_value('Accuracy vs. reference').run()
     assert not t.exception and len(t.selectbox(key='heads_random_budget').options)==51
-    assert all(widget.label!='Budget range' for widget in t.segmented_control)
-    print('Verified paired results and full-range charts without budget buttons.')
+    t.segmented_control(key='heads_range').set_value(app.SHORT).run()
+    assert len(t.selectbox(key='heads_random_budget').options)==20
+    assert t.selectbox(key='heads_random_budget').value==2000
+    t.multiselect[0].set_value(['blend30','local75','supervised']).run()
+    for method in ['npc','maxherding','uherding','probcover']:
+        t.segmented_control(key='heads_acquisition_v2').set_value(method).run()
+        assert not t.exception and t.multiselect[0].value==['blend30','local75']
+        assert len(t.selectbox(key='heads_budget').options)==20
+        assert t.selectbox(key='heads_reference_v3').value=='local75'
+        assert t.dataframe[0].value['Wins'].str.endswith('/20').all()
+    t.segmented_control(key='heads_acquisition_v2').set_value(app.COMPARE).run()
+    assert not t.exception and t.dataframe[-1].value['Budget'].max()==2000
+    t.segmented_control(key='heads_acquisition_v2').set_value('random').run()
+    assert t.multiselect[0].value==['blend30','local75','supervised']
+    t.multiselect[0].set_value([]).run()
+    t.segmented_control(key='heads_acquisition_v2').set_value('maxherding').run()
+    assert not t.exception and t.multiselect[0].value==[]
+    t.multiselect[0].set_value(['blend30','one_nn']).run()
+    t.segmented_control(key='heads_view').set_value('Pseudocode').run()
+    t.segmented_control(key='heads_view').set_value('Accuracy').run()
+    assert not t.exception and t.multiselect[0].value==['blend30','one_nn']
+    print('Verified paired results, persistent classifier choices and both budget ranges.')
 if __name__=='__main__':check()
