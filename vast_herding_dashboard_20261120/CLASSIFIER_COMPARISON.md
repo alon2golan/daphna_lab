@@ -4,7 +4,7 @@
 
 **1. Fix the labeled images.** Pick an acquisition method and a budget. Copy the observed labels and image IDs into $L$. Give every classifier the same $L$. NPC first applies its original AUM filter, so the number of labels used can be smaller than the budget.
 
-**Random · clean CIFAR-100 BYOL only.** Shuffle the 45,000 eligible training images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global, 1NN and Itai all use those same images. At 100 labels the shuffle covers 57 classes. At 200 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
+**Random · CIFAR-100 BYOL, clean and CIFAR-100N separately.** Shuffle the 45,000 eligible training images once with seed 0. At each budget $B$, take the first $B$ images without replacement. Selection ignores features, labels and class balance. Local, Global, 1NN, Itai, MLP and fully supervised ResNet-18 all use those same images. At 100 labels the shuffle covers 57 classes. At 200 labels it keeps those 100 images and adds the next 100, reaching 87 classes.
 
 **2. Normalize each feature.** Divide the image vector by its length, $z_i=x_i/\|x_i\|$. The dot product $z_i^\top z_j$ measures cosine similarity. A larger value means closer images.
 
@@ -53,6 +53,7 @@ If the cat prototype scores 0.81 and the dog prototype scores 0.59, predict **ca
 |---|---|
 | 1NN | Return the label of the closest image in the original normalized features. |
 | MLP | Train a neural classifier for 300 epochs with a separate validation set. Predict the class with the highest output score. |
+| Fully supervised · Random only | Start a fresh CIFAR ResNet-18 on the same labeled raw images at each budget. Use no pretrained features. Train for 200 epochs with flips and random crops, SGD, momentum 0.9, weight decay 0.0005 and cosine decay from 0.1. Check the same clean validation split every five epochs and test the best checkpoint. |
 | Itai · protected VAST | Spread the observed labels over a training graph, then train a student MLP on observed and admitted soft labels. |
 
 ### Itai’s default protected propagation
@@ -69,4 +70,4 @@ Here $S$ is the sender set. Stop when the remaining receiver count stops decreas
 
 **7. Measure accuracy.** Compare predictions to the clean test labels at every budget. Subtract the reference accuracy at that same budget to get the gain in percentage points. A change from 42% to 45% is **+3 pp**. Count strict wins and average gains over the budgets where both scores exist.
 
-**Extended budgets.** Continue the original selections in batches of 100. Evaluate every 100 labels up to 2,000 and every 500 from 2,500 through 10,000. On ImageNet50, ProbCover reaches complete coverage at 9,047. Every remaining image has zero marginal gain. We take the smallest unused ID first. This affects the last two checkpoints. Missing measurements stay blank.
+**Extended budgets.** Continue the original selections in batches of 100. Evaluate every 100 labels up to 2,000 and every 500 from 2,500 through 10,000. Random also includes 11,000 through 25,000 in steps of 1,000. On ImageNet50, ProbCover reaches complete coverage at 9,047. Every remaining image has zero marginal gain. We take the smallest unused ID first. This affects the last two checkpoints. Missing measurements stay blank.

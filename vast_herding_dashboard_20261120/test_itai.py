@@ -21,10 +21,10 @@ def check():
     for method in app.ACQUISITIONS:
         g=both[both.method==method]
         k=raw[(raw.method==method)&raw.budget.isin(g.budget)].sort_values('budget')
-        np.testing.assert_allclose(g.itai.dropna(),k.itai)
+        np.testing.assert_allclose(g[g.budget<=10000].itai.dropna(),k.itai)
         fig=app.plot(g,['itai','global'])
         assert fig.data[0].name==app.HEADS['itai']
-        assert list(fig.data[0].x)==list(k.budget)
+        assert list(fig.data[0].x)==list(g.dropna(subset=["itai"]).budget)
         diff=app.plot(g,['itai','global'],'itai')
         np.testing.assert_array_equal(diff.data[0].y,0)
         np.testing.assert_allclose(diff.data[1].y,(g['global']-g.itai).dropna().round(6))
@@ -57,7 +57,7 @@ def check():
     t.segmented_control(key='heads_view').set_value('Accuracy vs. reference').run()
     t.selectbox(key='heads_global_reference').select('npc').run()
     t.selectbox(key='heads_condition').select('cifar100n').run()
-    assert not t.exception and set(t.multiselect[0].value)==set(app.AL)
+    assert not t.exception and set(t.multiselect[0].value)==set(app.ACQUISITIONS)
     t.selectbox(key='heads_dataset').select('ImageNet50').run()
     t.selectbox(key='heads_condition').select('asym50').run()
     assert not t.exception and set(t.multiselect[0].value)==set(app.AL)

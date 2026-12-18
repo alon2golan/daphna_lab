@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from vast_herding_dashboard_20261120 import classifier_sync
+from vast_herding_dashboard_20261120 import classifier_sync, random25
 from vast_herding_dashboard_20261120.budget_bands import RANGES, BUDGETS
 
 
@@ -26,6 +26,7 @@ STYLES = {
     'global': ('Global neighbours','#F08316','diamond'),
     'one_nn': ('1NN','#A457D6','triangle-up'),
     'mlp': ('MLP','#069C78','square'),
+    'supervised': ('Fully supervised · ResNet-18','#654534','triangle-down'),
     'itai': ('Itai · protected VAST','#DE3552','star'),
 }
 # One preselected ProbCover graph per feature bank, shared by every classifier.
@@ -48,7 +49,7 @@ def extended():
     return ext
 
 def budget_view(data, key, bank, methods):
-    budgets = BUDGETS
+    budgets = random25.GRID if methods == ["random"] else BUDGETS
     if key is not None:
         sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
         budgets=BUDGETS[RANGES[sel]]
@@ -95,23 +96,17 @@ def measurements():
     return classifier_sync.add_itai(data.drop(columns="five_nn").sort_values("budget"))
 
 
-def random_scores(clean):
-    rows = pd.read_csv(RANDOM)
-    assert rows.bank.eq("byol").all() and rows.condition.eq("clean").all()
-    assert rows.method.eq("random").all() and rows.seed.eq(0).all()
-    assert rows.budget.tolist() == list(range(100, 2001, 100))
-    assert rows.fitted_count.eq(rows.budget).all() and rows.test_count.eq(10000).all()
-    assert set(rows.annotation_sha256) == set(clean.annotation_sha256)
-    assert set(rows.membership_key).isdisjoint(clean.membership_key)
-    more=extended()
-    if not more.empty:
-        more=more[(more.method=="random")&(more.condition=="clean")][rows.columns]
-        rows=pd.concat([rows,more],ignore_index=True)
-    return classifier_sync.add_itai(rows)
+def random_scores(data):
+    assert data.condition.nunique() == 1 and data.bank.eq('byol').all()
+    rows = random25.scores(data.condition.iloc[0])
+    assert set(rows.annotation_sha256) == set(data.annotation_sha256)
+    assert set(rows.membership_key).isdisjoint(data.membership_key)
+    return rows
 
 
 def plot(block, chosen, ref=None, *, styles=STYLES):
     fig = go.Figure()
+    long_random = ('method' in block and block.method.eq('random').all()) or block.budget.max()>10000
     for key in chosen:
         name, color, marker = styles[key]
         values = block[key] if ref is None else (block[key] - block[ref]).round(6)
@@ -134,6 +129,9 @@ def plot(block, chosen, ref=None, *, styles=STYLES):
                       legend=dict(orientation="h", y=-.17))
     lo,hi=BUDGETS[0],BUDGETS[-1]
     ticks=[lo]+[b for b in BUDGETS if b%1000==0]
+    if long_random:
+        hi = random25.GRID[-1]
+        ticks = [lo, *range(2000, 25000, 2000), 25000]
     fig.update_xaxes(title_text="Label budget", tickvals=ticks, tickformat=",d", hoverformat=",d",
                      range=[lo-50,hi+75])
     fig.update_yaxes(title_text="Test accuracy" if ref is None else f"Gain vs. {styles[ref][0]} (pp)",
@@ -206,7 +204,7 @@ def compare_global(data, has_random, relative):
             st.caption("Gains use budgets measured for both methods. The gray reference is at zero.")
         st.plotly_chart(plot(wide, lines, ref if relative else None, styles=AL_STYLES),
                         width="stretch", key="heads_plot_global", config={"displaylogo":False})
-        st.caption("Each line ends at its latest measured budget. Random is available on clean CIFAR-100 BYOL.")
+        st.caption("Each line ends at its latest measured budget. Random extends to 25,000 for CIFAR-100 BYOL with clean or human labels.")
     with board:
         st.caption("Each row uses only budgets shared with "+ACQUISITIONS[ref]+". Gains are in percentage points.")
         summary = global_scorecard(wide, selected, ref)
@@ -236,7 +234,7 @@ def page():
     case = c3.selectbox("Noise condition", [c for c in CASES if c in set(data.condition)],
                         format_func=CASES.get, key="heads_condition")
     data = data[data.condition.eq(case)]
-    has_random = bank == "byol" and case == "clean"
+    has_random = bank == "byol" and case in ("clean", "cifar100n")
     controls = dict(AL)
     if has_random:
         controls["random"] = "Random"
@@ -248,19 +246,24 @@ def page():
     if which == COMPARE:
         compare_global(data,has_random,view=="Accuracy vs. reference")
         if classifier_sync.ENABLED.is_file():
-            classifier_sync.live_updates()
+            classifier_sync.live_updates(random_grid=has_random and which in (COMPARE, "random"))
         return
     methods = [which]
     if which == "random":
         data = random_scores(data)
         st.caption("Uniform sampling without replacement from 45,000 training images. "
                    "All classifiers use the same first B images of one shuffle (seed 0) at budget B.")
+        st.caption("MLP uses frozen BYOL features. Fully supervised trains a fresh ResNet-18 on the raw images at each budget. "
+                   "Both select checkpoints using the same 5,000 held-out clean validation images.")
+        st.caption(" · ".join(f"{HEADS[k]} {data[k].count()}/{len(data)}" for k in random25.EPOCHS))
     else:
         data = data[data.method.isin(methods)]
     data=budget_view(data,None,bank,methods)
     available = [key for key in HEADS if key in data]
-    refs = [key for key in ["mlp","one_nn","global","local","itai"] if key in available]
-    prefix = "heads_random_" if which == "random" else "heads_"
+    refs = [key for key in ["mlp","one_nn","global","local","itai","supervised"] if key in available]
+    if which == "random":
+        refs = ["one_nn", "global", "local", "mlp", "itai", "supervised"]
+    prefix = "heads_random25_" if which == "random" else "heads_"
     left, right = st.columns([3,1])
     chosen = left.multiselect("Classifiers", available, default=available, format_func=HEADS.get,
                               key=prefix+"selected_v2")
@@ -312,7 +315,7 @@ def page():
         else:
             st.dataframe(summary, hide_index=True, width="stretch")
         budgets = sorted(data.budget.unique(), reverse=True)
-        budget = st.selectbox("Accuracy at label budget", budgets, key="heads_budget")
+        budget = st.selectbox("Accuracy at label budget", budgets, key="heads_random_budget" if which=="random" else "heads_budget")
         detail = data[data.budget.eq(budget)].copy()
         detail["method"] = detail.method.map(ACQUISITIONS)
         columns = ["method","fitted_count",*dict.fromkeys([*chosen,ref])]
@@ -325,4 +328,4 @@ def page():
     st.download_button("Download matched scores", data.to_csv(index=False), file_name=f"{bank}_{case}_classifiers.csv",
                        mime="text/csv", key="heads_csv")
     if classifier_sync.ENABLED.is_file():
-        classifier_sync.live_updates()
+        classifier_sync.live_updates(random_grid=has_random and which in (COMPARE, "random"))

@@ -100,33 +100,41 @@ def pull():
     return len(heads),len(scores)
 
 
-def refresh_snapshot():
+def refresh_snapshot(random_grid=False):
     try:
+        if random_grid:
+            from vast_herding_dashboard_20261120 import random25
+            return random25.pull()
         return pull()
     except (OSError,subprocess.SubprocessError,ValueError,TypeError,KeyError,AssertionError,EOFError):
         return None
 
 
 @st.cache_resource
-def sync_state():
+def sync_state(random_grid=False):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Lock
     return dict(pool=ThreadPoolExecutor(max_workers=1),lock=Lock(),future=None,last=0)
 
 
 @st.fragment(run_every=30)
-def live_updates():
+def live_updates(random_grid=False):
     import time
-    state=sync_state()
-    stamp=tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in (LONG,ITAI))
-    previous=st.session_state.get('classifier_stamp',stamp)
-    st.session_state['classifier_stamp']=stamp
+    state=sync_state(random_grid)
+    paths = (LONG, ITAI)
+    if random_grid:
+        from vast_herding_dashboard_20261120 import random25
+        paths = (random25.SCORES,)
+    stamp=tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in paths)
+    key='classifier_stamp_'+str(random_grid)
+    previous=st.session_state.get(key,stamp)
+    st.session_state[key]=stamp
     if stamp!=previous:
         st.rerun()
     with state['lock']:
         task=state['future']
         if task is None or (task.done() and time.monotonic()-state['last']>180):
-            task=state['future']=state['pool'].submit(refresh_snapshot)
+            task=state['future']=state['pool'].submit(refresh_snapshot,random_grid)
             state['last']=time.monotonic()
     if not task.done():
         st.caption("Showing verified scores while checking Phoenix for completed fits.")

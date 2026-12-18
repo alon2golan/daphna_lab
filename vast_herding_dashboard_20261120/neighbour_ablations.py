@@ -36,7 +36,8 @@ K=[1,2,3,5,7,10,13,20,30,50,100,200,500,1000]
 EXP=[-.25,0,.05,.1,.15,.2,.25,.3,.4,.5,.6,.75,1.]
 REGS=[.0001,.001,.01,.03,.1,.2,.3,.5,.75,.9]
 AQUA='#007F74'
-COLORS=['#1469CE',AQUA,'#CB462F','#8455C3','#EB9205','#7D4C37','#B12F78','#358BBA','#65676B']
+ORIGINAL_COLORS={REF:'#1479E7',GLOB:'#F08316'}
+COLORS=['#43528C',AQUA,'#CB462F','#8455C3','#939624','#7D4C37','#B12F78','#358BBA','#65676B']
 
 def label(key):
     if key in SPECIAL:return SPECIAL[key]
@@ -138,7 +139,7 @@ def curve(data,keys,ref=None,budgets=None):
         fig.add_scatter(name=label(k),x=budgets,y=y,customdata=vals,
                         mode='lines' if k==ref else 'lines+markers',
                         marker=dict(size=6),line=dict(width=3 if k in [ref,REG,STABLE] else 2.3,
-                        color='#858A94' if k==ref else COLORS[i%len(COLORS)]),
+                        color=ORIGINAL_COLORS.get(k,'#858A94' if k==ref else COLORS[i%len(COLORS)])),
                         hovertemplate=label(k)+' · '+hover+'<extra></extra>')
     fig.update_layout(height=485,margin=dict(l=10,r=10,t=8,b=15),hovermode='x unified',
                       legend=dict(orientation='h',y=-.17))
