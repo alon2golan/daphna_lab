@@ -129,22 +129,22 @@ def refinements(data):
                      'Wins':int((gain>0).sum()),'Ties':int((gain==0).sum()),'Pairs':gain.size})
     return pd.DataFrame(rows)
 
-def curve(data,keys,ref=None,budgets=None):
+def curve(data,keys,ref=None,budgets=None,*,labeler=label):
     if budgets is None:budgets=BUDGETS[:data[keys[0]].shape[1]]
     fig=go.Figure()
     for i,k in enumerate(keys):
         vals=data[k].mean(0)
         y=vals if ref is None else (vals-data[ref].mean(0)).round(8)
         hover='%{y:.2f}%' if ref is None else '%{y:+.2f} pp · %{customdata:.2f}%'
-        fig.add_scatter(name=label(k),x=budgets,y=y,customdata=vals,
+        fig.add_scatter(name=labeler(k),x=budgets,y=y,customdata=vals,
                         mode='lines' if k==ref else 'lines+markers',
                         marker=dict(size=6),line=dict(width=3 if k in [ref,REG,STABLE] else 2.3,
                         color=ORIGINAL_COLORS.get(k,'#858A94' if k==ref else COLORS[i%len(COLORS)])),
-                        hovertemplate=label(k)+' · '+hover+'<extra></extra>')
+                        hovertemplate=labeler(k)+' · '+hover+'<extra></extra>')
     fig.update_layout(height=485,margin=dict(l=10,r=10,t=8,b=15),hovermode='x unified',
                       legend=dict(orientation='h',y=-.17))
     fig.update_xaxes(title_text='Label budget',range=[budgets[0]-45,budgets[-1]+75],tickvals=[budgets[0],*[b for b in budgets[1:] if b%(1000 if budgets[-1]>2000 else 200)==0]],tickformat=',d')
-    fig.update_yaxes(title_text='Accuracy (%)' if ref is None else 'Gain vs. '+label(ref)+' (pp)',zeroline=False)
+    fig.update_yaxes(title_text='Accuracy (%)' if ref is None else 'Gain vs. '+labeler(ref)+' (pp)',zeroline=False)
     return fig
 
 def heat(data,ref,end,kind):
@@ -261,9 +261,13 @@ def fixed_blend_view(bundle):
 
 def page():
     st.title('Neighbour ablations')
-    default='Fixed blend' if st.query_params.get('study')=='fixed-blend' else 'Accuracy'
-    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Fixed blend','Pseudocode','NPC filter · ImageNet50'],
+    default={'fixed-blend':'Fixed blend','abcd':'A–D'}.get(st.query_params.get('study'),'Accuracy')
+    view=st.segmented_control('View',['Accuracy','Accuracy vs. reference','Fixed blend','A–D','Pseudocode','NPC filter · ImageNet50'],
                               default=default,key='abl_view') or 'Accuracy'
+    if view=='A–D':
+        from vast_herding_dashboard_20261120 import neighbour_interpolation
+        neighbour_interpolation.page(BANKS,CASES,METHODS,curve)
+        return
     if view=='Fixed blend':
         fixed_blend_view(bundle_with_metrics())
         return
