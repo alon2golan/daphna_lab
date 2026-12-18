@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from vast_herding_dashboard_20261120 import classifier_sync, random25
+from vast_herding_dashboard_20261120 import classifier_sync, random25, random_panel
 from vast_herding_dashboard_20261120.budget_bands import RANGES, BUDGETS
 
 
@@ -49,7 +49,7 @@ def extended():
     return ext
 
 def budget_view(data, key, bank, methods):
-    budgets = random25.GRID if methods == ["random"] else BUDGETS
+    budgets = random25.GRID if methods == ["random"] and data.budget.max()>10000 else BUDGETS
     if key is not None:
         sel=st.segmented_control("Budget range",list(RANGES),default="100–10,000",key=key) or "100–10,000"
         budgets=BUDGETS[RANGES[sel]]
@@ -57,7 +57,11 @@ def budget_view(data, key, bank, methods):
     if "probcover" in methods and bank=="imagenet50" and budgets[-1]>9000:
         st.caption("At 9,047 labels ProbCover covered the entire pool. The 9,500 and 10,000 points break zero-gain ties by lowest unused image ID.")
     gaps=[ACQUISITIONS.get(m,m.title()) for m in methods if data[data.method==m].budget.nunique()<len(budgets)]
-    if gaps:st.caption("Results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
+    stop = {"asym30":2500, "asym40":2200, "asym50":1600, "sym50":3500}
+    if methods==["npc"] and bank=="imagenet50" and not data.empty and data.condition.iloc[0] in stop:
+        st.caption(f"NPC ends at {data.budget.max():,} displayed labels. AUM retained zero images at "
+                   f"{stop[data.condition.iloc[0]]:,}, so later rounds have no classifier to evaluate.")
+    elif gaps:st.caption("Results are incomplete for "+", ".join(gaps)+". Only available measurements are plotted.")
     if data.empty:
         st.info("No measurements available for this combination yet.")
         st.stop()
@@ -97,8 +101,8 @@ def measurements():
 
 
 def random_scores(data):
-    assert data.condition.nunique() == 1 and data.bank.eq('byol').all()
-    rows = random25.scores(data.condition.iloc[0])
+    assert data.condition.nunique() == data.bank.nunique() == 1
+    rows = random_panel.scores(data.bank.iloc[0], data.condition.iloc[0])
     assert set(rows.annotation_sha256) == set(data.annotation_sha256)
     assert set(rows.membership_key).isdisjoint(data.membership_key)
     return rows
@@ -106,7 +110,9 @@ def random_scores(data):
 
 def plot(block, chosen, ref=None, *, styles=STYLES):
     fig = go.Figure()
-    long_random = ('method' in block and block.method.eq('random').all()) or block.budget.max()>10000
+    long_random = block.budget.max()>10000 or (
+        'method' in block and block.method.eq('random').all() and not block.empty
+        and (block.bank.iloc[0],block.condition.iloc[0]) in random_panel.SPECIAL)
     for key in chosen:
         name, color, marker = styles[key]
         values = block[key] if ref is None else (block[key] - block[ref]).round(6)
@@ -234,7 +240,7 @@ def page():
     case = c3.selectbox("Noise condition", [c for c in CASES if c in set(data.condition)],
                         format_func=CASES.get, key="heads_condition")
     data = data[data.condition.eq(case)]
-    has_random = bank == "byol" and case in ("clean", "cifar100n")
+    has_random = (bank,case) in random_panel.SPECIAL or random_panel.PANEL.exists()
     controls = dict(AL)
     if has_random:
         controls["random"] = "Random"
@@ -251,10 +257,11 @@ def page():
     methods = [which]
     if which == "random":
         data = random_scores(data)
-        st.caption("Uniform sampling without replacement from 45,000 training images. "
-                   "All classifiers use the same first B images of one shuffle (seed 0) at budget B.")
-        st.caption("MLP uses frozen BYOL features. Fully supervised trains a fresh ResNet-18 on the raw images at each budget. "
-                   "Both select checkpoints using the same 5,000 held-out clean validation images.")
+        pool = 57847 if bank=="imagenet50" else 45000
+        st.caption(f"Random uses the first B images of one seed-0 shuffle of {pool:,} eligible training images. "
+                   "Every classifier receives the same labeled images at budget B.")
+        st.caption(f"MLP uses frozen {features[bank]} features. Fully supervised trains ResNet-18 from scratch on raw images. "
+                   "CIFAR-100 uses the same raw-image fit across both encoders when the labels and image order match.")
         st.caption(" · ".join(f"{HEADS[k]} {data[k].count()}/{len(data)}" for k in random25.EPOCHS))
     else:
         data = data[data.method.isin(methods)]
@@ -284,14 +291,12 @@ def page():
                 st.caption(f"At 1,000 labels LowBudgetAUM kept {int(at.fitted_count.iloc[0])} images. "
                            "See [Neighbour ablations](/neighbour-ablations) → NPC filter · ImageNet50 "
                            "for the same selections with cross-validation or all labels.")
-    if "itai" in lines or ref == "itai":
+    if which!="random" and ("itai" in lines or ref == "itai"):
         ready = data.itai.count()
         if ready < len(data):
             st.caption(f"Itai · protected VAST has {ready} of {len(data)} displayed budgets. Stars mark completed fits.")
-    if "mlp" in data and data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
+    if which!="random" and "mlp" in data and data.mlp.isna().any() and ("mlp" in lines or ref == "mlp"):
         st.caption(f"{data.mlp.isna().sum()} MLP scores are pending. Comparisons use only measured pairs.")
-    if "npc" in methods and bank=="imagenet50" and case=="asym50":
-        st.caption("NPC ends at 1,500 labels because AUM retained zero images at 1,600.")
     curves, scores = st.tabs(["Learning curves", "Scorecard"])
     with curves:
         if relative:

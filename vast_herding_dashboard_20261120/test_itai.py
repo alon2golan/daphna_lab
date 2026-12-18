@@ -60,7 +60,7 @@ def check():
     assert not t.exception and set(t.multiselect[0].value)==set(app.ACQUISITIONS)
     t.selectbox(key='heads_dataset').select('ImageNet50').run()
     t.selectbox(key='heads_condition').select('asym50').run()
-    assert not t.exception and set(t.multiselect[0].value)==set(app.AL)
+    assert not t.exception and set(t.multiselect[0].value)==set(app.ACQUISITIONS)
     t.segmented_control(key='heads_view').set_value('Pseudocode').run()
     assert 'protected VAST' in t.markdown[-1].value
     print('Verified label-set identities, per-acquisition curves, relative scores and Global-only comparisons.')

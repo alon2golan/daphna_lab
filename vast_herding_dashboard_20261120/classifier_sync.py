@@ -103,8 +103,8 @@ def pull():
 def refresh_snapshot(random_grid=False):
     try:
         if random_grid:
-            from vast_herding_dashboard_20261120 import random25
-            return random25.pull()
+            from vast_herding_dashboard_20261120 import random25, random_panel
+            return random_panel.pull(), random25.pull()
         return pull()
     except (OSError,subprocess.SubprocessError,ValueError,TypeError,KeyError,AssertionError,EOFError):
         return None
@@ -123,8 +123,8 @@ def live_updates(random_grid=False):
     state=sync_state(random_grid)
     paths = (LONG, ITAI)
     if random_grid:
-        from vast_herding_dashboard_20261120 import random25
-        paths = (random25.SCORES,)
+        from vast_herding_dashboard_20261120 import random25, random_panel
+        paths = (random25.SCORES,random_panel.FITS)
     stamp=tuple(p.stat().st_mtime_ns if p.exists() else 0 for p in paths)
     key='classifier_stamp_'+str(random_grid)
     previous=st.session_state.get(key,stamp)
