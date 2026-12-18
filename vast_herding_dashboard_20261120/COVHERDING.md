@@ -14,20 +14,26 @@ The first method **selects** the next image. The second computes **how much each
 
 - **ProbCover** gives one point if $j$ lies within the radius of $i$ and is still uncovered. The radius is 0.65 for CIFAR-100. ImageNet50 offers 0.85 and 0.65. Each image is inside its own ball.
 
-$$O_j(S)=\mathbf 1\{\forall s\in S,\ d(s,j)\ge r\}, \qquad
-P_{ij}(S)=\mathbf 1\{d(i,j)<r\}O_j(S).$$
+$$
+O_j(S)=\mathbf 1\{\forall s\in S,\ d(s,j)\ge r\}, \qquad
+P_{ij}(S)=\mathbf 1\{d(i,j)<r\}O_j(S).
+$$
 
 - **MaxHerding** gives the improvement over the most similar center so far. Its bandwidth is 1. The best similarity is zero when $S$ is empty.
 
-$$K_{ij}=\exp(-d(i,j)^2),\qquad
-M_{ij}(S)=\max\left(0,K_{ij}-\max_{s\in S}K_{sj}\right).$$
+$$
+K_{ij}=\exp(-d(i,j)^2),\qquad
+M_{ij}(S)=\max\left(0,K_{ij}-\max_{s\in S}K_{sj}\right).
+$$
 
 For example, increasing a target's best similarity from 0.60 to 0.85 earns 0.25. A candidate with similarity 0.50 earns zero.
 
 **3. Compute uncertainty for the two uncertainty variants.** For each image $t$, sort **all** $m=|L|$ labeled images by distance to $t$. Write their observed labels in that order as $y_{(1)},\ldots,y_{(m)}$. Set aside the closest. Draw $m$ times with replacement from the remaining $m-1$. The uncertainty $u_t$ is the probability that the closest drawn image has a different label from $y_{(1)}$. The code calculates this exactly.
 
-$$u_t=\sum_{k=2}^{m}\mathbf 1\{y_{(k)}\ne y_{(1)}\}
-\left[\left(\frac{m-k+1}{m-1}\right)^m-\left(\frac{m-k}{m-1}\right)^m\right].$$
+$$
+u_t=\sum_{k=2}^{m}\mathbf 1\{y_{(k)}\ne y_{(1)}\}
+\left[\left(\frac{m-k+1}{m-1}\right)^m-\left(\frac{m-k}{m-1}\right)^m\right].
+$$
 
 With labels cat, dog, cat, the prediction changes whenever the dog is drawn. Its probability is $1-(1/2)^3=0.875$. The radius does not restrict the labeled images used for this calculation.
 
@@ -43,7 +49,9 @@ If two images contribute 1 each, with uncertainties 0.1 and 0.8 and center uncer
 
 **5. Choose 100 distinct images.** Use the first method in the combination. Write $B=M$ for MaxHerding or $B=P$ for ProbCover. Pick the available image giving the largest weighted gain.
 
-$$i^*=\arg\max_{i\notin L\cup Q}\sum_j\omega_j B_{ij}(L\cup Q).$$
+$$
+i^*=\arg\max_{i\notin L\cup Q}\sum_j\omega_j B_{ij}(L\cup Q).
+$$
 
 Add $i^*$ to $Q$ immediately. Recompute the gains for the next pick while keeping $\omega$ fixed. For example, a gain of 0.25 on a target of weight 2.6 contributes 0.65 to the candidate score. The image just selected counts toward coverage even though its label is still unknown.
 

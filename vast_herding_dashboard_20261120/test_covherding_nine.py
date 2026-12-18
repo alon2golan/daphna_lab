@@ -109,6 +109,9 @@ def test_interface():
     app.segmented_control(key="cov9_view").set_value("Pseudocode").run()
     assert not app.exception and not app.expander and not app.get("plotly_chart")
     text = app.markdown[-1].value
+    # Multiline display math must use standalone delimiters. Otherwise the
+    # Markdown parser can swallow all later text into one KaTeX expression.
+    assert [line.strip() for line in text.splitlines() if "$$" in line] == ["$$"] * 8
     assert all(v in text for v in [*cov.FAMILIES, *cov.PLACEMENTS])
     assert all(v in text for v in cov.REFERENCES.values())
     assert not any(v in text for v in ["5-NN", "pilot", "density vote"])
