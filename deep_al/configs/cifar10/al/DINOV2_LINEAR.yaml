@@ -1,0 +1,41 @@
+# Linear probe on frozen DINOv2 ViT-S/14 features.
+# Run with: --eval_model_type from_features --features_tag dinov2  (needs $DEEP_AL_DINOV2_DIR, see deep_al/docs/DR_dinov2_cifar.md)
+# The optimizer settings match RESNET18.yaml, so results are comparable with the existing SimCLR from_features runs.
+RNG_SEED: 1
+DATASET:
+  NAME: CIFAR10
+  ROOT_DIR: './data'
+  VAL_RATIO: 0.1
+  AUG_METHOD: 'hflip'
+MODEL:
+  TYPE: dinov2_vits14  # names the output folder only; the head is sized from the loaded features
+  NUM_CLASSES: 10
+OPTIM:
+  TYPE: 'sgd'
+  BASE_LR: 0.025
+  LR_POLICY: cos
+  LR_MULT: 0.1
+  MAX_EPOCH: 200
+  MOMENTUM: 0.9
+  NESTEROV: True
+  WEIGHT_DECAY: 0.0003
+  GAMMA: 0.1
+TRAIN:
+  SPLIT: train
+  BATCH_SIZE: 100
+  IM_SIZE: 32
+  EVAL_PERIOD: 2
+TEST:
+  SPLIT: test
+  BATCH_SIZE: 200
+  IM_SIZE: 32
+DATA_LOADER:
+  NUM_WORKERS: 4
+CUDNN:
+  BENCHMARK: True
+ACTIVE_LEARNING:
+  INIT_L_RATIO: 0.
+  MAX_ITER: 32
+  FINE_TUNE: False
+  DELTA_RESOLUTION: 0.05
+  MAX_DELTA: 1.0

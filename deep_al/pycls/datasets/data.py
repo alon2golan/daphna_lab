@@ -123,7 +123,15 @@ class Data:
             norm_mean = []
             norm_std = []
 
-            if self.dataset in ["CIFAR10", "CIFAR100", 'IMBALANCED_CIFAR10', 'IMBALANCED_CIFAR100', "CIFAR10_SPARSE"]:
+            if self.dataset in ["CIFAR10", "CIFAR100"] and self.cfg.MODEL.TYPE.startswith('dinov2_'):
+                # DINOv2 fine-tuning: ViT/14 at 224 px with ImageNet statistics (same as extract_dinov2_features.py)
+                norm_mean = [0.485, 0.456, 0.406]
+                norm_std = [0.229, 0.224, 0.225]
+                if self.eval_mode:
+                    return [transforms.Resize(224, interpolation=transforms.InterpolationMode.BICUBIC),
+                            transforms.ToTensor(), transforms.Normalize(norm_mean, norm_std)]
+                ops = [transforms.RandomResizedCrop(224, scale=(0.5, 1.), interpolation=transforms.InterpolationMode.BICUBIC)]
+            elif self.dataset in ["CIFAR10", "CIFAR100", 'IMBALANCED_CIFAR10', 'IMBALANCED_CIFAR100', "CIFAR10_SPARSE"]:
                 ops = [transforms.RandomCrop(32, padding=4)]
                 norm_mean = [0.4914, 0.4822, 0.4465]
                 norm_std = [0.247 , 0.2435, 0.2616]

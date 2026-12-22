@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import torch
 
@@ -53,6 +55,23 @@ DATASET_FEATURES_DICT = {
         }
 }
 
+# DINOv2 features for CIFAR are produced by deep_al/tools/extract_dinov2_features.py
+# and laid out as $DEEP_AL_DINOV2_DIR/<dataset lower>_<tag>/{train,test}_features.npy,
+# e.g. features_tag='dinov2' (ViT-S/14) -> $DEEP_AL_DINOV2_DIR/cifar10_dinov2/train_features.npy.
+DINOV2_FEATURES_ENV = 'DEEP_AL_DINOV2_DIR'
+DINOV2_DATASETS = ('CIFAR10', 'CIFAR100')
+
+
+def dinov2_features_path(ds_name, features_tag, train, root=None):
+    """Path of a DINOv2 feature file written by tools/extract_dinov2_features.py."""
+    root = root or os.environ.get(DINOV2_FEATURES_ENV)
+    if not root:
+        raise KeyError(f"{ds_name}_{features_tag}: set ${DINOV2_FEATURES_ENV} to the folder "
+                       f"that tools/extract_dinov2_features.py wrote to")
+    split = 'train' if train else 'test'
+    return os.path.join(root, f'{ds_name.lower()}_{features_tag}', f'{split}_features.npy')
+
+
 def get_dataset_name_with_tag(ds_name, features_tag=None):
     """
     Constructs the dataset name with the features tag if provided.
@@ -87,7 +106,11 @@ def load_features(ds_name, seed=1, train=True, normalized=True, features_tag=Non
     full_ds_name = get_dataset_name_with_tag(ds_name, features_tag)
     
     split = "train" if train else "test"
-    fname = DATASET_FEATURES_DICT[split][full_ds_name].format(seed=seed)
+    if (full_ds_name not in DATASET_FEATURES_DICT[split] and ds_name in DINOV2_DATASETS
+            and features_tag and features_tag.startswith('dinov2')):
+        fname = dinov2_features_path(ds_name, features_tag, train)
+    else:
+        fname = DATASET_FEATURES_DICT[split][full_ds_name].format(seed=seed)
     if fname.endswith('.npy'):
         features = np.load(fname)
     elif fname.endswith('.pth'):

@@ -46,10 +46,21 @@ def construct_optimizer(cfg, model, opt_init_state=None):
         ]
     else:
         optim_params = model.parameters()
-    
+
+    # Pretrained backbone (DINOv2 fine-tuning): backbone at BASE_LR * BACKBONE_LR_MULT, head at BASE_LR.
+    # Other models keep the original single group over model.parameters().
+    params = model.parameters()
+    if getattr(model, 'pretrained_backbone', False):
+        params = [
+            {"params": [p for p in model.backbone.parameters() if p.requires_grad],
+             "lr": cfg.OPTIM.BASE_LR * cfg.OPTIM.BACKBONE_LR_MULT, "lr_mult": cfg.OPTIM.BACKBONE_LR_MULT},
+            {"params": list(model.head.parameters()), "lr": cfg.OPTIM.BASE_LR, "lr_mult": 1.0},
+        ]
+        params = [g for g in params if g["params"]]
+
     if cfg.OPTIM.TYPE == 'sgd':
         optimizer =  torch.optim.SGD(
-            model.parameters(),
+            params,
             lr=cfg.OPTIM.BASE_LR,
             momentum=cfg.OPTIM.MOMENTUM,
             weight_decay=cfg.OPTIM.WEIGHT_DECAY,
@@ -58,7 +69,7 @@ def construct_optimizer(cfg, model, opt_init_state=None):
         )
     elif cfg.OPTIM.TYPE == 'adam':
         optimizer = torch.optim.Adam(
-            model.parameters(),
+            params,
             lr=cfg.OPTIM.BASE_LR,
             weight_decay=cfg.OPTIM.WEIGHT_DECAY
         )
@@ -125,7 +136,7 @@ def get_epoch_lr(cfg, cur_epoch):
 def set_lr(optimizer, new_lr):
     """Sets the optimizer lr to the specified value."""
     for param_group in optimizer.param_groups:
-        param_group["lr"] = new_lr
+        param_group["lr"] = new_lr * param_group.get("lr_mult", 1.0)
 
 
 def plot_lr_fun():

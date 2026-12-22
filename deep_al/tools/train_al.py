@@ -104,6 +104,11 @@ def prepare_datasets(cfg, args):
         test_data.targets = np.array(test_data.targets)[test_spare_inds].tolist()
         test_data.data = test_data.data[test_spare_inds.astype(int)]
 
+    # Size the from_features head from the features actually loaded (e.g. 384 for DINOv2 ViT-S/14, 768 for ViT-B/14).
+    features = getattr(train_data, 'features', None)
+    if cfg.MODEL.LINEAR_FROM_FEATURES and features is not None and len(features.shape) == 2:
+        cfg.MODEL.FEATURES_DIM = int(features.shape[1])
+
     return data_obj, train_data, test_data, train_size, test_size
 
 

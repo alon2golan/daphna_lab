@@ -2,6 +2,9 @@
 
 """Model and loss construction functions."""
 
+import copy
+import os
+
 from deep_al.pycls.core.net import SoftCrossEntropyLoss
 from deep_al.pycls.models.resnet import *
 from deep_al.pycls.models.vgg import *
@@ -57,11 +60,64 @@ class FeaturesNet(nn.Module):
         else:
             last_dim = in_layers
         self.final = nn.Linear(last_dim, out_layers)
+        # Same contract as ResNet: when set, forward returns (embedding, logits). CoreSet uses it.
+        self.penultimate_active = False
 
     def forward(self, x):
         if self.use_mlp:
             x = self.backbone(x)
-        return self.final(x)
+        logits = self.final(x)
+        if self.penultimate_active:
+            return x, logits
+        return logits
+
+
+# torch.hub backbones are loaded once per process and deep-copied for each new model.
+_HUB_BACKBONES = {}
+
+
+def _load_dinov2_backbone(cfg, name):
+    if name not in _HUB_BACKBONES:
+        repo = cfg.MODEL.DINOV2_REPO
+        source = 'local' if os.path.isdir(repo) else 'github'
+        load_kwargs = {} if source == 'local' else {'trust_repo': True, 'skip_validation': True}
+        _HUB_BACKBONES[name] = torch.hub.load(repo, name, source=source, **load_kwargs).cpu().eval()
+    return copy.deepcopy(_HUB_BACKBONES[name])
+
+
+class DinoV2Classifier(nn.Module):
+    """Pretrained DINOv2 ViT (CLS token) plus a linear head, for end-to-end fine-tuning."""
+
+    def __init__(self, backbone, num_classes, train_last_n_blocks=-1):
+        super().__init__()
+        self.backbone = backbone
+        self.head = nn.Linear(backbone.embed_dim, num_classes)
+        self.pretrained_backbone = True  # optimizer gives backbone params OPTIM.BACKBONE_LR_MULT
+        self.penultimate_active = False
+        if train_last_n_blocks >= 0:
+            for p in self.backbone.parameters():
+                p.requires_grad = False
+            trainable = list(self.backbone.blocks)[len(self.backbone.blocks) - train_last_n_blocks:] if train_last_n_blocks else []
+            for module in trainable + [self.backbone.norm]:
+                for p in module.parameters():
+                    p.requires_grad = True
+
+    def forward(self, x):
+        z = self.backbone(x)  # normalized CLS token
+        logits = self.head(z)
+        if self.penultimate_active:
+            return z, logits
+        return logits
+
+
+def build_dinov2_classifier(cfg):
+    backbone = _load_dinov2_backbone(cfg, cfg.MODEL.TYPE)
+    return DinoV2Classifier(backbone, cfg.MODEL.NUM_CLASSES,
+                            train_last_n_blocks=cfg.MODEL.FINETUNE_LAST_N_BLOCKS)
+
+
+def is_dinov2(cfg):
+    return cfg.MODEL.TYPE.startswith('dinov2_')
 
 
 def get_model(cfg):
@@ -84,8 +140,11 @@ def build_model(cfg):
         return KNeighborsClassifier(n_neighbors=1)
 
     elif cfg.MODEL.LINEAR_FROM_FEATURES:
-        num_features = 384 if cfg.DATASET.NAME in ['IMAGENET50', 'IMAGENET100', 'IMAGENET200'] else 512
-        num_features = 2 if cfg.DATASET.NAME in ['SCENARIO_A', 'HALF_MOON'] else num_features
+        if cfg.MODEL.FEATURES_DIM > 0:
+            num_features = cfg.MODEL.FEATURES_DIM  # set by train_al from the loaded features
+        else:
+            num_features = 384 if cfg.DATASET.NAME in ['IMAGENET50', 'IMAGENET100', 'IMAGENET200'] else 512
+            num_features = 2 if cfg.DATASET.NAME in ['SCENARIO_A', 'HALF_MOON'] else num_features
         use_mlp = cfg.MODEL.USE_MLP
         return FeaturesNet(
             num_features, cfg.MODEL.NUM_CLASSES,
@@ -93,6 +152,9 @@ def build_model(cfg):
             hidden=cfg.MODEL.MLP_HIDDEN,
             dropout=cfg.MODEL.MLP_DROPOUT,
         ).cuda()
+
+    if is_dinov2(cfg):
+        return build_dinov2_classifier(cfg).cuda()
 
     model = get_model(cfg)(num_classes=cfg.MODEL.NUM_CLASSES, use_dropout=True)
     if cfg.DATASET.NAME == 'MNIST':

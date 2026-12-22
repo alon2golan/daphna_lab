@@ -84,6 +84,12 @@ _C.MODEL.LINEAR_FROM_IMAGES = False
 _C.MODEL.USE_MLP = False
 _C.MODEL.MLP_HIDDEN = 256
 _C.MODEL.MLP_DROPOUT = 0.3
+# Input size of the from_features head. 0 = legacy per-dataset default; train_al sets it from the loaded features.
+_C.MODEL.FEATURES_DIM = 0
+# DINOv2 fine-tuning (MODEL.TYPE 'dinov2_vits14', 'dinov2_vitb14', ...): torch.hub repo, or a local clone directory
+_C.MODEL.DINOV2_REPO = 'facebookresearch/dinov2'
+# -1 = fine-tune the whole backbone; N >= 0 = train only the last N transformer blocks (+ final norm)
+_C.MODEL.FINETUNE_LAST_N_BLOCKS = -1
 
 
 # ---------------------------------------------------------------------------- #
@@ -135,6 +141,8 @@ _C.OPTIM.WEIGHT_DECAY = 5e-4
 _C.OPTIM.WARMUP_FACTOR = 0.1
 # Gradually warm up the OPTIM.BASE_LR over this number of epochs
 _C.OPTIM.WARMUP_EPOCHS = 0
+# LR multiplier for pretrained backbone parameters (DINOv2 fine-tuning); the head uses BASE_LR
+_C.OPTIM.BACKBONE_LR_MULT = 0.1
 
 # ---------------------------------------------------------------------------- #
 # Training options
@@ -351,6 +359,12 @@ def get_config_aliases():
                 'MODEL.USE_MLP': False,
             },
             'from_images': {
+                'MODEL.USE_1NN': False,
+                'MODEL.LINEAR_FROM_FEATURES': False,
+                'MODEL.LINEAR_FROM_IMAGES': True,
+            },
+            # End-to-end training of a pretrained backbone (set MODEL.TYPE, e.g. dinov2_vits14, in the yaml)
+            'finetune': {
                 'MODEL.USE_1NN': False,
                 'MODEL.LINEAR_FROM_FEATURES': False,
                 'MODEL.LINEAR_FROM_IMAGES': True,
