@@ -83,7 +83,8 @@ class TypiClust:
         existing_indices = np.arange(len(self.lSet))
         # counting cluster sizes and number of labeled samples per cluster
         cluster_ids, cluster_sizes = np.unique(labels, return_counts=True)
-        cluster_labeled_counts = np.bincount(labels[existing_indices], minlength=len(cluster_ids))
+        # MiniBatchKMeans can leave a cluster empty, so ids may skip values: count by id, then keep the ids present.
+        cluster_labeled_counts = np.bincount(labels[existing_indices], minlength=labels.max() + 1)[cluster_ids]
         clusters_df = pd.DataFrame({'cluster_id': cluster_ids, 'cluster_size': cluster_sizes, 'existing_count': cluster_labeled_counts,
                                     'neg_cluster_size': -1 * cluster_sizes})
         # drop too small clusters
