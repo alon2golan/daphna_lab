@@ -178,8 +178,21 @@ class CoreSetMIPSampling():
     def query(self, lSet, uSet, clf_model, dataset):
 
         assert clf_model.training == False, "Classification model expected in training mode"
-        assert clf_model.penultimate_active == True,"Classification model is expected in penultimate mode"    
-        
+        assert clf_model.penultimate_active == True,"Classification model is expected in penultimate mode"
+
+        if len(lSet) == 0:
+            # No labeled points yet (no warm start): k-center greedy starts from one seeded random
+            # center, then picks budget-1 points greedily. (An empty loader would hang below.)
+            rng = np.random.default_rng(self.cfg.RNG_SEED)
+            first = int(rng.integers(len(uSet)))
+            lb_repr = self.get_representation(clf_model=clf_model, idx_set=uSet[[first]], dataset=dataset)
+            rest = np.delete(uSet, first)
+            ul_repr = self.get_representation(clf_model=clf_model, idx_set=rest, dataset=dataset)
+            greedy_indexes, _ = self.greedy_k_center(labeled=lb_repr, unlabeled=ul_repr)
+            activeSet = np.concatenate([uSet[[first]], rest[greedy_indexes[:-1]]])
+            remainSet = np.setdiff1d(uSet, activeSet)
+            return activeSet, remainSet
+
         print("Extracting Lset Representations")
         lb_repr = self.get_representation(clf_model=clf_model, idx_set=lSet, dataset=dataset)
         print("Extracting Uset Representations")
