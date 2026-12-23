@@ -51,12 +51,7 @@ def construct_optimizer(cfg, model, opt_init_state=None):
     # Other models keep the original single group over model.parameters().
     params = model.parameters()
     if getattr(model, 'pretrained_backbone', False):
-        params = [
-            {"params": [p for p in model.backbone.parameters() if p.requires_grad],
-             "lr": cfg.OPTIM.BASE_LR * cfg.OPTIM.BACKBONE_LR_MULT, "lr_mult": cfg.OPTIM.BACKBONE_LR_MULT},
-            {"params": list(model.head.parameters()), "lr": cfg.OPTIM.BASE_LR, "lr_mult": 1.0},
-        ]
-        params = [g for g in params if g["params"]]
+        params = _pretrained_backbone_groups(cfg, model)
 
     if cfg.OPTIM.TYPE == 'sgd':
         optimizer =  torch.optim.SGD(
@@ -66,6 +61,12 @@ def construct_optimizer(cfg, model, opt_init_state=None):
             weight_decay=cfg.OPTIM.WEIGHT_DECAY,
             dampening=cfg.OPTIM.DAMPENING,
             nesterov=cfg.OPTIM.NESTEROV
+        )
+    elif cfg.OPTIM.TYPE == 'adamw':
+        optimizer = torch.optim.AdamW(
+            params,
+            lr=cfg.OPTIM.BASE_LR,
+            weight_decay=cfg.OPTIM.WEIGHT_DECAY
         )
     elif cfg.OPTIM.TYPE == 'adam':
         optimizer = torch.optim.Adam(
@@ -82,6 +83,34 @@ def construct_optimizer(cfg, model, opt_init_state=None):
         optimizer.load_state_dict(opt_init_state)
 
     return optimizer
+
+
+def _pretrained_backbone_groups(cfg, model):
+    """Parameter groups for a pretrained ViT backbone + head (DINOv2 fine-tuning).
+
+    Head: BASE_LR. Last transformer block and final norm: BASE_LR * BACKBONE_LR_MULT.
+    Block i of L: further * LAYER_DECAY ** (L - 1 - i); patch/pos embeddings and tokens: * LAYER_DECAY ** L.
+    LAYER_DECAY = 1.0 gives the whole backbone BASE_LR * BACKBONE_LR_MULT.
+    """
+    backbone, decay = model.backbone, cfg.OPTIM.LAYER_DECAY
+    num_blocks = len(backbone.blocks)
+    groups = {}
+    for name, p in backbone.named_parameters():
+        if not p.requires_grad:
+            continue
+        if name.startswith('blocks.'):
+            depth = num_blocks - 1 - int(name.split('.')[1])
+        elif name.startswith('norm.'):
+            depth = 0
+        else:  # patch_embed, pos_embed, cls_token, mask_token, register tokens
+            depth = num_blocks
+        groups.setdefault(depth, []).append(p)
+    out = []
+    for depth in sorted(groups):
+        mult = cfg.OPTIM.BACKBONE_LR_MULT * decay ** depth
+        out.append({"params": groups[depth], "lr": cfg.OPTIM.BASE_LR * mult, "lr_mult": mult})
+    out.append({"params": list(model.head.parameters()), "lr": cfg.OPTIM.BASE_LR, "lr_mult": 1.0})
+    return out
 
 
 def lr_fun_steps(cfg, cur_epoch):

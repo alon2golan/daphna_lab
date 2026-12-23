@@ -515,7 +515,7 @@ def train_epoch(train_loader, model, loss_fun, optimizer, train_meter, cur_epoch
     # Update the learning rate
     # Currently we only support LR schedules for only 'SGD' optimizer
     lr = optim.get_epoch_lr(cfg, cur_epoch)
-    if cfg.OPTIM.TYPE == "sgd":
+    if cfg.OPTIM.TYPE in ("sgd", "adamw"):
         optim.set_lr(optimizer, lr)
 
     if torch.cuda.is_available():

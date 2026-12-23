@@ -476,8 +476,11 @@ class Data:
 
         assert isinstance(indexes, np.ndarray), "Indexes has dtype: {} whereas expected is nd.array.".format(type(indexes))
         assert isinstance(batch_size, int), "Batchsize is expected to be of int type whereas currently it has dtype: {}".format(type(batch_size))
-        while len(indexes) < batch_size and len(indexes) > 0:
-            orig_indexes = indexes
+        min_samples = batch_size * max(1, self.cfg.TRAIN.MIN_STEPS_PER_EPOCH)
+        orig_indexes = indexes
+        while len(indexes) < min_samples and len(indexes) > 0:
+            if self.cfg.TRAIN.MIN_STEPS_PER_EPOCH <= 1:
+                orig_indexes = indexes  # original doubling behavior
             indexes = np.concatenate((indexes, orig_indexes))
 
         subsetSampler = SubsetRandomSampler(indexes)

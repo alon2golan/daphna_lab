@@ -84,3 +84,21 @@ Pending (needs a GPU, faiss and the CIFAR data):
 - [ ] Extract CIFAR-10 and CIFAR-100. Check shapes 50000×384 and 10000×384. A kNN probe on CIFAR-10 should reach about 95% or more.
 - [ ] `--debug` smoke run: 7 methods × 2 modes, `--max_iter 2`, on CIFAR-10.
 - [ ] Rerun one existing `RESNET18` SimCLR `from_features` job and confirm its numbers are unchanged.
+
+## Training recipe, revision 2 (2026-12-23)
+
+The budget schedule is 1 to 10 labels per class: CIFAR-10 runs 10→100 in steps of 10, CIFAR-100 runs 100→1000 in steps of 100. Training is 25 epochs, with no warm start.
+
+- **Minimum steps per epoch.** At these budgets the loader only padded the labeled set to a single batch, so 25 epochs meant 25 steps. `TRAIN.MIN_STEPS_PER_EPOCH: 10` repeats the labeled set to fill at least 10 batches, giving 250 or more steps. The default of 1 keeps the old behavior.
+- **Linear probe:** AdamW, lr 1e-2, wd 1e-4, cosine, batch 100, L2-normalized CLS features. CPU sweep on the real features, test accuracy (SGD lr 0.025 for 25 steps → AdamW lr 1e-2 for 250 steps):
+
+  | Dataset | Labels | SGD 0.025, 25 steps | AdamW 1e-2, 250 steps |
+  |---|---|---|---|
+  | CIFAR-10 | 10 | 10.2 | 42.9 |
+  | CIFAR-10 | 100 | 23.1 | 92.7 |
+  | CIFAR-100 | 100 | 2.2 | 30.3 |
+  | CIFAR-100 | 1000 | 2.3 | 72.3 |
+
+  DINOv2's own protocol trains a linear layer with SGD on raw features, with an lr grid search. AdamW at one fixed lr matches its accuracy without the grid.
+- **Fine-tune:** the DeiT/BEiT-style ViT recipe that DINOv2 fine-tuning follows. AdamW, wd 0.05, layer-wise lr decay 0.75: head 3e-3, last block 1e-4, patch embedding about 3e-6. Cosine schedule with 3 warm-up epochs, batch 32, RandomResizedCrop(224) + flip. Not used: mixup/cutmix, RandAugment and drop-path, which add little at 10–1000 labels.
+- **ProbCover/MaxHerding delta:** chosen by the existing `select_delta` rule. Fine-tuning counts as a classifier on raw images (knee point), as `from_images` already does; the linear probe uses the representation-space rule (inflection point).

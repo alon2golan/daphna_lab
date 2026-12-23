@@ -1,6 +1,7 @@
 # Linear probe on frozen DINOv2 ViT-S/14 features.
 # Run with: --eval_model_type from_features --features_tag dinov2  (needs $DEEP_AL_DINOV2_DIR, see deep_al/docs/DR_dinov2_cifar.md)
-# The optimizer settings match RESNET18.yaml, so results are comparable with the existing SimCLR from_features runs.
+# AdamW on L2-normalized features; 25 epochs with at least 10 steps each (>= 250 steps even at 10 labels).
+# Chosen on a CPU sweep (deep_al/docs/DR_dinov2_cifar.md): SGD lr 0.025 for 25 steps barely trains at these budgets.
 RNG_SEED: 1
 DATASET:
   NAME: CIFAR100
@@ -11,20 +12,17 @@ MODEL:
   TYPE: dinov2_vits14  # names the output folder only; the head is sized from the loaded features
   NUM_CLASSES: 100
 OPTIM:
-  TYPE: 'sgd'
-  BASE_LR: 0.025
+  TYPE: 'adamw'
+  BASE_LR: 0.01
   LR_POLICY: cos
-  LR_MULT: 0.1
-  MAX_EPOCH: 200
-  MOMENTUM: 0.9
-  NESTEROV: True
-  WEIGHT_DECAY: 0.0003
-  GAMMA: 0.1
+  MAX_EPOCH: 25
+  WEIGHT_DECAY: 0.0001
 TRAIN:
   SPLIT: train
   BATCH_SIZE: 100
   IM_SIZE: 32
-  EVAL_PERIOD: 2
+  EVAL_PERIOD: 1
+  MIN_STEPS_PER_EPOCH: 10
 TEST:
   SPLIT: test
   BATCH_SIZE: 200

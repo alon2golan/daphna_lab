@@ -143,6 +143,8 @@ _C.OPTIM.WARMUP_FACTOR = 0.1
 _C.OPTIM.WARMUP_EPOCHS = 0
 # LR multiplier for pretrained backbone parameters (DINOv2 fine-tuning); the head uses BASE_LR
 _C.OPTIM.BACKBONE_LR_MULT = 0.1
+# Layer-wise LR decay across backbone blocks (1.0 = off)
+_C.OPTIM.LAYER_DECAY = 1.0
 
 # ---------------------------------------------------------------------------- #
 # Training options
@@ -154,6 +156,8 @@ _C.TRAIN.SPLIT = 'train'
 _C.TRAIN.IMBALANCED = False
 # Total mini-batch size
 _C.TRAIN.BATCH_SIZE = 128
+# Minimum optimizer steps per epoch: small labeled sets are repeated to fill this many batches (1 = original behavior)
+_C.TRAIN.MIN_STEPS_PER_EPOCH = 1
 # Image size
 _C.TRAIN.IM_SIZE = 224
 _C.TRAIN.IM_CHANNELS = 3

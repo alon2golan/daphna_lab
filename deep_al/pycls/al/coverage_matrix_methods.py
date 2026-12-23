@@ -39,7 +39,7 @@ class   CoverageMatrixMethod:
             cfg.ACTIVE_LEARNING.INITIAL_DELTA = ds_utils.select_delta(
                 features=self.all_features,
                 num_classes=self.cfg.MODEL.NUM_CLASSES,
-                classifier_on_raw_images=(self.cfg.EVAL_MODEL_TYPE == "from_images")
+                classifier_on_raw_images=(self.cfg.EVAL_MODEL_TYPE in ("from_images", "finetune"))
             )
 
             elapsed = time.time() - start_time
