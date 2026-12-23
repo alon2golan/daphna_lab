@@ -16,7 +16,7 @@ from audio_embeddings.data.registry import SPEECH_COMMANDS_V2_CLASSES, URBANSOUN
 from audio_embeddings.evaluation.summarize import summarize
 from audio_embeddings.training import trainer_al
 
-METHODS = ["random", "probcover", "margin", "core_set", "max_herding", "typiclust"]
+METHODS = ["random", "probcover", "margin", "core_set", "max_herding", "typiclust", "typiclust_old"]
 REAL_WRITE_SCORES = trainer_al.write_scores
 
 
@@ -77,6 +77,19 @@ CASES = {
 @pytest.mark.parametrize("dataset", sorted(CASES))
 def test_run_experiment_on_new_dataset(dataset, tmp_path, monkeypatch):
     _run_case(dataset, tmp_path, monkeypatch, *CASES[dataset])
+
+
+def test_probcover_tune_delta(tmp_path, monkeypatch):
+    """tune_delta: one ProbCover setting per fold whose radius comes from the purity rule."""
+    acquisition = {"methods": ["probcover"], "feature_transform": "l2", "delta": 0.9,
+                   "deltas": [0.5, 0.9], "tune_delta": True, "block_size": 5}
+    rows = _run_case("urbansound8k", tmp_path, monkeypatch, _urbansound8k,
+                     {"folds": [1, 2], "acquisition": acquisition}, {"methods": ["probcover"]})
+    al_rows = [row for row in rows if row["method"] == "probcover"]
+    assert al_rows and all(row["delta_selection"]["delta_mode"] == "purity_tuned" for row in al_rows)
+    assert all(row["delta"] == row["delta_selection"]["delta"] for row in al_rows)
+    # one setting (not the two configured deltas): 2 folds x 1 seed x 2 budgets
+    assert len(al_rows) == 4
 
 
 def test_validation_holdout_and_val_columns(tmp_path, monkeypatch):
@@ -153,6 +166,8 @@ def _run_case(dataset, tmp_path, monkeypatch, builder, extra_config, flags):
         assert folds == {"official"} and len(rows[0]["classes"]) == 35
     run_json = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     assert run_json["metadata_schema_version"] == 2
+    if "typiclust" in methods:  # recorded so official-TypiClust runs never share a run dir with old ones
+        assert run_json["config"]["acquisition"]["typiclust_max_clusters"] == 500
     summary = summarize(output, tmp_path / "summary")
     assert (summary / "combined_scores.csv").is_file()
     assert list(summary.glob("summary_*_ssast_mAP.png"))

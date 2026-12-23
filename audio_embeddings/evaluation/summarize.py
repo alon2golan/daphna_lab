@@ -147,6 +147,8 @@ def _delta_label(row: dict) -> Any:
     selection = row.get("delta_selection")
     if isinstance(selection, dict) and selection.get("delta_mode") == "automatic":
         return "auto"
+    if isinstance(selection, dict) and selection.get("delta_mode") == "purity_tuned":
+        return "tuned"
     return row.get("delta")
 
 

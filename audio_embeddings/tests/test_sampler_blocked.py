@@ -151,10 +151,81 @@ def test_max_herding_matches_dense(labeled, kernel_memory_gb, blocking):
 
 
 @pytest.mark.parametrize("blocking", BLOCKINGS)
-def test_typiclust_matches_dense(blocking):
+def test_typiclust_old_matches_dense(blocking):
     context = _context(n=180, labeled=5)
-    result = Sampler().select("typiclust", context, 6, **blocking)
+    result = Sampler().select("typiclust_old", context, 6, **blocking)
     assert result.selected_ids.tolist()[:6] == _dense_typiclust(context, 6)
+
+
+def _official_typiclust(context, budget, max_clusters=500):
+    """Transcription of avihu111/TypiClust deep-al/pycls/al/typiclust.py ``select_samples``.
+
+    The same seeded k-means call as the sampler replaces the official unseeded one;
+    exact squared L2 distances replace faiss ``IndexFlatL2`` (which returns squared L2).
+    """
+    from sklearn.cluster import KMeans, MiniBatchKMeans
+    lset = context.rows(context.labeled_ids).numpy()
+    uset = context.rows(context.candidate_ids).numpy()
+    relevant = np.concatenate([lset, uset]).astype(int)
+    features = context.features.numpy()[relevant].astype(np.float32)
+    num_clusters = min(len(lset) + budget, max_clusters)
+    if num_clusters <= 50:
+        km = KMeans(n_clusters=num_clusters, n_init=10, random_state=int(context.seed))
+    else:
+        km = MiniBatchKMeans(n_clusters=num_clusters, batch_size=5000, n_init=3, random_state=int(context.seed))
+    labels = km.fit_predict(features)
+    existing = np.arange(len(lset))
+    cluster_ids, cluster_sizes = np.unique(labels, return_counts=True)
+    counts = np.bincount(labels[existing], minlength=len(cluster_ids))
+    # Official: a DataFrame filtered on cluster_size > 5, then sort_values(["existing_count",
+    # "neg_cluster_size"]), a stable lexsort; Python's stable sorted gives the same order.
+    rows = [(int(c), int(s), int(e)) for c, s, e in zip(cluster_ids, cluster_sizes, counts[cluster_ids]) if s > 5]
+    order = [c for c, _, _ in sorted(rows, key=lambda r: (r[2], -r[1]))]
+    labels = labels.copy()
+    labels[existing] = -1
+    selected = []
+    for i in range(budget):
+        cluster = order[i % len(order)]
+        indices = (labels == cluster).nonzero()[0]
+        feats = features[indices]
+        k = min(20, len(indices) // 2)
+        d = ((feats[:, None, :] - feats[None, :, :]) ** 2).sum(-1)
+        np.fill_diagonal(d, np.inf)
+        mean = np.sort(d, axis=1)[:, :k].mean(axis=1) if k else np.full(len(indices), np.nan)
+        idx = indices[(1 / (mean + 1e-5)).argmax()]
+        selected.append(idx)
+        labels[idx] = -1
+    return [int(context.candidate_ids[i - len(lset)]) for i in selected]
+
+
+@pytest.mark.parametrize("labeled", [0, 12])
+@pytest.mark.parametrize("budget", [6, 40])
+@pytest.mark.parametrize("blocking", BLOCKINGS[:3])
+def test_typiclust_matches_official_code(labeled, budget, blocking):
+    context = _context(n=400, labeled=labeled, seed=1)
+    result = Sampler().select("typiclust", context, budget, **blocking)
+    assert result.selected_ids.tolist() == _official_typiclust(context, budget)
+    assert result.metadata["num_clusters"] == labeled + budget
+
+
+def test_typiclust_max_clusters_wraps_round_robin():
+    context = _context(n=400, labeled=12, seed=2)
+    result = Sampler().select("typiclust", context, 30, typiclust_max_clusters=10)
+    assert result.metadata["num_clusters"] == 10
+    assert result.selected_ids.tolist() == _official_typiclust(context, 30, max_clusters=10)
+    assert len(set(result.selected_ids.tolist())) == 30
+
+
+def test_typiclust_prefers_uncovered_clusters():
+    """Two blobs, one fully labeled: every new pick comes from the unlabeled blob."""
+    generator = torch.Generator().manual_seed(0)
+    blob_a = torch.randn(60, 4, generator=generator) * 0.05 + torch.tensor([1.0, 0, 0, 0])
+    blob_b = torch.randn(60, 4, generator=generator) * 0.05 + torch.tensor([0, 1.0, 0, 0])
+    features = torch.cat([blob_a, blob_b])
+    context = AcquisitionContext(pool_ids=torch.arange(120), labeled_ids=torch.tensor([0]),
+                                 candidate_ids=torch.arange(1, 120), features=features, seed=0)
+    result = Sampler().select("typiclust", context, 1)
+    assert result.selected_ids.tolist()[0] >= 60
 
 
 def test_probcover_matches_dense_on_larger_pool():
@@ -179,6 +250,40 @@ def test_auto_delta_uses_pool_rows_only(monkeypatch):
     assert seen["rows"] == 120
     assert result.metadata["delta_mode"] == "automatic"
     assert result.metadata["delta_selection_row_count"] == 120
+
+
+def _brute_force_purity_delta(features, num_classes, alpha=0.95, step=0.01):
+    """Yehuda et al. (2022) Sec. 3.2, directly: largest grid delta with >= alpha pure balls."""
+    from sklearn.cluster import KMeans
+    pseudo = KMeans(n_clusters=num_classes, n_init=10, random_state=0).fit_predict(features.numpy().astype(np.float32))
+    distances = squared_euclidean(features, features).sqrt().numpy()
+    best = step
+    for delta in np.arange(1, int(np.ceil(2.0 / step)) + 2) * step:
+        pure = [len(set(pseudo[distances[i] <= delta])) == 1 for i in range(len(features))]
+        if np.mean(pure) >= alpha:
+            best = delta
+    return round(float(best), 10)
+
+
+@pytest.mark.parametrize("block_size", [4096, 7])
+def test_purity_tuned_delta_matches_paper_rule(block_size):
+    from audio_embeddings.acquisition.sampler import purity_tuned_delta
+    context = _context(n=150, d=6, seed=4)
+    delta, metadata = purity_tuned_delta(context.features, 4, block_size=block_size)
+    assert delta == _brute_force_purity_delta(context.features, 4)
+    assert metadata["delta_mode"] == "purity_tuned" and metadata["delta_purity"] >= 0.95
+
+
+def test_probcover_tune_delta_uses_pool_rows_and_tuned_radius():
+    from audio_embeddings.acquisition.sampler import purity_tuned_delta
+    context = _context(n=150, d=6, labeled=10, seed=4, extra_rows=40)  # 40 rows outside the pool
+    tuned = Sampler().select("probcover", context, 8, delta=99.0, tune_delta=True)
+    pool_rows = context.rows(torch.cat([context.labeled_ids, context.candidate_ids]))
+    expected_delta, _ = purity_tuned_delta(context.features[pool_rows], 4)
+    assert tuned.metadata["delta"] == expected_delta
+    assert tuned.metadata["delta_selection_row_count"] == 150
+    configured = Sampler().select("probcover", context, 8, delta=expected_delta)
+    assert tuned.selected_ids.tolist() == configured.selected_ids.tolist()
 
 
 def test_blocks_never_end_with_a_single_row():

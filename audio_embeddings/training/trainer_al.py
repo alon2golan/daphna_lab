@@ -40,6 +40,7 @@ from ..data.overlap import check_target, validate_finetune_provenance
 DEFAULT_PREDICT_BATCH_SIZE = 65536
 DEFAULT_BLOCK_SIZE = 4096
 DEFAULT_KERNEL_MEMORY_GB = 8.0
+TYPICLUST_MAX_CLUSTERS = 500  # official avihu111/TypiClust MAX_NUM_CLUSTERS
 DEFAULT_AUDIO_WORKERS = 2
 
 
@@ -226,7 +227,7 @@ def _predict_batched(model, features, objective: dict, device: str, batch_size: 
 
 GEOMETRIC_METHODS = {"core_set": "core_set", "kcenter": "core_set", "k_center": "core_set",
                      "probcover": "probcover", "max_herding": "max_herding", "maxherding": "max_herding",
-                     "typiclust": "typiclust"}
+                     "typiclust": "typiclust", "typiclust_old": "typiclust_old"}
 
 
 def _geometry_features(al_cfg: dict, mode: str) -> dict[str, str]:
@@ -310,7 +311,7 @@ def run_experiment(config: dict[str, Any]) -> Path:
                              objective["task"], validation)
     hp_json = json.dumps((config.get("sweep_job") or {}).get("parameters") or {}, sort_keys=True, default=str)
     all_methods = [str(v).lower().replace("-", "_") for v in (al_cfg.get("methods") or [al_cfg.get("method", "random")])]
-    known = {"random", "uncertainty", "least_confidence", "core_set", "kcenter", "k_center", "core-set", "min_margin", "min-margin", "margin", "max_entropy", "max-entropy", "entropy", "bald", "typiclust", "max_herding", "max-herding", "maxherding", "probcover", "cls_al", "cls-al"}
+    known = {"random", "uncertainty", "least_confidence", "core_set", "kcenter", "k_center", "core-set", "min_margin", "min-margin", "margin", "max_entropy", "max-entropy", "entropy", "bald", "typiclust", "typiclust_old", "max_herding", "max-herding", "maxherding", "probcover", "cls_al", "cls-al"}
     if set(all_methods) - known:
         raise ValueError(f"unsupported methods: {sorted(set(all_methods) - known)}")
     for fold_name, pool_orig, _, _, _ in folds:
@@ -326,7 +327,10 @@ def run_experiment(config: dict[str, Any]) -> Path:
             raise ValueError("BALD requires a dropout-enabled task head; linearprob mode has no dropout")
         if int(al_cfg.get("mc_passes", 20)) < 2:
             raise ValueError("BALD requires acquisition.mc_passes >= 2")
-    if "probcover" in all_methods:
+    tune_delta = al_cfg.get("tune_delta", False)
+    if not isinstance(tune_delta, bool):
+        raise ValueError("acquisition.tune_delta must be true or false")
+    if "probcover" in all_methods and not tune_delta:
         deltas = al_cfg.get("deltas", [al_cfg.get("delta", 0.25)])
         for delta in deltas:
             if str(delta).lower() == "auto":
@@ -335,6 +339,15 @@ def run_experiment(config: dict[str, Any]) -> Path:
                 raise ValueError("ProbCover deltas must be positive Euclidean radii or 'auto'")
     if "max_herding" in all_methods and float(al_cfg.get("sigma", al_cfg.get("delta", 0.25))) <= 0:
         raise ValueError("MaxHerding sigma must be positive")
+    if "typiclust" in all_methods:
+        # Recording the cap in the config (before hashing) gives runs of the official
+        # TypiClust their own run directory and resume fingerprint, apart from
+        # earlier runs of the deprecated algorithm (now ``typiclust_old``).
+        config.setdefault("acquisition", al_cfg)
+        al_cfg = config["acquisition"]
+        al_cfg.setdefault("typiclust_max_clusters", TYPICLUST_MAX_CLUSTERS)
+        if isinstance(al_cfg["typiclust_max_clusters"], bool) or int(al_cfg["typiclust_max_clusters"]) < 1:
+            raise ValueError("acquisition.typiclust_max_clusters must be a positive integer")
     mode_dir_id = hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()[:12]
     run_dir = output / f"{dataset_name}-{model_name}-{mode_dir_id}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -481,7 +494,10 @@ def run_experiment(config: dict[str, Any]) -> Path:
             write_scores(run_dir, raw_scores)
         for seed in seeds:
             for method in all_methods:
-                deltas = (al_cfg.get("deltas", [al_cfg.get("delta", 0.25)]) if method == "probcover"
+                # tune_delta: one ProbCover setting whose radius is chosen each round by the
+                # paper's purity rule; the configured delta/deltas are then ignored.
+                deltas = (["tuned"] if method == "probcover" and tune_delta
+                          else al_cfg.get("deltas", [al_cfg.get("delta", 0.25)]) if method == "probcover"
                           else [al_cfg.get("sigma", al_cfg.get("delta", 0.25))] if method == "max_herding"
                           else [None])
                 for delta in deltas:
@@ -687,11 +703,13 @@ def run_experiment(config: dict[str, Any]) -> Path:
                                 )
                                 query_result = sampler.select(
                                     method, context, additional,
-                                    delta=(None if method == "probcover" and str(delta).lower() == "auto" else
+                                    delta=(None if method == "probcover" and str(delta).lower() in {"auto", "tuned"} else
                                            float(delta) if method == "probcover" else
                                            float(delta) if method == "max_herding" and "sigma" not in al_cfg else None),
                                     sigma=float(delta) if method == "max_herding" else None,
                                     block_size=block_size, kernel_memory_gb=kernel_memory_gb,
+                                    typiclust_max_clusters=int(al_cfg.get("typiclust_max_clusters", TYPICLUST_MAX_CLUSTERS)),
+                                    tune_delta=method == "probcover" and str(delta) == "tuned",
                                 )
                                 chosen = query_result.selected_ids
                                 query_metadata = query_result.metadata
